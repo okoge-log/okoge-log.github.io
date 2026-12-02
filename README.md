@@ -109,6 +109,25 @@ JSON 配列、または `{ "items": [...] }` / `{ "data": [...] }` を受け付�
 
 `.pages.yml` は `.md` 記事を対象にしています(`.mdx` は直接編集してください)。
 
+## Notion 公開ページからの記事移植
+
+`scripts/import-notion.mjs` を使って、公開済み Notion ページを `src/content/blog/<slug>.md` に変換し、画像をローカル (`public/images/blog/<slug>/`) へ WebP 圧縮保存できます(長辺最大 2000px、有効期限付き Notion 署名 URL を残さない仕様)。
+
+```bash
+# プリセット記事 (4件) を一括再取得・更新
+node scripts/import-notion.mjs --preset
+
+# 任意の公開 Notion 記事を個別に追加移植
+node scripts/import-notion.mjs https://okoge-p.notion.site/<ページID> \
+  --slug my-new-post \
+  --date 2026-01-15 \
+  --tags まとめ,SideM
+```
+
+- 変換元ページは Notion 側で「Web に公開」されている必要があります。
+- 画像最適化 (`webp` 変換・リサイズ) には `ffmpeg` (`libwebp`) を使用します。`ffmpeg` が無い環境では元形式で保存されます。
+- 非対応ブロック(X/Twitter の JS 埋め込み、インラインデータベース等)はリンクカードや `/blog/` 一覧リンクへ安全に置換されます。
+
 ## GitHub Pages への公開手順
 
 1. このリポジトリを `okoge-log/okoge-log.github.io` として GitHub に push します。
