@@ -1,6 +1,7 @@
 import { siteConfig } from '../config/site';
 import { INDEX_ROW_ORDER, KANA_ROWS, ROW_ALNUM, ROW_OTHER, normalizeText, type IndexRow } from '../lib/kana';
 import { bundledQuotes, categoryClass, loadQuotesMeta, normalizeQuotes, prepareQuotes, type PreparedQuote } from '../lib/quotes';
+import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 
 type SortKey = 'new' | 'kana' | 'first-asc' | 'first-desc';
@@ -256,10 +257,10 @@ export async function initQuotes(): Promise<void> {
   function renderCharacters(): void {
     charsEl.innerHTML = characterNames
       .map((name) => {
-        const icon = iconOf.get(name);
+        const icon = thumbnailByName(name, iconOf.get(name));
         return `<button type="button" class="chip gap-1.5 !pl-1.5" data-character="${esc(name)}" aria-pressed="${state.characters.has(name)}">${
           icon
-            ? `<img src="${esc(withBase(icon))}" alt="" width="20" height="20" loading="lazy" class="h-5 w-5 rounded-full bg-white object-cover" />`
+            ? `<img src="${esc(icon)}" alt="" width="20" height="20" loading="lazy" class="h-5 w-5 rounded-full bg-white object-cover" />`
             : ''
         }${esc(name)}<span class="text-[10px] opacity-60">${characterCount.get(name)}</span></button>`;
       })
@@ -305,9 +306,9 @@ export async function initQuotes(): Promise<void> {
     const shown = item.characters.slice(0, 5);
     const icons = shown
       .map((name) => {
-        const icon = iconOf.get(name);
+        const icon = thumbnailByName(name, iconOf.get(name));
         return icon
-          ? `<img src="${esc(withBase(icon))}" alt="${esc(name)}" title="${esc(name)}" width="28" height="28" loading="lazy" decoding="async" class="h-7 w-7 rounded-full border-2 border-white bg-stone-100 object-cover" />`
+          ? `<img src="${esc(icon)}" alt="${esc(name)}" title="${esc(name)}" width="28" height="28" loading="lazy" decoding="async" class="h-7 w-7 rounded-full border-2 border-white bg-stone-100 object-cover" />`
           : `<span class="inline-flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-white bg-stone-200 px-1 text-[10px]" title="${esc(name)}">${esc(name.slice(0, 1))}</span>`;
       })
       .join('');

@@ -9,6 +9,7 @@ import {
   loadUnitsAtBuild,
 } from '../../lib/characters';
 import { resolveImageUrl } from '../../lib/image';
+import { characterThumbnail } from '../../lib/thumbnail';
 import { categoryClass } from '../../lib/notion-colors';
 import { loadQuotesAtBuild } from '../../lib/quotes';
 import { richText, stripLinks } from '../../lib/rich-text';
@@ -111,7 +112,20 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
           {entry.isUnitLeader && <li class="inline-flex items-center rounded-full bg-accent-600 px-2.5 py-0.5 text-xs text-white">ユニットリーダー</li>}
         </ul>
         {entry.reading && <p class="text-xs text-stone-500">{entry.reading}</p>}
-        <h1 class="mt-0.5 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+        <div class="mt-0.5 flex items-center gap-3">
+          {
+            characterThumbnail(entry) && (
+              <img
+                src={characterThumbnail(entry)}
+                alt=""
+                width="48"
+                height="48"
+                class="h-12 w-12 shrink-0 rounded-full border border-stone-200 bg-stone-100 object-cover"
+              />
+            )
+          }
+          <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+        </div>
         {entry.romaji && <p class="text-xs tracking-wide text-stone-400">{entry.romaji}</p>}
         {entry.copy && <p class="mt-3 whitespace-pre-line leading-relaxed text-stone-700" set:html={richText(entry.copy)} />}
         {

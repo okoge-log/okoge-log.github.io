@@ -22,6 +22,7 @@
  */
 
 import fs from 'node:fs/promises';
+import { applyThumbnails, writeThumbnailMap } from './lib/thumbnails.mjs';
 import path from 'node:path';
 import {
   attachmentKey,
@@ -412,7 +413,10 @@ async function main() {
 
   await fs.mkdir(DATA_DIR, { recursive: true });
   const write = (file, data) => fs.writeFile(path.join(DATA_DIR, file), `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+  const thumbs = applyThumbnails(characters);
+  if (thumbs.missing.length) console.warn(`サムネイル画像が無いキャラクター: ${thumbs.missing.join('、')}`);
   await write('characters.json', characters);
+  await writeThumbnailMap(characters);
   await write('units.json', unitItems);
   await write('characters.meta.json', meta);
 

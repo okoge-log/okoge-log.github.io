@@ -243,7 +243,7 @@ export async function initCharacters(): Promise<void> {
   }
 
   function cardHtml(c: PreparedCharacter): string {
-    const img = c.image || c.icon;
+    const img = c.thumbnail || c.image || c.icon;
     const unitBadges = c.units
       .map(
         (u) =>

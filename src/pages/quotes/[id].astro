@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { loadQuotesAtBuild, loadQuotesMeta, categoryClass } from '../../lib/quotes';
 import { bundledCharacters } from '../../lib/characters';
+import { thumbnailByName } from '../../lib/thumbnail';
 import { withBase } from '../../lib/url';
 
 export async function getStaticPaths() {
@@ -70,9 +71,9 @@ const description = entry.summary || `${entry.title} - ${meta.title}`;
                       href={withBase(`/quotes/?character=${encodeURIComponent(name)}`)}
                       class="chip gap-1.5 !pl-1.5"
                     >
-                      {iconOf.get(name) && (
+                      {thumbnailByName(name, iconOf.get(name)) && (
                         <img
-                          src={withBase(iconOf.get(name)!)}
+                          src={thumbnailByName(name, iconOf.get(name))}
                           alt=""
                           width="20"
                           height="20"
