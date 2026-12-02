@@ -465,6 +465,58 @@ rclone copy image-out/private/ r2:okoge-private/ --progress
 | Wiki URL | url | 移植 | `wikiUrl` |  | 0/406 |
 | キャラクター（入力用） | multi_select | 無視 |  | 入力用の予備列 (全行空) | 0/406 |
 
+## 資料関係DB
+
+### 入出力
+
+- 公開ビュー: <https://okoge-p.notion.site/914c1a026e1041d09f2254063b1d7b12?v=4dac528733974702bf4e33e620701a5a>
+- スクリプト: `npm run import:documents`(`scripts/import-notion-documents.mjs`)。メタデータだけを取り込みます。CSV フォールバックは使っていません(公開ビューから全件取得できました)
+  - 出力: `src/data/documents.json`(676件・145KB) / `documents.meta.json`(列の扱い・件数・画像統計・警告)
+- 画像取得: `npm run images:documents`(全件) / `npm run images:documents:sample`(20行)。方針・出力先・R2 へのアップロード手順は「衣装＆立ち絵DB」と共通です(`scripts/lib/page-images.mjs`)
+  - 画像は行ページ本文の画像ブロックで、全 1068 枚(676行すべてに1〜4枚)。サンプル20行・33枚で取得失敗 0、元 86MB → 変換後 1.7MB(1枚約53KB)。全件では **約55MB** と推定(未検証。全件取得で確定)
+  - 公開用/個人用の判定は衣装DBと同じ(既定は個人用。`src/data/image-visibility.json` の `publicRows` などで個別に公開)。公開用のパスは `documents/<行ID>/<連番>.webp`
+
+### データ構造と結合
+
+- キャラクターは**名前**で結合(`characters`)。「キャラクター詳細」リレーション + 「タグ」列に混ざっているキャラ名を合算します
+- ユニット: キャラクターのユニット + 「タグ」列に混ざっているユニット名
+- 「シリーズ」列は**リレーションではなくテキスト**(称号 / LINK / ホワイトデー2022 / 新春！お正月キャンペーン2023 など)なので、`category`(区分)として保持します。シリーズDBに同名があれば `seriesIds` に結合する仕組みですが、現データでは一致が0件でした
+- 「タグ」列: 背景・設定資料(385) / アイテム(291) / サイスタ(121) / 設定資料(7) / その他サブキャラ(2)。キャラ名・ユニット名のタグは `characters` / `units` へ振り分けます
+- 初出(全行空)・URL(全行空)・衣装名(全行空)・関連キャラクター(全行空)は項目だけ用意してあり、値が入ればそのまま表示されます
+
+### URL設計
+
+- `/documents/`(一覧) / `/documents/<行ID>/`(詳細)
+- 一覧のクエリ: `q` / `category` / `sort`(order・name・chara) / `withImages=1` / `withText=1` / `tag` / `media` / `character` / `unit`(複数指定はカンマ区切り) / `page`
+- 遅延取得: `documents.json` は `/data/documents.json` として配信し、一覧を開いたときにだけ取得します。詳細は静的HTML
+
+### 外部リンク・第三者著作物
+
+- 「URL」列は全行空のためリンクはありません(値が入った場合は第三者サイト注記付きで `rel="noopener noreferrer"` の別タブ)
+- 資料の画像・テキスト(称号の文言・キャラクターの台詞など)は公式ゲームの内容で、権利は各権利者に帰属します。画像は既定で公開サイトに出さない運用です
+
+### 資料関係DBの列 (全 17 列)
+
+| 列名 | 型 | 扱い | 保存先フィールド | 備考 | 入力率 |
+|---|---|---|---|---|---|
+| 衣装名 | text | 移植 | `costumeName` | テキスト (全行空) | 0/676 |
+| シリーズ | text | 移植 | `category` | 区分 (テキスト。例: 称号 / LINK / ホワイトデー2022)。シリーズDBに同名があれば seriesIds にも結合 | 332/676 |
+| 関連キャラクター | multi_select | 移植 | `relatedCharacters` | multi_select (全行空) | 0/676 |
+| 画像提供 | text | 移植 | `imageCredit` | 画像の提供者 (クレジット) | 98/676 |
+| テキスト | text | 移植 | `text` | 資料内のテキスト (台詞・称号の文言など) | 50/676 |
+| アイドルNo | rollup | 派生(再計算) |  | ロールアップ。キャラクター詳細から | 0/676 |
+| URL | url | 移植 | `url` | 外部リンク (全行空) | 1/676 |
+| メディア | multi_select | 移植 | `media` |  | 658/676 |
+| 登場キャラクター | rollup | 派生(再計算) |  | ロールアップ | 0/676 |
+| ユニット | rollup | 派生(再計算) | `units` | ロールアップ。キャラクターDBのユニットから算出 | 0/676 |
+| キャラクター詳細 | relation | 移植 | `characters` | キャラクター名で結合 | 454/676 |
+| キャラクター | rollup | 派生(再計算) |  | ロールアップ。キャラクター詳細から | 0/676 |
+| 初出 | date | 移植 | `date` | (全行空) | 0/676 |
+| タグ | multi_select | 移植 | `tags / characters / units` | キャラ名・ユニット名はそれぞれ characters / units に振り分け、残りを tags に保持 | 676/676 |
+| 名前 | title | 移植 | `name` | タイトル列 | 676/676 |
+| 備考 | text | 移植 | `note` |  | 101/676 |
+| Order | number | 移植 | `order` |  | 193/676 |
+
 ## 移植対象DB一覧
 
 | DB | 状態 | ページ | データ / スクリプト | 備考 |
@@ -476,6 +528,7 @@ rclone copy image-out/private/ r2:okoge-private/ --progress
 | シリーズDB | 移植済み | `/series/` `/series/<id>/` | `series.json` / `import:stories` | `refs` にカード・衣装・漫画DBへの関連IDを保持 |
 | 衣装＆立ち絵DB | 移植済み | `/costumes/` `/costumes/<id>/` | `costumes.json` / `import:costumes` `images:costumes` | 画像は R2 (公開用/個人用)。リポジトリには画像を入れない |
 | 衣装種類DB | 移植済み | `/costume-types/` `/costume-types/<id>/` | `costume-types.json` / `import:costumes` | 立ち絵の親。タグ・説明文・着用キャラ |
+| 資料関係DB | 移植済み | `/documents/` `/documents/<id>/` | `documents.json` / `import:documents` `images:documents` | 画像は R2 (衣装DBと同方針・既定は個人用) |
 | 呼称表 | 既存 (サンプル/GAS) | `/call-table/` | GAS API (`PUBLIC_GAS_CALLTABLE_API_URL`) | キャラ名で連携。Notion取り込みは未対応 |
 | 今後追加するDB | - | - | - | 上記の手順で追加し、この表へ行を追加 |
 

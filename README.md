@@ -64,6 +64,7 @@ npm run preview        # ビルド結果を確認
 | `PUBLIC_GAS_CHARACTERS_API_URL` / `PUBLIC_GAS_UNITS_API_URL` | キャラクターDB・ユニットDB用 GAS 公開 Web API の URL。未設定時は `src/data/characters.json` / `units.json`(Notion から取り込んだ静的データ) |
 | `PUBLIC_GAS_STORIES_API_URL` / `PUBLIC_GAS_SERIES_API_URL` | ストーリーDB・シリーズDB用 GAS 公開 Web API の URL。未設定時は `src/data/stories.json` / `series.json`(Notion から取り込んだ静的データ) |
 | `PUBLIC_GAS_COSTUMES_API_URL` / `PUBLIC_GAS_COSTUME_TYPES_API_URL` | 衣装＆立ち絵DB・衣装種類DB用 GAS 公開 Web API の URL。未設定時は `src/data/costumes.json` / `costume-types.json`。**GAS/API に個人用画像のURL・パスを含めないでください**(公開APIです。`private/` から始まるパスは読み込み時に破棄し、`publicImages` 以外の画像情報は使いません) |
+| `PUBLIC_GAS_DOCUMENTS_API_URL` | 資料関係DB用 GAS 公開 Web API の URL。未設定時は `src/data/documents.json`。個人用画像のパスは含めないでください(`private/` 始まりは破棄) |
 | `PUBLIC_R2_PRIVATE_BASE_URL` | 個人用画像のバケット(Cloudflare Access で保護)のURL。**公開サイトのビルドでは必ず未設定にしてください**(`PUBLIC_` の値は配信物に埋め込まれます)。未設定だと個人用画像は表示されず、プレースホルダーになります。設定は自分専用の閲覧環境のビルドだけ。詳細は「個人用画像の置き場所とアクセス保護」 |
 | `PUBLIC_SITE_TITLE` / `PUBLIC_SITE_DESCRIPTION` | サイト名・説明文(未設定時は `src/config/site.ts` の既定値) |
 | `SITE_URL` / `BASE_PATH` | ビルド時の `site` / `base`。既定は `https://okoge-log.github.io` と `/` |
@@ -149,6 +150,18 @@ npm run import:costumes          # メタデータだけ再取得 (画像は取�
 npm run images:costumes:sample   # 画像を12行だけ取得して試す
 npm run images:costumes          # 画像を全件取得して WebP 化 → image-out/ (gitignore 済み。要 ffmpeg)
 npm run build && npm run verify:private   # ビルドと「個人用画像が混入していないか」の検査
+```
+
+### 資料(`/documents/`)
+
+Notion の資料関係DB(676件。背景・設定資料・アイテム・称号・LINK画面など)を取り込んだ別ページです。列の扱い・区分(シリーズ列)の扱い・画像の見積もりは [`docs/databases.md`](docs/databases.md) を参照してください。
+
+**機能**: キーワード検索 / 区分 / タグ・媒体・キャラクター・ユニット(複数選択)/ テキストあり・画像ありのみ / 並び順 / ページネーション / 条件のURL共有 / 詳細ページ(画像・テキスト・キャラクターへのリンク)。画像は衣装と同じ公開用/個人用の仕組みです。
+
+```bash
+npm run import:documents          # メタデータの再取得
+npm run images:documents:sample   # 画像を20行だけ取得して試す
+npm run images:documents          # 画像を全件取得 → image-out/ (R2 へアップロード)
 ```
 
 ### 画像の公開用 / 個人用と R2

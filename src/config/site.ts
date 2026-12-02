@@ -40,6 +40,8 @@ export const siteConfig = {
   seriesPageSize: 24,
   costumesPageSize: 24,
   costumeTypesPageSize: 24,
+  documentsApiUrl: clean(env.PUBLIC_GAS_DOCUMENTS_API_URL),
+  documentsPageSize: 24,
   home: {
     latestItems: 4,
     latestPosts: 3,
@@ -55,6 +57,7 @@ export const siteConfig = {
     { label: 'ストーリー', href: '/stories/' },
     { label: 'シリーズ', href: '/series/' },
     { label: '衣装', href: '/costumes/' },
+    { label: '資料', href: '/documents/' },
     { label: '語録まとめ', href: '/quotes/' },
     { label: 'ブログ', href: '/blog/' },
   ],

@@ -1,0 +1,186 @@
+{
+  "source": {
+    "url": "https://okoge-p.notion.site/914c1a026e1041d09f2254063b1d7b12?v=4dac528733974702bf4e33e620701a5a",
+    "pageId": "914c1a02-6e10-41d0-9f22-54063b1d7b12",
+    "viewId": "4dac5287-3397-4702-bf4e-33e620701a5a",
+    "collectionId": "a68a31e8-12d6-4ded-aa4b-24ad62da892b"
+  },
+  "fetchedAt": "2026-12-02T19:46:42.022Z",
+  "counts": {
+    "documents": 676
+  },
+  "images": {
+    "mode": "sample",
+    "rows": 676,
+    "images": 1068,
+    "public": 0,
+    "private": 1068,
+    "fetched": 33,
+    "failed": 0,
+    "origBytes": 90663506,
+    "savedBytes": 1791756,
+    "sampledRows": 20,
+    "sampledImages": 33
+  },
+  "documents": {
+    "title": "SideM 資料関係DB",
+    "properties": [
+      {
+        "name": "衣装名",
+        "type": "text",
+        "status": "migrated",
+        "field": "costumeName",
+        "note": "テキスト (全行空)",
+        "filled": 0,
+        "total": 676
+      },
+      {
+        "name": "シリーズ",
+        "type": "text",
+        "status": "migrated",
+        "field": "category",
+        "note": "区分 (テキスト。例: 称号 / LINK / ホワイトデー2022)。シリーズDBに同名があれば seriesIds にも結合",
+        "filled": 332,
+        "total": 676
+      },
+      {
+        "name": "関連キャラクター",
+        "type": "multi_select",
+        "status": "migrated",
+        "field": "relatedCharacters",
+        "note": "multi_select (全行空)",
+        "filled": 0,
+        "total": 676
+      },
+      {
+        "name": "画像提供",
+        "type": "text",
+        "status": "migrated",
+        "field": "imageCredit",
+        "note": "画像の提供者 (クレジット)",
+        "filled": 98,
+        "total": 676
+      },
+      {
+        "name": "テキスト",
+        "type": "text",
+        "status": "migrated",
+        "field": "text",
+        "note": "資料内のテキスト (台詞・称号の文言など)",
+        "filled": 50,
+        "total": 676
+      },
+      {
+        "name": "アイドルNo",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ。キャラクター詳細から",
+        "filled": 0,
+        "total": 676
+      },
+      {
+        "name": "URL",
+        "type": "url",
+        "status": "migrated",
+        "field": "url",
+        "note": "外部リンク (全行空)",
+        "filled": 1,
+        "total": 676
+      },
+      {
+        "name": "メディア",
+        "type": "multi_select",
+        "status": "migrated",
+        "field": "media",
+        "note": "",
+        "filled": 658,
+        "total": 676
+      },
+      {
+        "name": "登場キャラクター",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ",
+        "filled": 0,
+        "total": 676
+      },
+      {
+        "name": "ユニット",
+        "type": "rollup",
+        "status": "derived",
+        "field": "units",
+        "note": "ロールアップ。キャラクターDBのユニットから算出",
+        "filled": 0,
+        "total": 676
+      },
+      {
+        "name": "キャラクター詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "characters",
+        "note": "キャラクター名で結合",
+        "filled": 454,
+        "total": 676
+      },
+      {
+        "name": "キャラクター",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ。キャラクター詳細から",
+        "filled": 0,
+        "total": 676
+      },
+      {
+        "name": "初出",
+        "type": "date",
+        "status": "migrated",
+        "field": "date",
+        "note": "(全行空)",
+        "filled": 0,
+        "total": 676
+      },
+      {
+        "name": "タグ",
+        "type": "multi_select",
+        "status": "migrated",
+        "field": "tags / characters / units",
+        "note": "キャラ名・ユニット名はそれぞれ characters / units に振り分け、残りを tags に保持",
+        "filled": 676,
+        "total": 676
+      },
+      {
+        "name": "名前",
+        "type": "title",
+        "status": "migrated",
+        "field": "name",
+        "note": "タイトル列",
+        "filled": 676,
+        "total": 676
+      },
+      {
+        "name": "備考",
+        "type": "text",
+        "status": "migrated",
+        "field": "note",
+        "note": "",
+        "filled": 101,
+        "total": 676
+      },
+      {
+        "name": "Order",
+        "type": "number",
+        "status": "migrated",
+        "field": "order",
+        "note": "",
+        "filled": 193,
+        "total": 676
+      }
+    ]
+  },
+  "warnings": [
+    "キャラクターDBに無いキャラクター参照: c7e857df37b4, 1bf53d04ba5b"
+  ]
+}
