@@ -115,3 +115,221 @@
     @apply mb-2 border-b border-stone-300 pb-2;
   }
 }
+
+/* 語録まとめ: Notion から取り込んだ本文 (nb-* クラスは scripts/import-notion-quotes.mjs が出力) */
+.quote-body {
+  @apply text-[15px] leading-8 text-stone-800;
+
+  & > * + * {
+    @apply mt-4;
+  }
+  & p {
+    overflow-wrap: anywhere;
+  }
+  & a {
+    @apply text-accent-700 underline decoration-accent-300 underline-offset-2 hover:text-accent-900;
+  }
+  & h3 {
+    @apply mt-8 border-b border-stone-200 pb-1 text-lg font-bold text-stone-900;
+  }
+  & h4,
+  & h5 {
+    @apply mt-6 text-base font-bold text-stone-900;
+  }
+  & hr {
+    @apply my-8 border-stone-200;
+  }
+  & ul,
+  & ol {
+    @apply list-disc pl-6;
+  }
+  & ol {
+    @apply list-decimal;
+  }
+  & code {
+    @apply rounded bg-stone-100 px-1 py-0.5 font-mono text-[0.9em];
+  }
+  & pre,
+  & .nb-code {
+    @apply overflow-x-auto rounded-lg bg-stone-900 p-4 text-sm leading-6 text-stone-100;
+  }
+  & pre code {
+    @apply bg-transparent p-0 text-inherit;
+  }
+  & s {
+    @apply text-stone-400;
+  }
+
+  & .nb-figure {
+    @apply my-6;
+  }
+  & .nb-figure img,
+  & .nb-figure video,
+  & > video {
+    @apply mx-auto block h-auto w-full rounded-lg border border-stone-200 bg-white;
+  }
+  & .nb-figure video {
+    @apply bg-black;
+  }
+  & figcaption,
+  & .nb-caption {
+    @apply mt-2 text-center text-xs leading-relaxed text-stone-500;
+  }
+
+  & .nb-video-frame {
+    @apply relative aspect-video w-full overflow-hidden rounded-lg border border-stone-200 bg-black;
+  }
+  & .nb-video-frame iframe {
+    @apply absolute inset-0 h-full w-full;
+  }
+  & .nb-video-link {
+    @apply mt-1 text-xs;
+  }
+
+  & .nb-card {
+    @apply flex flex-col gap-0.5 rounded-lg border border-stone-200 bg-white px-4 py-2.5 no-underline transition hover:border-accent-300 hover:bg-accent-50;
+    overflow-wrap: anywhere;
+  }
+  & .nb-card + .nb-card {
+    @apply mt-2;
+  }
+  & .nb-card-title {
+    @apply text-sm font-medium leading-snug text-stone-900;
+  }
+  & .nb-card-desc {
+    @apply text-xs leading-snug text-stone-500;
+  }
+  & .nb-card-url {
+    @apply line-clamp-1 text-[11px] text-stone-400;
+  }
+  & .nb-card-x .nb-card-title::before {
+    content: 'X ';
+    @apply font-bold text-stone-500;
+  }
+
+  & .nb-callout {
+    @apply flex gap-3 rounded-lg border border-stone-200 bg-stone-100 px-4 py-3;
+  }
+  & .nb-callout-icon {
+    @apply shrink-0 text-lg leading-8;
+  }
+  & .nb-callout-body {
+    @apply min-w-0 flex-1 text-sm leading-7;
+  }
+  & .nb-callout-body > * + * {
+    @apply mt-2;
+  }
+
+  & .nb-cols {
+    @apply grid gap-4;
+  }
+  & .nb-cols-2 {
+    @apply md:grid-cols-2;
+  }
+  & .nb-cols-3 {
+    @apply md:grid-cols-3;
+  }
+  & .nb-cols-4 {
+    @apply md:grid-cols-4;
+  }
+  & .nb-col {
+    @apply min-w-0;
+  }
+  & .nb-col > * + * {
+    @apply mt-3;
+  }
+
+  & .nb-toggle {
+    @apply rounded-lg border border-stone-300 bg-stone-100 px-4 py-2;
+  }
+  & .nb-toggle > summary {
+    @apply cursor-pointer font-medium text-stone-700 select-none;
+  }
+  & .nb-toggle[open] > summary {
+    @apply mb-2 border-b border-stone-300 pb-2;
+  }
+  & .nb-indent {
+    @apply ml-5;
+  }
+  & .nb-linklist {
+    @apply list-none space-y-1 pl-0;
+  }
+  & .nb-table-wrap {
+    @apply overflow-x-auto;
+  }
+  & table {
+    @apply w-full border-collapse text-sm;
+  }
+  & th,
+  & td {
+    @apply border border-stone-300 px-3 py-1.5 align-top;
+  }
+  & th {
+    @apply bg-stone-100 font-medium;
+  }
+  & .nb-eq {
+    @apply font-mono;
+  }
+
+  & .nb-gray {
+    color: #787774;
+  }
+  & .nb-brown {
+    color: #9f6b53;
+  }
+  & .nb-orange {
+    color: #d9730d;
+  }
+  & .nb-yellow {
+    color: #cb912f;
+  }
+  & .nb-green {
+    color: #448361;
+  }
+  & .nb-teal {
+    color: #448361;
+  }
+  & .nb-blue {
+    color: #337ea9;
+  }
+  & .nb-purple {
+    color: #9065b0;
+  }
+  & .nb-pink {
+    color: #c14c8a;
+  }
+  & .nb-red {
+    color: #d44c47;
+  }
+  & .nb-bg-default {
+    background-color: transparent;
+  }
+  & .nb-bg-gray {
+    background-color: #f1f1ef;
+  }
+  & .nb-bg-brown {
+    background-color: #f4eeee;
+  }
+  & .nb-bg-orange {
+    background-color: #fbecdd;
+  }
+  & .nb-bg-yellow {
+    background-color: #fbf3db;
+  }
+  & .nb-bg-green,
+  & .nb-bg-teal {
+    background-color: #edf3ec;
+  }
+  & .nb-bg-blue {
+    background-color: #e7f3f8;
+  }
+  & .nb-bg-purple {
+    background-color: #f6f3f9;
+  }
+  & .nb-bg-pink {
+    background-color: #faf1f5;
+  }
+  & .nb-bg-red {
+    background-color: #fdebec;
+  }
+}

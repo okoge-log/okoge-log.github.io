@@ -16,10 +16,12 @@ export const siteConfig = {
   /** 外部API・画像の設定 (すべて .env の PUBLIC_* で上書き) */
   dbApiUrl: clean(env.PUBLIC_GAS_DB_API_URL),
   callTableApiUrl: clean(env.PUBLIC_GAS_CALLTABLE_API_URL),
+  quotesApiUrl: clean(env.PUBLIC_GAS_QUOTES_API_URL),
   r2BaseUrl: clean(env.PUBLIC_R2_BASE_URL),
 
   /** 表示件数など */
   pageSize: 24,
+  quotesPageSize: 20,
   home: {
     latestItems: 4,
     latestPosts: 3,
@@ -30,6 +32,7 @@ export const siteConfig = {
     { label: 'トップ', href: '/' },
     { label: 'データベース', href: '/database/' },
     { label: '呼称表', href: '/call-table/' },
+    { label: '語録まとめ', href: '/quotes/' },
     { label: 'ブログ', href: '/blog/' },
   ],
 } as const;

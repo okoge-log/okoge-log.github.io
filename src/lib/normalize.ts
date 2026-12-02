@@ -1,8 +1,8 @@
 import type { CallEntry, DatabaseItem } from './types';
 
-const str = (v: unknown): string => (v === undefined || v === null ? '' : String(v).trim());
+export const str = (v: unknown): string => (v === undefined || v === null ? '' : String(v).trim());
 
-function toTags(v: unknown): string[] {
+export function toTags(v: unknown): string[] {
   if (Array.isArray(v)) return v.map(str).filter(Boolean);
   // スプレッドシート由来の "a, b、c" 形式にも対応
   return str(v)
@@ -12,7 +12,7 @@ function toTags(v: unknown): string[] {
 }
 
 /** GAS が配列・{items:[]}・{data:[]} のいずれで返しても配列として取り出す */
-function toArray(raw: unknown): unknown[] {
+export function toArray(raw: unknown): unknown[] {
   if (Array.isArray(raw)) return raw;
   if (raw && typeof raw === 'object') {
     const obj = raw as Record<string, unknown>;
