@@ -1,20 +1,11 @@
 const CHAR_CACHE_KEY = 'characters_sheets_v1';
 
-const CHAR_COLS = {
-  ID: ['ID', 'キャラID', 'キャラクターID', 'id'],
-  NAME: ['キャラクター名', '名前', 'キャラ名', 'name'],
-  NO: ['No', 'NO', 'no', '並び順'],
-  AGE: ['年齢', 'age'],
-  TYPE: ['キャラクタータイプ', 'タイプ', 'type'],
-  BRAND: ['ブランド', 'ブランド詳細', 'brand'],
-  UNIT: ['ユニット', 'ユニット詳細', 'unit'],
-  THUMB: ['サムネイル', '画像', 'アイコン', 'thumb'],
-  FIRST_PERSON: ['一人称', 'firstPerson']
-};
-
+// キャラクター一覧を返す(列定義は Common.gs の COLUMN_MAP.CHARACTER を参照)
 function getCharacters(forceRefresh) {
   const cached = getCacheJson_(CHAR_CACHE_KEY, forceRefresh);
   if (cached) return cached;
+
+  const CHAR_COLS = COLUMN_MAP.CHARACTER;
 
   const masters = getMasters(!!forceRefresh);
   const brandLookup = buildLookupMap_(masters.brands);

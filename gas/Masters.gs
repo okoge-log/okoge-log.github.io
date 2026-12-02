@@ -1,25 +1,13 @@
 const MASTER_CACHE_KEY = 'masters_sheets_v1';
 
-const BRAND_COLS = {
-  ID: ['ID', 'ブランドID', 'id'],
-  NAME: ['ブランド名', '名前', '名称', 'name'],
-  NO: ['No', 'NO', 'no', '並び順'],
-  COLOR: ['カラーコード', 'カラー', 'color']
-};
-
-const UNIT_COLS = {
-  ID: ['ID', 'ユニットID', 'id'],
-  NAME: ['ユニット名', '名前', '名称', 'name'],
-  BRAND: ['ブランド', 'ブランド詳細', 'brand'],
-  NO: ['No', 'NO', 'no', '並び順'],
-  COLOR: ['カラーコード', 'カラー', 'color']
-};
-
-// ブランド・ユニットの一覧を返す
+// ブランド・ユニットの一覧を返す(列定義は Common.gs の COLUMN_MAP を参照)
 // ブランドは No 順、ユニットは「ブランドの順 → ユニットの No 順」
 function getMasters(forceRefresh) {
   const cached = getCacheJson_(MASTER_CACHE_KEY, forceRefresh);
   if (cached) return cached;
+
+  const BRAND_COLS = COLUMN_MAP.BRAND;
+  const UNIT_COLS = COLUMN_MAP.UNIT;
 
   const cmp = (a, b) =>
     ((a.no === null ? Number.MAX_VALUE : a.no) - (b.no === null ? Number.MAX_VALUE : b.no)) ||

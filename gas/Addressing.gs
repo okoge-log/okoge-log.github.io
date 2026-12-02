@@ -1,31 +1,12 @@
 const CALLTABLE_CACHE_KEY = 'calltable_entries_v1';
 const DATABASE_CACHE_KEY = 'database_items_v1';
 
-const ADDR_COLS = {
-  TITLE: ['レコード名', 'タイトル', 'title'],
-  MAIN: ['呼ぶ側', 'メインキャラクター', 'メインキャラクター詳細', 'caller', 'main'],
-  TARGET: ['呼ばれる側', '対象キャラクター', '対象キャラクター詳細', 'target'],
-  TEXT: ['呼び方', '呼称', 'callName', 'text'],
-  PRIORITY: ['優先度', 'priority'],
-  NOTE: ['備考・ソース', '備考', 'ソース', 'note'],
-  GROUP: ['対象グループ名', 'グループ名', 'group']
-};
-
-const DB_ITEM_COLS = {
-  ID: ['ID', 'id'],
-  TITLE: ['タイトル', '件名', '名前', 'title'],
-  CATEGORY: ['カテゴリ', '分類', 'category'],
-  TAGS: ['タグ', 'tags'],
-  IMAGE: ['画像URL', '画像パス', 'publicImageUrl', '画像'],
-  SUMMARY: ['説明', '概要', 'summary', '備考'],
-  UPDATED_AT: ['更新日', '日付', 'updatedAt'],
-  BLOG_SLUG: ['関連ブログスラッグ', '関連ブログ', 'relatedBlogSlug']
-};
-
 /**
  * 呼称データシートを読み込み、正規化済みの内部構造を返す
+ * (列定義は Common.gs の COLUMN_MAP.ADDRESSING を参照)
  */
 function loadAddressingDataset_(forceRefresh) {
+  const ADDR_COLS = COLUMN_MAP.ADDRESSING;
   const masters = getMasters(!!forceRefresh);
   const characters = getCharacters(!!forceRefresh);
 
@@ -321,6 +302,8 @@ function searchAddressing(cfg) {
 function getDatabaseItems(forceRefresh) {
   const cached = getCacheJson_(DATABASE_CACHE_KEY, forceRefresh);
   if (cached) return cached;
+
+  const DB_ITEM_COLS = COLUMN_MAP.DATABASE;
 
   const table = readSheetTable_(getSheetName_('DATABASE'), false);
   const items = [];

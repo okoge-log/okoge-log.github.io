@@ -76,6 +76,7 @@ function createRecords_(pairs, label, dryRun, extra) {
   const addrSheetName = getSheetName_('ADDRESSING');
   const table = readSheetTable_(addrSheetName, true);
 
+  const ADDR_COLS = COLUMN_MAP.ADDRESSING;
   const mainColName = findColumnName_(table, ADDR_COLS.MAIN);
   const targetColName = findColumnName_(table, ADDR_COLS.TARGET);
   const textColName = findColumnName_(table, ADDR_COLS.TEXT);

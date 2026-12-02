@@ -21,7 +21,15 @@ gas/
 
 ---
 
-## 1. スプレッドシートのシート構成と列一覧
+## 1. スプレッドシートのシート構成と列一覧（暫定想定）
+
+> **暫定構成について**  
+> 本セクションに記載のシート名および列名は、既存 GAS アプリのデータモデルを元にした**暫定の想定構成**です。今後確定したスプレッドシートのデータ構成に合わせて変更する場合は、以下の箇所を修正するだけで全体へ反映されます。
+>
+> - **シート名・列名のマッピング定義（1か所に集約）**: [`gas/Common.gs`](Common.gs) 冒頭の `DEFAULT_SHEET_NAMES`（シート名）および `COLUMN_MAP`（各シートの列名候補配列）
+>   - `COLUMN_MAP.BRAND` / `COLUMN_MAP.UNIT` / `COLUMN_MAP.CHARACTER` / `COLUMN_MAP.ADDRESSING` / `COLUMN_MAP.DATABASE`
+>   - `Masters.gs` / `Characters.gs` / `Addressing.gs` / `Seed.gs` はすべてこの定義を参照しています（配列の先頭が標準列名、2番目以降は別名候補として扱われます）。
+> - **コードを変えずにシート名だけ上書きしたい場合**: スクリプトプロパティ `SHEET_CHARACTER` / `SHEET_ADDRESSING` / `SHEET_BRAND` / `SHEET_UNIT` / `SHEET_DATABASE` で上書きできます。
 
 1行目をヘッダ行として列名で参照するため、列の並び順は自由に入れ替えられます。空行は自動でスキップされます。
 

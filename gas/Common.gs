@@ -1,11 +1,63 @@
 const CACHE_SEC = 300; // 5分キャッシュ
 
+/**
+ * スプレッドシートのシート名・列名マッピング定義（暫定構成）
+ * シート構成が確定・変更された場合は、このブロック（DEFAULT_SHEET_NAMES と COLUMN_MAP）を
+ * 編集するだけで全 GAS モジュール（Masters / Characters / Addressing / Seed）に反映されます。
+ * シート名はスクリプトプロパティ（SHEET_CHARACTER / SHEET_ADDRESSING 等）でも上書きできます。
+ */
 const DEFAULT_SHEET_NAMES = {
   CHARACTER: 'キャラクター',
   ADDRESSING: '呼称データ',
   BRAND: 'ブランド',
   UNIT: 'ユニット',
   DATABASE: 'データベース'
+};
+
+const COLUMN_MAP = {
+  BRAND: {
+    ID: ['ID', 'ブランドID', 'id'],
+    NAME: ['ブランド名', '名前', '名称', 'name'],
+    NO: ['No', 'NO', 'no', '並び順'],
+    COLOR: ['カラーコード', 'カラー', 'color']
+  },
+  UNIT: {
+    ID: ['ID', 'ユニットID', 'id'],
+    NAME: ['ユニット名', '名前', '名称', 'name'],
+    BRAND: ['ブランド', 'ブランド詳細', 'brand'],
+    NO: ['No', 'NO', 'no', '並び順'],
+    COLOR: ['カラーコード', 'カラー', 'color']
+  },
+  CHARACTER: {
+    ID: ['ID', 'キャラID', 'キャラクターID', 'id'],
+    NAME: ['キャラクター名', '名前', 'キャラ名', 'name'],
+    NO: ['No', 'NO', 'no', '並び順'],
+    AGE: ['年齢', 'age'],
+    TYPE: ['キャラクタータイプ', 'タイプ', 'type'],
+    BRAND: ['ブランド', 'ブランド詳細', 'brand'],
+    UNIT: ['ユニット', 'ユニット詳細', 'unit'],
+    THUMB: ['サムネイル', '画像', 'アイコン', 'thumb'],
+    FIRST_PERSON: ['一人称', 'firstPerson']
+  },
+  ADDRESSING: {
+    TITLE: ['レコード名', 'タイトル', 'title'],
+    MAIN: ['呼ぶ側', 'メインキャラクター', 'メインキャラクター詳細', 'caller', 'main'],
+    TARGET: ['呼ばれる側', '対象キャラクター', '対象キャラクター詳細', 'target'],
+    TEXT: ['呼び方', '呼称', 'callName', 'text'],
+    PRIORITY: ['優先度', 'priority'],
+    NOTE: ['備考・ソース', '備考', 'ソース', 'note'],
+    GROUP: ['対象グループ名', 'グループ名', 'group']
+  },
+  DATABASE: {
+    ID: ['ID', 'id'],
+    TITLE: ['タイトル', '件名', '名前', 'title'],
+    CATEGORY: ['カテゴリ', '分類', 'category'],
+    TAGS: ['タグ', 'tags'],
+    IMAGE: ['画像URL', '画像パス', 'publicImageUrl', '画像'],
+    SUMMARY: ['説明', '概要', 'summary', '備考'],
+    UPDATED_AT: ['更新日', '日付', 'updatedAt'],
+    BLOG_SLUG: ['関連ブログスラッグ', '関連ブログ', 'relatedBlogSlug']
+  }
 };
 
 let activeSpreadsheetCache_ = null;
