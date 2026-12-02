@@ -1,4 +1,11 @@
-import type { CallEntry, DatabaseItem } from './types';
+import type {
+  CallEntry,
+  CallTableBrand,
+  CallTableBundle,
+  CallTableCharacter,
+  CallTableUnit,
+  DatabaseItem,
+} from './types';
 
 const str = (v: unknown): string => (v === undefined || v === null ? '' : String(v).trim());
 
@@ -57,6 +64,74 @@ export function normalizeCallTable(raw: unknown): CallEntry[] {
         ...(note ? { note } : {}),
       };
     });
+}
+
+function toNumOrNull(v: unknown): number | null {
+  if (typeof v === 'number' && !Number.isNaN(v)) return v;
+  const s = str(v);
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isNaN(n) ? null : n;
+}
+
+function toStrArray(v: unknown): string[] {
+  return Array.isArray(v) ? v.map(str).filter(Boolean) : [];
+}
+
+export function normalizeCallTableBundle(raw: unknown): CallTableBundle {
+  const items = normalizeCallTable(raw);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { items };
+  }
+  const obj = raw as Record<string, unknown>;
+  if (!Array.isArray(obj.characters)) {
+    return { items };
+  }
+
+  const characters: CallTableCharacter[] = obj.characters
+    .map((c) => c as Record<string, unknown>)
+    .filter((c) => c && str(c.name))
+    .map((c) => ({
+      id: str(c.id) || str(c.name),
+      name: str(c.name),
+      no: toNumOrNull(c.no),
+      age: toNumOrNull(c.age),
+      thumb: str(c.thumb) || undefined,
+      firstPerson: str(c.firstPerson) || undefined,
+      brandIds: toStrArray(c.brandIds),
+      unitIds: toStrArray(c.unitIds),
+    }));
+
+  const rawMasters = obj.masters && typeof obj.masters === 'object' ? (obj.masters as Record<string, unknown>) : null;
+  const brands: CallTableBrand[] = rawMasters && Array.isArray(rawMasters.brands)
+    ? rawMasters.brands
+        .map((b) => b as Record<string, unknown>)
+        .filter((b) => b && str(b.name))
+        .map((b) => ({
+          id: str(b.id) || str(b.name),
+          name: str(b.name),
+          color: str(b.color) || undefined,
+          no: toNumOrNull(b.no),
+        }))
+    : [];
+  const units: CallTableUnit[] = rawMasters && Array.isArray(rawMasters.units)
+    ? rawMasters.units
+        .map((u) => u as Record<string, unknown>)
+        .filter((u) => u && str(u.name))
+        .map((u) => ({
+          id: str(u.id) || str(u.name),
+          name: str(u.name),
+          color: str(u.color) || undefined,
+          no: toNumOrNull(u.no),
+          brandIds: toStrArray(u.brandIds),
+        }))
+    : [];
+
+  return {
+    items,
+    characters,
+    masters: { brands, units },
+  };
 }
 
 export function sortByUpdatedDesc(items: DatabaseItem[]): DatabaseItem[] {

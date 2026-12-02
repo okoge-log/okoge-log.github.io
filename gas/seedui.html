@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: sans-serif; max-width: 560px; margin: 32px auto; padding: 0 16px; }
+    h1 { font-size: 18px; }
+    fieldset { border: 1px solid #ccc; border-radius: 6px; margin: 16px 0; padding: 8px 12px 12px; }
+    legend { font-weight: bold; padding: 0 6px; }
+    input[type=text] { width: 100%; padding: 10px; font-size: 16px; box-sizing: border-box; }
+    input[type=text]:disabled { background: #f0f0f0; }
+    .pick { display: flex; gap: 8px; }
+    .pick select { flex: 0 0 38%; min-width: 0; padding: 10px 6px; font-size: 14px; }
+    .pick input[type=text] { width: auto; flex: 1; min-width: 0; }
+    .checks, .radios { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; }
+    .radios { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #ddd; }
+    .modes { margin-top: 12px; }
+    label { display: flex; align-items: center; gap: 4px; }
+    .field { margin-top: 10px; }
+    .field > span { display: block; margin-bottom: 4px; font-size: 13px; color: #555; }
+    button { padding: 8px 16px; margin-right: 8px; font-size: 15px; }
+    button:disabled { opacity: .5; }
+    #status { color: #888; font-size: 13px; }
+    #out { margin-top: 16px; white-space: pre-wrap; background: #f4f4f4; padding: 12px; border-radius: 6px; display: none; }
+  </style>
+</head>
+<body>
+  <h1>呼称レコードの作成 <small style="color:#999;font-size:11px">(スプレッドシート追記)</small></h1>
+  <div id="status">読み込み中…</div>
+
+  <div class="checks modes">
+    <label><input type="radio" name="mode" value="bulk" checked> 条件で一括作成</label>
+    <label><input type="radio" name="mode" value="pair"> ピンポイント指定</label>
+  </div>
+
+  <!-- 一括作成 -->
+  <div id="bulk">
+    <fieldset>
+      <legend>① 呼ぶ側のキャラクター</legend>
+      <div class="pick">
+        <select id="speakerBrand"></select>
+        <input type="text" id="speaker" list="speakerList" placeholder="名前を入力して選択" autocomplete="off" disabled>
+      </div>
+      <datalist id="speakerList"></datalist>
+    </fieldset>
+
+    <fieldset>
+      <legend>② ブランド(複数選択可)</legend>
+      <div class="checks" id="brands"></div>
+      <div class="radios">
+        <label><input type="radio" name="match" value="any" checked> いずれかを持つ</label>
+        <label><input type="radio" name="match" value="all"> すべてを持つ</label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>③ 呼ばれる側のタイプ(複数選択可)</legend>
+      <div class="checks" id="types"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>④ オプション</legend>
+      <label><input type="checkbox" id="self" checked> 本人の「A → A」(一人称用)も作成する(本人が条件に合う場合のみ)</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>⑤ 呼称の指定(任意・空欄なら未指定)</legend>
+      <div class="field">
+        <span>呼称(A → 呼ばれる側の全員のレコードに入れる)</span>
+        <input type="text" id="text" placeholder="空欄の場合は未指定" autocomplete="off">
+      </div>
+      <div class="field">
+        <span>一人称(本人の A → A のレコードに入れる)</span>
+        <input type="text" id="selfText" placeholder="空欄の場合は未指定" autocomplete="off">
+      </div>
+    </fieldset>
+  </div>
+
+  <!-- ピンポイント指定 -->
+  <div id="pin" style="display:none">
+    <fieldset>
+      <legend>呼称の組を指定</legend>
+      <div class="field">
+        <span>呼ぶ側(A)</span>
+        <div class="pick">
+          <select id="pinMainBrand"></select>
+          <input type="text" id="pinMain" list="pinMainList" placeholder="名前を入力して選択" autocomplete="off" disabled>
+        </div>
+        <datalist id="pinMainList"></datalist>
+      </div>
+      <div class="field">
+        <span>呼ばれる側(B)</span>
+        <div class="pick">
+          <select id="pinTargetBrand"></select>
+          <input type="text" id="pinTarget" list="pinTargetList" placeholder="名前を入力して選択" autocomplete="off" disabled>
+        </div>
+        <datalist id="pinTargetList"></datalist>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>オプション</legend>
+      <label><input type="checkbox" id="rev"> 呼ばれる側のレコード(B → A)も同時に作成する</label>
+    </fieldset>
+    <fieldset>
+      <legend>呼称の指定(任意・空欄なら未指定)</legend>
+      <div class="field">
+        <span>A → B の呼称</span>
+        <input type="text" id="pinText" placeholder="空欄の場合は未指定" autocomplete="off">
+      </div>
+      <div class="field">
+        <span>B → A の呼称(「B → A も同時に作成する」にチェックしたとき)</span>
+        <input type="text" id="pinRevText" placeholder="空欄の場合は未指定" autocomplete="off" disabled>
+      </div>
+    </fieldset>
+  </div>
+
+  <button id="preview" disabled>プレビュー</button>
+  <button id="run" disabled>作成する</button>
+  <div id="out"></div>
+
+  <script>
+    const el = id => document.getElementById(id);
+    let lastKey = '', lastNew = 0, busy = false;
+    let chars = [];
+    const PICKER_IDS = ['speaker', 'pinMain', 'pinTarget'];
+
+    function refillPicker(inputId) {
+      const input = el(inputId);
+      const brand = el(inputId + 'Brand').value;
+      const dl = el(inputId + 'List');
+      const list = brand ? chars.filter(c => (c.brandIds || []).includes(brand)) : chars;
+      dl.innerHTML = '';
+      list.forEach(c => {
+        const o = document.createElement('option');
+        o.value = c.name;
+        dl.appendChild(o);
+      });
+      if (input.value && !list.some(c => c.name === input.value)) input.value = '';
+    }
+
+    function setupPickers(brands) {
+      PICKER_IDS.forEach(id => {
+        const sel = el(id + 'Brand');
+        sel.innerHTML = '';
+        const all = document.createElement('option');
+        all.value = '';
+        all.textContent = 'すべてのブランド';
+        sel.appendChild(all);
+        brands.forEach(b => {
+          const o = document.createElement('option');
+          o.value = b.id;
+          o.textContent = b.name;
+          sel.appendChild(o);
+        });
+        sel.addEventListener('change', () => refillPicker(id));
+        refillPicker(id);
+        el(id).disabled = false;
+      });
+    }
+
+    function addChecks(containerId, items, name) {
+      const box = el(containerId);
+      items.forEach(it => {
+        const label = document.createElement('label');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox'; cb.name = name; cb.value = it.value;
+        label.append(cb, document.createTextNode(it.label));
+        box.appendChild(label);
+      });
+    }
+
+    function syncOptionInputs() {
+      el('selfText').disabled = !el('self').checked;
+      el('pinRevText').disabled = !el('rev').checked;
+    }
+
+    function getCfg() {
+      const mode = document.querySelector('input[name=mode]:checked').value;
+      if (mode === 'pair') {
+        return {
+          mode: 'pair',
+          speaker: el('pinMain').value.trim(),
+          target: el('pinTarget').value.trim(),
+          includeReverse: el('rev').checked,
+          text: el('pinText').value.trim(),
+          reverseText: el('rev').checked ? el('pinRevText').value.trim() : ''
+        };
+      }
+      const checked = name => [...document.querySelectorAll('input[name=' + name + ']:checked')].map(i => i.value);
+      return {
+        mode: 'bulk',
+        speaker: el('speaker').value.trim(),
+        brands: checked('brand'),
+        brandMatch: document.querySelector('input[name=match]:checked').value,
+        targetType: checked('type'),
+        includeSelf: el('self').checked,
+        text: el('text').value.trim(),
+        selfText: el('self').checked ? el('selfText').value.trim() : ''
+      };
+    }
+
+    function isReady(cfg) {
+      return cfg.mode === 'pair'
+        ? !!(cfg.speaker && cfg.target)
+        : !!(cfg.speaker && cfg.brands.length && cfg.targetType.length);
+    }
+
+    function updateButtons() {
+      const cfg = getCfg();
+      el('preview').disabled = busy || !isReady(cfg);
+      el('run').disabled = busy || !(lastKey && JSON.stringify(cfg) === lastKey && lastNew > 0);
+    }
+
+    function showOut(text) {
+      const o = el('out');
+      o.style.display = 'block';
+      o.textContent = text;
+    }
+
+    function summaryText(r, isPreview) {
+      const head = r.label + '\n対象 ' + r.total + '件 / 作成済み ' + r.existing + '件 / 新規 ' + r.newCount + '件\n' +
+        (r.selfSkipped ? '※本人は条件(ブランド・タイプ)に合わないため、A → A は作成しません\n' : '') +
+        (r.existing ? '※作成済みのレコードは変更しません(呼称も入れ直しません)\n' : '');
+      if (isPreview) return head + '\n【作成予定】\n' + (r.names.length ? r.names.join('\n') : '(なし)');
+      return head + '\n作成しました: ' + r.created + '件' +
+        (r.remaining ? '\n残り ' + r.remaining + '件(もう一度「作成する」を押してください)' : '');
+    }
+
+    document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => {
+      const pair = getCfg().mode === 'pair';
+      el('bulk').style.display = pair ? 'none' : '';
+      el('pin').style.display = pair ? '' : 'none';
+      lastKey = ''; lastNew = 0;
+      el('out').style.display = 'none';
+      updateButtons();
+    }));
+
+    el('preview').addEventListener('click', () => {
+      const cfg = getCfg();
+      busy = true; updateButtons();
+      showOut('確認中…');
+      google.script.run
+        .withSuccessHandler(r => {
+          busy = false;
+          lastKey = JSON.stringify(cfg); lastNew = r.newCount;
+          showOut(summaryText(r, true));
+          updateButtons();
+        })
+        .withFailureHandler(err => {
+          busy = false; lastKey = '';
+          showOut('エラー: ' + err.message);
+          updateButtons();
+        })
+        .previewSeed(cfg);
+    });
+
+    el('run').addEventListener('click', () => {
+      if (!confirm(lastNew + '件のレコードをスプレッドシートへ追記します。よろしいですか?')) return;
+      const cfg = getCfg();
+      busy = true; updateButtons();
+      showOut('作成中…');
+      google.script.run
+        .withSuccessHandler(r => {
+          busy = false;
+          lastNew = r.remaining;
+          showOut(summaryText(r, false));
+          updateButtons();
+        })
+        .withFailureHandler(err => {
+          busy = false; lastKey = '';
+          showOut('エラー: ' + err.message);
+          updateButtons();
+        })
+        .runSeed(cfg);
+    });
+
+    document.addEventListener('input', updateButtons);
+    document.addEventListener('change', () => { syncOptionInputs(); updateButtons(); });
+
+    google.script.run
+      .withSuccessHandler(opt => {
+        chars = opt.chars;
+        setupPickers(opt.brands);
+        addChecks('brands', opt.brands.map(b => ({ value: b.id, label: b.name })), 'brand');
+        addChecks('types', opt.types.map(t => ({ value: t, label: t })), 'type');
+        el('status').textContent = 'キャラ ' + opt.chars.length + '人 / ブランド ' + opt.brands.length +
+          '種 / タイプ ' + opt.types.length + '種';
+        syncOptionInputs();
+        updateButtons();
+      })
+      .withFailureHandler(err => { el('status').textContent = 'エラー: ' + err.message; })
+      .getSeedOptions();
+  </script>
+</body>
+</html>

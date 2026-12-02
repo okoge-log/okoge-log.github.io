@@ -7,6 +7,17 @@ import SectionHeading from '../components/SectionHeading.astro';
   <SectionHeading title="呼称表" lead="キャラクター同士の呼び方を、マトリクスまたはリストで確認できます。" />
 
   <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
+    <div id="ct-meta-filters" class="hidden grid gap-3 sm:grid-cols-2">
+      <div>
+        <label for="ct-brand" class="mb-1 block text-xs font-medium text-stone-600">ブランド</label>
+        <select id="ct-brand" class="field"><option value="">すべてのブランド</option></select>
+      </div>
+      <div>
+        <label for="ct-unit" class="mb-1 block text-xs font-medium text-stone-600">ユニット</label>
+        <select id="ct-unit" class="field"><option value="">すべてのユニット</option></select>
+      </div>
+    </div>
+
     <div class="grid gap-3 sm:grid-cols-3">
       <div>
         <label for="ct-caller" class="mb-1 block text-xs font-medium text-stone-600">呼ぶキャラ</label>
@@ -24,7 +35,15 @@ import SectionHeading from '../components/SectionHeading.astro';
 
     <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
       <p id="ct-count" class="text-stone-600" role="status" aria-live="polite">読み込み中…</p>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="inline-flex cursor-pointer items-center gap-1.5 text-xs text-stone-600">
+          <input id="ct-freeze" type="checkbox" class="rounded border-stone-300 text-accent-600" checked />
+          見出し・左列を固定
+        </label>
+        <label class="inline-flex cursor-pointer items-center gap-1.5 text-xs text-stone-600">
+          <input id="ct-show-copy" type="checkbox" class="rounded border-stone-300 text-accent-600" checked />
+          コピーボタン
+        </label>
         <div role="group" aria-label="表示切り替え" class="inline-flex overflow-hidden rounded-lg border border-stone-300">
           <button id="ct-view-matrix" type="button" class="bg-white px-3 py-1.5 text-sm aria-pressed:bg-accent-600 aria-pressed:text-white" aria-pressed="true">マトリクス</button>
           <button id="ct-view-list" type="button" class="border-l border-stone-300 bg-white px-3 py-1.5 text-sm aria-pressed:bg-accent-600 aria-pressed:text-white" aria-pressed="false">リスト</button>
@@ -36,10 +55,17 @@ import SectionHeading from '../components/SectionHeading.astro';
 
   <div id="ct-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
 
-  <section id="ct-matrix" aria-label="呼称マトリクス" class="overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-sm"></section>
+  <section id="ct-matrix" aria-label="呼称マトリクス" class="max-h-[75vh] overflow-auto rounded-xl border border-stone-200 bg-white shadow-sm"></section>
   <section id="ct-list" aria-label="呼称リスト" class="hidden"></section>
   <p id="ct-empty" class="hidden py-12 text-center text-stone-500">条件に一致する呼称はありません。</p>
   <p class="mt-3 text-xs text-stone-500">マトリクスは「縦軸 = 呼ぶキャラ」「横軸 = 呼ばれるキャラ」です。</p>
+
+  <div
+    id="ct-toast"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-stone-800 px-4 py-2 text-xs text-white opacity-0 shadow-lg transition-opacity"
+  ></div>
 </BaseLayout>
 
 <script>
