@@ -62,6 +62,7 @@ npm run preview        # ビルド結果を確認
 | `PUBLIC_GAS_CALLTABLE_API_URL` | 呼称表用 GAS 公開 Web API の URL。未設定時は `src/data/call-table.sample.json` |
 | `PUBLIC_GAS_QUOTES_API_URL` | 語録まとめ用 GAS 公開 Web API の URL。未設定時は `src/data/quotes.json`(Notion から取り込んだ静的データ) |
 | `PUBLIC_GAS_CHARACTERS_API_URL` / `PUBLIC_GAS_UNITS_API_URL` | キャラクターDB・ユニットDB用 GAS 公開 Web API の URL。未設定時は `src/data/characters.json` / `units.json`(Notion から取り込んだ静的データ) |
+| `PUBLIC_GAS_STORIES_API_URL` / `PUBLIC_GAS_SERIES_API_URL` | ストーリーDB・シリーズDB用 GAS 公開 Web API の URL。未設定時は `src/data/stories.json` / `series.json`(Notion から取り込んだ静的データ) |
 | `PUBLIC_SITE_TITLE` / `PUBLIC_SITE_DESCRIPTION` | サイト名・説明文(未設定時は `src/config/site.ts` の既定値) |
 | `SITE_URL` / `BASE_PATH` | ビルド時の `site` / `base`。既定は `https://okoge-log.github.io` と `/` |
 
@@ -116,6 +117,23 @@ npm run build
 - 画像はキャラクター 360px・アイコン 128px・ユニット 480px の webp に圧縮してリポジトリ内に保存します(約0.6MB)。
 
 **GAS に切り替える場合**: `PUBLIC_GAS_CHARACTERS_API_URL` / `PUBLIC_GAS_UNITS_API_URL` を設定すると、`src/lib/characters.ts` の `normalizeCharacters` / `normalizeUnits` が受け付ける配列(`characters.json` / `units.json` と同じ形。配列列はカンマ区切りでも可)から取得し、失敗時は同梱JSONを表示します。
+
+### ストーリー(`/stories/`)・シリーズ(`/series/`)
+
+Notion のストーリーDB(約3,300件)・シリーズDB(約850件)を静的ファイルとして取り込んだ別ページです。列の扱い・データ構造・URL設計・外部リンクの扱いは [`docs/databases.md`](docs/databases.md) を参照してください。
+
+**機能**: キーワード検索 / 種別(個別エピソードの表示切替)・媒体・初出の年 / カテゴリ・有償無償・ユニット・キャラクター(複数選択。キャラは「全員が登場」)/ 並び順 / ページネーション / 条件のURL共有(`/stories/?character=天ヶ瀬 冬馬,御手洗 翔太&media=サイスタ`)/ ストーリー詳細(シリーズ・登場キャラ・外部リンク・同シリーズ・関連)/ シリーズ詳細(含まれるストーリー一覧)/ キャラクター詳細の「関連するストーリー」。
+
+```bash
+npm run import:stories     # 公開ビューから再取得 (ffmpeg 不要)
+npm run check:links        # 外部リンクのドメイン別集計 (-- --check で到達確認)
+npm run build
+```
+
+- 外部リンク(アソビストア アーカイブ・wikiwiki・YouTube など)は第三者サイトです。`rel="noopener noreferrer"` で別タブに開き、詳細ページに注記を出しています。リンク先の都合で閲覧できなくなる場合があります。
+- `stories.json` / `series.json` は合計約3.2MB(gzip 後 約0.8MB)で、ストーリー/シリーズ一覧ページを開いたときだけ読み込まれます。
+
+**キャラクターのサムネイル**: `public/images/icons/` の公式アイコン(`01.webp`〜`54.webp`、`99.webp`)を `characters.json` の `thumbnail` として持ち、`src/lib/thumbnail.ts` 経由で各ページのキャラ表示に共通利用します。差し替えはファイルを置き換えて `npm run thumbnails`。
 
 ### 語録まとめ(`/quotes/`)
 

@@ -1,0 +1,34 @@
+---
+import type { StoryEntry } from '../lib/types';
+import { formatDate, mediaLabel } from '../lib/stories';
+import { withBase } from '../lib/url';
+
+interface Props {
+  stories: StoryEntry[];
+  /** 表示件数の上限 (超過分は省略し、呼び出し側が「すべて見る」リンクを出す) */
+  limit?: number;
+}
+const { stories, limit } = Astro.props;
+const shown = limit ? stories.slice(0, limit) : stories;
+---
+
+<ul class="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+  {
+    shown.map((s) => (
+      <li>
+        <a href={withBase(`/stories/${encodeURIComponent(s.id)}/`)} class="block px-4 py-2.5 no-underline hover:bg-stone-50">
+          <span class="flex flex-wrap items-center gap-x-2 text-[11px] text-stone-500">
+            <span>{s.date ? formatDate(s.date) : '日付不明'}</span>
+            <span>{mediaLabel(s.media)}</span>
+            {s.categories[0] && <span>{s.categories[0]}</span>}
+            {s.isEpisode && <span class="rounded bg-accent-50 px-1.5 text-accent-800">個別エピソード</span>}
+          </span>
+          <span class="block text-sm font-medium text-stone-900">
+            {s.name}
+            {s.isEpisode && s.episodeNo !== null && <span class="ml-1 text-xs font-normal text-stone-500">第{s.episodeNo}話</span>}
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ul>

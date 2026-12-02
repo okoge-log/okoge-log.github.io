@@ -11,7 +11,9 @@ import {
 import { resolveImageUrl } from '../../lib/image';
 import { characterThumbnail } from '../../lib/thumbnail';
 import { categoryClass } from '../../lib/notion-colors';
+import StoryList from '../../components/StoryList.astro';
 import { loadQuotesAtBuild } from '../../lib/quotes';
+import { loadStoriesAtBuild } from '../../lib/stories';
 import { richText, stripLinks } from '../../lib/rich-text';
 import { withBase } from '../../lib/url';
 
@@ -19,13 +21,15 @@ export async function getStaticPaths() {
   const characters = await loadCharactersAtBuild();
   const units = await loadUnitsAtBuild();
   const quotes = await loadQuotesAtBuild();
+  const allStories = (await loadStoriesAtBuild()).filter((s) => !s.isEpisode);
   return characters.map((entry, i) => ({
     params: { id: entry.id },
-    props: { entry, units, quotes, prev: characters[i - 1] ?? null, next: characters[i + 1] ?? null },
+    props: { entry, units, quotes, stories: allStories.filter((s) => s.characters.includes(entry.name)), prev: characters[i - 1] ?? null, next: characters[i + 1] ?? null },
   }));
 }
 
-const { entry, units, quotes, prev, next } = Astro.props;
+const { entry, units, quotes, stories, prev, next } = Astro.props;
+const latestStories = [...stories].sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.order - a.order);
 const meta = loadCharacterMeta();
 const attrColor = new Map(meta.attributes.map((a) => [a.name, a.color]));
 const unitByName = new Map(units.map((u) => [u.name, u]));
@@ -223,6 +227,18 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
           <p class="mt-2 flex flex-wrap gap-3 text-sm">
             <a href={callQuery('caller')}>呼称表で「{entry.name}」の呼び方を見る &rarr;</a>
             <a href={callQuery('target')}>呼称表で「{entry.name}」が呼ばれ方を見る &rarr;</a>
+          </p>
+        </section>
+      )
+    }
+
+    {
+      stories.length > 0 && (
+        <section class="mb-8" aria-labelledby="c-stories">
+          <h2 id="c-stories" class="mb-2 text-base font-bold text-stone-900">関連するストーリー(初出が新しい順)</h2>
+          <StoryList stories={latestStories} limit={10} />
+          <p class="mt-2 text-sm">
+            <a href={withBase(`/stories/?character=${encodeURIComponent(entry.name)}`)}>ストーリー一覧で「{entry.name}」が登場するストーリーを見る({stories.length}件) &rarr;</a>
           </p>
         </section>
       )

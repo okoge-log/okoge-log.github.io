@@ -1,0 +1,170 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import StoryList from '../../components/StoryList.astro';
+import { loadCharactersAtBuild } from '../../lib/characters';
+import { LINK_LABELS, formatDate, hostOf, linksOf, loadSeriesAtBuild, loadStoriesAtBuild, mediaLabel, siblingsOf } from '../../lib/stories';
+import { richText, stripLinks } from '../../lib/rich-text';
+import { thumbnailByName } from '../../lib/thumbnail';
+import { withBase } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const [stories, series, characters] = await Promise.all([loadStoriesAtBuild(), loadSeriesAtBuild(), loadCharactersAtBuild()]);
+  const storyById = new Map(stories.map((s) => [s.id, s]));
+  const seriesById = new Map(series.map((s) => [s.id, s]));
+  const charId = new Map(characters.map((c) => [c.name, c.id]));
+  return stories.map((entry) => ({ params: { id: entry.id }, props: { entry, series, seriesById, storyById, charId } }));
+}
+
+const { entry, series, seriesById, storyById, charId } = Astro.props;
+const links = linksOf(entry, seriesById);
+const siblings = siblingsOf(entry, series, storyById).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.order - b.order);
+const related = entry.relatedIds.map((id) => storyById.get(id)).filter((s) => !!s);
+const entrySeries = entry.seriesIds.map((id) => seriesById.get(id)).filter((s) => !!s);
+const description = stripLinks(entry.synopsis).replace(/\s+/g, ' ').slice(0, 120) || `${entry.name} (${mediaLabel(entry.media)})`;
+const storyFilter = (key: string, value: string) => withBase(`/stories/?${key}=${encodeURIComponent(value)}`);
+---
+
+<BaseLayout title={entry.name} description={description}>
+  <article class="mx-auto max-w-4xl">
+    <p class="mb-4 text-sm"><a href={withBase('/stories/')} id="s-back">&larr; ストーリー一覧へ戻る</a></p>
+
+    <header class="mb-8">
+      <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
+        <span>{entry.date ? formatDate(entry.date) : '日付不明'}</span>
+        <a href={entry.media ? storyFilter('media', entry.media) : withBase('/stories/')}>{mediaLabel(entry.media)}</a>
+        {entry.isEpisode && <span class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800">個別エピソード{entry.episodeNo !== null ? ` 第${entry.episodeNo}話` : ''}</span>}
+      </p>
+      <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+      {entry.altNames.length > 0 && <p class="mt-1 text-xs text-stone-500">別名: {entry.altNames.join(' / ')}</p>}
+      {
+        entry.categories.length > 0 && (
+          <ul class="mt-3 flex flex-wrap gap-1.5">
+            {entry.categories.map((c) => (
+              <li>
+                <a href={storyFilter('category', c)} class="chip no-underline">{c}</a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      {entry.synopsis && <p class="mt-4 whitespace-pre-line leading-relaxed text-stone-700" set:html={richText(entry.synopsis)} />}
+      {entry.note && <p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-stone-600" set:html={richText(entry.note)} />}
+    </header>
+
+    <dl class="card mb-8 grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">
+      {
+        entrySeries.length > 0 && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">シリーズ</dt>
+            <dd>
+              <ul class="flex flex-wrap gap-1.5">
+                {entrySeries.map((s) => (
+                  <li>
+                    <a href={withBase(`/series/${encodeURIComponent(s!.id)}/`)} class="chip no-underline">{s!.name}</a>
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )
+      }
+      {
+        entry.characters.length > 0 && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">登場キャラクター<span class="ml-1 font-normal">(タップでそのキャラのストーリー一覧)</span></dt>
+            <dd>
+              <ul class="flex flex-wrap gap-1.5">
+                {entry.characters.map((name) => (
+                  <li class="inline-flex items-center gap-1">
+                    <a href={storyFilter('character', name)} class="chip gap-1.5 !pl-1.5 no-underline">
+                      {thumbnailByName(name) && <img src={thumbnailByName(name)} alt="" width="20" height="20" loading="lazy" class="h-5 w-5 rounded-full bg-white object-cover" />}
+                      {name}
+                      {entry.pickupCharacters.includes(name) && <span class="text-[10px] text-accent-700">ピックアップ</span>}
+                    </a>
+                    {charId.get(name) && (
+                      <a href={withBase(`/characters/${encodeURIComponent(charId.get(name)!)}/`)} class="text-[11px]" aria-label={`${name}のプロフィール`}>プロフィール</a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )
+      }
+      {
+        entry.units.length > 0 && (
+          <div>
+            <dt class="mb-1 text-xs font-medium text-stone-500">ユニット</dt>
+            <dd class="flex flex-wrap gap-1.5">{entry.units.map((u) => <a href={storyFilter('unit', u)} class="chip no-underline">{u}</a>)}</dd>
+          </div>
+        )
+      }
+      {
+        entry.paidTypes.length > 0 && (
+          <div>
+            <dt class="mb-1 text-xs font-medium text-stone-500">有償/無償</dt>
+            <dd class="flex flex-wrap gap-1.5">{entry.paidTypes.map((p) => <a href={storyFilter('paid', p)} class="chip no-underline">{p}</a>)}</dd>
+          </div>
+        )
+      }
+      {
+        entry.tags.length > 0 && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">タグ</dt>
+            <dd class="flex flex-wrap gap-1.5">{entry.tags.map((t) => <a href={storyFilter('q', t)} class="chip no-underline">{t}</a>)}</dd>
+          </div>
+        )
+      }
+      {(entry.episodeCount || entry.stillCount) && (
+        <div>
+          <dt class="mb-1 text-xs font-medium text-stone-500">収録内容</dt>
+          <dd class="text-stone-700">
+            {entry.episodeCount ? `エピソード ${entry.episodeCount} 話` : ''}{entry.episodeCount && entry.stillCount ? ' / ' : ''}{entry.stillCount ? `スチル ${entry.stillCount} 枚` : ''}
+            {entry.hasVoice && !entry.voiceMissing ? ' / ボイスあり' : ''}
+          </dd>
+        </div>
+      )}
+    </dl>
+
+    {
+      links.length > 0 && (
+        <section class="mb-8" aria-labelledby="links-heading">
+          <h2 id="links-heading" class="mb-2 text-lg font-bold text-stone-900">外部リンク</h2>
+          <ul class="card divide-y divide-stone-200">
+            {links.map((l) => (
+              <li class="px-4 py-2.5 text-sm">
+                <a href={l.url} target="_blank" rel="noopener noreferrer" class="font-medium">{LINK_LABELS[l.kind].label}<span aria-hidden="true"> ↗</span></a>
+                <span class="ml-2 text-xs text-stone-500">{hostOf(l.url)}({LINK_LABELS[l.kind].note})</span>
+              </li>
+            ))}
+          </ul>
+          <p class="mt-2 text-xs leading-relaxed text-stone-500">
+            外部サイトへ移動します。リンク先は第三者が運営しており、内容の変更・終了により閲覧できなくなる場合があります。
+            動画・画像・本文などの権利は各権利者に帰属します。
+          </p>
+        </section>
+      )
+    }
+
+    {
+      siblings.length > 0 && (
+        <section class="mb-8" aria-labelledby="sib-heading">
+          <h2 id="sib-heading" class="mb-2 text-lg font-bold text-stone-900">同じシリーズのストーリー <span class="text-sm font-normal text-stone-500">({siblings.length}件)</span></h2>
+          <StoryList stories={siblings} limit={30} />
+          {siblings.length > 30 && entrySeries[0] && (
+            <p class="mt-2 text-sm"><a href={withBase(`/stories/?series=${entrySeries[0].id}&kind=all`)}>すべて見る({siblings.length}件) &rarr;</a></p>
+          )}
+        </section>
+      )
+    }
+
+    {
+      related.length > 0 && (
+        <section class="mb-8" aria-labelledby="rel-heading">
+          <h2 id="rel-heading" class="mb-2 text-lg font-bold text-stone-900">関連ストーリー</h2>
+          <StoryList stories={related as any} />
+        </section>
+      )
+    }
+  </article>
+</BaseLayout>

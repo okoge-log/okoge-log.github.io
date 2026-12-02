@@ -79,6 +79,21 @@ export function propRich(props, key) {
   return out.trim();
 }
 
+/** 日付プロパティ: { start: 'YYYY-MM-DD', end: 'YYYY-MM-DD' | '' } (なければ null) */
+export function propDate(props, key) {
+  const prop = key ? props?.[key] : null;
+  if (!Array.isArray(prop)) return null;
+  for (const seg of prop) {
+    for (const d of seg?.[1] || []) {
+      if (d[0] === 'd' && d[1]?.start_date) return { start: d[1].start_date, end: d[1].end_date || '' };
+    }
+  }
+  // 日付型に変換される前の行は「2014/08/12」のような文字列で入っていることがある
+  const m = plainText(prop).trim().match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+  if (m) return { start: `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`, end: '' };
+  return null;
+}
+
 export const propChecked = (props, key) => !!key && props?.[key]?.[0]?.[0] === 'Yes';
 
 export const propMulti = (props, key) =>
@@ -154,7 +169,7 @@ export function createNotionClient(origin) {
       source: { type: 'collection', id: collectionId, spaceId },
       collectionView: { id: viewId, spaceId },
       loader: {
-        reducers: { results: { type: 'results', limit: 2000 } },
+        reducers: { results: { type: 'results', limit: 20000 } },
         sort: [],
         searchQuery: '',
         userTimeZone: 'Asia/Tokyo',
@@ -201,7 +216,11 @@ export function createNotionClient(origin) {
     const activeView = views.find((v) => v.id === viewParam) || views[0];
 
     const res = await queryAllRows(collectionId, activeView.id);
-    const rows = res.ids.map((id) => getVal(res.recordMap.block?.[id])).filter((b) => b && b.alive !== false);
+    // 件数が多いと queryCollection の recordMap には一部の行しか含まれないため、不足分は個別に取得する
+    const have = res.recordMap.block || {};
+    const missing = res.ids.filter((id) => !getVal(have[id]));
+    if (missing.length > 0) Object.assign(have, await fetchRecords('block', missing));
+    const rows = res.ids.map((id) => getVal(have[id])).filter((b) => b && b.alive !== false);
     return {
       origin: url.origin,
       sourceUrl,

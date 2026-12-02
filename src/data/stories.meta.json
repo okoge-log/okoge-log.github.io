@@ -1,0 +1,1220 @@
+{
+  "source": {
+    "stories": {
+      "url": "https://okoge-p.notion.site/189b0b837a5b80b2aef2d1cf184513dc?v=192b0b837a5b803b925e000c5bd012fa",
+      "pageId": "189b0b83-7a5b-80b2-aef2-d1cf184513dc",
+      "viewId": "192b0b83-7a5b-803b-925e-000c5bd012fa",
+      "collectionId": "189b0b83-7a5b-8083-a9fd-000bf4573cd8"
+    },
+    "series": {
+      "url": "https://okoge-p.notion.site/c17929aae7df4fdaa53de91be3edeac3?v=c1010277e4ce4d4190c10deeacc695e6",
+      "pageId": "c17929aa-e7df-4fda-a53d-e91be3edeac3",
+      "viewId": "c1010277-e4ce-4d41-90c1-0deeacc695e6",
+      "collectionId": "e5a6ba20-398f-4b86-abb5-8e33d36d3265"
+    }
+  },
+  "fetchedAt": "2026-12-02T19:19:14.503Z",
+  "counts": {
+    "stories": 3316,
+    "queriedStories": 3317,
+    "series": 848,
+    "episodes": 869
+  },
+  "excluded": {
+    "editing": 0,
+    "noDate": 1,
+    "future": 0
+  },
+  "linkStats": {
+    "detail": 1260,
+    "wiki": 1995,
+    "magazine": 383,
+    "play": 2796,
+    "official": 50
+  },
+  "categories": [
+    {
+      "name": "雑誌",
+      "media": "モバエム",
+      "order": 0
+    },
+    {
+      "name": "イベントアルバム",
+      "media": "モバエム",
+      "order": 1
+    },
+    {
+      "name": "SideMemories",
+      "media": "モバエム",
+      "order": 2
+    },
+    {
+      "name": "日常での１コマ",
+      "media": "モバエム",
+      "order": 3
+    },
+    {
+      "name": "モバエム・キャンペーン",
+      "media": "モバエム",
+      "order": 4
+    },
+    {
+      "name": "315 DRAMA ON ST@GE",
+      "media": "モバエム",
+      "order": 4
+    },
+    {
+      "name": "エムステ・イベントストーリー",
+      "media": "エムステ",
+      "order": 5
+    },
+    {
+      "name": "エムステ・キャンペーン",
+      "media": "エムステ",
+      "order": 6
+    },
+    {
+      "name": "サイスタ・メインストーリー",
+      "media": "サイスタ",
+      "order": 7
+    },
+    {
+      "name": "サイスタ・イベントストーリー",
+      "media": "サイスタ",
+      "order": 8
+    },
+    {
+      "name": "サイスタ・アイドルエピソード",
+      "media": "サイスタ",
+      "order": 9
+    },
+    {
+      "name": "サイスタ・エピソードゼロ",
+      "media": "サイスタ",
+      "order": 10
+    },
+    {
+      "name": "サイスタ・エクストラストーリー",
+      "media": "サイスタ",
+      "order": 11
+    },
+    {
+      "name": "サイスタ・ガシャ＆キャンペーン",
+      "media": "サイスタ",
+      "order": 12
+    },
+    {
+      "name": "CONNECT WITH STAGE！",
+      "media": "ポータル",
+      "order": 13
+    },
+    {
+      "name": "CONNECT WITH MUSIC！",
+      "media": "ポータル",
+      "order": 14
+    },
+    {
+      "name": "CONNECT WITH OTHERS！",
+      "media": "ポータル",
+      "order": 15
+    },
+    {
+      "name": "アイドルたちの1コマ",
+      "media": "ポータル",
+      "order": 16
+    },
+    {
+      "name": "Other（その他ストーリー）",
+      "media": "ポータル",
+      "order": 17
+    },
+    {
+      "name": "リアルイベント",
+      "media": "",
+      "order": 77
+    },
+    {
+      "name": "MV",
+      "media": "サイスタ",
+      "order": 88
+    },
+    {
+      "name": "Other",
+      "media": "",
+      "order": 99
+    }
+  ],
+  "stories": {
+    "title": "SideM ポータルストーリー＆イベントDB",
+    "properties": [
+      {
+        "name": "リンク情報",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "ネタバレ解禁状態",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "カテゴリ（出力用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "関連ストーリー＆イベント",
+        "type": "relation",
+        "status": "migrated",
+        "field": "relatedIds",
+        "note": "自己リレーション。短いIDの配列に正規化",
+        "filled": 1165,
+        "total": 3317
+      },
+      {
+        "name": "ボイスアーカイブ未収録",
+        "type": "checkbox",
+        "status": "migrated",
+        "field": "voiceMissing",
+        "note": "",
+        "filled": 281,
+        "total": 3317
+      },
+      {
+        "name": "あらすじ",
+        "type": "text",
+        "status": "migrated",
+        "field": "synopsis",
+        "note": "",
+        "filled": 939,
+        "total": 3317
+      },
+      {
+        "name": "解説&備考の情報",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "公開済み",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "タイムラインのみ表示",
+        "type": "checkbox",
+        "status": "migrated",
+        "field": "timelineOnly",
+        "note": "",
+        "filled": 393,
+        "total": 3317
+      },
+      {
+        "name": "複数エピソード",
+        "type": "checkbox",
+        "status": "migrated",
+        "field": "isMulti",
+        "note": "",
+        "filled": 2154,
+        "total": 3317
+      },
+      {
+        "name": "動画開始時間（秒）",
+        "type": "number",
+        "status": "migrated",
+        "field": "videoStart",
+        "note": "",
+        "filled": 229,
+        "total": 3317
+      },
+      {
+        "name": "編集作業中",
+        "type": "checkbox",
+        "status": "derived",
+        "field": "-",
+        "note": "行の除外条件にのみ使用 (チェック済みの行は取り込まない)",
+        "filled": 560,
+        "total": 3317
+      },
+      {
+        "name": "一覧表示リンク",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "シリーズ名（検索用）",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ (シリーズ名 + 補足ワード)。シリーズDBを参照",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "ピックアップ対象アイドル詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "pickupCharacters",
+        "note": "キャラクターDBへのリレーション。名前の配列に正規化",
+        "filled": 354,
+        "total": 3317
+      },
+      {
+        "name": "シリーズ（出力用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "登場ユニット詳細",
+        "type": "rollup",
+        "status": "derived",
+        "field": "units",
+        "note": "ロールアップ。キャラクターの所属ユニットから再計算",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "公式ページURL",
+        "type": "url",
+        "status": "migrated",
+        "field": "links[kind=official]",
+        "note": "",
+        "filled": 52,
+        "total": 3317
+      },
+      {
+        "name": "ボイス",
+        "type": "checkbox",
+        "status": "migrated",
+        "field": "hasVoice",
+        "note": "",
+        "filled": 1248,
+        "total": 3317
+      },
+      {
+        "name": "エピソード数表示オプション",
+        "type": "select",
+        "status": "migrated",
+        "field": "episodeLabel",
+        "note": "「◯日目」などの単位表示",
+        "filled": 824,
+        "total": 3317
+      },
+      {
+        "name": "表示用シリーズ詳細",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "表示用カテゴリ",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "order（カテゴリ）",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ (カテゴリDBの並び順。メディア/カテゴリの並びは meta に保持)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "シリーズ詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "seriesIds",
+        "note": "シリーズDBへのリレーション。短いIDの配列に正規化",
+        "filled": 2479,
+        "total": 3317
+      },
+      {
+        "name": "ボイス視聴可",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "説明",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "ユニット",
+        "type": "rollup",
+        "status": "derived",
+        "field": "units",
+        "note": "ロールアップ。キャラクターの所属ユニットから再計算",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "個別エピソード",
+        "type": "checkbox",
+        "status": "migrated",
+        "field": "isEpisode",
+        "note": "",
+        "filled": 869,
+        "total": 3317
+      },
+      {
+        "name": "登場キャラクター",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ (キャラクター画像)。キャラクターDBのサムネイルを参照",
+        "filled": 1,
+        "total": 3317
+      },
+      {
+        "name": "公開経過日数",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "カテゴリ（詳細）",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ (カテゴリ名の重複)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "ピックアップアイドル",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ (画像)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "ピックアップ",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "一覧表示用説明",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "エピソード数",
+        "type": "number",
+        "status": "migrated",
+        "field": "episodeCount",
+        "note": "",
+        "filled": 2954,
+        "total": 3317
+      },
+      {
+        "name": "タグ",
+        "type": "multi_select",
+        "status": "migrated",
+        "field": "tags",
+        "note": "",
+        "filled": 534,
+        "total": 3317
+      },
+      {
+        "name": "order（タイムライン）",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ (タイムライン用の並び順)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "スチル枚数",
+        "type": "number",
+        "status": "migrated",
+        "field": "stillCount",
+        "note": "",
+        "filled": 659,
+        "total": 3317
+      },
+      {
+        "name": "リンクボタン",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "ピックアップ対象アイドル",
+        "type": "rollup",
+        "status": "derived",
+        "field": "pickupCharacters",
+        "note": "ロールアップ。リレーションから再計算",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "表示用タイトル（タイムライン）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "有償タイプ",
+        "type": "multi_select",
+        "status": "migrated",
+        "field": "paidTypes",
+        "note": "",
+        "filled": 3241,
+        "total": 3317
+      },
+      {
+        "name": "ピックアップオススメ表示",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "関連ストーリー（表示用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "エピソード番号",
+        "type": "number",
+        "status": "migrated",
+        "field": "episodeNo",
+        "note": "再生URL生成にも使用",
+        "filled": 2039,
+        "total": 3317
+      },
+      {
+        "name": "登場ユニット",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ (ユニット画像)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "スチル",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 2,
+        "total": 3317
+      },
+      {
+        "name": "order（シリーズ）",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ (シリーズの並び順)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "詳細URL",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "名前（ﾓﾊﾞｴﾑ）",
+        "type": "text",
+        "status": "migrated",
+        "field": "altNames",
+        "note": "検索用",
+        "filled": 384,
+        "total": 3317
+      },
+      {
+        "name": "ストーリーメモ",
+        "type": "text",
+        "status": "ignored",
+        "field": "-",
+        "note": "作業メモ (全行空)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "order",
+        "type": "number",
+        "status": "migrated",
+        "field": "order",
+        "note": "同日内の並び順",
+        "filled": 2878,
+        "total": 3317
+      },
+      {
+        "name": "エピソード再生URL",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 2,
+        "total": 3317
+      },
+      {
+        "name": "関連雑誌・詳細URL",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "初出",
+        "type": "date",
+        "status": "migrated",
+        "field": "date",
+        "note": "日付。一覧の並び順に使用",
+        "filled": 3316,
+        "total": 3317
+      },
+      {
+        "name": "関連ストーリー＆イベント（入力用）",
+        "type": "text",
+        "status": "ignored",
+        "field": "-",
+        "note": "入力用の補助列 (全行空)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "初出メディア",
+        "type": "rollup",
+        "status": "derived",
+        "field": "media",
+        "note": "ロールアップ。カテゴリDBの初出メディアから再計算",
+        "filled": 2716,
+        "total": 3317
+      },
+      {
+        "name": "カテゴリ詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "categories",
+        "note": "カテゴリDBへのリレーション。カテゴリ名の配列に正規化",
+        "filled": 3316,
+        "total": 3317
+      },
+      {
+        "name": "検索用補足ワード",
+        "type": "text",
+        "status": "migrated",
+        "field": "altNames",
+        "note": "検索用",
+        "filled": 2,
+        "total": 3317
+      },
+      {
+        "name": "名前（略称）",
+        "type": "text",
+        "status": "migrated",
+        "field": "altNames",
+        "note": "検索用",
+        "filled": 37,
+        "total": 3317
+      },
+      {
+        "name": "タイトル",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "画像設定済み",
+        "type": "checkbox",
+        "status": "ignored",
+        "field": "-",
+        "note": "作業用チェック",
+        "filled": 4,
+        "total": 3317
+      },
+      {
+        "name": "課金形態（表示用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "関連雑誌ページ識別ID",
+        "type": "text",
+        "status": "migrated",
+        "field": "magazineId",
+        "note": "雑誌ページのリンク生成用",
+        "filled": 383,
+        "total": 3317
+      },
+      {
+        "name": "エピソード基本情報",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "動画ID",
+        "type": "text",
+        "status": "migrated",
+        "field": "videoId",
+        "note": "YouTube の動画ID (リンク生成用)",
+        "filled": 247,
+        "total": 3317
+      },
+      {
+        "name": "初出（シリーズ）",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ (シリーズの初出)。シリーズDBを参照",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "アーカイブ未収録",
+        "type": "checkbox",
+        "status": "migrated",
+        "field": "archiveMissing",
+        "note": "リンク生成に使用 (true なら詳細URLなし)",
+        "filled": 545,
+        "total": 3317
+      },
+      {
+        "name": "公式アーカイブ",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "名前（検索用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "キャラクター詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "characters",
+        "note": "キャラクターDBへのリレーション。名前の配列に正規化 (結合キー=キャラクター名)",
+        "filled": 3309,
+        "total": 3317
+      },
+      {
+        "name": "アーカイブ収録",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "識別ID",
+        "type": "text",
+        "status": "migrated",
+        "field": "sourceId",
+        "note": "リンク生成の元 (asobistory のID)",
+        "filled": 2459,
+        "total": 3317
+      },
+      {
+        "name": "タイムライン非表示",
+        "type": "checkbox",
+        "status": "migrated",
+        "field": "timelineHidden",
+        "note": "",
+        "filled": 744,
+        "total": 3317
+      },
+      {
+        "name": "キャラクター",
+        "type": "rollup",
+        "status": "derived",
+        "field": "characters",
+        "note": "ロールアップ。キャラクター詳細リレーションから再計算",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "話数（表示用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "その他ページURL",
+        "type": "url",
+        "status": "migrated",
+        "field": "links[kind=other] / otherUrl",
+        "note": "",
+        "filled": 569,
+        "total": 3317
+      },
+      {
+        "name": "ピックアップ対象ユニット",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ。ピックアップ対象アイドルから算出できる",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "解説＆備考",
+        "type": "text",
+        "status": "migrated",
+        "field": "note",
+        "note": "",
+        "filled": 104,
+        "total": 3317
+      },
+      {
+        "name": "非公式まとめURL",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "order（キャラクター） ",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ (キャラクターの並び順)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "公開経過月数",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "カテゴリ",
+        "type": "rollup",
+        "status": "derived",
+        "field": "categories",
+        "note": "ロールアップ。カテゴリ詳細リレーションから再計算",
+        "filled": 0,
+        "total": 3317
+      },
+      {
+        "name": "名前",
+        "type": "title",
+        "status": "migrated",
+        "field": "name",
+        "note": "タイトル列",
+        "filled": 3315,
+        "total": 3317
+      },
+      {
+        "name": "キャラクター（入力用）",
+        "type": "multi_select",
+        "status": "ignored",
+        "field": "-",
+        "note": "入力用の補助列。キャラクター詳細リレーションを正とする",
+        "filled": 17,
+        "total": 3317
+      }
+    ]
+  },
+  "series": {
+    "title": "SideMシリーズDB",
+    "properties": [
+      {
+        "name": "キャラクター",
+        "type": "rollup",
+        "status": "derived",
+        "field": "characters",
+        "note": "ロールアップ。リレーションから再計算",
+        "filled": 0,
+        "total": 848
+      },
+      {
+        "name": "シリーズ名（検索用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 848
+      },
+      {
+        "name": "キャラクター詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "characters",
+        "note": "キャラクターDBへのリレーション。名前の配列に正規化",
+        "filled": 846,
+        "total": 848
+      },
+      {
+        "name": "関連ストーリー",
+        "type": "relation",
+        "status": "migrated",
+        "field": "storyIds",
+        "note": "ストーリーDBへのリレーション。ストーリー側の「シリーズ詳細」と合わせて短いIDに正規化",
+        "filled": 791,
+        "total": 848
+      },
+      {
+        "name": "ストーリー",
+        "type": "checkbox",
+        "status": "migrated",
+        "field": "hasStories",
+        "note": "チェックボックス (ストーリーを持つシリーズ)",
+        "filled": 831,
+        "total": 848
+      },
+      {
+        "name": "アーカイブURL",
+        "type": "url",
+        "status": "migrated",
+        "field": "archiveUrl",
+        "note": "",
+        "filled": 830,
+        "total": 848
+      },
+      {
+        "name": "検索用補足ワード",
+        "type": "text",
+        "status": "migrated",
+        "field": "altNames",
+        "note": "検索用",
+        "filled": 154,
+        "total": 848
+      },
+      {
+        "name": "関連フォト&カード",
+        "type": "relation",
+        "status": "migrated",
+        "field": "refs.cards",
+        "note": "フォト&カードDBのレコード短ID。フォト&カードDB移植時の結合キー",
+        "filled": 668,
+        "total": 848
+      },
+      {
+        "name": "order",
+        "type": "number",
+        "status": "migrated",
+        "field": "order",
+        "note": "",
+        "filled": 836,
+        "total": 848
+      },
+      {
+        "name": "テキスト",
+        "type": "text",
+        "status": "migrated",
+        "field": "text",
+        "note": "",
+        "filled": 683,
+        "total": 848
+      },
+      {
+        "name": "関連衣装 ＆ 立ち絵",
+        "type": "relation",
+        "status": "migrated",
+        "field": "refs.costumes",
+        "note": "衣装＆立ち絵DBのレコード短ID。移植時の結合キー",
+        "filled": 97,
+        "total": 848
+      },
+      {
+        "name": "カテゴリ",
+        "type": "multi_select",
+        "status": "migrated",
+        "field": "categories",
+        "note": "",
+        "filled": 840,
+        "total": 848
+      },
+      {
+        "name": "シリーズ名",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 848
+      },
+      {
+        "name": "その他URL",
+        "type": "url",
+        "status": "migrated",
+        "field": "otherUrl",
+        "note": "",
+        "filled": 2,
+        "total": 848
+      },
+      {
+        "name": "関連シリーズ",
+        "type": "relation",
+        "status": "migrated",
+        "field": "relatedIds",
+        "note": "自己リレーション。短いIDに正規化",
+        "filled": 231,
+        "total": 848
+      },
+      {
+        "name": "関連漫画数",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ (件数)。refs.manga の件数",
+        "filled": 0,
+        "total": 848
+      },
+      {
+        "name": "Wiki URL",
+        "type": "url",
+        "status": "migrated",
+        "field": "wikiUrl",
+        "note": "非公式まとめ (第三者サイト)",
+        "filled": 836,
+        "total": 848
+      },
+      {
+        "name": "関連漫画",
+        "type": "relation",
+        "status": "migrated",
+        "field": "refs.manga",
+        "note": "漫画DBのレコード短ID。移植時の結合キー",
+        "filled": 459,
+        "total": 848
+      },
+      {
+        "name": "登場キャラクター",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ (画像)",
+        "filled": 0,
+        "total": 848
+      },
+      {
+        "name": "登場ユニット",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ (画像)",
+        "filled": 0,
+        "total": 848
+      },
+      {
+        "name": "画像設定済み",
+        "type": "checkbox",
+        "status": "ignored",
+        "field": "-",
+        "note": "作業用チェック",
+        "filled": 54,
+        "total": 848
+      },
+      {
+        "name": "ユニット",
+        "type": "rollup",
+        "status": "derived",
+        "field": "units",
+        "note": "ロールアップ。キャラクターの所属ユニットから再計算",
+        "filled": 0,
+        "total": 848
+      },
+      {
+        "name": "年代",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 848
+      },
+      {
+        "name": "メディア",
+        "type": "multi_select",
+        "status": "migrated",
+        "field": "media",
+        "note": "",
+        "filled": 848,
+        "total": 848
+      },
+      {
+        "name": "ｼﾘｰｽﾞ名（ﾓﾊﾞｴﾑ）",
+        "type": "text",
+        "status": "migrated",
+        "field": "altNames",
+        "note": "検索用",
+        "filled": 538,
+        "total": 848
+      },
+      {
+        "name": "関連衣装数",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ (件数)。refs.costumes の件数",
+        "filled": 0,
+        "total": 848
+      },
+      {
+        "name": "月",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 848
+      },
+      {
+        "name": "初出",
+        "type": "date",
+        "status": "migrated",
+        "field": "date",
+        "note": "",
+        "filled": 822,
+        "total": 848
+      },
+      {
+        "name": "シリーズ連作",
+        "type": "checkbox",
+        "status": "migrated",
+        "field": "isSerial",
+        "note": "",
+        "filled": 683,
+        "total": 848
+      },
+      {
+        "name": "ポータル識別ID",
+        "type": "text",
+        "status": "migrated",
+        "field": "portalId",
+        "note": "",
+        "filled": 517,
+        "total": 848
+      },
+      {
+        "name": "関連カード数",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ (件数)。refs.cards の件数",
+        "filled": 0,
+        "total": 848
+      },
+      {
+        "name": "名前",
+        "type": "title",
+        "status": "migrated",
+        "field": "name",
+        "note": "タイトル列",
+        "filled": 848,
+        "total": 848
+      },
+      {
+        "name": "備考",
+        "type": "text",
+        "status": "migrated",
+        "field": "note",
+        "note": "",
+        "filled": 66,
+        "total": 848
+      }
+    ]
+  },
+  "warnings": []
+}

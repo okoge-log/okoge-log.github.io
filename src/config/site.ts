@@ -19,6 +19,8 @@ export const siteConfig = {
   quotesApiUrl: clean(env.PUBLIC_GAS_QUOTES_API_URL),
   charactersApiUrl: clean(env.PUBLIC_GAS_CHARACTERS_API_URL),
   unitsApiUrl: clean(env.PUBLIC_GAS_UNITS_API_URL),
+  storiesApiUrl: clean(env.PUBLIC_GAS_STORIES_API_URL),
+  seriesApiUrl: clean(env.PUBLIC_GAS_SERIES_API_URL),
   r2BaseUrl: clean(env.PUBLIC_R2_BASE_URL),
 
   /** 表示件数など */
@@ -26,6 +28,8 @@ export const siteConfig = {
   quotesPageSize: 20,
   charactersPageSize: 24,
   unitsPageSize: 12,
+  storiesPageSize: 30,
+  seriesPageSize: 24,
   home: {
     latestItems: 4,
     latestPosts: 3,
@@ -38,6 +42,8 @@ export const siteConfig = {
     { label: '呼称表', href: '/call-table/' },
     { label: 'キャラクター', href: '/characters/' },
     { label: 'ユニット', href: '/units/' },
+    { label: 'ストーリー', href: '/stories/' },
+    { label: 'シリーズ', href: '/series/' },
     { label: '語録まとめ', href: '/quotes/' },
     { label: 'ブログ', href: '/blog/' },
   ],
