@@ -67,6 +67,7 @@ npm run preview        # ビルド結果を確認
 | `PUBLIC_GAS_DOCUMENTS_API_URL` | 資料関係DB用 GAS 公開 Web API の URL。未設定時は `src/data/documents.json`。個人用画像のパスは含めないでください(`private/` 始まりは破棄) |
 | `PUBLIC_GAS_MANGA_API_URL` / `PUBLIC_GAS_MANGA_AUTHORS_API_URL` | 漫画DB・漫画作者DB用 GAS 公開 Web API の URL。未設定時は `src/data/manga.json` / `manga-authors.json`。画像パスは含めないでください |
 | `PUBLIC_GAS_CARDS_API_URL` | フォト&カードDB用 GAS 公開 Web API の URL。未設定時は `src/data/cards.json`。画像パスは含めないでください |
+| `PUBLIC_GAS_LIGHTS_API_URL` | コンサートライトDB用 GAS 公開 Web API の URL。未設定時は `src/data/lights.json` |
 | `PUBLIC_R2_PRIVATE_BASE_URL` | 個人用画像のバケット(Cloudflare Access で保護)のURL。**公開サイトのビルドでは必ず未設定にしてください**(`PUBLIC_` の値は配信物に埋め込まれます)。未設定だと個人用画像は表示されず、プレースホルダーになります。設定は自分専用の閲覧環境のビルドだけ。詳細は「個人用画像の置き場所とアクセス保護」 |
 | `PUBLIC_SITE_TITLE` / `PUBLIC_SITE_DESCRIPTION` | サイト名・説明文(未設定時は `src/config/site.ts` の既定値) |
 | `SITE_URL` / `BASE_PATH` | ビルド時の `site` / `base`。既定は `https://okoge-log.github.io` と `/` |
@@ -188,6 +189,17 @@ Notion の漫画DB(2,458件)と漫画作者DB(18名)を取り込んだページ�
 npm run import:manga                          # 公開ビューから再取得(約1分)
 npm run import:manga -- --csv <漫画DB.csv>    # 公開ビューに無い行・列をCSVで補う(任意)
 npm run images:manga                          # 画像を取得 → image-out/ (現状は0枚。常に個人用)
+```
+
+### ライト(`/lights/`)
+
+Notion の「SideM公式ライト・必要電池リスト」(37件)を取り込んだページです。ライトごとの必要電池(型番・個数・ドライバー要否)を、電池別・ライト種別ごとの見出し付きで確認できます。電池は型番と個数で構造化してあり、将来「ライトを選んで必要な電池を集計する」機能を足せますが、選択機能は未実装です。列の扱い・CSVとの差は [`docs/databases.md`](docs/databases.md) を参照してください。
+
+**機能**: キーワード検索 / ライト種別・電池の型番・カラータイプ・タイプ / ドライバー必須のみ / 一覧表の対象のみ / 並び順(電池別・ライト別・新旧・名前) / ページネーション / 条件のURL共有
+
+```bash
+npm run import:lights    # 公開ビューから再取得
+npm run images:lights    # イラスト23枚を取得 → image-out/ (公開用。R2 公開バケットへ)
 ```
 
 ### 画像の公開用 / 個人用と R2

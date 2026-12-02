@@ -1,0 +1,175 @@
+{
+  "source": {
+    "url": "https://okoge-p.notion.site/190b0b837a5b80e6a748cac943fd5fa9?v=1b1b0b837a5b8025b8e8000ca0f1d6db",
+    "pageId": "190b0b83-7a5b-80e6-a748-cac943fd5fa9",
+    "viewId": "1b1b0b83-7a5b-8025-b8e8-000ca0f1d6db",
+    "collectionId": "190b0b83-7a5b-8161-a9cd-000b2e3d0dcd"
+  },
+  "fetchedAt": "2026-12-02T20:11:34.082Z",
+  "counts": {
+    "lights": 37,
+    "hiddenInTable": 12,
+    "withImage": 37,
+    "withEvent": 36,
+    "withDate": 36,
+    "needsDriver": 8,
+    "byBattery": {
+      "CR1616": 6,
+      "CR1220": 4,
+      "LR44": 21,
+      "CR2032": 3,
+      "CR1632": 1,
+      "CR2016": 2
+    },
+    "byKind": {
+      "リングライト": 9,
+      "マルチカラーライト": 8,
+      "コンサートライト": 14,
+      "バングルライト": 6
+    }
+  },
+  "images": {
+    "mode": "all",
+    "images": 23,
+    "public": 23,
+    "private": 0,
+    "fetched": 23,
+    "failed": 0,
+    "origBytes": 386521,
+    "savedBytes": 144580
+  },
+  "lights": {
+    "title": "SideM公式ライト・必要電池リスト",
+    "properties": [
+      {
+        "name": "関連初出",
+        "type": "date",
+        "status": "migrated",
+        "field": "date",
+        "note": "date。ライトの初出日 (イベント日)",
+        "filled": 36,
+        "total": 37
+      },
+      {
+        "name": "必要数",
+        "type": "number",
+        "status": "migrated",
+        "field": "batteries[].count",
+        "note": "電池の必要個数。必要電池の素の値",
+        "filled": 37,
+        "total": 37
+      },
+      {
+        "name": "ドライバー",
+        "type": "checkbox",
+        "status": "migrated",
+        "field": "needsDriver",
+        "note": "checkbox (電池交換にドライバーが必要か)",
+        "filled": 8,
+        "total": 37
+      },
+      {
+        "name": "一覧表表示対象外",
+        "type": "checkbox",
+        "status": "migrated",
+        "field": "hiddenInTable",
+        "note": "checkbox。元DBの「電池別」「ライト別」ビューが Yes の行を除外しているため、一覧の既定表示に反映",
+        "filled": 12,
+        "total": 37
+      },
+      {
+        "name": "カラータイプ",
+        "type": "select",
+        "status": "migrated",
+        "field": "colorType",
+        "note": "select (単色 / マルチカラー)",
+        "filled": 37,
+        "total": 37
+      },
+      {
+        "name": "電池",
+        "type": "select",
+        "status": "migrated",
+        "field": "batteries[].type",
+        "note": "select (電池の型番: LR44 / CR2032 など)。必要電池の素の値",
+        "filled": 37,
+        "total": 37
+      },
+      {
+        "name": "略称",
+        "type": "text",
+        "status": "migrated",
+        "field": "shortName",
+        "note": "一覧用の短い名前 (改行を含むものがある)",
+        "filled": 37,
+        "total": 37
+      },
+      {
+        "name": "ライト種別",
+        "type": "multi_select",
+        "status": "migrated",
+        "field": "kinds",
+        "note": "multi_select (コンサートライト / リングライト / バングルライト / マルチカラーライト)",
+        "filled": 37,
+        "total": 37
+      },
+      {
+        "name": "タイプ",
+        "type": "select",
+        "status": "migrated",
+        "field": "type",
+        "note": "select (ユニット / 個人 / その他)",
+        "filled": 37,
+        "total": 37
+      },
+      {
+        "name": "関連イベント",
+        "type": "text",
+        "status": "migrated",
+        "field": "event",
+        "note": "テキスト (リレーションではない)。イベント名の素の値",
+        "filled": 36,
+        "total": 37
+      },
+      {
+        "name": "必要電池",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式。「電池 x 必要数個」+「※要ドライバー」を組み立てた表示値。素の列 (電池・必要数・ドライバー) から表示側で再現",
+        "filled": 0,
+        "total": 37
+      },
+      {
+        "name": "略称（表記用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式。略称の表示用整形 (添付CSVでは略称と全行同一)",
+        "filled": 0,
+        "total": 37
+      },
+      {
+        "name": "画像",
+        "type": "file",
+        "status": "migrated",
+        "field": "image",
+        "note": "ファイル列。ライトのイラスト (公開用として R2 の相対パスを保持)",
+        "filled": 37,
+        "total": 37
+      },
+      {
+        "name": "名前",
+        "type": "title",
+        "status": "migrated",
+        "field": "name",
+        "note": "タイトル列 (公式名称)",
+        "filled": 37,
+        "total": 37
+      }
+    ]
+  },
+  "warnings": [
+    "関連イベントの先頭に余分な文字がある可能性 (元データのまま保持): 「t315 Production presents F＠NTA…」"
+  ]
+}

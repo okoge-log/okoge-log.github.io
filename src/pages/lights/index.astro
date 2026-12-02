@@ -1,0 +1,80 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import { siteConfig } from '../../config/site';
+import { lightsVersion } from '../../lib/lights-bundled';
+---
+
+<BaseLayout
+  title="公式ライト・必要電池"
+  description="SideM のライブで使われた公式ライト(コンサートライト・リングライト・バングルライト・マルチカラーライト)と、必要な電池の型番・個数の一覧です。"
+>
+  <SectionHeading
+    title="公式ライト・必要電池"
+    lead="ライブ・イベントで使われた公式ライトと、必要な電池(型番・個数)の一覧です。電池別・ライト種別ごとに並べて確認できます。"
+  />
+
+  <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_11rem_11rem_13rem]">
+      <div class="sm:col-span-2 lg:col-span-1">
+        <label for="l-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
+        <input id="l-search" type="search" class="field" placeholder="ライト名・イベント名・電池の型番など" autocomplete="off" />
+      </div>
+      <div>
+        <label for="l-kind" class="mb-1 block text-xs font-medium text-stone-600">ライト種別</label>
+        <select id="l-kind" class="field"><option value="">すべて</option></select>
+      </div>
+      <div>
+        <label for="l-battery" class="mb-1 block text-xs font-medium text-stone-600">電池の型番</label>
+        <select id="l-battery" class="field"><option value="">すべて</option></select>
+      </div>
+      <div>
+        <label for="l-sort" class="mb-1 block text-xs font-medium text-stone-600">並び順</label>
+        <select id="l-sort" class="field">
+          <option value="battery">電池別(型番ごと・新しい順)</option>
+          <option value="kind">ライト別(種別ごと・新しい順)</option>
+          <option value="new">新しい順(初出日)</option>
+          <option value="old">古い順(初出日)</option>
+          <option value="name">名前順</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[11rem_11rem_1fr]">
+      <div>
+        <label for="l-color" class="mb-1 block text-xs font-medium text-stone-600">カラータイプ</label>
+        <select id="l-color" class="field"><option value="">すべて</option></select>
+      </div>
+      <div>
+        <label for="l-type" class="mb-1 block text-xs font-medium text-stone-600">タイプ</label>
+        <select id="l-type" class="field"><option value="">すべて</option></select>
+      </div>
+      <div class="flex flex-wrap items-end gap-x-6 gap-y-2 pb-2 text-sm text-stone-700">
+        <label class="flex items-center gap-2"><input id="l-driver" type="checkbox" class="h-4 w-4 rounded border-stone-300" />電池交換にドライバーが必要なものだけ</label>
+        <label class="flex items-center gap-2"><input id="l-listed" type="checkbox" class="h-4 w-4 rounded border-stone-300" />一覧表の対象だけ(元DBの「電池別」「ライト別」ビュー相当)</label>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <p id="l-count" class="text-stone-600" role="status" aria-live="polite">読み込み中…</p>
+      <div class="flex items-center gap-2">
+        <button id="l-copy" type="button" class="btn-outline !px-3 !py-1.5">この条件のURLをコピー</button>
+        <button id="l-reset" type="button" class="btn-outline !px-3 !py-1.5">条件をクリア</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="l-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
+  <ul id="l-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
+  <p id="l-empty" class="hidden py-12 text-center text-stone-500">条件に一致するライトはありません。</p>
+  <nav id="l-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+
+  <p class="mt-10 text-xs leading-relaxed text-stone-500" id="l-config" data-page-size={siteConfig.lightsPageSize} data-version={lightsVersion()}>
+    非公式の個人まとめです。公式ライトのデザイン・イベント名・商品名などの権利は各権利者に帰属します。電池の型番・個数は参考情報です。購入・使用の際は商品パッケージや公式の案内を確認してください。
+  </p>
+</BaseLayout>
+
+<script>
+  import { initLights } from '../../scripts/lights';
+  initLights();
+</script>
