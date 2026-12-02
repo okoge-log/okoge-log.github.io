@@ -61,6 +61,7 @@ npm run preview        # ビルド結果を確認
 | `PUBLIC_GAS_DB_API_URL` | データベース用 GAS 公開 Web API の URL。未設定時は `src/data/database.sample.json` |
 | `PUBLIC_GAS_CALLTABLE_API_URL` | 呼称表用 GAS 公開 Web API の URL。未設定時は `src/data/call-table.sample.json` |
 | `PUBLIC_GAS_QUOTES_API_URL` | 語録まとめ用 GAS 公開 Web API の URL。未設定時は `src/data/quotes.json`(Notion から取り込んだ静的データ) |
+| `PUBLIC_GAS_CHARACTERS_API_URL` / `PUBLIC_GAS_UNITS_API_URL` | キャラクターDB・ユニットDB用 GAS 公開 Web API の URL。未設定時は `src/data/characters.json` / `units.json`(Notion から取り込んだ静的データ) |
 | `PUBLIC_SITE_TITLE` / `PUBLIC_SITE_DESCRIPTION` | サイト名・説明文(未設定時は `src/config/site.ts` の既定値) |
 | `SITE_URL` / `BASE_PATH` | ビルド時の `site` / `base`。既定は `https://okoge-log.github.io` と `/` |
 
@@ -96,6 +97,25 @@ JSON 配列、または `{ "items": [...] }` / `{ "data": [...] }` を受け付�
 - **呼称表**: 「呼ぶキャラ」「呼ばれるキャラ」フィルタ、キーワード検索、マトリクス(縦軸 = 呼ぶ側 / 横軸 = 呼ばれる側)とリストの切り替え。
 - **ブログ**: `src/content/blog/` の Markdown / MDX。フロントマターは `title`, `pubDate`, `description`, `tags`, `thumbnail`(任意)。タグ別一覧、前後の記事ナビゲーションあり。
 - **トップ**: データベース新着・ブログ最新記事のプレビュー。データベース新着は**ビルド時**に API(未設定ならサンプル)から取得するため、GitHub Actions は毎日再ビルドする設定にしています。
+
+### キャラクター(`/characters/`)・ユニット(`/units/`)
+
+Notion のキャラクターDB・ユニットDBを静的ファイルとして取り込み、一覧と詳細ページを分けて表示します。列の扱い(移植/無視)・データ構造・URL設計・検索設計は [`docs/databases.md`](docs/databases.md) を参照してください。
+
+**機能**: 頭文字インデックス(五十音)/ 属性・ユニット・血液型(複数選択)/ 区分・誕生月 / キーワード検索 / 並び順(No・五十音・誕生日・年齢・身長)/ ページネーション / 条件のURL共有(`/characters/?attribute=フィジカル&unit=Jupiter&page=2`)/ 詳細ページ(`/characters/<No>/`、所属ユニット・関連する語録・呼称表への導線)/ ユニット詳細(`/units/<No>/`、メンバー一覧)。
+
+**更新手順**(Notion を編集したあと):
+
+```bash
+npm run import:characters          # 要: Node 22 以上と ffmpeg / ffprobe
+git diff --stat                    # src/data/characters*.json, units.json, public/images/{characters,units}/ の差分を確認
+npm run build
+```
+
+- 公開ビューから取得します。`--no-images`(JSONのみ)/ `--force-images`(画像を再取得)/ `--characters-url <URL>` `--units-url <URL>`(ビューURLの差し替え)が使えます。
+- 画像はキャラクター 360px・アイコン 128px・ユニット 480px の webp に圧縮してリポジトリ内に保存します(約0.6MB)。
+
+**GAS に切り替える場合**: `PUBLIC_GAS_CHARACTERS_API_URL` / `PUBLIC_GAS_UNITS_API_URL` を設定すると、`src/lib/characters.ts` の `normalizeCharacters` / `normalizeUnits` が受け付ける配列(`characters.json` / `units.json` と同じ形。配列列はカンマ区切りでも可)から取得し、失敗時は同梱JSONを表示します。
 
 ### 語録まとめ(`/quotes/`)
 

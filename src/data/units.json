@@ -1,0 +1,275 @@
+[
+  {
+    "id": "1",
+    "no": 1,
+    "name": "Jupiter",
+    "reading": "ジュピター",
+    "catchCopy": "互いを信頼する確かな絆で、\nだれより輝く！",
+    "color": "green",
+    "members": [
+      "天ヶ瀬 冬馬",
+      "御手洗 翔太",
+      "伊集院 北斗"
+    ],
+    "image": "/images/units/1.webp",
+    "notionId": "490d16ef2f61",
+    "notionUrl": "https://okoge-p.notion.site/7114f440b01b45ec8aa6490d16ef2f61"
+  },
+  {
+    "id": "2",
+    "no": 2,
+    "name": "DRAMATIC STARS",
+    "reading": "ドラマチックスターズ",
+    "catchCopy": "強い想いの力で、\nまっすぐ飛び立つ！",
+    "color": "orange",
+    "members": [
+      "天道 輝",
+      "桜庭 薫",
+      "柏木 翼"
+    ],
+    "image": "/images/units/2.webp",
+    "notionId": "1d0e5456ae33",
+    "notionUrl": "https://okoge-p.notion.site/230f3cae40344c07bc4e1d0e5456ae33"
+  },
+  {
+    "id": "3",
+    "no": 3,
+    "name": "Altessimo",
+    "reading": "アルテッシモ",
+    "catchCopy": "美しき旋律を重ね合わせ、\n天へと響かせる！",
+    "color": "yellow",
+    "members": [
+      "都築 圭",
+      "神楽 麗"
+    ],
+    "image": "/images/units/3.webp",
+    "notionId": "6f43064346bd",
+    "notionUrl": "https://okoge-p.notion.site/80f1fbb5b114409191896f43064346bd"
+  },
+  {
+    "id": "4",
+    "no": 4,
+    "name": "Beit",
+    "reading": "バイト",
+    "catchCopy": "ハッピースマイル♪\n皆に笑顔をお届けします♪",
+    "color": "blue",
+    "members": [
+      "鷹城 恭二",
+      "ピエール",
+      "渡辺 みのり"
+    ],
+    "image": "/images/units/4.webp",
+    "notionId": "a7efddb3aca5",
+    "notionUrl": "https://okoge-p.notion.site/9f91bfad98904e23886fa7efddb3aca5"
+  },
+  {
+    "id": "5",
+    "no": 5,
+    "name": "W",
+    "reading": "ダブル",
+    "catchCopy": "2人で一緒に\n勝利の”V”ictory！",
+    "color": "yellow",
+    "members": [
+      "蒼井 悠介",
+      "蒼井 享介"
+    ],
+    "image": "/images/units/5.webp",
+    "notionId": "cb587e785fc3",
+    "notionUrl": "https://okoge-p.notion.site/f7ab606f730d4376bba7cb587e785fc3"
+  },
+  {
+    "id": "6",
+    "no": 6,
+    "name": "FRAME",
+    "reading": "フレーム",
+    "catchCopy": "困った時は呼んでくれ！\n頼れる元公務員ユニット！",
+    "color": "green",
+    "members": [
+      "握野 英雄",
+      "木村 龍",
+      "信玄 誠司"
+    ],
+    "image": "/images/units/6.webp",
+    "notionId": "46dbf7b7646d",
+    "notionUrl": "https://okoge-p.notion.site/3571f560a10c421ab99546dbf7b7646d"
+  },
+  {
+    "id": "7",
+    "no": 7,
+    "name": "彩",
+    "reading": "さい",
+    "catchCopy": "咲かせて魅せよう、\n大輪の華と大和心！",
+    "color": "purple",
+    "members": [
+      "猫柳 キリオ",
+      "華村 翔真",
+      "清澄 九郎"
+    ],
+    "image": "/images/units/7.webp",
+    "notionId": "9bb346707aa0",
+    "notionUrl": "https://okoge-p.notion.site/3d30b8577fe34de49da09bb346707aa0"
+  },
+  {
+    "id": "8",
+    "no": 8,
+    "name": "High×Joker",
+    "reading": "ハイジョーカー",
+    "catchCopy": "”イマ”を全力で楽しめ！\n青春盛り高校生バンド！",
+    "color": "red",
+    "members": [
+      "秋山 隼人",
+      "冬美 旬",
+      "榊 夏来",
+      "若里 春名",
+      "伊瀬谷 四季"
+    ],
+    "image": "/images/units/8.webp",
+    "notionId": "514eb196368e",
+    "notionUrl": "https://okoge-p.notion.site/679f4b47714c4a859160514eb196368e"
+  },
+  {
+    "id": "9",
+    "no": 9,
+    "name": "神速一魂",
+    "reading": "しんそくいっこん",
+    "catchCopy": "魂燃やして、\n生命の限りアツく輝け！",
+    "color": "brown",
+    "members": [
+      "紅井 朱雀",
+      "黒野 玄武"
+    ],
+    "image": "/images/units/9.webp",
+    "notionId": "1c13909fe555",
+    "notionUrl": "https://okoge-p.notion.site/e39764cbd9184ce69f541c13909fe555"
+  },
+  {
+    "id": "10",
+    "no": 10,
+    "name": "Café Parade",
+    "reading": "カフェパレード",
+    "catchCopy": "Welcome♪美味しく楽しい\n時間を、召し上がれ！",
+    "color": "purple",
+    "members": [
+      "神谷 幸広",
+      "東雲 荘一郎",
+      "アスラン=BBII世",
+      "卯月 巻緒",
+      "水嶋 咲"
+    ],
+    "image": "/images/units/10.webp",
+    "notionId": "9d3071d3a4d5",
+    "notionUrl": "https://okoge-p.notion.site/79cc34f7a2f64bdcb5b19d3071d3a4d5"
+  },
+  {
+    "id": "11",
+    "no": 11,
+    "name": "もふもふえん",
+    "reading": "もふもふえん",
+    "catchCopy": "かわいい＆かっこいいが、\nいっぱいの世界へようこそ♪",
+    "color": "pink",
+    "members": [
+      "岡村 直央",
+      "橘 志狼",
+      "姫野 かのん"
+    ],
+    "image": "/images/units/11.webp",
+    "notionId": "2416c2a414ea",
+    "notionUrl": "https://okoge-p.notion.site/72ef17e20b52438984532416c2a414ea"
+  },
+  {
+    "id": "12",
+    "no": 12,
+    "name": "S.E.M",
+    "reading": "セム",
+    "catchCopy": "生徒を導く、\nアツい心の元教師ユニット！",
+    "color": "pink",
+    "members": [
+      "硲 道夫",
+      "舞田 類",
+      "山下 次郎"
+    ],
+    "image": "/images/units/12.webp",
+    "notionId": "00f81dc6562a",
+    "notionUrl": "https://okoge-p.notion.site/5e2a47bb1ba4438aaaa300f81dc6562a"
+  },
+  {
+    "id": "13",
+    "no": 13,
+    "name": "THE 虎牙道",
+    "reading": "ザ こがどう",
+    "catchCopy": "その拳でテッペン目指せ！\n闘志を胸に突き進む！",
+    "color": "gray",
+    "members": [
+      "大河 タケル",
+      "円城寺 道流",
+      "牙崎 漣"
+    ],
+    "image": "/images/units/13.webp",
+    "notionId": "e6d2c7d47ba3",
+    "notionUrl": "https://okoge-p.notion.site/95fa6a3efaaa4377b1dfe6d2c7d47ba3"
+  },
+  {
+    "id": "14",
+    "no": 14,
+    "name": "F-LAGS",
+    "reading": "フラッグス",
+    "catchCopy": "新しい自分革命の旅へ！\nBON VOYAGE！",
+    "color": "blue",
+    "members": [
+      "秋月 涼",
+      "兜 大吾",
+      "九十九 一希"
+    ],
+    "image": "/images/units/14.webp",
+    "notionId": "00d4c9a278d4",
+    "notionUrl": "https://okoge-p.notion.site/2d9766f2c6b44e5dbb8e00d4c9a278d4"
+  },
+  {
+    "id": "15",
+    "no": 15,
+    "name": "Legenders",
+    "reading": "レジェンダーズ",
+    "catchCopy": "彼らが紡ぐのは、\nイマを刻み記す唄！",
+    "color": "gray",
+    "members": [
+      "葛之葉 雨彦",
+      "北村 想楽",
+      "古論 クリス"
+    ],
+    "image": "/images/units/15.webp",
+    "notionId": "d744ebbb3643",
+    "notionUrl": "https://okoge-p.notion.site/322e5793090c4204803ed744ebbb3643"
+  },
+  {
+    "id": "16",
+    "no": 16,
+    "name": "C.FIRST",
+    "reading": "クラスファースト",
+    "catchCopy": "静かにアツく、\n剥き出しの心で世界を切り拓け！",
+    "color": "green",
+    "members": [
+      "天峰 秀",
+      "花園 百々人",
+      "眉見 鋭心"
+    ],
+    "image": "/images/units/16.webp",
+    "notionId": "e446d50c47c7",
+    "notionUrl": "https://okoge-p.notion.site/2e75e17dbd264103b609e446d50c47c7"
+  },
+  {
+    "id": "17",
+    "no": 17,
+    "name": "315プロダクション",
+    "reading": "サイコープロダクション",
+    "catchCopy": "",
+    "color": "default",
+    "members": [
+      "山村 賢",
+      "齋藤 孝司",
+      "プロデューサー"
+    ],
+    "image": "/images/units/17.webp",
+    "notionId": "772bf335e321",
+    "notionUrl": "https://okoge-p.notion.site/0380f623feab4b9d8aa2772bf335e321"
+  }
+]

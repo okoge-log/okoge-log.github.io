@@ -12,7 +12,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "import:quotes": "node scripts/import-notion-quotes.mjs"
+    "import:quotes": "node scripts/import-notion-quotes.mjs",
+    "import:characters": "node scripts/import-notion-characters.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",
