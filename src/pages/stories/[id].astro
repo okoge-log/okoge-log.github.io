@@ -2,10 +2,12 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import StoryList from '../../components/StoryList.astro';
 import { loadCharactersAtBuild } from '../../lib/characters';
-import { LINK_LABELS, formatDate, hostOf, linksOf, loadSeriesAtBuild, loadStoriesAtBuild, mediaLabel, siblingsOf } from '../../lib/stories';
+import { LINK_LABELS, formatDate, hostOf, linksOf, mediaLabel, siblingsOf } from '../../lib/stories';
+import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { richText, stripLinks } from '../../lib/rich-text';
 import { thumbnailByName } from '../../lib/thumbnail';
 import { withBase } from '../../lib/url';
+import { categoryStyle } from '../../lib/category-color';
 
 export async function getStaticPaths() {
   const [stories, series, characters] = await Promise.all([loadStoriesAtBuild(), loadSeriesAtBuild(), loadCharactersAtBuild()]);
@@ -41,7 +43,7 @@ const storyFilter = (key: string, value: string) => withBase(`/stories/?${key}=$
           <ul class="mt-3 flex flex-wrap gap-1.5">
             {entry.categories.map((c) => (
               <li>
-                <a href={storyFilter('category', c)} class="chip no-underline">{c}</a>
+                <a href={storyFilter('category', c)} class="chip no-underline" style={categoryStyle(c)}>{c}</a>
               </li>
             ))}
           </ul>

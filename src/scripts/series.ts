@@ -1,6 +1,7 @@
 import { siteConfig } from '../config/site';
 import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
 import { MEDIA_ORDER, type PreparedSeries, formatDate, loadSeriesClient, loadStoryMeta, prepareSeries } from '../lib/stories';
+import { categoryDot, categoryStyle } from '../lib/category-color';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { stripLinks } from '../lib/rich-text';
@@ -56,7 +57,7 @@ export async function initSeries(): Promise<void> {
     const more = s.characters.length > 8 ? `<span class="pl-2 text-[11px] text-stone-500">+${s.characters.length - 8}</span>` : '';
     const text = stripLinks(s.text).replace(/\s+/g, ' ');
     const badges = [...s.media, ...s.categories]
-      .map((c) => `<span class="inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700">${esc(c)}</span>`)
+      .map((c) => `<span class="inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700" style="${esc(categoryStyle(c))}">${esc(c)}</span>`)
       .join('');
     return `<li>
   <a href="${esc(withBase(`/series/${encodeURIComponent(s.id)}/`))}" class="card group block h-full p-4 no-underline transition hover:border-accent-300 hover:shadow">
@@ -93,7 +94,7 @@ export async function initSeries(): Promise<void> {
     toggles: [{ param: 'withStories', el: $<HTMLInputElement>('r-with-stories'), test: (s) => s.storyCount > 0 }],
     facets: [
       { param: 'media', el: $('r-medias'), values: medias, get: (s) => s.media },
-      { param: 'category', el: $('r-categories'), values: categories, get: (s) => s.categories },
+      { param: 'category', el: $('r-categories'), values: categories, get: (s) => s.categories, label: (n) => `${categoryDot(n)}${esc(n)}` },
       { param: 'character', el: $('r-characters'), values: charNames, get: (s) => s.characters, mode: 'all', label: (n) => `${charIcon(n)}${esc(n)}` },
       { param: 'unit', el: $('r-units'), values: unitNames, get: (s) => s.units },
     ],

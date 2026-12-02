@@ -1,6 +1,7 @@
 import { siteConfig } from '../config/site';
 import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
 import { MEDIA_ORDER, type PreparedStory, formatDate, loadSeriesClient, loadStoriesClient, loadStoryMeta, mediaLabel, prepareStories } from '../lib/stories';
+import { categoryDot, categoryStyle } from '../lib/category-color';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { stripLinks } from '../lib/rich-text';
@@ -8,11 +9,14 @@ import { $, collator, esc } from './list-ui';
 import { createListPage } from './list-page';
 
 const NONE = '__none';
+const BADGE = 'inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700';
 
 export async function initStories(): Promise<void> {
+  // シリーズ全件は ?series= の条件バナーに名前を出すときだけ必要なので、必要なときだけ取得する
+  const needSeries = new URLSearchParams(location.search).has('series');
   const [{ stories: entries, error: sErr }, { series, error: rErr }, { characters, error: cErr }, { units }] = await Promise.all([
     loadStoriesClient(),
-    loadSeriesClient(),
+    needSeries ? loadSeriesClient() : Promise.resolve({ series: [], error: undefined }),
     loadCharactersClient(),
     loadUnitsClient(),
   ]);
@@ -53,7 +57,7 @@ export async function initStories(): Promise<void> {
     dir * (a.date || '9999').localeCompare(b.date || '9999') || dir * (a.order - b.order);
 
   const cardHtml = (s: PreparedStory): string => {
-    const cats = s.categories.map((c) => `<span class="inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700">${esc(c)}</span>`).join('');
+    const cats = s.categories.map((c) => `<span class="${BADGE}" style="${esc(categoryStyle(c))}">${esc(c)}</span>`).join('');
     const faces = s.characters
       .slice(0, 8)
       .map((n) => {
@@ -115,7 +119,7 @@ export async function initStories(): Promise<void> {
       },
     ],
     facets: [
-      { param: 'category', el: $('s-categories'), values: categories, get: (s) => s.categories },
+      { param: 'category', el: $('s-categories'), values: categories, get: (s) => s.categories, label: (n) => `${categoryDot(n)}${esc(n)}` },
       { param: 'paid', el: $('s-paid'), values: paidTypes, get: (s) => s.paidTypes },
       { param: 'character', el: $('s-characters'), values: charNames, get: (s) => s.characters, mode: 'all', label: (n) => `${charIcon(n)}${esc(n)}` },
       { param: 'unit', el: $('s-units'), values: unitNames, get: (s) => s.units },

@@ -1,12 +1,11 @@
 import { siteConfig } from '../config/site';
-import seriesJson from '../data/series.json';
-import storiesJson from '../data/stories.json';
-import storiesMeta from '../data/stories.meta.json';
-import { loadClient, loadFromApi } from './data-source';
+import storyCategories from '../data/story-categories.json';
+import { loadClientLazy } from './data-source';
 import { normalizeText } from './kana';
 import { str, toArray, toTags } from './normalize';
 import { type StoryLink, type StoryLinkKind, buildStoryLinks } from './story-links';
 import type { SeriesEntry, StoryEntry, StoryMeta } from './types';
+import { withBase } from './url';
 
 const num = (v: unknown): number | null => {
   const text = str(v);
@@ -123,31 +122,21 @@ export function prepareSeries(entries: SeriesEntry[]): PreparedSeries[] {
   }));
 }
 
-const BUNDLED_STORIES = normalizeStories(storiesJson);
-const BUNDLED_SERIES = normalizeSeries(seriesJson);
-export const bundledStories = (): StoryEntry[] => BUNDLED_STORIES;
-export const bundledSeries = (): SeriesEntry[] => BUNDLED_SERIES;
-
 export function loadStoryMeta(): StoryMeta {
-  const m = storiesMeta as { fetchedAt?: string; counts?: { stories?: number; series?: number }; categories?: StoryMeta['categories'] };
-  return {
-    fetchedAt: m.fetchedAt,
-    counts: { stories: m.counts?.stories ?? BUNDLED_STORIES.length, series: m.counts?.series ?? BUNDLED_SERIES.length },
-    categories: m.categories ?? [],
-  };
+  const m = storyCategories as { fetchedAt?: string; categories?: StoryMeta['categories'] };
+  return { fetchedAt: m.fetchedAt, categories: m.categories ?? [] };
 }
 
-export const loadStoriesAtBuild = (): Promise<StoryEntry[]> =>
-  loadFromApi(siteConfig.storiesApiUrl, normalizeStories, BUNDLED_STORIES, 'ストーリー');
-export const loadSeriesAtBuild = (): Promise<SeriesEntry[]> =>
-  loadFromApi(siteConfig.seriesApiUrl, normalizeSeries, BUNDLED_SERIES, 'シリーズ');
+/** 静的JSON (ビルド時に dist/data/ へ出力) の取得先。fetchedAt を付けて更新時にキャッシュを切り替える */
+const staticUrl = (name: string): string => `${withBase(`/data/${name}.json`)}?v=${encodeURIComponent(loadStoryMeta().fetchedAt ?? '')}`;
 
+/** 一覧ページ用。初期HTMLに全データを埋め込まず、必要になった時点で取得する */
 export const loadStoriesClient = async () => {
-  const r = await loadClient(siteConfig.storiesApiUrl, normalizeStories, BUNDLED_STORIES);
+  const r = await loadClientLazy(siteConfig.storiesApiUrl, normalizeStories, staticUrl('stories'));
   return { stories: r.items, error: r.error };
 };
 export const loadSeriesClient = async () => {
-  const r = await loadClient(siteConfig.seriesApiUrl, normalizeSeries, BUNDLED_SERIES);
+  const r = await loadClientLazy(siteConfig.seriesApiUrl, normalizeSeries, staticUrl('series'));
   return { series: r.items, error: r.error };
 };
 

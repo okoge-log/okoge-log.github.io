@@ -210,6 +210,5 @@ export interface SeriesEntry {
 
 export interface StoryMeta {
   fetchedAt?: string;
-  counts: { stories: number; series: number };
   categories: { name: string; media: string; order: number }[];
 }

@@ -2,6 +2,7 @@
 import type { StoryEntry } from '../lib/types';
 import { formatDate, mediaLabel } from '../lib/stories';
 import { withBase } from '../lib/url';
+import { categoryStyle } from '../lib/category-color';
 
 interface Props {
   stories: StoryEntry[];
@@ -20,7 +21,7 @@ const shown = limit ? stories.slice(0, limit) : stories;
           <span class="flex flex-wrap items-center gap-x-2 text-[11px] text-stone-500">
             <span>{s.date ? formatDate(s.date) : '日付不明'}</span>
             <span>{mediaLabel(s.media)}</span>
-            {s.categories[0] && <span>{s.categories[0]}</span>}
+            {s.categories[0] && <span class="rounded-full border border-transparent px-1.5" style={categoryStyle(s.categories[0])}>{s.categories[0]}</span>}
             {s.isEpisode && <span class="rounded bg-accent-50 px-1.5 text-accent-800">個別エピソード</span>}
           </span>
           <span class="block text-sm font-medium text-stone-900">

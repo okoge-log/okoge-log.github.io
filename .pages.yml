@@ -51,3 +51,25 @@ content:
           format: markdown
           image:
             media: blog-images
+
+  - name: category-colors
+    label: カテゴリの色 (ストーリー/シリーズ)
+    type: file
+    path: src/data/category-colors.json
+    format: json
+    fields:
+      - name: colors
+        label: カテゴリごとの色
+        type: object
+        list: true
+        fields:
+          - name: category
+            label: カテゴリ名 (ストーリーDBのカテゴリと完全一致)
+            type: string
+            required: true
+          - name: color
+            label: 色 (#rrggbb。空欄は無色)
+            type: string
+            pattern:
+              regex: '^(#[0-9a-fA-F]{6})?$'
+              message: '#rrggbb 形式で入力するか、空欄にしてください'

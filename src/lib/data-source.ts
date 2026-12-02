@@ -36,3 +36,35 @@ export async function loadClient<T>(
     };
   }
 }
+
+/**
+ * 大きなデータ用の遅延ローダー。GAS API が設定されていればそれを優先し、
+ * 未設定・失敗時はビルドで出力した静的JSON (staticUrl) を実行時に取得する。
+ */
+export async function loadClientLazy<T>(
+  apiUrl: string,
+  normalize: (raw: unknown) => T[],
+  staticUrl: string,
+): Promise<{ items: T[]; error?: string }> {
+  const get = async (url: string): Promise<T[]> => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return normalize(await res.json());
+  };
+  let apiFailed = false;
+  if (apiUrl) {
+    try {
+      const list = await get(apiUrl);
+      if (list.length > 0) return { items: list };
+    } catch (e) {
+      console.warn(`[okoge-log] APIの取得に失敗したため同梱データを使用します: ${e}`);
+    }
+    apiFailed = true;
+  }
+  try {
+    return { items: await get(staticUrl), error: apiFailed ? 'データの取得に失敗したため、同梱データを表示しています。時間をおいて再読み込みしてください。' : undefined };
+  } catch (e) {
+    console.error(e);
+    return { items: [], error: 'データの読み込みに失敗しました。通信状況を確認して再読み込みしてください。' };
+  }
+}

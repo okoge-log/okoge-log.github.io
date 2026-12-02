@@ -1,0 +1,115 @@
+{
+ "fetchedAt": "2026-12-02T19:19:14.503Z",
+ "categories": [
+  {
+   "name": "雑誌",
+   "media": "モバエム",
+   "order": 0
+  },
+  {
+   "name": "イベントアルバム",
+   "media": "モバエム",
+   "order": 1
+  },
+  {
+   "name": "SideMemories",
+   "media": "モバエム",
+   "order": 2
+  },
+  {
+   "name": "日常での１コマ",
+   "media": "モバエム",
+   "order": 3
+  },
+  {
+   "name": "モバエム・キャンペーン",
+   "media": "モバエム",
+   "order": 4
+  },
+  {
+   "name": "315 DRAMA ON ST@GE",
+   "media": "モバエム",
+   "order": 4
+  },
+  {
+   "name": "エムステ・イベントストーリー",
+   "media": "エムステ",
+   "order": 5
+  },
+  {
+   "name": "エムステ・キャンペーン",
+   "media": "エムステ",
+   "order": 6
+  },
+  {
+   "name": "サイスタ・メインストーリー",
+   "media": "サイスタ",
+   "order": 7
+  },
+  {
+   "name": "サイスタ・イベントストーリー",
+   "media": "サイスタ",
+   "order": 8
+  },
+  {
+   "name": "サイスタ・アイドルエピソード",
+   "media": "サイスタ",
+   "order": 9
+  },
+  {
+   "name": "サイスタ・エピソードゼロ",
+   "media": "サイスタ",
+   "order": 10
+  },
+  {
+   "name": "サイスタ・エクストラストーリー",
+   "media": "サイスタ",
+   "order": 11
+  },
+  {
+   "name": "サイスタ・ガシャ＆キャンペーン",
+   "media": "サイスタ",
+   "order": 12
+  },
+  {
+   "name": "CONNECT WITH STAGE！",
+   "media": "ポータル",
+   "order": 13
+  },
+  {
+   "name": "CONNECT WITH MUSIC！",
+   "media": "ポータル",
+   "order": 14
+  },
+  {
+   "name": "CONNECT WITH OTHERS！",
+   "media": "ポータル",
+   "order": 15
+  },
+  {
+   "name": "アイドルたちの1コマ",
+   "media": "ポータル",
+   "order": 16
+  },
+  {
+   "name": "Other（その他ストーリー）",
+   "media": "ポータル",
+   "order": 17
+  },
+  {
+   "name": "リアルイベント",
+   "media": "",
+   "order": 77
+  },
+  {
+   "name": "MV",
+   "media": "サイスタ",
+   "order": 88
+  },
+  {
+   "name": "Other",
+   "media": "",
+   "order": 99
+  }
+ ]
+}

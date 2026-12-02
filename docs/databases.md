@@ -36,6 +36,11 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
   マスコット等がタグだけでユニットに紐づく場合は「関連キャラクター」として詳細ページに表示し、`characters.meta.json` の `unitAssociates` に記録
 - 区分: 属性あり=アイドル / 「315プロダクション」所属=関係者 / それ以外=マスコット・その他
 
+### 遅延取得とカテゴリの色
+
+- **遅延取得**: `stories.json` / `series.json` は一覧ページの JS に埋め込まず、ビルド時に `dist/data/stories.json` / `series.json` として出力し、一覧ページが開かれたときに `fetch` します (`src/pages/data/*.json.ts`、`loadClientLazy`)。取得URLには `?v=<取得日時>` を付け、データ更新時にキャッシュが切り替わります。ストーリー一覧は `stories.json` だけ(2.0MB、gzip 転送で約0.6MB)、`?series=` の条件があるときだけ `series.json` も取得します。GAS API を設定した場合はAPI優先、失敗時は静的JSONに戻ります。詳細ページ・キャラクター詳細などビルド時に使う側は `src/lib/stories-bundled.ts` で直接読み込みます(クライアントには含まれません)。
+- **カテゴリの色**: `src/data/category-colors.json` の `colors` に `{ "category": "カテゴリ名", "color": "#rrggbb" }` を並べます。空欄・不正な値は無色(グレー)。`import:stories` は既存の設定を保持し、新しいカテゴリだけ空欄で追加します。Pages CMS (`.pages.yml` の「カテゴリの色」) からも編集できます。バッジ・チップ・一覧の絞り込みに反映されます (`src/lib/category-color.ts`)。
+
 ### URL設計
 
 | URL | 内容 |

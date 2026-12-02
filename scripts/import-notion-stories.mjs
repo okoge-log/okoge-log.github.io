@@ -385,6 +385,14 @@ async function main() {
   await writeJson(path.join(DATA_DIR, 'stories.json'), out.map(compact));
   await writeJson(path.join(DATA_DIR, 'series.json'), seriesOut.map(compact));
   await writeJson(path.join(DATA_DIR, 'stories.meta.json'), meta, { pretty: true });
+  // クライアントが読む小さなファイル (カテゴリの表示順と取得日時。キャッシュ更新用のバージョンにも使う)
+  await writeJson(path.join(DATA_DIR, 'story-categories.json'), { fetchedAt: meta.fetchedAt, categories: meta.categories }, { pretty: true });
+  // カテゴリの色マップ: 既存の設定は保持し、新しいカテゴリだけ空欄で追加する
+  const colorsFile = path.join(DATA_DIR, 'category-colors.json');
+  const colors = await readJson(colorsFile, { colors: [] });
+  const known = new Set(colors.colors.map((c) => c.category));
+  for (const c of meta.categories) if (!known.has(c.name)) colors.colors.push({ category: c.name, color: '' });
+  await writeJson(colorsFile, colors, { pretty: true });
   console.log(`\nストーリー ${out.length} 件 / シリーズ ${seriesOut.length} 件 (除外: ${JSON.stringify(excluded)})`);
   console.log(`リンク: ${JSON.stringify(linkStats)} / 警告 ${warnings.length} 件`);
 }
