@@ -1,0 +1,80 @@
+{
+  "source": {
+    "url": "https://okoge-p.notion.site/b879d0c721c94f4d80fd4847bd548027?v=87990f0423ad42fa97966571ebc16530",
+    "pageId": "b879d0c7-21c9-4f4d-80fd-4847bd548027",
+    "viewId": "87990f04-23ad-42fa-9796-6571ebc16530",
+    "collectionId": "78eb9547-d3db-41a6-b3d6-9906b8e1f182"
+  },
+  "fetchedAt": "2026-12-02T20:04:51.805Z",
+  "counts": {
+    "authors": 18
+  },
+  "authors": {
+    "title": "SideM 漫画作者DB",
+    "properties": [
+      {
+        "name": "担当ユニットキャラクター詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "characters",
+        "note": "リレーション → キャラクターDB (名前で保持)",
+        "filled": 17,
+        "total": 18
+      },
+      {
+        "name": "備考",
+        "type": "text",
+        "status": "migrated",
+        "field": "note",
+        "note": "担当ユニット・担当期間のメモ",
+        "filled": 15,
+        "total": 18
+      },
+      {
+        "name": "タグ",
+        "type": "multi_select",
+        "status": "migrated",
+        "field": "tags",
+        "note": "multi_select (作家名など)",
+        "filled": 18,
+        "total": 18
+      },
+      {
+        "name": "作家名",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 18
+      },
+      {
+        "name": "メイン担当ユニット",
+        "type": "rollup",
+        "status": "derived",
+        "field": "units",
+        "note": "ロールアップ。キャラクターのユニットから算出",
+        "filled": 0,
+        "total": 18
+      },
+      {
+        "name": "よみがな",
+        "type": "text",
+        "status": "migrated",
+        "field": "reading",
+        "note": "",
+        "filled": 18,
+        "total": 18
+      },
+      {
+        "name": "名前",
+        "type": "title",
+        "status": "migrated",
+        "field": "name",
+        "note": "タイトル列",
+        "filled": 18,
+        "total": 18
+      }
+    ]
+  }
+}

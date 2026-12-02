@@ -1,0 +1,90 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import { siteConfig } from '../../config/site';
+import { mangaVersion } from '../../lib/manga-bundled';
+import { withBase } from '../../lib/url';
+---
+
+<BaseLayout
+  title="漫画"
+  description="モバエム・サイスタ・ポプマスなどの漫画・コミックを、媒体・作者・シリーズ・キャラクター・ユニット・場面で絞り込み、キーワード検索できます。"
+>
+  <SectionHeading
+    title="漫画"
+    lead="アイドルマスター SideM の漫画のまとめです。作品本体は公式アーカイブ(外部サイト)へのリンクで、このサイトには掲載していません。"
+  />
+  <p class="-mt-4 mb-6 text-sm"><a href={withBase('/manga-authors/')}>漫画作者の一覧へ &rarr;</a></p>
+
+  <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_12rem_11rem]">
+      <div class="sm:col-span-2 lg:col-span-1">
+        <label for="m-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
+        <input id="m-search" type="search" class="field" placeholder="タイトル・作者・シリーズ・キャラ名など(ひらがな/カタカナ可)" autocomplete="off" />
+      </div>
+      <div>
+        <label for="m-author" class="mb-1 block text-xs font-medium text-stone-600">作者</label>
+        <select id="m-author" class="field"><option value="">すべて</option></select>
+      </div>
+      <div>
+        <label for="m-scene" class="mb-1 block text-xs font-medium text-stone-600">場面</label>
+        <select id="m-scene" class="field"><option value="">すべて</option></select>
+      </div>
+      <div>
+        <label for="m-sort" class="mb-1 block text-xs font-medium text-stone-600">並び順</label>
+        <select id="m-sort" class="field">
+          <option value="new">新しい順(初出日)</option>
+          <option value="old">古い順(初出日)</option>
+          <option value="order">元DBの並び(Order)</option>
+          <option value="name">タイトル順</option>
+          <option value="author">作者順</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-700">
+      <label class="flex items-center gap-2"><input id="m-with-author" type="checkbox" class="h-4 w-4 rounded border-stone-300" />作者が登録されているものだけ</label>
+      <label class="flex items-center gap-2"><input id="m-with-link" type="checkbox" class="h-4 w-4 rounded border-stone-300" />アーカイブへのリンクがあるものだけ</label>
+    </div>
+
+    <div>
+      <p class="mb-1 text-xs font-medium text-stone-600">媒体(複数選択可・いずれかに該当)</p>
+      <div id="m-medias" class="flex flex-wrap gap-1.5" role="group" aria-label="媒体で絞り込み"></div>
+    </div>
+    <div>
+      <p class="mb-1 text-xs font-medium text-stone-600">タグ(複数選択可・いずれかに該当)</p>
+      <div id="m-tags" class="flex flex-wrap gap-1.5" role="group" aria-label="タグで絞り込み"></div>
+    </div>
+    <details class="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+      <summary class="cursor-pointer select-none text-xs font-medium text-stone-600">キャラクター</summary>
+      <div id="m-characters" class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="キャラクターで絞り込み"></div>
+    </details>
+    <details class="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+      <summary class="cursor-pointer select-none text-xs font-medium text-stone-600">ユニット</summary>
+      <div id="m-units" class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="ユニットで絞り込み"></div>
+    </details>
+
+    <div id="m-banner" class="hidden flex-wrap gap-1.5" aria-live="polite"></div>
+    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <p id="m-count" class="text-stone-600" role="status" aria-live="polite">読み込み中…</p>
+      <div class="flex items-center gap-2">
+        <button id="m-copy" type="button" class="btn-outline !px-3 !py-1.5">この条件のURLをコピー</button>
+        <button id="m-reset" type="button" class="btn-outline !px-3 !py-1.5">条件をクリア</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="m-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
+  <ul id="m-grid" class="grid gap-2 sm:grid-cols-2"></ul>
+  <p id="m-empty" class="hidden py-12 text-center text-stone-500">条件に一致する漫画はありません。</p>
+  <nav id="m-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+
+  <p class="mt-10 text-xs leading-relaxed text-stone-500" id="m-config" data-page-size={siteConfig.mangaPageSize} data-version={mangaVersion()}>
+    非公式の個人まとめです。漫画の内容・タイトル・画像などの権利は各権利者に帰属します。「アーカイブ」リンクは外部の第三者サイト(主に公式アーカイブ)へ移動し、リンク先の変更・終了で閲覧できなくなる場合があります。
+  </p>
+</BaseLayout>
+
+<script>
+  import { initManga } from '../../scripts/manga';
+  initManga();
+</script>

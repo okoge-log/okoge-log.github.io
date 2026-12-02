@@ -1,0 +1,35 @@
+---
+import type { MangaEntry } from '../lib/types';
+import { thumbnailByName } from '../lib/thumbnail';
+import { withBase } from '../lib/url';
+
+interface Props {
+  manga: Pick<MangaEntry, 'id' | 'name' | 'media' | 'mainCharacters' | 'characters' | 'authorNames' | 'date'>[];
+  limit?: number;
+}
+const { manga, limit } = Astro.props;
+const shown = limit ? manga.slice(0, limit) : manga;
+---
+
+<ul class="grid gap-2 sm:grid-cols-2">
+  {
+    shown.map((m) => {
+      const who = m.mainCharacters[0] ?? m.characters[0] ?? '';
+      return (
+        <li>
+          <a href={withBase(`/manga/${encodeURIComponent(m.id)}/`)} class="card flex h-full items-center gap-2.5 px-3 py-2 no-underline hover:border-accent-300">
+            {thumbnailByName(who) ? (
+              <img src={thumbnailByName(who)} alt="" width="32" height="32" loading="lazy" class="h-8 w-8 shrink-0 rounded-full bg-white object-cover" />
+            ) : (
+              <span class="h-8 w-8 shrink-0 rounded-full bg-stone-200" aria-hidden="true" />
+            )}
+            <span class="min-w-0">
+              <span class="block truncate text-sm font-medium text-stone-900">{m.name}</span>
+              <span class="block truncate text-[11px] text-stone-500">{[m.date.slice(0, 7), m.media.join('・'), m.authorNames.join('、')].filter(Boolean).join(' ・ ')}</span>
+            </span>
+          </a>
+        </li>
+      );
+    })
+  }
+</ul>

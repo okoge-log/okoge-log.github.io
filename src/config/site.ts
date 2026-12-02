@@ -44,6 +44,9 @@ export const siteConfig = {
   documentsPageSize: 24,
   cardsApiUrl: clean(env.PUBLIC_GAS_CARDS_API_URL),
   cardsPageSize: 24,
+  mangaApiUrl: clean(env.PUBLIC_GAS_MANGA_API_URL),
+  mangaAuthorsApiUrl: clean(env.PUBLIC_GAS_MANGA_AUTHORS_API_URL),
+  mangaPageSize: 30,
   home: {
     latestItems: 4,
     latestPosts: 3,
@@ -61,6 +64,7 @@ export const siteConfig = {
     { label: '衣装', href: '/costumes/' },
     { label: '資料', href: '/documents/' },
     { label: 'カード', href: '/cards/' },
+    { label: '漫画', href: '/manga/' },
     { label: '語録まとめ', href: '/quotes/' },
     { label: 'ブログ', href: '/blog/' },
   ],
