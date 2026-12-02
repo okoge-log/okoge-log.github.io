@@ -1,0 +1,203 @@
+/**
+ * Notion のデータベース行ページ (本文) に貼られた画像ブロックの収集と、公開範囲つきの画像出力 (R2 アップロード用)。
+ * 衣装・資料・カード・漫画など「行ページの本文に画像が並ぶ」DBで共通利用する。
+ *
+ * 画像そのものはリポジトリにコミットしない。出力先 (image-out/) は .gitignore 済み:
+ *   image-out/public/<相対パス>      公開用 R2 バケットへアップロードするファイル
+ *   image-out/private/<相対パス>     個人用 R2 バケット (Cloudflare Access で保護) へアップロードするファイル
+ *   image-out/manifest.<db>.public.json / manifest.<db>.private.json   アップロード用の一覧
+ */
+
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { REPO_ROOT } from './notion-import.mjs';
+import { createImageSaver, getVal, mapLimit } from './notion-public.mjs';
+
+export const IMAGE_OUT_DIR = path.join(REPO_ROOT, 'image-out');
+export const PRIVATE_DATA_DIR = path.join(REPO_ROOT, 'src', 'data', 'private');
+export const VISIBILITY_FILE = path.join(REPO_ROOT, 'src', 'data', 'image-visibility.json');
+const SALT_FILE = path.join(IMAGE_OUT_DIR, '.private-salt');
+
+/** 行ページ本文の画像ブロックを表示順に集める。戻り値: [{ blockId, src, width, ratio, caption }] */
+export async function collectPageImages(client, pageId) {
+  const blocks = {};
+  let cursor = { stack: [] };
+  const seen = new Set();
+  for (let chunkNumber = 0; chunkNumber < 40; chunkNumber++) {
+    const key = JSON.stringify(cursor);
+    if (seen.has(key)) break;
+    seen.add(key);
+    const chunk = await client.post('loadCachedPageChunk', {
+      page: { id: pageId },
+      limit: 100,
+      cursor,
+      chunkNumber,
+      verticalColumns: false,
+    });
+    Object.assign(blocks, chunk.recordMap?.block || {});
+    if (!chunk.cursor?.stack?.length) break;
+    cursor = chunk.cursor;
+  }
+
+  const out = [];
+  const visited = new Set();
+  async function walk(id) {
+    if (visited.has(id)) return;
+    visited.add(id);
+    if (!getVal(blocks[id])) Object.assign(blocks, await client.fetchRecords('block', [id]));
+    const b = getVal(blocks[id]);
+    if (!b || b.alive === false) return;
+    if (b.type === 'image') {
+      const src = b.properties?.source?.[0]?.[0] || b.format?.display_source || '';
+      if (src) {
+        out.push({
+          blockId: b.id,
+          src,
+          width: b.format?.block_width || 0,
+          ratio: b.format?.block_aspect_ratio || 0,
+          caption: (b.properties?.caption || []).map((t) => t[0]).join(''),
+        });
+      }
+    }
+    // 埋め込みデータベース (collection_view) の中身は別DBの行なので辿らない
+    if (b.type === 'collection_view' || b.type === 'collection_view_page') return;
+    for (const child of b.content || []) await walk(child);
+  }
+  const root = getVal(blocks[pageId]);
+  for (const child of root?.content || []) await walk(child);
+  return out;
+}
+
+/** image-visibility.json (公開にするIDの一覧)。無ければ全て個人用 */
+export async function readVisibility() {
+  try {
+    const j = JSON.parse(await fs.readFile(VISIBILITY_FILE, 'utf8'));
+    return {
+      default: j.default === 'public' ? 'public' : 'private',
+      publicRows: new Set(j.publicRows || []),
+      publicImages: new Set(j.publicImages || []),
+      privateImages: new Set(j.privateImages || []),
+    };
+  } catch {
+    return { default: 'private', publicRows: new Set(), publicImages: new Set(), privateImages: new Set() };
+  }
+}
+
+/**
+ * 画像の公開範囲を決める。forcePrivate (フォト&カード・漫画) は設定ファイルより優先して常に個人用。
+ * 優先順: forcePrivate > privateImages > publicImages > publicRows > default(private)
+ */
+export function visibilityOf(vis, { rowId, index, forcePrivate = false }) {
+  if (forcePrivate) return 'private';
+  const key = `${rowId}/${index}`;
+  if (vis.privateImages.has(key)) return 'private';
+  if (vis.publicImages.has(key) || vis.publicRows.has(rowId)) return 'public';
+  return vis.default;
+}
+
+/** 個人用画像の保存パスを推測されにくくするための鍵 (image-out/.private-salt。コミットしない) */
+async function privateSalt() {
+  try {
+    return (await fs.readFile(SALT_FILE, 'utf8')).trim();
+  } catch {
+    await fs.mkdir(IMAGE_OUT_DIR, { recursive: true });
+    const salt = crypto.randomBytes(24).toString('hex');
+    await fs.writeFile(SALT_FILE, salt, { mode: 0o600 });
+    return salt;
+  }
+}
+
+export async function privateFolder(db, rowId) {
+  const salt = await privateSalt();
+  return crypto.createHmac('sha256', salt).update(`${db}:${rowId}`).digest('hex').slice(0, 24);
+}
+
+/**
+ * 各行の画像を公開範囲で振り分ける。
+ * rows: [{ id, images: [{ blockId, src }] }]
+ * mode: 'none' (一覧のみ。ダウンロードしない) | 'sample' (sampleRows 行だけ) | 'all'
+ * 戻り値: { publicImages: { [rowId]: { [n]: path } }, privateImages: { [rowId]: { [n]: path } }, manifest, stats }
+ */
+export async function planAndFetchImages({ db, origin, rows, mode = 'none', sampleRows = 12, forcePrivate = false, maxDim = 1400, quality = 70, concurrency = 4 }) {
+  const vis = await readVisibility();
+  const saver = createImageSaver({ origin, enabled: mode !== 'none', quality });
+  const publicImages = {};
+  const privateImages = {};
+  const manifest = { public: [], private: [] };
+  const stats = { rows: rows.length, images: 0, public: 0, private: 0, fetched: 0, failed: [], origBytes: 0, savedBytes: 0, sampledRows: 0, sampledImages: 0 };
+
+  const sampleSet = new Set(
+    mode === 'sample'
+      ? rows
+          .filter((r) => r.images.length > 0)
+          .filter((_, i, a) => i % Math.max(1, Math.floor(a.length / sampleRows)) === 0)
+          .slice(0, sampleRows)
+          .map((r) => r.id)
+      : [],
+  );
+
+  const jobs = [];
+  for (const row of rows) {
+    const folder = await privateFolder(db, row.id);
+    row.images.forEach((img, i) => {
+      const n = i + 1;
+      const v = visibilityOf(vis, { rowId: row.id, index: n, forcePrivate });
+      const rel = v === 'public' ? `${db}/${row.id}/${n}.webp` : `${folder}/${n}.webp`;
+      stats.images++;
+      stats[v]++;
+      (v === 'public' ? (publicImages[row.id] ??= {}) : (privateImages[row.id] ??= {}))[n] = rel;
+      const entry = { path: rel, rowId: row.id, index: n, blockId: img.blockId, bytes: null };
+      manifest[v].push(entry);
+      if (mode === 'all' || sampleSet.has(row.id)) jobs.push({ v, rel, img, entry, row, n, folder });
+    });
+  }
+
+  if (jobs.length > 0) {
+    await mapLimit(jobs, concurrency, async (job) => {
+      const dirRoot = path.join(IMAGE_OUT_DIR, job.v);
+      const relDir = path.posix.dirname(job.rel);
+      const res = await saver.save(job.img.src, job.img.blockId, [
+        { dir: path.join(dirRoot, relDir), webDir: relDir, stem: String(job.n), maxDim },
+      ]);
+      const out = res[0];
+      if (out) {
+        const stat = await fs.stat(path.join(dirRoot, job.rel)).catch(() => null);
+        job.entry.bytes = stat?.size ?? null;
+        job.entry.width = out.width;
+        job.entry.height = out.height;
+      } else {
+        job.entry.failed = true;
+      }
+    });
+    stats.fetched = saver.stats.fetched + saver.stats.reused;
+    stats.failed = saver.stats.failed;
+    stats.origBytes = saver.stats.origBytes;
+    stats.savedBytes = saver.stats.savedBytes;
+    stats.sampledRows = sampleSet.size || rows.length;
+    stats.sampledImages = jobs.length;
+  }
+  return { publicImages, privateImages, manifest, stats };
+}
+
+/** マニフェストと個人用画像インデックスを書き出す */
+export async function writeImageOutputs({ db, plan, extra = {} }) {
+  await fs.mkdir(IMAGE_OUT_DIR, { recursive: true });
+  const header = { db, generatedAt: new Date().toISOString(), note: 'path は R2 バケット内のキー。bytes が null のものは未取得', ...extra };
+  for (const v of ['public', 'private']) {
+    await fs.writeFile(
+      path.join(IMAGE_OUT_DIR, `manifest.${db}.${v}.json`),
+      `${JSON.stringify({ ...header, visibility: v, files: plan.manifest[v] }, null, 1)}\n`,
+    );
+  }
+  // 個人用画像のパス索引。公開サイトの dist・リポジトリには入れない (src/data/private/ は .gitignore)
+  await fs.mkdir(PRIVATE_DATA_DIR, { recursive: true });
+  await fs.writeFile(path.join(PRIVATE_DATA_DIR, `${db}.images.json`), `${JSON.stringify(plan.privateImages)}\n`);
+  // 公開用のアップロード一覧はコミットする (公開画像のキーのみ。実体は含まない)
+  const pubDir = path.join(REPO_ROOT, 'docs', 'manifests');
+  await fs.mkdir(pubDir, { recursive: true });
+  await fs.writeFile(
+    path.join(pubDir, `${db}.public.json`),
+    `${JSON.stringify({ ...header, visibility: 'public', files: plan.manifest.public.map(({ path: p, rowId, index }) => ({ path: p, rowId, index })) }, null, 1)}\n`,
+  );
+}

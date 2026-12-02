@@ -1,0 +1,7 @@
+{
+ "db": "costume-types",
+ "generatedAt": "2026-12-02T19:34:33.621Z",
+ "note": "path は R2 バケット内のキー。bytes が null のものは未取得",
+ "visibility": "public",
+ "files": []
+}

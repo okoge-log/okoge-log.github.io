@@ -1,0 +1,102 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import LocalImagePanel from '../../components/LocalImagePanel.astro';
+import { siteConfig } from '../../config/site';
+import { withBase } from "../../lib/url";
+import { costumesVersion } from '../../lib/costumes-bundled';
+---
+
+<BaseLayout
+  title="衣装・立ち絵"
+  description="アイドルの衣装と立ち絵・SDキャラ・表情集のまとめを、キャラクター・ユニット・衣装の種類・媒体などで絞り込み、キーワード検索できます。"
+>
+  <SectionHeading
+    title="衣装・立ち絵"
+    lead="衣装ごとの立ち絵・SDキャラ・表情集の一覧です。画像は個人用のため、公開サイトでは表示されません(情報のみ閲覧できます)。"
+  />
+  <p class="-mt-4 mb-4 text-sm">
+    <a href={withBase("/costume-types/")} id="c-types-link">衣装の種類(ユニット衣装・イベント衣装など)から探す &rarr;</a>
+  </p>
+
+  <LocalImagePanel
+    prefix="local"
+    privateNote
+    rule="ファイル名とキーの一致(<行ID>_<連番>.webp または <行ID>/<連番>.webp、<行ID>.webp は1枚目)で自動的に紐づけます。一覧では1枚目をサムネイルに使います。"
+  />
+
+  <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_9rem_9rem_9rem_11rem]">
+      <div class="sm:col-span-2 lg:col-span-1">
+        <label for="c-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
+        <input id="c-search" type="search" class="field" placeholder="衣装名・キャラ名・シリーズ名など(ひらがな/カタカナ可)" autocomplete="off" />
+      </div>
+      <div>
+        <label for="c-kind" class="mb-1 block text-xs font-medium text-stone-600">表示種別</label>
+        <select id="c-kind" class="field"><option value="">すべて</option></select>
+      </div>
+      <div>
+        <label for="c-variant" class="mb-1 block text-xs font-medium text-stone-600">通常/アナザー</label>
+        <select id="c-variant" class="field"><option value="">すべて</option></select>
+      </div>
+      <div>
+        <label for="c-year" class="mb-1 block text-xs font-medium text-stone-600">初出の年</label>
+        <select id="c-year" class="field"><option value="">すべて</option></select>
+      </div>
+      <div>
+        <label for="c-sort" class="mb-1 block text-xs font-medium text-stone-600">並び順</label>
+        <select id="c-sort" class="field">
+          <option value="new">初出が新しい順</option>
+          <option value="old">初出が古い順</option>
+          <option value="name">衣装名順</option>
+          <option value="chara">キャラクター順</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-700">
+      <label class="flex items-center gap-2"><input id="c-story-only" type="checkbox" class="h-4 w-4 rounded border-stone-300" />ストーリー専用の立ち絵のみ</label>
+      <label class="flex items-center gap-2"><input id="c-with-images" type="checkbox" class="h-4 w-4 rounded border-stone-300" />この環境で画像を表示できるものだけ</label>
+    </div>
+
+    <div>
+      <p class="mb-1 text-xs font-medium text-stone-600">衣装のタグ(複数選択可・いずれかに該当)</p>
+      <div id="c-tags" class="flex flex-wrap gap-1.5" role="group" aria-label="衣装のタグで絞り込み"></div>
+    </div>
+    <div>
+      <p class="mb-1 text-xs font-medium text-stone-600">媒体(複数選択可・いずれかに該当)</p>
+      <div id="c-medias" class="flex flex-wrap gap-1.5" role="group" aria-label="媒体で絞り込み"></div>
+    </div>
+    <details class="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2" open>
+      <summary class="cursor-pointer select-none text-xs font-medium text-stone-600">キャラクター</summary>
+      <div id="c-characters" class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="キャラクターで絞り込み"></div>
+    </details>
+    <details class="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+      <summary class="cursor-pointer select-none text-xs font-medium text-stone-600">ユニット</summary>
+      <div id="c-units" class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="ユニットで絞り込み"></div>
+    </details>
+
+    <div id="c-banner" class="hidden flex-wrap gap-1.5" aria-live="polite"></div>
+    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <p id="c-count" class="text-stone-600" role="status" aria-live="polite">読み込み中…</p>
+      <div class="flex items-center gap-2">
+        <button id="c-copy" type="button" class="btn-outline !px-3 !py-1.5">この条件のURLをコピー</button>
+        <button id="c-reset" type="button" class="btn-outline !px-3 !py-1.5">条件をクリア</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="c-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
+  <ul id="c-grid" class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4"></ul>
+  <p id="c-empty" class="hidden py-12 text-center text-stone-500">条件に一致する衣装・立ち絵はありません。</p>
+  <nav id="c-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+
+  <p class="mt-10 text-xs leading-relaxed text-stone-500" id="c-config" data-page-size={siteConfig.costumesPageSize} data-version={costumesVersion()}>
+    非公式の個人まとめです。衣装名・キャラクター・画像などの権利は各権利者に帰属します。画像はゲーム等の公式スクリーンショットを個人が保存したもので、公開サイトには掲載していません。
+  </p>
+</BaseLayout>
+
+<script>
+  import { initCostumes } from '../../scripts/costumes';
+  initCostumes();
+</script>

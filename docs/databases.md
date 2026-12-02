@@ -10,7 +10,7 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
 | 数式(formula)列 | **無視**。表示用に整形された文字列なので、素のプロパティから表示側 (`src/pages/**` / `src/lib/**`) で整形する |
 | 他DBへのリレーション / ロールアップ | サイト側で連携表示できるよう正規化して持つ。結合キーは **名前**(キャラクター名・ユニット名)。詳細ページURL用のIDは Notion の `No` 列。ロールアップはリレーション先から再計算できるものだけ文字列で保持 |
 | 取得元 | 公開ビューから Notion の非公開API(`notion.site/api/v3`)経由で取得 (`scripts/lib/notion-public.mjs`)。取得できない場合のみ CSV から生成する |
-| 画像 | 署名付きURLは保存せず、ダウンロードして `ffmpeg` で webp に圧縮し `public/images/` に保存 (キャラクター・ユニットは小容量のためリポジトリ内) |
+| 画像 | 署名付きURLは保存せず、ダウンロードして `ffmpeg` で webp に圧縮する。キャラクター・ユニットは小容量のため `public/images/` (リポジトリ内)。**衣装など大容量のDBはリポジトリに入れず R2 (公開用/個人用) に置き、リポジトリにはメタデータと取得スクリプトだけを持つ** (「衣装＆立ち絵DB」参照) |
 | リッチテキスト | リンクは `[ラベル](https://…)` 形式の文字列で保持し、`src/lib/rich-text.ts` の `richText()` が安全に描画する (http/https のみ・`rel="noopener noreferrer"`) |
 | 一覧UI | 検索・頭文字(五十音)・属性などの絞り込み・並び替え・ページネーション・**URLクエリ共有** (`src/scripts/list-ui.ts` が共通部品) |
 | データ切替 | `PUBLIC_GAS_*_API_URL` を設定すると GAS/スプレッドシート API から取得。未設定または失敗時は同梱 JSON (`src/data/*.json`) に自動フォールバック |
@@ -306,6 +306,165 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
 | 月 | formula | 無視 |  | 数式 (表示用に整形された値。素のプロパティから表示側で整形する方針) | 0/848 |
 | 関連カード数 | rollup | 無視 |  | ロールアップ (件数)。refs.cards の件数 | 0/848 |
 
+## 衣装＆立ち絵DB / 衣装種類DB
+
+### 入出力
+
+- 公開ビュー(衣装＆立ち絵): <https://okoge-p.notion.site/117b9ca6362c4629b38c5a74477c603a?v=ae676aa6b29f4c268754b04058dcfed0>
+- 公開ビュー(衣装種類): <https://okoge-p.notion.site/1cbb0b837a5b808f9fd0df74ff49a3fb?v=1cbb0b837a5b81c08799000c166f8eec>
+- スクリプト: `npm run import:costumes` (`scripts/import-notion-costumes.mjs`)。**メタデータだけ**を取り込みます(画像は取得しません)
+  - 出力: `src/data/costumes.json`(1492行) / `costume-types.json`(406行) / `costumes.meta.json`(列の扱い・件数・取得日時・画像の統計・警告)
+  - CSV フォールバックは使っていません(公開ビューから全件取得できました)。
+- 画像取得スクリプト: `npm run images:costumes`(全件) / `npm run images:costumes:sample`(12行だけ試す)。画像は**ページ本文のブロック**に入っているため、このスクリプトが Notion のページを走査して画像を取得し、WebP(長辺1400px・品質70)へ変換します
+  - 出力は **`image-out/`(.gitignore 済み)**: `image-out/public/…`(公開用) / `image-out/private/…`(個人用) / `image-out/manifest.<db>.<public|private>.json`(アップロード用の一覧)
+  - **画像本体はリポジトリにコミットしません**(約11,150枚・推定570MB)。リポジトリに入るのはメタデータ(行ごとの画像枚数 `imageCount`)と、公開用画像のキー一覧 `docs/manifests/<db>.public.json` だけです
+  - 取得済みファイルは再利用されます(中断しても続きから再開できます)
+
+### データ構造と結合
+
+- 衣装 → 衣装種類: `typeId`(Notion ページIDの末尾12桁。短ID)。衣装種類 → シリーズ: `seriesIds`(短ID。シリーズDB `series.json` の `id`)
+- キャラクター: **名前**で結合(`characters.json`)。キャラクターが無い立ち絵(20件)は `character` が空
+- ユニット: キャラクターのユニットから算出(`units`)
+- 初出日: 「初出(手動入力)」があればそれ、無ければ関連シリーズの最も早い初出日で補います(1106/1492 行・衣装種類は 287/406)
+- フォト&カードDBへの関連 `cardIds`(1091行)は短IDのまま保持。フォト&カードDB移植時の結合用です
+- シリーズ詳細ページ(`/series/<id>/`)に「関連する衣装・立ち絵」を表示します(`series.refs.costumes` ではなく衣装種類の `seriesIds` から逆引き)
+
+### 画像の公開用 / 個人用の判定ルール
+
+優先順位は上から。**どれにも当たらなければ個人用**です(安全側)。
+
+1. DB 固有の強制設定: フォト&カード・漫画は常に個人用(`forcePrivate`。コードで固定。JSON では変更できません)
+2. `src/data/image-visibility.json` の `privateImages`(`"<行ID>/<連番>"` の配列) → 個人用
+3. 同 `publicImages`(`"<行ID>/<連番>"`) → 公開用
+4. 同 `publicRows`(`"<行ID>"`。その行の全画像) → 公開用
+5. 同 `default`(既定 `"private"`)
+
+Notion 側に公開/個人を示す列があるか確認しましたが、衣装＆立ち絵DB・衣装種類DBにはありません(「画像提供」は提供者のクレジット欄で、公開可否ではありません)。そのため **全画像が個人用**で出力されます(公開用 0枚)。公開してよい画像だけ `image-visibility.json` に ID を書いて `npm run images:costumes` を再実行してください。
+
+```json
+{ "default": "private", "publicRows": ["0004615a13c0"], "publicImages": ["00391105c2ca/2"], "privateImages": [] }
+```
+
+- 公開用の画像: `PUBLIC_R2_BASE_URL` + `costumes/<行ID>/<連番>.webp`(`src/lib/image.ts` で解決)。パスは `costumes.json` の `publicImages` に入り、GAS/API 経由のデータにも入ります
+- 個人用の画像: `PUBLIC_R2_PRIVATE_BASE_URL` + `<HMAC由来の24桁>/<連番>.webp`。**パスの索引は `src/data/private/<db>.images.json`(.gitignore 済み)にだけあり、公開用データ・GAS/API・公開ビルドの成果物(`dist`)には入りません**
+  - 個人用のフォルダ名は、`image-out/.private-salt`(初回に自動生成・コミットしない)を鍵にした HMAC です。推測されにくくするための補助で、**本当の保護は Cloudflare Access です**。`.private-salt` を失うとパスが変わるため、バックアップしてください
+  - `PUBLIC_R2_PRIVATE_BASE_URL` が未設定のビルドでは、索引自体が取り込まれません(コード上の定数分岐。`src/lib/image-visibility.ts`)
+- 取得できない / 未配置の画像: `<img>` のエラー時に `public/images/placeholder.svg` へ差し替え(`src/scripts/image-fallback.ts`)。個人用画像を表示できない環境では最初からプレースホルダーと「画像 N 枚(個人用)」を表示します
+- 手元の画像を紐づけて表示: `LocalImagePanel` + `src/scripts/local-images.ts`。ブラウザ内だけで `URL.createObjectURL` を使い、**サーバーへ送信しません**。データベースページ・衣装一覧・衣装詳細で共通利用
+
+### R2 へのアップロード手順
+
+```bash
+# 1. 画像を取得して WebP に変換 (Node 22 以上と ffmpeg が必要。数時間かかる場合があります)
+npm run images:costumes:sample   # 先に12行だけ試す (任意)
+npm run images:costumes          # 全件。image-out/ に出力 (中断しても再実行で続きから)
+
+# 2. 公開用 (公開バケット) と個人用 (個人用バケット) を別々にアップロード
+#    rclone (S3 互換) の例。remote 名 r2 は rclone config で作成
+rclone copy image-out/public/  r2:okoge-public/  --progress
+rclone copy image-out/private/ r2:okoge-private/ --progress
+#    wrangler の場合は 1 ファイルずつ: wrangler r2 object put okoge-private/<キー> --file <ファイル>
+
+# 3. 公開サイト用: PUBLIC_R2_BASE_URL に公開バケットのURLを設定してビルド (PUBLIC_R2_PRIVATE_BASE_URL は設定しない)
+# 4. 個人用の閲覧環境: README「個人用画像の置き場所とアクセス保護」を参照
+```
+
+- アップロード対象の一覧は `image-out/manifest.<db>.public.json` / `manifest.<db>.private.json`(`path` = バケット内のキー。`bytes` は変換後サイズ)。公開用のキー一覧は `docs/manifests/` にコミットされています
+- 見積もり: サンプル12行・89枚で元 279MB → 変換後 4.5MB(1枚約51KB)。全 11,150 枚で **約570MB** と推定(未検証。全件取得で確定)
+- 取得できなかった画像: サンプルでは 0 枚。全件の失敗数は `image-out/manifest.*.json` と実行ログに出ます(未検証)
+
+### URL設計
+
+- `/costumes/`(一覧) / `/costumes/<行ID>/`(詳細) / `/costume-types/`(衣装の種類一覧) / `/costume-types/<種類ID>/`(詳細)
+- 一覧のクエリ: `q`(検索) / `kind`(表示種別) / `variant`(通常・アナザー) / `year` / `sort`(new・old・name・chara) / `storyOnly=1` / `withImages=1` / `tag` / `media` / `character` / `unit`(複数指定はカンマ区切り) / `type=<種類ID>`・`series=<シリーズID>`(絞り込みバナー付き) / `page`
+- 衣装種類の一覧のクエリ: `q` / `year` / `sort` / `limited=1` / `tag` / `media` / `character`
+
+### 遅延取得
+
+`costumes.json`(691KB)・`costume-types.json`(178KB)は `/data/*.json` として配信し、一覧ページを開いたときにだけ取得します(`?v=<取得日時>` でキャッシュ更新)。詳細ページは静的HTMLです。
+
+### 外部リンクの扱い
+
+「Wiki URL」は非公式まとめ等の第三者サイトです。`target="_blank" rel="noopener noreferrer"` で開き、リンク切れ・内容変更があり得る旨を表示しています。
+
+### 第三者著作物
+
+立ち絵・SD キャラ・表情集は公式ゲームのスクリーンショットで、権利は各権利者に帰属します。公開サイトには出さない(個人用)運用を既定にしています。衣装名・説明文も公式の文言です。
+
+### 衣装＆立ち絵DBの列 (全 40 列)
+
+| 列名 | 型 | 扱い | 保存先フィールド | 備考 | 入力率 |
+|---|---|---|---|---|---|
+| 衣装タグ | rollup | 派生(再計算) | `tags` | ロールアップ。衣装種類の「タグ」から表示側で取得 | 0/1492 |
+| メディア | multi_select | 移植 | `media` |  | 1492/1492 |
+| ストーリー専用 | checkbox | 移植 | `storyOnly` | ストーリー専用の立ち絵 | 185/1492 |
+| order（衣装） | rollup | 派生(再計算) |  | ロールアップ。衣装種類の order | 0/1492 |
+| キャラクターNo | rollup | 派生(再計算) |  | ロールアップ。キャラクター詳細から | 0/1492 |
+| 画像提供 | text | 移植 | `imageCredit` | 画像の提供者 (クレジット) | 433/1492 |
+| 衣装詳細 | relation | 移植 | `typeId` | 衣装種類DBへのリレーション (短ID) | 1492/1492 |
+| ユニット | rollup | 派生(再計算) | `units` | ロールアップ。キャラクターDBのユニットから算出 | 0/1492 |
+| キャラクター詳細 | relation | 移植 | `character` | キャラクター名で結合 | 1492/1492 |
+| シリーズ名 | formula | 無視 |  | 数式 (表示用に整形された値。素のプロパティから表示側で整形する方針) | 0/1492 |
+| Wiki URL | url | 移植 | `wikiUrl` |  | 1001/1492 |
+| 着用キャラクター | rollup | 派生(再計算) |  | ロールアップ (キャラクターアイコン)。サムネイル共通ヘルパーで代替 | 0/1492 |
+| order | number | 移植 | `order` |  | 205/1492 |
+| 衣装名（表示用） | formula | 無視 |  | 数式 (表示用に整形された値。素のプロパティから表示側で整形する方針) | 0/1492 |
+| 表示種別 | multi_select | 移植 | `kinds` | 立ち絵 / SDキャラ など | 1492/1492 |
+| 関連フォト&カード詳細 | relation | 移植 | `cardIds` | フォト&カードDB移植時の結合用 (短ID) | 1091/1492 |
+| 初出 | formula | 無視 |  | 数式 (表示用に整形された値。素のプロパティから表示側で整形する方針) | 0/1492 |
+| 初出（手動入力） | date | 移植 | `date` | 空ならシリーズの初出日で補う (派生) | 130/1492 |
+| ユニット詳細 | rollup | 派生(再計算) |  | ロールアップ | 0/1492 |
+| アイドル衣装 | rollup | 無視 |  | ロールアップ (衣装種類の判定) | 0/1492 |
+| 関連フォト＆カード名 | formula | 無視 |  | 数式 (表示用に整形された値。素のプロパティから表示側で整形する方針) | 0/1492 |
+| 劇中劇 役名 | text | 移植 | `role` |  | 16/1492 |
+| シリーズ名（検索用） | rollup | 派生(再計算) |  | ロールアップ。シリーズ詳細から | 0/1492 |
+| 関連キャラクターアイコン | rollup | 派生(再計算) |  | ロールアップ。サムネイル共通ヘルパーで代替 | 0/1492 |
+| シリーズ詳細（表示用） | formula | 無視 |  | 数式 (表示用に整形された値。素のプロパティから表示側で整形する方針) | 0/1492 |
+| 年代 | formula | 無視 |  | 数式 (表示用に整形された値。素のプロパティから表示側で整形する方針) | 0/1492 |
+| 月 | formula | 無視 |  | 数式 (表示用に整形された値。素のプロパティから表示側で整形する方針) | 0/1492 |
+| 衣装説明 | rollup | 派生(再計算) |  | ロールアップ。衣装種類の「説明テキスト」 | 0/1492 |
+| 編集作業済み | checkbox | 無視 |  | 入力作業の状態管理用 (全行 Yes) | 1098/1492 |
+| シリーズ詳細 | relation | 移植 | `seriesIds` | シリーズDBへのリレーション (短ID) | 976/1492 |
+| 衣装詳細（表示用） | formula | 無視 |  | 数式 (表示用に整形された値。素のプロパティから表示側で整形する方針) | 0/1492 |
+| 衣装名 | rollup | 派生(再計算) |  | ロールアップ。衣装種類の名前 | 0/1492 |
+| キャラクター | rollup | 派生(再計算) |  | ロールアップ。キャラクター詳細から | 0/1492 |
+| 関連キャラクター詳細 | relation | 移植 | `relatedCharacters` | 劇中劇などの関連キャラ | 18/1492 |
+| 関連キャラクター | rollup | 派生(再計算) |  | ロールアップ。関連キャラクター詳細から | 79/1492 |
+| 初出（シリーズ） | rollup | 派生(再計算) | `date` | ロールアップ。シリーズの初出日 (最も早いもの) | 0/1492 |
+| 名前 | title | 移植 | `name` | タイトル列 (例: 「衣装名　立ち絵　キャラ名」) | 1492/1492 |
+| 通常 / アナザー | select | 移植 | `variant` |  | 1492/1492 |
+| フォト名（手動設定） | text | 移植 | `photoName` |  | 1000/1492 |
+| 備考 | text | 移植 | `note` |  | 2/1492 |
+
+### 衣装種類DBの列 (全 24 列)
+
+| 列名 | 型 | 扱い | 保存先フィールド | 備考 | 入力率 |
+|---|---|---|---|---|---|
+| 関連キャラクターアイコン | rollup | 派生(再計算) |  | ロールアップ。サムネイル共通ヘルパーで代替 | 0/406 |
+| 説明テキスト | text | 移植 | `description` | 衣装の公式説明文 | 218/406 |
+| メディア | multi_select | 移植 | `media` |  | 349/406 |
+| 関連キャラクター | rollup | 派生(再計算) |  | ロールアップ。キャラクター詳細から | 0/406 |
+| シリーズ名（検索用） | rollup | 派生(再計算) |  | ロールアップ | 0/406 |
+| アイドル衣装名 | formula | 無視 |  | 数式 (表示用に整形された値。素のプロパティから表示側で整形する方針) | 0/406 |
+| 関連シリーズ詳細 | relation | 移植 | `seriesIds` | 短ID | 282/406 |
+| 関連衣装詳細 | relation | 移植 | `relatedTypeIds` | 関連する衣装種類 (短ID) | 18/406 |
+| 概要 | text | 移植 | `summary` |  | 37/406 |
+| 初出 | formula | 無視 |  | 数式 (表示用に整形された値。素のプロパティから表示側で整形する方針) | 0/406 |
+| ゲーム限定衣装 | checkbox | 移植 | `gameLimited` |  | 390/406 |
+| 初出（シリーズ） | rollup | 派生(再計算) | `date` | ロールアップ。関連シリーズの初出日 (最も早いもの) | 0/406 |
+| タグ | multi_select | 移植 | `tags` |  | 405/406 |
+| キャラクターNo | rollup | 派生(再計算) |  | ロールアップ | 0/406 |
+| キャラクター詳細 | relation | 移植 | `characters` | キャラクター名で結合 | 373/406 |
+| 衣装名 | formula | 無視 |  | 数式 (表示用に整形された値。素のプロパティから表示側で整形する方針) | 0/406 |
+| 関連シリーズ詳細（表示用） | formula | 無視 |  | 数式 (表示用に整形された値。素のプロパティから表示側で整形する方針) | 0/406 |
+| アイドル衣装 | formula | 無視 |  | 数式 (表示用に整形された値。素のプロパティから表示側で整形する方針) | 0/406 |
+| 補足 | text | 移植 | `note` |  | 2/406 |
+| 名前 | title | 移植 | `name` | タイトル列 | 406/406 |
+| order | number | 移植 | `order` |  | 393/406 |
+| 初出（手動入力） | date | 移植 | `date` | 空ならシリーズの初出日で補う (派生) | 8/406 |
+| Wiki URL | url | 移植 | `wikiUrl` |  | 0/406 |
+| キャラクター（入力用） | multi_select | 無視 |  | 入力用の予備列 (全行空) | 0/406 |
+
 ## 移植対象DB一覧
 
 | DB | 状態 | ページ | データ / スクリプト | 備考 |
@@ -315,6 +474,8 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
 | 語録 | 移植済み (PR #5) | `/quotes/` `/quotes/<id>/` | `quotes.json` / `import:quotes` | 関連キャラは名前で結合 |
 | ストーリーDB | 移植済み | `/stories/` `/stories/<id>/` | `stories.json` / `import:stories` | リンクは素の値から生成。外部リンクの確認は `check:links` |
 | シリーズDB | 移植済み | `/series/` `/series/<id>/` | `series.json` / `import:stories` | `refs` にカード・衣装・漫画DBへの関連IDを保持 |
+| 衣装＆立ち絵DB | 移植済み | `/costumes/` `/costumes/<id>/` | `costumes.json` / `import:costumes` `images:costumes` | 画像は R2 (公開用/個人用)。リポジトリには画像を入れない |
+| 衣装種類DB | 移植済み | `/costume-types/` `/costume-types/<id>/` | `costume-types.json` / `import:costumes` | 立ち絵の親。タグ・説明文・着用キャラ |
 | 呼称表 | 既存 (サンプル/GAS) | `/call-table/` | GAS API (`PUBLIC_GAS_CALLTABLE_API_URL`) | キャラ名で連携。Notion取り込みは未対応 |
 | 今後追加するDB | - | - | - | 上記の手順で追加し、この表へ行を追加 |
 

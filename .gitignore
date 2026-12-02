@@ -6,3 +6,7 @@ dist/
 !.env.example
 .DS_Store
 npm-debug.log*
+
+# 画像・個人用データ (コミットしない)
+/image-out/
+/src/data/private/

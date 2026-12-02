@@ -41,5 +41,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       <slot />
     </main>
     <Footer />
+    <script>
+      import { installImageFallback } from '../scripts/image-fallback';
+      installImageFallback();
+    </script>
   </body>
 </html>

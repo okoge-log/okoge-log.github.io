@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import LocalImagePanel from '../components/LocalImagePanel.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 import { siteConfig } from '../config/site';
 ---
@@ -38,22 +39,7 @@ import { siteConfig } from '../config/site';
     </div>
   </section>
 
-  <section aria-label="ローカル画像の紐づけ" class="card mb-6 border-accent-200 bg-accent-50 p-4">
-    <h2 class="text-sm font-bold text-accent-800">手元の画像を紐づけて表示</h2>
-    <p class="mt-1 text-xs leading-relaxed text-stone-600">
-      お使いの端末(またはGoogleドライブ等で同期したフォルダ)の画像を、ファイル名(拡張子なし)とアイテムIDの一致で自動的に紐づけます。
-      画像はサーバーへ一切送信されず、このブラウザのメモリ上だけで表示されます。ページを閉じる・再読み込みすると解除されます。
-    </p>
-    <div class="mt-3 flex flex-wrap items-center gap-2">
-      <button id="local-folder-btn" type="button" class="btn">フォルダを選択して紐づけ</button>
-      <button id="local-files-btn" type="button" class="btn-outline">画像を一括選択して紐づけ</button>
-      <button id="local-clear-btn" type="button" class="btn-outline" disabled>紐づけ解除</button>
-      <input id="local-folder-input" type="file" webkitdirectory multiple class="hidden" tabindex="-1" aria-label="フォルダを選択" />
-      <input id="local-files-input" type="file" multiple accept="image/*" class="hidden" tabindex="-1" aria-label="画像を選択" />
-    </div>
-    <p id="local-status" class="mt-2 text-sm text-stone-700" role="status" aria-live="polite">ローカル画像は紐づけられていません。</p>
-    <p class="mt-1 text-xs text-stone-500">※ iPhone / Android ではフォルダ選択に対応しないことがあります。その場合は「画像を一括選択して紐づけ」をお使いください。</p>
-  </section>
+  <LocalImagePanel prefix="local" />
 
   <div id="db-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
 
