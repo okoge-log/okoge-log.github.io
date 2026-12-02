@@ -2,6 +2,8 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import StoryList from '../../components/StoryList.astro';
 import CostumeList from '../../components/CostumeList.astro';
+import CardList from '../../components/CardList.astro';
+import { loadCardsAtBuild } from '../../lib/cards-bundled';
 import { loadCostumesAtBuild } from '../../lib/costumes-bundled';
 import { LINK_LABELS, formatDate, hostOf, mediaLabel } from '../../lib/stories';
 import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
@@ -11,15 +13,17 @@ import { withBase } from '../../lib/url';
 import { categoryStyle } from '../../lib/category-color';
 
 export async function getStaticPaths() {
-  const [stories, series, costumes] = await Promise.all([loadStoriesAtBuild(), loadSeriesAtBuild(), loadCostumesAtBuild()]);
+  const [stories, series, costumes, cards] = await Promise.all([loadStoriesAtBuild(), loadSeriesAtBuild(), loadCostumesAtBuild(), loadCardsAtBuild()]);
+  const cardsBySeries = new Map<string, typeof cards>();
+  for (const c of cards) for (const id of c.seriesIds) cardsBySeries.set(id, [...(cardsBySeries.get(id) ?? []), c]);
   const costumesBySeries = new Map<string, typeof costumes>();
   for (const c of costumes) for (const id of c.seriesIds) costumesBySeries.set(id, [...(costumesBySeries.get(id) ?? []), c]);
   const storyById = new Map(stories.map((s) => [s.id, s]));
   const seriesById = new Map(series.map((s) => [s.id, s]));
-  return series.map((entry) => ({ params: { id: entry.id }, props: { entry, storyById, seriesById, costumes: costumesBySeries.get(entry.id) ?? [] } }));
+  return series.map((entry) => ({ params: { id: entry.id }, props: { entry, storyById, seriesById, costumes: costumesBySeries.get(entry.id) ?? [], cards: cardsBySeries.get(entry.id) ?? [] } }));
 }
 
-const { entry, storyById, seriesById, costumes } = Astro.props;
+const { entry, storyById, seriesById, costumes, cards } = Astro.props;
 const stories = entry.storyIds
   .map((id) => storyById.get(id))
   .filter((s) => !!s)
@@ -113,6 +117,16 @@ const LABEL = { wiki: '非公式まとめ(Wiki)', detail: 'アーカイブ', oth
         )
       }
     </section>
+
+    {
+      cards.length > 0 && (
+        <section class="mb-8" aria-labelledby="cards-heading">
+          <h2 id="cards-heading" class="mb-2 text-lg font-bold text-stone-900">関連するフォト&amp;カード <span class="text-sm font-normal text-stone-500">({cards.length}件)</span></h2>
+          <CardList cards={cards} limit={24} />
+          <p class="mt-2 text-sm"><a href={withBase(`/cards/?series=${entry.id}`)}>カード一覧で絞り込む{cards.length > 24 ? `(全${cards.length}件)` : ''} &rarr;</a></p>
+        </section>
+      )
+    }
 
     {
       costumes.length > 0 && (

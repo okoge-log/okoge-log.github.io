@@ -2,19 +2,23 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CostumeList from '../../components/CostumeList.astro';
 import { loadCostumeTypesAtBuild, loadCostumesAtBuild } from '../../lib/costumes-bundled';
+import { loadCardsAtBuild } from '../../lib/cards-bundled';
 import { loadSeriesAtBuild } from '../../lib/stories-bundled';
 import { formatDate } from '../../lib/stories';
 import { thumbnailByName } from '../../lib/thumbnail';
 import { withBase } from '../../lib/url';
 
 export async function getStaticPaths() {
-  const [types, costumes, series] = await Promise.all([loadCostumeTypesAtBuild(), loadCostumesAtBuild(), loadSeriesAtBuild()]);
+  const [types, costumes, series, cards] = await Promise.all([loadCostumeTypesAtBuild(), loadCostumesAtBuild(), loadSeriesAtBuild(), loadCardsAtBuild()]);
+  const cardCount = new Map<string, number>();
+  for (const c of cards) for (const id of c.costumeTypeIds) cardCount.set(id, (cardCount.get(id) ?? 0) + 1);
   const typeById = new Map(types.map((t) => [t.id, t]));
   const seriesById = new Map(series.map((s) => [s.id, s]));
   return types.map((entry) => ({
     params: { id: entry.id },
     props: {
       entry,
+      cardCount: cardCount.get(entry.id) ?? 0,
       rows: costumes.filter((c) => c.typeId === entry.id),
       related: entry.relatedTypeIds.map((id) => typeById.get(id)).filter((t) => !!t),
       seriesList: entry.seriesIds.map((id) => seriesById.get(id)).filter((s) => !!s),
@@ -22,7 +26,7 @@ export async function getStaticPaths() {
   }));
 }
 
-const { entry, rows, related, seriesList } = Astro.props;
+const { entry, rows, related, seriesList, cardCount } = Astro.props;
 const q = (k: string, v: string) => withBase(`/costume-types/?${k}=${encodeURIComponent(v)}`);
 ---
 
@@ -78,6 +82,14 @@ const q = (k: string, v: string) => withBase(`/costume-types/?${k}=${encodeURICo
             </div>
           )}
         </dl>
+      )
+    }
+
+    {
+      cardCount > 0 && (
+        <p class="mb-6 text-sm">
+          この衣装が登場するフォト&amp;カード: <a href={withBase(`/cards/?costumeType=${entry.id}`)}>{cardCount}件を一覧で見る &rarr;</a>
+        </p>
       )
     }
 

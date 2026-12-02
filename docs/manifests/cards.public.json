@@ -1,0 +1,7 @@
+{
+ "db": "cards",
+ "generatedAt": "2026-12-02T19:55:32.027Z",
+ "note": "path は R2 バケット内のキー。bytes が null のものは未取得",
+ "visibility": "public",
+ "files": []
+}
