@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import PostCard from '../../components/PostCard.astro';
+import { getAllTags, getSortedPosts } from '../../lib/blog';
+import { withBase } from '../../lib/url';
+
+const posts = await getSortedPosts();
+const tags = getAllTags(posts);
+---
+
+<BaseLayout title="ブログ" description="作者目線の解説ブログ記事の一覧です。">
+  <SectionHeading title="ブログ" lead="作品の裏話や制作メモなど、作者目線の解説記事です。" />
+
+  {
+    tags.length > 0 && (
+      <nav aria-label="タグで絞り込み" class="mb-6">
+        <ul class="flex flex-wrap gap-2">
+          <li>
+            <a href={withBase('/blog/')} class="chip" aria-current="true">すべて</a>
+          </li>
+          {tags.map(({ tag, count }) => (
+            <li>
+              <a href={withBase(`/blog/tags/${encodeURIComponent(tag)}/`)} class="chip">
+                #{tag} <span class="ml-1 text-stone-400">({count})</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )
+  }
+
+  <div class="grid gap-4">
+    {posts.map((post) => <PostCard post={post} />)}
+  </div>
+</BaseLayout>

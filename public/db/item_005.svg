@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" width="600" height="450" role="img" aria-label="サンプル画像 item_005">
+  <rect width="600" height="450" fill="#d2e2ee"/>
+  <circle cx="470" cy="120" r="60" fill="#ffffff" fill-opacity=".55"/>
+  <path d="M0 360 L150 240 L260 330 L390 210 L600 380 L600 450 L0 450 Z" fill="#ffffff" fill-opacity=".45"/>
+  <text x="300" y="235" text-anchor="middle" font-family="sans-serif" font-size="40" font-weight="700" fill="#55361f">item_005</text>
+  <text x="300" y="275" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#55361f" fill-opacity=".7">SAMPLE IMAGE</text>
+</svg>

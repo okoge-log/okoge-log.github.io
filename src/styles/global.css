@@ -1,0 +1,117 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+
+@theme {
+  --font-sans: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', Meiryo, system-ui,
+    sans-serif;
+  --color-accent-50: #fbf6ee;
+  --color-accent-100: #f4e8d3;
+  --color-accent-200: #e8cfa6;
+  --color-accent-300: #d9b074;
+  --color-accent-400: #c99350;
+  --color-accent-500: #b87a38;
+  --color-accent-600: #9c6230;
+  --color-accent-700: #7d4d28;
+  --color-accent-800: #663f26;
+  --color-accent-900: #55361f;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-stone-50 text-stone-800 antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent-600;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-accent-600 bg-accent-600 px-4 py-2 text-sm font-medium text-white no-underline transition hover:bg-accent-700 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 no-underline transition hover:border-accent-400 hover:bg-accent-50 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .field {
+    @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800 placeholder:text-stone-400;
+  }
+  .chip {
+    @apply inline-flex items-center rounded-full border border-stone-300 bg-white px-3 py-1 text-xs text-stone-600 no-underline transition hover:border-accent-400;
+  }
+  .chip[aria-pressed='true'],
+  .chip[aria-current='true'] {
+    @apply border-accent-600 bg-accent-600 text-white;
+  }
+  .card {
+    @apply rounded-xl border border-stone-200 bg-white shadow-sm;
+  }
+}
+
+/* ブログ記事の装飾 */
+.post-body {
+  /* 画像直後の行 (斜体) をキャプションとして中央寄せ */
+  & p > img {
+    @apply mx-auto my-4 rounded-lg;
+  }
+  & p > img + em,
+  & p > img + br + em {
+    @apply mx-auto block text-center text-sm not-italic text-stone-500;
+  }
+  & figure {
+    @apply my-6;
+  }
+  & figure img {
+    @apply mx-auto rounded-lg;
+  }
+  & figcaption {
+    @apply mt-2 text-center text-sm text-stone-500;
+  }
+
+  /* 蛍光ペン風マーカー */
+  & mark,
+  & .marker {
+    @apply rounded-sm bg-transparent px-0.5 text-inherit;
+    background-image: linear-gradient(transparent 55%, #fde68a 55%);
+  }
+
+  /* 引用ボックス */
+  & blockquote {
+    @apply rounded-r-lg border-l-4 border-accent-300 bg-accent-50 px-5 py-3 not-italic text-stone-700;
+  }
+  & blockquote p:first-of-type::before,
+  & blockquote p:last-of-type::after {
+    content: none;
+  }
+
+  /* 作者の補足メモ枠 */
+  & .author-note {
+    @apply my-6 rounded-lg border border-dashed border-accent-400 bg-white px-5 py-4 text-sm text-stone-700;
+  }
+  & .author-note::before {
+    content: '作者メモ';
+    @apply mb-1 block text-xs font-bold tracking-wider text-accent-700;
+  }
+  & .author-note > :first-child {
+    @apply mt-0;
+  }
+  & .author-note > :last-child {
+    @apply mb-0;
+  }
+
+  /* ネタバレ防止の折りたたみ */
+  & details {
+    @apply my-6 rounded-lg border border-stone-300 bg-stone-100 px-5 py-3;
+  }
+  & details > summary {
+    @apply cursor-pointer font-medium text-stone-700 select-none;
+  }
+  & details > summary::marker {
+    @apply text-accent-600;
+  }
+  & details[open] > summary {
+    @apply mb-2 border-b border-stone-300 pb-2;
+  }
+}

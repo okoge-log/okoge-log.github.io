@@ -1,0 +1,43 @@
+---
+import type { BlogEntry } from '../lib/blog';
+import { formatDate } from '../lib/blog';
+import { resolveImageUrl } from '../lib/image';
+import { withBase } from '../lib/url';
+
+interface Props {
+  post: BlogEntry;
+}
+const { post } = Astro.props;
+const { title, pubDate, description, tags, thumbnail } = post.data;
+---
+
+<article class="card flex gap-4 overflow-hidden p-4 transition hover:border-accent-300 hover:shadow">
+  {
+    thumbnail && (
+      <img
+        src={resolveImageUrl(thumbnail)}
+        alt=""
+        loading="lazy"
+        class="hidden h-24 w-32 shrink-0 rounded-lg object-cover sm:block"
+      />
+    )
+  }
+  <div class="min-w-0 flex-1">
+    <time datetime={pubDate.toISOString()} class="text-xs text-stone-500">{formatDate(pubDate)}</time>
+    <h3 class="mt-1 text-lg font-bold text-stone-900">
+      <a href={withBase(`/blog/${post.id}/`)} class="no-underline hover:text-accent-700">{title}</a>
+    </h3>
+    <p class="mt-1 line-clamp-2 text-sm text-stone-600">{description}</p>
+    {
+      tags.length > 0 && (
+        <ul class="mt-2 flex flex-wrap gap-1.5">
+          {tags.map((tag) => (
+            <li>
+              <a href={withBase(`/blog/tags/${encodeURIComponent(tag)}/`)} class="chip">#{tag}</a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</article>

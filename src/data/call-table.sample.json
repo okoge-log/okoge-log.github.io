@@ -1,0 +1,8 @@
+[
+  { "caller": "ユウ", "target": "ミオ", "callName": "ミオ", "firstPerson": "俺", "note": "幼なじみなので呼び捨て" },
+  { "caller": "ユウ", "target": "ソラ", "callName": "ソラ先輩", "firstPerson": "俺", "note": "部活の先輩" },
+  { "caller": "ミオ", "target": "ユウ", "callName": "ユウくん", "firstPerson": "私" },
+  { "caller": "ミオ", "target": "ソラ", "callName": "ソラさん", "firstPerson": "私", "note": "丁寧に呼ぶ" },
+  { "caller": "ソラ", "target": "ユウ", "callName": "ユウ", "firstPerson": "僕" },
+  { "caller": "ソラ", "target": "ミオ", "callName": "ミオちゃん", "firstPerson": "僕", "note": "妹のように思っている" }
+]

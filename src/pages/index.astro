@@ -1,0 +1,81 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostCard from '../components/PostCard.astro';
+import { siteConfig } from '../config/site';
+import { loadDatabaseItemsAtBuild } from '../lib/data';
+import { getSortedPosts } from '../lib/blog';
+import { resolveImageUrl } from '../lib/image';
+import { withBase } from '../lib/url';
+
+const items = (await loadDatabaseItemsAtBuild()).slice(0, siteConfig.home.latestItems);
+const posts = (await getSortedPosts()).slice(0, siteConfig.home.latestPosts);
+
+const entrances = [
+  { href: '/database/', title: 'データベース', text: '資料・ギャラリーを検索や絞り込みで探せます。' },
+  { href: '/call-table/', title: '呼称表', text: 'キャラクター同士の呼び方をマトリクスで一覧できます。' },
+  { href: '/blog/', title: 'ブログ', text: '作者目線の解説や制作メモを読めます。' },
+];
+---
+
+<BaseLayout>
+  <section class="rounded-2xl bg-gradient-to-br from-accent-100 via-accent-50 to-white px-6 py-12 sm:px-10 sm:py-16">
+    <p class="text-sm font-medium tracking-widest text-accent-700">PERSONAL ARCHIVE</p>
+    <h1 class="mt-2 text-3xl font-bold text-stone-900 sm:text-4xl">{siteConfig.title}</h1>
+    <p class="mt-4 max-w-2xl leading-relaxed text-stone-700">{siteConfig.description}</p>
+
+    <ul class="mt-8 grid gap-4 sm:grid-cols-3">
+      {
+        entrances.map((e) => (
+          <li>
+            <a
+              href={withBase(e.href)}
+              class="card block h-full p-5 no-underline transition hover:-translate-y-0.5 hover:border-accent-300 hover:shadow"
+            >
+              <span class="block text-lg font-bold text-accent-800">{e.title}</span>
+              <span class="mt-1 block text-sm text-stone-600">{e.text}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="mt-12" aria-labelledby="latest-db">
+    <div class="mb-4 flex items-end justify-between gap-4">
+      <h2 id="latest-db" class="text-xl font-bold text-stone-900">データベースの新着</h2>
+      <a href={withBase('/database/')} class="btn hidden sm:inline-flex">データベース一覧へ</a>
+    </div>
+    <ul class="grid grid-cols-2 gap-4 md:grid-cols-4">
+      {
+        items.map((item) => (
+          <li>
+            <a href={withBase(`/database/?id=${encodeURIComponent(item.id)}`)} class="card block overflow-hidden no-underline hover:border-accent-300">
+              <img
+                src={resolveImageUrl(item.publicImageUrl)}
+                alt=""
+                loading="lazy"
+                class="aspect-[4/3] w-full bg-stone-100 object-cover"
+              />
+              <div class="p-3">
+                <p class="text-xs text-stone-500">{item.category}</p>
+                <p class="mt-0.5 line-clamp-2 text-sm font-medium text-stone-800">{item.title}</p>
+              </div>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-4 sm:hidden"><a href={withBase('/database/')} class="btn w-full">データベース一覧へ</a></p>
+  </section>
+
+  <section class="mt-12" aria-labelledby="latest-blog">
+    <div class="mb-4 flex items-end justify-between gap-4">
+      <h2 id="latest-blog" class="text-xl font-bold text-stone-900">ブログの最新記事</h2>
+      <a href={withBase('/blog/')} class="btn hidden sm:inline-flex">ブログ一覧へ</a>
+    </div>
+    <div class="grid gap-4">
+      {posts.map((post) => <PostCard post={post} />)}
+    </div>
+    <p class="mt-4 sm:hidden"><a href={withBase('/blog/')} class="btn w-full">ブログ一覧へ</a></p>
+  </section>
+</BaseLayout>

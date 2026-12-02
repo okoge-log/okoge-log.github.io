@@ -1,0 +1,57 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  # 外部API(GAS)のデータをトップページのプレビューに反映するため、毎日再ビルドする
+  schedule:
+    - cron: '0 18 * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/configure-pages@v5
+        id: pages
+      - run: npm ci
+      - name: Build
+        run: npm run build
+        env:
+          # configure-pages が返す origin / base_path を利用 (ユーザーサイトなら base は "/")
+          # 独自ドメインを使う場合は Repository variables の SITE_URL / BASE_PATH で上書きできる
+          SITE_URL: ${{ vars.SITE_URL || steps.pages.outputs.origin }}
+          BASE_PATH: ${{ vars.BASE_PATH || steps.pages.outputs.base_path || '/' }}
+          # 以下は Settings > Secrets and variables > Actions > Variables に登録 (公開される値です)
+          PUBLIC_R2_BASE_URL: ${{ vars.PUBLIC_R2_BASE_URL }}
+          PUBLIC_GAS_DB_API_URL: ${{ vars.PUBLIC_GAS_DB_API_URL }}
+          PUBLIC_GAS_CALLTABLE_API_URL: ${{ vars.PUBLIC_GAS_CALLTABLE_API_URL }}
+          PUBLIC_SITE_TITLE: ${{ vars.PUBLIC_SITE_TITLE }}
+          PUBLIC_SITE_DESCRIPTION: ${{ vars.PUBLIC_SITE_DESCRIPTION }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

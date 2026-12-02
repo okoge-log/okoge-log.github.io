@@ -1,0 +1,48 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+---
+
+<BaseLayout title="呼称表" description="キャラクター同士の一人称・二人称・呼び方を検索・一覧できる呼称表です。">
+  <SectionHeading title="呼称表" lead="キャラクター同士の呼び方を、マトリクスまたはリストで確認できます。" />
+
+  <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
+    <div class="grid gap-3 sm:grid-cols-3">
+      <div>
+        <label for="ct-caller" class="mb-1 block text-xs font-medium text-stone-600">呼ぶキャラ</label>
+        <select id="ct-caller" class="field"><option value="">すべて</option></select>
+      </div>
+      <div>
+        <label for="ct-target" class="mb-1 block text-xs font-medium text-stone-600">呼ばれるキャラ</label>
+        <select id="ct-target" class="field"><option value="">すべて</option></select>
+      </div>
+      <div>
+        <label for="ct-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
+        <input id="ct-search" type="search" class="field" placeholder="呼び方・一人称・備考など" autocomplete="off" />
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+      <p id="ct-count" class="text-stone-600" role="status" aria-live="polite">読み込み中…</p>
+      <div class="flex items-center gap-2">
+        <div role="group" aria-label="表示切り替え" class="inline-flex overflow-hidden rounded-lg border border-stone-300">
+          <button id="ct-view-matrix" type="button" class="bg-white px-3 py-1.5 text-sm aria-pressed:bg-accent-600 aria-pressed:text-white" aria-pressed="true">マトリクス</button>
+          <button id="ct-view-list" type="button" class="border-l border-stone-300 bg-white px-3 py-1.5 text-sm aria-pressed:bg-accent-600 aria-pressed:text-white" aria-pressed="false">リスト</button>
+        </div>
+        <button id="ct-reset" type="button" class="btn-outline !px-3 !py-1.5">条件をクリア</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="ct-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
+
+  <section id="ct-matrix" aria-label="呼称マトリクス" class="overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-sm"></section>
+  <section id="ct-list" aria-label="呼称リスト" class="hidden"></section>
+  <p id="ct-empty" class="hidden py-12 text-center text-stone-500">条件に一致する呼称はありません。</p>
+  <p class="mt-3 text-xs text-stone-500">マトリクスは「縦軸 = 呼ぶキャラ」「横軸 = 呼ばれるキャラ」です。</p>
+</BaseLayout>
+
+<script>
+  import { initCallTable } from '../scripts/call-table';
+  initCallTable();
+</script>

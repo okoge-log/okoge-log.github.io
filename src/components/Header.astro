@@ -1,0 +1,65 @@
+---
+import { siteConfig } from '../config/site';
+import { isActivePath, withBase } from '../lib/url';
+
+const current = Astro.url.pathname;
+---
+
+<header class="sticky top-0 z-30 border-b border-stone-200 bg-white/90 backdrop-blur">
+  <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+    <a href={withBase('/')} class="text-lg font-bold tracking-wide text-accent-800 no-underline">
+      {siteConfig.title}
+    </a>
+
+    <button
+      id="nav-toggle"
+      type="button"
+      class="rounded-lg border border-stone-300 p-2 md:hidden"
+      aria-expanded="false"
+      aria-controls="site-nav"
+      aria-label="メニューを開閉"
+    >
+      <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"></path>
+      </svg>
+    </button>
+
+    <nav
+      id="site-nav"
+      aria-label="メインナビゲーション"
+      class="absolute inset-x-0 top-full hidden border-b border-stone-200 bg-white px-4 py-2 md:static md:block md:border-0 md:bg-transparent md:p-0"
+    >
+      <ul class="flex flex-col gap-1 md:flex-row md:gap-1">
+        {
+          siteConfig.nav.map((item) => {
+            const active = isActivePath(current, item.href);
+            return (
+              <li>
+                <a
+                  href={withBase(item.href)}
+                  aria-current={active ? 'page' : undefined}
+                  class:list={[
+                    'block rounded-lg px-3 py-2 text-sm no-underline transition',
+                    active ? 'bg-accent-100 font-bold text-accent-800' : 'text-stone-600 hover:bg-stone-100',
+                  ]}
+                >
+                  {item.label}
+                </a>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const toggle = document.getElementById('nav-toggle');
+  const nav = document.getElementById('site-nav');
+  toggle?.addEventListener('click', () => {
+    const open = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', String(!open));
+    nav?.classList.toggle('hidden', open);
+  });
+</script>

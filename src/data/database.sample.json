@@ -1,0 +1,58 @@
+[
+  {
+    "id": "item_001",
+    "title": "春の朝・窓辺のスケッチ",
+    "category": "イラスト",
+    "tags": ["春", "日常", "ラフ"],
+    "publicImageUrl": "db/item_001.svg",
+    "summary": "窓から差し込む朝の光を描いたラフスケッチ。サンプルデータです。",
+    "updatedAt": "2026-11-28",
+    "relatedBlogSlug": "welcome"
+  },
+  {
+    "id": "item_002",
+    "title": "キャラクター設定表 第1版",
+    "category": "設定資料",
+    "tags": ["設定", "キャラクター"],
+    "publicImageUrl": "db/item_002.svg",
+    "summary": "主要キャラクターの身長・誕生日・口調などをまとめた設定表。サンプルデータです。",
+    "updatedAt": "2026-11-20"
+  },
+  {
+    "id": "item_003",
+    "title": "夏祭りの夜",
+    "category": "イラスト",
+    "tags": ["夏", "イベント"],
+    "publicImageUrl": "db/item_003.svg",
+    "summary": "浴衣姿で夏祭りを歩く三人組のカラーイラスト。サンプルデータです。",
+    "updatedAt": "2026-10-05",
+    "relatedBlogSlug": "markdown-style-guide"
+  },
+  {
+    "id": "item_004",
+    "title": "4コマ「おやつの時間」",
+    "category": "漫画",
+    "tags": ["日常", "4コマ"],
+    "publicImageUrl": "db/item_004.svg",
+    "summary": "おやつの取り合いをめぐる短い4コマ漫画。サンプルデータです。",
+    "updatedAt": "2026-09-14"
+  },
+  {
+    "id": "item_005",
+    "title": "舞台背景ラフ集",
+    "category": "設定資料",
+    "tags": ["背景", "ラフ"],
+    "publicImageUrl": "db/item_005.svg",
+    "summary": "作中に登場する街並みや部屋の背景ラフをまとめたページ。サンプルデータです。",
+    "updatedAt": "2026-08-22"
+  },
+  {
+    "id": "item_006",
+    "title": "冬の帰り道",
+    "category": "イラスト",
+    "tags": ["冬", "日常"],
+    "publicImageUrl": "db/item_006.svg",
+    "summary": "雪の降る夕方、並んで歩く二人を描いたイラスト。サンプルデータです。",
+    "updatedAt": "2026-07-01"
+  }
+]
