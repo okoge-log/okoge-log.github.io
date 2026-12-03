@@ -15,15 +15,19 @@
 ├─ .github/workflows/deploy.yml   GitHub Pages 自動デプロイ
 ├─ .pages.yml                     Pages CMS 設定(ブログ記事・画像メディア)
 ├─ .env.example                   環境変数のひな形
+├─ scripts/import-notion-quotes.mjs  Notion「語録まとめ」の取り込み (再実行可)
 ├─ astro.config.mjs               site / base を環境変数から設定
 ├─ public/
 │  ├─ db/                         サンプル画像(データベース用ダミー SVG)
-│  └─ images/blog/                ブログ用画像(Pages CMS の保存先)
+│  └─ images/
+│     ├─ blog/                    ブログ用画像(Pages CMS の保存先)
+│     └─ quotes/                  語録まとめの画像(圧縮済み webp / mp4。取り込みスクリプトが生成)
 └─ src/
    ├─ config/site.ts              サイト名・説明・API URL・画像ベースURL・ナビを一元管理
    ├─ content/blog/               ブログ記事 (.md / .mdx) ※サンプル2件
    ├─ content.config.ts           ブログのフロントマター定義
-   ├─ data/                       サンプルJSON(データベース6件 / 呼称表6件)
+   ├─ data/                       サンプルJSON(データベース6件 / 呼称表6件)と語録まとめ
+   │                              (quotes.json / quotes.meta.json / quotes-body/*.html)
    ├─ lib/                        画像URL解決・データ正規化・URLヘルパー
    ├─ scripts/                    データベース / 呼称表のクライアントサイドJS
    ├─ components/ layouts/        共通UI
@@ -31,6 +35,7 @@
       ├─ index.astro              トップ
       ├─ database.astro           データベース
       ├─ call-table.astro         呼称表
+      ├─ quotes/                  語録まとめ(一覧・詳細)
       └─ blog/                    一覧・詳細・タグ別一覧
 ```
 
@@ -55,6 +60,7 @@ npm run preview        # ビルド結果を確認
 | `PUBLIC_R2_BASE_URL` | Cloudflare R2 の公開URL(例: `https://pub-xxxx.r2.dev`)。データ内の画像パスが `http` で始まらない相対パス(例: `db/item01.jpg`)のとき、この値と結合して表示します。独自ドメインへ変更しても、この1箇所を変えるだけで全画像が切り替わります。未設定時は `public/` 配下を参照します |
 | `PUBLIC_GAS_DB_API_URL` | データベース用 GAS 公開 Web API の URL。未設定時は `src/data/database.sample.json` |
 | `PUBLIC_GAS_CALLTABLE_API_URL` | 呼称表用 GAS 公開 Web API の URL。未設定時は `src/data/call-table.sample.json` |
+| `PUBLIC_GAS_QUOTES_API_URL` | 語録まとめ用 GAS 公開 Web API の URL。未設定時は `src/data/quotes.json`(Notion から取り込んだ静的データ) |
 | `PUBLIC_SITE_TITLE` / `PUBLIC_SITE_DESCRIPTION` | サイト名・説明文(未設定時は `src/config/site.ts` の既定値) |
 | `SITE_URL` / `BASE_PATH` | ビルド時の `site` / `base`。既定は `https://okoge-log.github.io` と `/` |
 
@@ -83,11 +89,46 @@ JSON 配列、または `{ "items": [...] }` / `{ "data": [...] }` を受け付�
 
 ## 各ページの機能
 
+- **語録まとめ**(`/quotes/`): Notion の公開ページ「語録まとめ」を取り込んだ別ページ(ブログとは独立)。詳細は下の「語録まとめ」節。
+
 - **データベース**: キーワード検索(タイトル・説明文)、カテゴリ・タグ絞り込み、並び替え、24件ごとのページネーション、画像の遅延読み込み、詳細モーダル(Esc・背景クリックで閉じる、フォーカストラップ付き)、関連ブログ記事へのリンク。検索条件は URL に反映されます。
 - **ローカル画像の紐づけ**: 閲覧者自身のフォルダ(PC)または複数選択した画像(iPhone / Android)の**ファイル名(拡張子なし)がアイテムの `id` と一致**したとき、その画像を一時的に差し替えて表示します(例: `item_001.jpg` → `id: item_001`)。画像はサーバーへ送信されず、`URL.createObjectURL` によるブラウザのメモリ上だけで完結します。「紐づけ解除」で `revokeObjectURL` により破棄します。
 - **呼称表**: 「呼ぶキャラ」「呼ばれるキャラ」フィルタ、キーワード検索、マトリクス(縦軸 = 呼ぶ側 / 横軸 = 呼ばれる側)とリストの切り替え。
 - **ブログ**: `src/content/blog/` の Markdown / MDX。フロントマターは `title`, `pubDate`, `description`, `tags`, `thumbnail`(任意)。タグ別一覧、前後の記事ナビゲーションあり。
 - **トップ**: データベース新着・ブログ最新記事のプレビュー。データベース新着は**ビルド時**に API(未設定ならサンプル)から取得するため、GitHub Actions は毎日再ビルドする設定にしています。
+
+### 語録まとめ(`/quotes/`)
+
+Notion の公開データベース(既定: `https://okoge-p.notion.site/181b0b837a5b80cf8226d12b8755bec2?v=339b0b837a5b80e09ab3000c03e94f41`)を、静的ファイルとして取り込んで表示します。実行時に Notion へは接続しません(署名付き画像URLの期限切れ対策として、画像もリポジトリ内に保存します)。
+
+**機能**: 頭文字インデックス(五十音の行→行内の文字、英数)/ カテゴリ(複数選択)/ 関連キャラクター(複数選択)/ 初出年 / キーワード検索(ひらがな・カタカナ・全角半角・大文字小文字の差を吸収、スペース区切りAND、本文を含めるか切替)/ 並び順(新着・五十音・初出)/ 20件ごとのページネーション / 条件のURL共有(`?q=…&index=さ&category=…&character=…&year=…&sort=…&page=2`)/ 詳細ページ(`/quotes/<id>/`)。
+
+**更新手順**(Notion を編集したあと):
+
+```bash
+# 要: Node 22 以上と ffmpeg / ffprobe (画像の webp 化・GIF の mp4 化に使用)
+npm run import:quotes                    # または: node scripts/import-notion-quotes.mjs [URL]
+git diff --stat                          # src/data/quotes*.json, quotes-body/*.html, public/images/quotes/ の差分を確認
+npm run build                            # ビルドが通ることを確認
+git add -A && git commit -m "語録まとめを更新" && git push
+```
+
+- 取り込み済みの画像は再利用されるため、2回目以降は差分だけが取得されます。画像を取り直す場合は `--force-images`、画像を扱わず文章だけ確認したい場合は `--no-images`、編集中(下書き)の行も含める場合は `--include-drafts`。
+- Notion のビュー「新着順」と同じく、「編集中」にチェックのある行と「追加日」が空の行は取り込みません。
+- 画像は長辺1280px・webp(q76)、GIF は mp4(長辺720px)に変換します。
+- 出力: `src/data/quotes.json`(一覧用の配列。GAS 用の形と同じ)、`src/data/quotes.meta.json`(DB名・説明・カテゴリ色・キャラクターアイコン)、`src/data/quotes-body/<id>.html`(解説本文。詳細ページ生成時のみ使用)。
+
+**GAS / スプレッドシートに切り替える場合**: `PUBLIC_GAS_QUOTES_API_URL` を設定すると、一覧はそのAPI(`src/lib/quotes.ts` の `normalizeQuotes` が受け付ける形)から取得し、失敗時は同梱の `quotes.json` を表示します。詳細ページのURLもビルド時にAPIから生成します。本文HTML(`quotes-body`)は今のところ同梱ファイルのみなので、GAS側に本文を載せる対応(例: `bodyHtml` 列)は未実装です。
+
+```jsonc
+// 語録まとめ (配列列は JSON 配列 / カンマ区切り文字列どちらでも可)
+{ "id": "e600fd9d3e5b", "title": "全部買うか", "reading": "ぜんぶかうか", "categories": ["パッション語録"],
+  "characters": ["九十九 一希"], "summary": "…", "aliases": "", "source": "", "firstAppearance": "2016-06-30",
+  "addedAt": "2026-04-24", "updatedAt": "2026-04-24", "related": [{ "id": "…", "title": "…" }],
+  "links": [{ "title": "…", "url": "https://…", "date": "2023-10-28" }], "hasBody": false, "searchText": "" }
+```
+
+**第三者コンテンツ**: 本文にはゲーム・アニメ・公式サイトのスクリーンショット、公式キャラクターアイコン、X(旧Twitter)投稿・YouTube 動画へのリンク/埋め込み、キャスト発言の引用が含まれます。権利は各権利者に帰属します。公開範囲は運用者が判断してください。
 
 ### ブログ記事の装飾(`src/styles/global.css`)
 
