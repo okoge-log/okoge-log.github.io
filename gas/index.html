@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    body { font-family: sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; }
+    label { display: block; margin: 16px 0 6px; font-weight: bold; }
+    .combo { position: relative; }
+    .combo input { width: 100%; padding: 10px; font-size: 16px; box-sizing: border-box; }
+    .list {
+      position: absolute; left: 0; right: 0; top: 100%;
+      max-height: 320px; overflow-y: auto;
+      margin: 2px 0 0; padding: 0; list-style: none;
+      background: #fff; border: 1px solid #ccc; border-radius: 6px;
+      display: none; z-index: 10;
+    }
+    .list li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; cursor: pointer; }
+    .list li.active, .list li:hover { background: #eef3ff; }
+    .thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; background: #eee; flex: none; }
+    .no { color: #888; min-width: 2.5em; text-align: right; flex: none; }
+    .sub { margin-left: auto; color: #666; font-size: 12px; text-align: right; }
+    #status { color: #888; font-size: 13px; margin-top: 8px; }
+    button { margin-top: 12px; padding: 6px 12px; }
+    #result { margin-top: 24px; padding: 12px; background: #f4f4f4; border-radius: 6px; display: none; align-items: center; gap: 12px; }
+    #result img { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <label for="brand">① ブランド</label>
+  <div class="combo">
+    <input id="brand" autocomplete="off" placeholder="ブランドを選択" disabled>
+    <ul id="brand-list" class="list"></ul>
+  </div>
+
+  <label for="chara">② キャラクター</label>
+  <div class="combo">
+    <input id="chara" autocomplete="off" placeholder="先にブランドを選択してください" disabled>
+    <ul id="chara-list" class="list"></ul>
+  </div>
+
+  <div id="status">読み込み中…</div>
+  <button id="reload">一覧を再取得</button>
+  <div id="result"></div>
+
+  <script>
+    let characters = [];                 // [{id, name, no, thumb, brandIds, unitIds}]  No順
+    let masters = { brands: [], units: [] };
+    let brandItems = [];
+    const brandNameById = new Map();
+    let currentBrand;                    // undefined=未選択 / null=すべて / 文字列=ブランドID
+
+    const brandInput = document.getElementById('brand');
+    const charaInput = document.getElementById('chara');
+    const status = document.getElementById('status');
+    const result = document.getElementById('result');
+
+    function makeThumb_(url, cls) {
+      const img = document.createElement('img');
+      if (cls) img.className = cls;
+      if (url) {
+        img.loading = 'lazy';
+        img.src = url;
+        img.onerror = () => { img.style.visibility = 'hidden'; };
+      } else {
+        img.style.visibility = 'hidden';
+      }
+      return img;
+    }
+
+    // 汎用コンボボックス
+    function createCombo({ input, list, getItems, renderItem, match, onChoose }) {
+      let filtered = [], activeIdx = -1;
+
+      function render() {
+        list.innerHTML = '';
+        filtered.forEach((item, i) => {
+          const li = document.createElement('li');
+          if (i === activeIdx) li.classList.add('active');
+          renderItem(li, item);
+          li.addEventListener('mousedown', e => { e.preventDefault(); pick(item); });
+          list.appendChild(li);
+        });
+        list.style.display = filtered.length ? 'block' : 'none';
+        const a = list.children[activeIdx];
+        if (a) a.scrollIntoView({ block: 'nearest' });
+      }
+      function pick(item) { list.style.display = 'none'; onChoose(item); }
+
+      input.addEventListener('input', () => {
+        const q = input.value.trim().toLowerCase();
+        filtered = getItems().filter(it => match(it, q));
+        activeIdx = -1;
+        render();
+      });
+      input.addEventListener('focus', () => {
+        input.select();
+        filtered = getItems();
+        activeIdx = -1;
+        render();
+      });
+      input.addEventListener('blur', () => { list.style.display = 'none'; });
+      input.addEventListener('keydown', e => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); activeIdx = Math.min(activeIdx + 1, filtered.length - 1); render(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); activeIdx = Math.max(activeIdx - 1, 0); render(); }
+        else if (e.key === 'Enter' && filtered[activeIdx]) { e.preventDefault(); pick(filtered[activeIdx]); }
+        else if (e.key === 'Escape') { list.style.display = 'none'; }
+      });
+    }
+
+    function charaItems() {
+      return characters.filter(c =>
+        currentBrand === null || (c.brandIds || []).includes(currentBrand));
+    }
+
+    // ① ブランド
+    createCombo({
+      input: brandInput,
+      list: document.getElementById('brand-list'),
+      getItems: () => brandItems,
+      match: (it, q) => it.name.toLowerCase().includes(q),
+      renderItem: (li, it) => {
+        const name = document.createElement('span');
+        name.textContent = it.name;
+        const count = document.createElement('span');
+        count.className = 'sub';
+        count.textContent = it.count + '件';
+        li.append(name, count);
+      },
+      onChoose: it => {
+        currentBrand = it.value;
+        brandInput.value = it.name;
+        charaInput.value = '';
+        result.style.display = 'none';
+        charaInput.disabled = false;
+        charaInput.placeholder = '名前・Noで絞り込み';
+        status.textContent = it.name + ':' + charaItems().length + '件';
+        charaInput.focus();
+      }
+    });
+
+    // ② キャラクター(選んだブランドのみ)
+    createCombo({
+      input: charaInput,
+      list: document.getElementById('chara-list'),
+      getItems: charaItems,
+      match: (c, q) =>
+        c.name.toLowerCase().includes(q) ||
+        String(c.no === null || c.no === undefined ? '' : c.no).includes(q),
+      renderItem: (li, c) => {
+        const no = document.createElement('span');
+        no.className = 'no';
+        no.textContent = c.no !== null && c.no !== undefined ? c.no : '—';
+        const name = document.createElement('span');
+        name.textContent = c.name;
+        const sub = document.createElement('span');
+        sub.className = 'sub';
+        sub.textContent = brandNames_(c).join(', ');
+        li.append(makeThumb_(c.thumb, 'thumb'), no, name, sub);
+      },
+      onChoose: c => {
+        charaInput.value = c.name;
+        result.innerHTML = '';
+        const info = document.createElement('div');
+        const names = brandNames_(c);
+        info.textContent = 'No.' + (c.no !== null && c.no !== undefined ? c.no : '—') +
+          '　' + c.name + (names.length ? '(' + names.join(', ') + ')' : '');
+        result.append(makeThumb_(c.thumb), info);
+        result.style.display = 'flex';
+      }
+    });
+
+    function brandNames_(c) {
+      return (c.brandIds || []).map(id => brandNameById.get(id)).filter(Boolean);
+    }
+
+    function buildBrandItems_() {
+      brandNameById.clear();
+      masters.brands.forEach(b => brandNameById.set(b.id, b.name));
+      const items = masters.brands
+        .map(b => ({
+          name: b.name,
+          value: b.id,
+          count: characters.filter(c => (c.brandIds || []).includes(b.id)).length
+        }))
+        .filter(it => it.count > 0);
+      brandItems = [{ name: '(すべて)', value: null, count: characters.length }, ...items];
+    }
+
+    let pending = 2, failed = false;
+    function loaded() {
+      if (--pending > 0 || failed) return;
+      buildBrandItems_();
+      brandInput.disabled = false;
+      status.textContent = characters.length + '件 / ブランド ' + (brandItems.length - 1) + '種';
+    }
+    function loadError(err) {
+      failed = true;
+      status.textContent = 'エラー: ' + err.message;
+    }
+
+    function load(force) {
+      pending = 2; failed = false;
+      brandInput.disabled = true;
+      status.textContent = '読み込み中…';
+      google.script.run
+        .withSuccessHandler(list => { characters = list; loaded(); })
+        .withFailureHandler(loadError)
+        .getCharacters(force);
+      google.script.run
+        .withSuccessHandler(m => { masters = m; loaded(); })
+        .withFailureHandler(loadError)
+        .getMasters(force);
+    }
+
+    document.getElementById('reload').addEventListener('click', () => load(true));
+    load(false);
+  </script>
+</body>
+</html>

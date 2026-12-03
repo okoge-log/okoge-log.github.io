@@ -16,3 +16,38 @@ export interface CallEntry {
   firstPerson?: string;
   note?: string;
 }
+
+export interface CallTableBrand {
+  id: string;
+  name: string;
+  color?: string;
+  no?: number | null;
+}
+
+export interface CallTableUnit {
+  id: string;
+  name: string;
+  color?: string;
+  no?: number | null;
+  brandIds: string[];
+}
+
+export interface CallTableCharacter {
+  id: string;
+  name: string;
+  no?: number | null;
+  age?: number | null;
+  thumb?: string;
+  firstPerson?: string;
+  brandIds: string[];
+  unitIds: string[];
+}
+
+export interface CallTableBundle {
+  items: CallEntry[];
+  characters?: CallTableCharacter[];
+  masters?: {
+    brands: CallTableBrand[];
+    units: CallTableUnit[];
+  };
+}
