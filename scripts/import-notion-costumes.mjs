@@ -38,7 +38,14 @@ import {
   propText,
 } from './lib/notion-public.mjs';
 import { DATA_DIR, compact, describeProperties, parseArgs, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
-import { IMAGE_OUT_DIR, collectPageImages, planAndFetchImages, writeImageOutputs, writeImageReport } from './lib/page-images.mjs';
+import {
+  IMAGE_OUT_DIR,
+  collectPageImages,
+  planAndFetchImages,
+  readPublicImagesMap,
+  writeImageOutputs,
+  writeImageReport,
+} from './lib/page-images.mjs';
 
 const { option, flag } = parseArgs();
 const OPT = {
@@ -227,20 +234,34 @@ async function main() {
   for (const k of Object.keys(imageRows)) imageRows[k].sort((a, b) => a.id.localeCompare(b.id));
 
   const plans = {};
-  for (const [db, rows] of Object.entries(imageRows)) {
-    plans[db] = await planAndFetchImages({
-      db,
-      origin: costumes.origin,
-      rows,
-      mode: OPT.images,
-      sampleRows: OPT.sample,
-    });
-    await writeImageOutputs({ db, plan: plans[db] });
+  if (OPT.pageImages) {
+    for (const [db, rows] of Object.entries(imageRows)) {
+      plans[db] = await planAndFetchImages({
+        db,
+        origin: costumes.origin,
+        rows,
+        mode: OPT.images,
+        sampleRows: OPT.sample,
+      });
+      await writeImageOutputs({ db, plan: plans[db] });
+    }
+  } else {
+    // --no-page-images 時は既存マニフェストから公開画像リンクを復元し、既存の画像索引・マニフェストを上書きしない
+    for (const db of Object.keys(imageRows)) {
+      const publicImages = await readPublicImagesMap(db);
+      plans[db] = {
+        publicImages,
+        privateImages: {},
+        manifest: { public: [], private: [] },
+        stats: { rows: 0, images: 0, public: 0, private: 0, fetched: 0, failed: [], preservedFromManifest: true },
+      };
+    }
   }
   const attach = (list, db) => {
     const plan = plans[db];
     for (const row of list) {
-      row.publicImages = plan.publicImages[row.id] || undefined;
+      const pub = plan.publicImages[row.id];
+      row.publicImages = pub && Object.keys(pub).length > 0 ? pub : undefined;
       delete row._pageId;
     }
   };

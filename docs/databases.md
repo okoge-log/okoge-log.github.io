@@ -9,7 +9,7 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
 |---|---|
 | 数式(formula)列 | **無視**。表示用に整形された文字列なので、素のプロパティから表示側 (`src/pages/**` / `src/lib/**`) で整形する |
 | 他DBへのリレーション / ロールアップ | サイト側で連携表示できるよう正規化して持つ。結合キーは **名前**(キャラクター名・ユニット名)。詳細ページURL用のIDは Notion の `No` 列。ロールアップはリレーション先から再計算できるものだけ文字列で保持 |
-| 取得元 | 公開ビューから Notion の非公開API(`notion.site/api/v3`)経由で取得 (`scripts/lib/notion-public.mjs`)。取得できない場合のみ CSV から生成する |
+| 取得元 | **日常運用は Google スプレッドシートの公開 CSV エクスポート URL を正本** とし、既存の Notion 取り込みスクリプト (`import:stories` / `import:costumes` 等) は初回移行・再同期用として残す |
 | 画像 | 署名付きURLは保存せず、ダウンロードして `ffmpeg` で webp に圧縮する。キャラクター・ユニットは小容量のため `public/images/` (リポジトリ内)。**衣装など大容量のDBはリポジトリに入れず R2 (公開用/個人用) に置き、リポジトリにはメタデータと取得スクリプトだけを持つ** (「衣装＆立ち絵DB」参照) |
 | リッチテキスト | リンクは `[ラベル](https://…)` 形式の文字列で保持し、`src/lib/rich-text.ts` の `richText()` が安全に描画する (http/https のみ・`rel="noopener noreferrer"`) |
 | 一覧UI | 検索・頭文字(五十音)・属性などの絞り込み・並び替え・ページネーション・**URLクエリ共有** (`src/scripts/list-ui.ts` が共通部品) |
@@ -1015,3 +1015,66 @@ rclone copy "${IMAGE_OUT_DIR:-image-out}/private/" r2:okoge-private/ --progress
 - 差し替え: `public/images/icons/` のファイルを置き換え → `npm run thumbnails` (Notion には接続しない)。`import:characters` でも同じ処理が走る
 - 使用箇所: キャラクター一覧カード・詳細・ユニットのメンバー表示・語録(一覧/詳細)・ストーリー/シリーズの一覧と詳細
 - 第三者著作物: 公式キャラクターアイコンと思われる画像です。非公式の個人まとめでの利用であり、権利は各権利者に帰属します
+
+## Google スプレッドシート運用（正本化・ローカル差分画像同期）
+
+日常のデータ更新は Google スプレッドシートを正本とし、公開 CSV エクスポート URL から静的 JSON を再生成する運用に対応しています。既存の `npm run import:stories` / `npm run import:costumes` 等の Notion 取り込みスクリプトは初回移行用としてそのまま残しています。
+
+### 1. 初回移行用 CSV の生成
+
+既存の `src/data/*.json` から、既存の 12 桁 `id` をそのまま引き継いだ UTF-8 BOM 付き CSV を出力できます（個人用画像・枚数・秘匿情報は一切含みません）。
+
+```bash
+npm run sheets:export-seed
+# 出力先 (既定: image-out/sheets-seed/。.gitignore 済み):
+#   series.csv / stories.csv / costume-types.csv / costumes.csv / call-table.csv
+```
+
+出力した CSV を Google スプレッドシートの各タブへインポートし、以降の追加行でも一意の `id`（英数字・ハイフン等、12 桁推奨）を採番して管理します。
+
+### 2. スプレッドシート CSV からの取り込み
+
+```bash
+# シリーズ + ストーリー
+SHEET_CSV_SERIES_URL="https://docs.google.com/spreadsheets/d/.../export?format=csv&gid=..." \
+SHEET_CSV_STORIES_URL="https://docs.google.com/spreadsheets/d/.../export?format=csv&gid=..." \
+npm run import:sheets:stories
+
+# 衣装種類 + 衣装＆立ち絵 (メタデータのみ。公開画像は docs/manifests/*.public.json から自動保持)
+SHEET_CSV_COSTUME_TYPES_URL="https://docs.google.com/spreadsheets/d/.../export?format=csv&gid=..." \
+SHEET_CSV_COSTUMES_URL="https://docs.google.com/spreadsheets/d/.../export?format=csv&gid=..." \
+npm run import:sheets:costumes
+```
+
+- 共通オプション: `--dry-run`（書き換えずに差分確認）、`--allow-shrink`（10% 超の件数急減時の自動停止を解除）、`--summary-md <path>`（PR / Job Summary 用 Markdown 出力）、`--*-csv <file>`（ローカル CSV 指定）。
+- 安全機構:
+  - 秘匿列（`imageCount` / `privatePath` / `lyrics` 等）がシートに含まれるとエラー停止します。
+  - シートが非公開で HTML（ログイン画面等）が返った場合はエラー停止します。
+  - 既存件数から 0 件化または 10% 超の急減を検知するとエラー停止します。
+  - `public` 列に `FALSE` を設定した行は公開データから除外されます。
+  - 実行後は `npm run check:data` で全 16 DB の整合性・秘匿情報非混入を検査できます。
+
+### 3. ローカル元画像からの差分 WebP 変換・R2 同期
+
+衣装などの画像更新はメタデータと分離し、手元の元画像フォルダから新規・差し替え分だけを差分変換します。
+
+- 元画像の配置（既定: `image-out-src/<db>/`、`--src` または `IMAGE_SOURCE_DIR` で変更可。リポジトリ外推奨）:
+  - サブフォルダ形式: `<src>/<db>/<rowId>/1.png`, `2.png` …
+  - フラット形式: `<src>/<db>/<rowId>_1.png`, `<rowId>_2.png` …
+- 公開範囲は `src/data/image-visibility.json` に従います（既定はすべて `private`。`cards` / `manga` は常に `private` 強制）。
+
+```bash
+# 衣装＆立ち絵・衣装種類の新規・差し替え画像だけを差分 WebP 化
+npm run images:sync:costumes
+
+# 特定 ID だけ再処理する場合
+node scripts/sync-local-images.mjs --db costumes --ids 005cb477fa13
+
+# 変換後に rclone copy で R2 へ差分アップロードする場合
+RCLONE_PUBLIC_REMOTE="r2:public-bucket" \
+RCLONE_PRIVATE_REMOTE="r2:private-bucket" \
+npm run images:sync:costumes -- --upload
+```
+
+- `<IMAGE_OUT_DIR>/state.<db>.json` に `mtime / size / sha256` を記録するため、変更のない画像は即座にスキップされます。
+- 公開対象にした画像がある場合のみ `docs/manifests/<db>.public.json` と `src/data/<db>.json` の `publicImages` が更新されます。個人用画像・枚数は `src/data/private/` と `<IMAGE_OUT_DIR>/` にのみ保存され、git や公開物には入りません。
