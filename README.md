@@ -17,6 +17,7 @@
 ├─ .env.example                   環境変数のひな形
 ├─ scripts/import-notion-quotes.mjs  Notion「語録まとめ」の取り込み (再実行可)
 ├─ astro.config.mjs               site / base を環境変数から設定
+├─ gas/                           Google スプレッドシート連携用 GAS Web API ([手順書](gas/README.md))
 ├─ public/
 │  ├─ db/                         サンプル画像(データベース用ダミー SVG)
 │  └─ images/
@@ -108,6 +109,8 @@ JSON 配列、または `{ "items": [...] }` / `{ "data": [...] }` を受け付�
   ]
 }
 ```
+
+Google スプレッドシートをデータソースとして GAS Web API を構築する手順・スクリプト一式は [`gas/README.md`](gas/README.md) を参照してください。
 
 ## 各ページの機能
 

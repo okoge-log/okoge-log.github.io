@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root { --c1: 150px; --c2: 190px; }
+    body { font-family: sans-serif; max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+    h1 { font-size: 18px; }
+    .cond { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 720px) { .cond { grid-template-columns: 1fr; } }
+    .picker { border: 1px solid #ccc; border-radius: 8px; padding: 10px; min-width: 0; }
+    .picker-head, .picker-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .picker-head strong { font-size: 15px; }
+    .picker-filters select { padding: 6px; font-size: 14px; max-width: 100%; min-width: 0; }
+    .picker-filters button { padding: 4px 8px; font-size: 12px; }
+    .modes { display: flex; gap: 12px; font-size: 14px; }
+    .modes label { display: flex; align-items: center; gap: 3px; cursor: pointer; }
+    .count { margin-left: auto; font-size: 12px; color: #666; }
+    .sec { font-size: 12px; color: #666; margin: 8px 0 4px; }
+    .grid { display: flex; flex-wrap: wrap; gap: 6px; max-height: 220px; overflow-y: auto; padding: 2px; }
+    .grid.ugrid { max-height: 120px; }
+    .grid .empty { font-size: 12px; color: #999; padding: 4px; }
+    .picker.all .grid, .picker.all .picker-filters, .picker.all .sec { opacity: .35; pointer-events: none; }
+    .chip { display: flex; align-items: center; gap: 6px; padding: 3px 12px 3px 3px; border: 1px solid #ccc;
+            border-radius: 18px; background: #fff; cursor: pointer; font-size: 13px; text-align: left; }
+    .chip.uchip { padding-left: 10px; }
+    .chip.via { background: #eaf5e4; border-color: #8bc34a; }
+    .chip.on { background: #dbe8ff; border-color: #4a7fe0; }
+    .chip .txt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.25; }
+    .chip .unit { font-size: 11px; color: #666; }
+    .icon { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #e5e5e5; flex: none; display: inline-block; }
+
+    .summary { margin-top: 8px; padding: 8px; background: #f7f7f7; border-radius: 6px; font-size: 12px; }
+    .summary .line { margin-bottom: 6px; color: #444; line-height: 1.5; white-space: pre-wrap; }
+    .summary .tags { display: flex; flex-wrap: wrap; gap: 4px; max-height: 96px; overflow-y: auto; }
+    .summary .empty { color: #999; }
+    .tag { display: flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; background: #fff;
+           border: 1px solid #ccc; border-radius: 12px; font-size: 12px; }
+    .tag button { border: none; background: none; cursor: pointer; font-size: 14px; line-height: 1; color: #888; padding: 0 2px; }
+    .tag button:hover { color: #c00; }
+
+    .bar { margin: 16px 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    #search { padding: 8px 20px; font-size: 15px; }
+    #search:disabled { opacity: .5; }
+    #msg { color: #666; font-size: 13px; white-space: pre-wrap; }
+
+    .tools { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 6px; }
+    .tools label { display: flex; align-items: center; gap: 4px; font-size: 13px; color: #555; cursor: pointer; }
+
+    .tablewrap { overflow-x: auto; border: 1px solid #ddd; border-radius: 6px; }
+    .tablewrap.freeze { overflow: auto; max-height: 75vh; max-height: 75dvh; }
+    table { border-collapse: separate; border-spacing: 0; width: 100%; display: none; }
+    th, td { border-right: 1px solid #ddd; border-bottom: 1px solid #ddd; padding: 6px 10px;
+             text-align: left; vertical-align: middle; }
+    th:last-child, td:last-child { border-right: none; }
+    tbody tr:last-child td { border-bottom: none; }
+    th { background: #f4f4f4; white-space: nowrap; }
+    #tbody tr { background: #fff; }
+    #tbody tr.grow { background: #fafbff; }
+    .who { display: flex; align-items: center; gap: 8px; }
+    .who span { overflow-wrap: anywhere; }
+    .none { color: #aaa; }
+    .age { white-space: nowrap; font-size: 13px; }
+
+    .freeze thead th { position: sticky; top: 0; z-index: 3; }
+    .freeze td:nth-child(1), .freeze td:nth-child(2) { position: sticky; z-index: 2; background: inherit; }
+    .freeze th:nth-child(1), .freeze th:nth-child(2) { position: sticky; z-index: 4; }
+    .freeze th:nth-child(1), .freeze td:nth-child(1) { left: 0; width: var(--c1); min-width: var(--c1); max-width: var(--c1); }
+    .freeze th:nth-child(2), .freeze td:nth-child(2) { left: var(--c1); width: var(--c2); min-width: var(--c2); max-width: var(--c2); }
+    .freeze td:nth-child(2) { box-shadow: 2px 0 3px -2px rgba(0,0,0,.25); }
+
+    .gname { font-weight: bold; font-size: 13px; margin-bottom: 4px; }
+    .gname .gbadge { font-size: 10px; font-weight: normal; background: #e8eaf6; color: #3949ab;
+                     border-radius: 8px; padding: 0 6px; margin-right: 6px; }
+    .gmembers { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+    .gmember { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+    .gmember .icon { width: 20px; height: 20px; }
+
+    .item { display: inline-flex; align-items: center; gap: 2px; }
+    .item .t.has-note { border-bottom: 1px dotted #888; cursor: help; }
+    .cp { border: none; background: none; cursor: pointer; padding: 2px 3px; color: #888; border-radius: 4px;
+          line-height: 0; font-size: 12px; min-width: 18px; }
+    .cp:hover { background: #eee; color: #333; }
+    .cp svg { width: 13px; height: 13px; }
+    #table:not(.show-copy) .cp { display: none; }
+    .copied { font-size: 11px; color: #2e7d32; margin-left: 4px; white-space: nowrap; }
+    .copied.ng { color: #c62828; }
+    #tip { position: absolute; z-index: 100; max-width: 320px; background: #333; color: #fff; padding: 8px 10px;
+           border-radius: 6px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; display: none;
+           cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+    #tip .tip-hint { margin-top: 6px; font-size: 10px; color: #aaa; }
+    #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 200;
+             background: #333; color: #fff; padding: 8px 18px; border-radius: 20px; font-size: 13px;
+             opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100vw - 32px); }
+    #toast.show { opacity: 1; }
+
+    #more { display: none; margin: 12px 0; }
+    #more button { padding: 6px 14px; margin-right: 8px; }
+    #more button:disabled { opacity: .5; }
+    #moreMsg { font-size: 13px; color: #666; }
+
+    @media (pointer: coarse) {
+      .cp { padding: 6px 8px; }
+      .cp svg { width: 16px; height: 16px; }
+    }
+
+    @media (max-width: 600px) {
+      :root { --c1: 104px; --c2: 140px; }
+      body { margin: 12px auto; padding: 0 10px; }
+      h1 { font-size: 16px; }
+      .grid { max-height: 180px; }
+      .grid.ugrid { max-height: 100px; }
+      .chip { font-size: 12px; }
+      .picker-filters select { flex: 1 1 140px; }
+      .picker-filters button { padding: 6px 10px; }
+      .bar { gap: 8px; }
+      #search { flex: 1 1 100%; padding: 10px; }
+      #tip { max-width: calc(100vw - 16px); }
+      table { min-width: 680px; }
+      th, td { padding: 4px 6px; font-size: 12px; }
+      .icon { width: 24px; height: 24px; }
+      .gmember .icon { width: 18px; height: 18px; }
+      .freeze th:nth-child(2), .freeze td:nth-child(2) { left: auto; }
+      .freeze td:nth-child(2) { box-shadow: none; }
+      .freeze th:nth-child(2) { z-index: 3; }
+      .freeze td:nth-child(1) { box-shadow: 2px 0 3px -2px rgba(0,0,0,.25); }
+    }
+  </style>
+</head>
+<body>
+  <h1>呼称表検索</h1>
+
+  <div class="cond">
+    <div class="picker" id="mainPicker"></div>
+    <div class="picker" id="targetPicker"></div>
+  </div>
+  <div class="bar">
+    <button id="search" disabled>呼称検索</button>
+    <span id="msg">読み込み中…</span>
+  </div>
+
+  <div class="tools">
+    <label><input type="checkbox" id="freezeToggle" checked> 見出し・左の列を固定</label>
+    <label><input type="checkbox" id="copyToggle"> コピーボタンを表示</label>
+  </div>
+
+  <div class="tablewrap freeze" id="tablewrap">
+    <table id="table">
+      <thead>
+        <tr><th>呼ぶ側</th><th>呼ばれる側</th><th>年齢差</th><th>呼び方</th><th>呼ばれ方</th></tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <div id="more">
+    <button id="moreBtn">さらに表示</button>
+    <button id="allBtn">すべて表示</button>
+    <span id="moreMsg"></span>
+  </div>
+
+  <div id="tip"></div>
+  <div id="toast"></div>
+
+  <script>
+    const DEFAULT_BRAND = ''; // 初期選択にしたいブランド名があれば指定(例: 'SideM')
+    const el = id => document.getElementById(id);
+    let chars = [];
+    let masters = { brands: [], units: [] };
+    const byId = new Map();
+    const orderOf = new Map();
+    const unitById = new Map();
+    const unitMembers = new Map();
+    const brandRank = new Map();
+    let busy = false;
+    let mainPicker, targetPicker;
+
+    function addOpt(parent, value, text) {
+      const o = document.createElement('option');
+      o.value = value;
+      o.textContent = text;
+      parent.appendChild(o);
+    }
+
+    function cssColor(code) {
+      const m = /^#?([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/.exec((code || '').trim());
+      return m ? '#' + m[1] : '';
+    }
+
+    function unitsOf(c) {
+      return (c.unitIds || []).map(id => unitById.get(id)).filter(Boolean);
+    }
+
+    function unitsForBrand(b) {
+      if (!b) return masters.units;
+      const viaChars = new Set();
+      chars.forEach(c => {
+        if ((c.brandIds || []).includes(b)) (c.unitIds || []).forEach(u => viaChars.add(u));
+      });
+      return masters.units.filter(u => u.brandIds.includes(b) || viaChars.has(u.id));
+    }
+
+    function makeIcon(c) {
+      if (c && c.thumb) {
+        const img = document.createElement('img');
+        img.className = 'icon';
+        img.loading = 'lazy';
+        img.src = c.thumb;
+        img.onerror = () => { img.style.visibility = 'hidden'; };
+        return img;
+      }
+      const ph = document.createElement('span');
+      ph.className = 'icon';
+      return ph;
+    }
+
+    function makeTxt(name, sub) {
+      const txt = document.createElement('span');
+      txt.className = 'txt';
+      const n = document.createElement('span');
+      n.textContent = name;
+      txt.appendChild(n);
+      if (sub) {
+        const s = document.createElement('span');
+        s.className = 'unit';
+        s.textContent = sub;
+        txt.appendChild(s);
+      }
+      return txt;
+    }
+
+    function createPicker(rootId, title, defaultAll) {
+      const root = el(rootId);
+      const selected = new Set();
+      const selUnits = new Set();
+      let isAll = !!defaultAll;
+
+      const head = document.createElement('div');
+      head.className = 'picker-head';
+      const strong = document.createElement('strong');
+      strong.textContent = title;
+      const modes = document.createElement('div');
+      modes.className = 'modes';
+      const radioName = 'mode_' + rootId;
+      function makeRadio(value, label, checked) {
+        const l = document.createElement('label');
+        const r = document.createElement('input');
+        r.type = 'radio'; r.name = radioName; r.value = value; r.checked = checked;
+        l.append(r, document.createTextNode(label));
+        modes.appendChild(l);
+        return r;
+      }
+      const radioFilter = makeRadio('filter', '絞り込み', !isAll);
+      const radioAll = makeRadio('all', '全員', isAll);
+      const count = document.createElement('span');
+      count.className = 'count';
+      head.append(strong, modes, count);
+
+      const filters = document.createElement('div');
+      filters.className = 'picker-filters';
+      const brandSel = document.createElement('select');
+      const unitSel = document.createElement('select');
+      const btnAll = document.createElement('button');
+      btnAll.type = 'button'; btnAll.textContent = '表示中のキャラを全選択';
+      const btnClear = document.createElement('button');
+      btnClear.type = 'button'; btnClear.textContent = '選択解除';
+      filters.append(brandSel, unitSel, btnAll, btnClear);
+
+      const unitLabel = document.createElement('div');
+      unitLabel.className = 'sec';
+      unitLabel.textContent = 'ユニット(クリックでメンバー全員を対象にする)';
+      const unitGrid = document.createElement('div');
+      unitGrid.className = 'grid ugrid';
+      const charLabel = document.createElement('div');
+      charLabel.className = 'sec';
+      charLabel.textContent = 'キャラクター(個別に選択)';
+      const grid = document.createElement('div');
+      grid.className = 'grid';
+
+      const summary = document.createElement('div');
+      summary.className = 'summary';
+
+      root.append(head, filters, unitLabel, unitGrid, charLabel, grid, summary);
+
+      function memberSet() {
+        const s = new Set();
+        selUnits.forEach(u => (unitMembers.get(u) || []).forEach(id => s.add(id)));
+        return s;
+      }
+      function allIds() {
+        const s = memberSet();
+        selected.forEach(id => s.add(id));
+        return [...s];
+      }
+
+      function visible() {
+        const b = brandSel.value, u = unitSel.value;
+        return chars.filter(c =>
+          (!b || (c.brandIds || []).includes(b)) &&
+          (!u || (c.unitIds || []).includes(u)));
+      }
+
+      function fillUnits() {
+        const prev = unitSel.value;
+        const b = brandSel.value;
+        unitSel.innerHTML = '';
+        addOpt(unitSel, '', 'すべてのユニット');
+        if (b) {
+          unitsForBrand(b).forEach(u => addOpt(unitSel, u.id, u.name));
+        } else {
+          masters.brands.forEach(br => {
+            const us = masters.units.filter(u => u.brandIds[0] === br.id);
+            if (!us.length) return;
+            const g = document.createElement('optgroup');
+            g.label = br.name;
+            us.forEach(u => addOpt(g, u.id, u.name));
+            unitSel.appendChild(g);
+          });
+          const rest = masters.units.filter(u => !u.brandIds.length || !masters.brands.some(br => br.id === u.brandIds[0]));
+          if (rest.length) {
+            const g = document.createElement('optgroup');
+            g.label = 'ブランド未設定';
+            rest.forEach(u => addOpt(g, u.id, u.name));
+            unitSel.appendChild(g);
+          }
+        }
+        unitSel.value = [...unitSel.querySelectorAll('option')].some(o => o.value === prev) ? prev : '';
+      }
+
+      const selText = sel => sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '';
+
+      function makeTag(label, color, onRemove) {
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        if (color) tag.style.borderLeft = '4px solid ' + color;
+        const name = document.createElement('span');
+        name.textContent = label;
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.title = '選択から外す';
+        x.textContent = '×';
+        x.addEventListener('click', onRemove);
+        tag.append(name, x);
+        return tag;
+      }
+
+      function updateSummary() {
+        summary.innerHTML = '';
+        const line = document.createElement('div');
+        line.className = 'line';
+        if (isAll) {
+          line.textContent = '現在の条件:全員(' + chars.length + '人)が対象';
+          summary.appendChild(line);
+          return;
+        }
+        line.textContent = '現在の条件:対象 計' + allIds().length + '人(ユニット指定 ' + selUnits.size +
+          '件 / キャラ個別 ' + selected.size + '人)\n' +
+          '(候補の表示絞り込み:ブランド「' + selText(brandSel) + '」/ ユニット「' + selText(unitSel) + '」)';
+        summary.appendChild(line);
+
+        const tags = document.createElement('div');
+        tags.className = 'tags';
+        const unitList = masters.units.filter(u => selUnits.has(u.id));
+        const charList = chars.filter(c => selected.has(c.id));
+        if (!unitList.length && !charList.length) {
+          const none = document.createElement('span');
+          none.className = 'empty';
+          none.textContent = '(ユニット・キャラが選択されていません)';
+          tags.appendChild(none);
+        }
+        unitList.forEach(u => {
+          const n = (unitMembers.get(u.id) || []).length;
+          tags.appendChild(makeTag('ユニット:' + u.name + '(' + n + '人)', cssColor(u.color), () => {
+            selUnits.delete(u.id); render(); updateSearchButton();
+          }));
+        });
+        charList.forEach(c => {
+          const us = unitsOf(c);
+          tags.appendChild(makeTag(c.name, us.length ? cssColor(us[0].color) : '', () => {
+            selected.delete(c.id); render(); updateSearchButton();
+          }));
+        });
+        summary.appendChild(tags);
+      }
+
+      function updateCount() {
+        count.textContent = isAll ? '全員が対象(' + chars.length + '人)'
+          : '対象 計' + allIds().length + '人(ユニット ' + selUnits.size + '件)';
+        updateSummary();
+      }
+      function applyMode() {
+        root.classList.toggle('all', isAll);
+        brandSel.disabled = isAll;
+        unitSel.disabled = isAll;
+        btnAll.disabled = isAll;
+        btnClear.disabled = isAll;
+        updateCount();
+      }
+
+      function renderUnits() {
+        unitGrid.innerHTML = '';
+        const list = unitSel.value
+          ? [unitById.get(unitSel.value)].filter(Boolean)
+          : unitsForBrand(brandSel.value);
+        if (!list.length) {
+          const n = document.createElement('span');
+          n.className = 'empty';
+          n.textContent = '(該当するユニットがありません)';
+          unitGrid.appendChild(n);
+          return;
+        }
+        list.forEach(u => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'chip uchip' + (selUnits.has(u.id) ? ' on' : '');
+          const n = (unitMembers.get(u.id) || []).length;
+          chip.appendChild(makeTxt(u.name, n + '人'));
+          const color = cssColor(u.color);
+          if (color) chip.style.borderLeft = '4px solid ' + color;
+          chip.addEventListener('click', () => {
+            if (selUnits.has(u.id)) selUnits.delete(u.id); else selUnits.add(u.id);
+            render();
+            updateSearchButton();
+          });
+          unitGrid.appendChild(chip);
+        });
+      }
+
+      function renderChars() {
+        grid.innerHTML = '';
+        const members = memberSet();
+        visible().forEach(c => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'chip' + (selected.has(c.id) ? ' on' : (members.has(c.id) ? ' via' : ''));
+          const us = unitsOf(c);
+          chip.append(makeIcon(c), makeTxt(c.name, us.map(x => x.name).join('、')));
+          if (us.length) {
+            const color = cssColor(us[0].color);
+            if (color) chip.style.borderLeft = '4px solid ' + color;
+          }
+          chip.addEventListener('click', () => {
+            if (selected.has(c.id)) selected.delete(c.id); else selected.add(c.id);
+            chip.classList.toggle('on', selected.has(c.id));
+            chip.classList.toggle('via', !selected.has(c.id) && memberSet().has(c.id));
+            updateCount();
+            updateSearchButton();
+          });
+          grid.appendChild(chip);
+        });
+      }
+
+      function render() {
+        const s1 = unitGrid.scrollTop, s2 = grid.scrollTop;
+        renderUnits();
+        renderChars();
+        updateCount();
+        unitGrid.scrollTop = s1;
+        grid.scrollTop = s2;
+      }
+
+      [radioFilter, radioAll].forEach(r => r.addEventListener('change', () => {
+        isAll = radioAll.checked;
+        applyMode();
+        updateSearchButton();
+      }));
+      btnAll.addEventListener('click', () => { visible().forEach(c => selected.add(c.id)); render(); updateSearchButton(); });
+      btnClear.addEventListener('click', () => { selected.clear(); selUnits.clear(); render(); updateSearchButton(); });
+      brandSel.addEventListener('change', () => { fillUnits(); render(); });
+      unitSel.addEventListener('change', render);
+
+      return {
+        ids: allIds,
+        isAll: () => isAll,
+        ready: () => isAll || allIds().length > 0,
+        init: () => {
+          brandSel.innerHTML = '';
+          addOpt(brandSel, '', 'すべてのブランド');
+          masters.brands.forEach(b => addOpt(brandSel, b.id, b.name));
+          const def = DEFAULT_BRAND ? masters.brands.find(b => b.name === DEFAULT_BRAND) : null;
+          brandSel.value = def ? def.id : '';
+          fillUnits();
+          render();
+          applyMode();
+        }
+      };
+    }
+
+    function updateSearchButton() {
+      el('search').disabled = busy || !(mainPicker.ready() && targetPicker.ready());
+    }
+
+    function whoCell(id) {
+      const c = byId.get(id) || { name: '(不明)', thumb: '' };
+      const td = document.createElement('td');
+      const div = document.createElement('div');
+      div.className = 'who';
+      const name = document.createElement('span');
+      name.textContent = c.name;
+      div.append(makeIcon(c), name);
+      td.appendChild(div);
+      return td;
+    }
+
+    function groupCell(g) {
+      const td = document.createElement('td');
+      const title = document.createElement('div');
+      title.className = 'gname';
+      const badge = document.createElement('span');
+      badge.className = 'gbadge';
+      badge.textContent = 'グループ';
+      const nm = document.createElement('span');
+      nm.textContent = g.name;
+      title.append(badge, nm);
+      td.appendChild(title);
+
+      const list = document.createElement('div');
+      list.className = 'gmembers';
+      g.members.slice().sort((a, b) => ord(a) - ord(b)).forEach(id => {
+        const c = byId.get(id) || { name: '(不明)', thumb: '' };
+        const m = document.createElement('span');
+        m.className = 'gmember';
+        const n = document.createElement('span');
+        n.textContent = c.name;
+        m.append(makeIcon(c), n);
+        list.appendChild(m);
+      });
+      td.appendChild(list);
+      return td;
+    }
+
+    function ageCell(row) {
+      const td = document.createElement('td');
+      td.className = 'age';
+      const a = row.group ? null : byId.get(row.main);
+      const b = row.group ? null : byId.get(row.target);
+      const x = a ? a.age : null;
+      const y = b ? b.age : null;
+      const has = v => v !== null && v !== undefined;
+      if (!row.group && row.main !== row.target && has(x) && has(y)) {
+        const op = x > y ? '>' : (x < y ? '<' : '=');
+        const rel = x > y ? '年下' : (x < y ? '年上' : '同年齢');
+        td.textContent = x + '歳 ' + op + ' ' + y + '歳（' + rel + '）';
+      } else {
+        td.textContent = '—';
+        td.classList.add('none');
+      }
+      return td;
+    }
+
+    const COPY_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">' +
+      '<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>' +
+      '<path d="M10.5 3.5v-1a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1"/></svg>';
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {}
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      return ok;
+    }
+
+    let toastTimer = null;
+    function showToast(text) {
+      const t = el('toast');
+      t.textContent = text;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 1500);
+    }
+
+    const tip = el('tip');
+    let tipOwner = null;
+    function showTip(target, text) {
+      if (tipOwner === target && tip.style.display === 'block') return;
+      tipOwner = target;
+      tip.textContent = '';
+      const body = document.createElement('div');
+      body.textContent = text;
+      const hint = document.createElement('div');
+      hint.className = 'tip-hint';
+      hint.textContent = 'クリックで閉じる';
+      tip.append(body, hint);
+      tip.style.display = 'block';
+
+      const r = target.getBoundingClientRect();
+      const tw = tip.offsetWidth, th = tip.offsetHeight;
+      const left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - tw - 8));
+      let top = r.bottom + 6;
+      if (top + th > window.innerHeight - 8) top = Math.max(8, r.top - th - 6);
+      tip.style.left = (left + window.pageXOffset) + 'px';
+      tip.style.top = (top + window.pageYOffset) + 'px';
+    }
+    function hideTip() {
+      tip.style.display = 'none';
+      tipOwner = null;
+    }
+
+    const COPY_BTN_TPL = (() => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cp';
+      b.title = 'コピー';
+      b.innerHTML = COPY_SVG;
+      return b;
+    })();
+
+    function textCell(items) {
+      const td = document.createElement('td');
+      if (!items || !items.length) {
+        td.textContent = '—';
+        td.classList.add('none');
+        return td;
+      }
+      items.forEach((it, i) => {
+        if (i > 0) td.appendChild(document.createTextNode('、'));
+        const wrap = document.createElement('span');
+        wrap.className = 'item';
+        const t = document.createElement('span');
+        t.className = 't';
+        t.textContent = it.text;
+        if (it.note) {
+          t.classList.add('has-note');
+          t.tabIndex = 0;
+          t.dataset.note = it.note;
+        }
+        const b = COPY_BTN_TPL.cloneNode(true);
+        b.dataset.copy = it.text;
+        wrap.append(t, b);
+        td.appendChild(wrap);
+      });
+      return td;
+    }
+
+    const tbodyEl = el('tbody');
+    tbodyEl.addEventListener('click', async e => {
+      const b = e.target.closest('.cp');
+      if (!b) return;
+      const text = b.dataset.copy;
+      const ok = await copyText(text);
+      const shortText = text.length > 30 ? text.slice(0, 30) + '…' : text;
+      showToast(ok ? 'コピーしました:' + shortText : 'コピーできませんでした');
+
+      const wrap = b.closest('.item');
+      if (wrap) {
+        wrap.querySelectorAll('.copied').forEach(n => n.remove());
+        const lab = document.createElement('span');
+        lab.className = 'copied' + (ok ? '' : ' ng');
+        lab.textContent = ok ? 'コピーしました' : 'コピーできませんでした';
+        wrap.appendChild(lab);
+        setTimeout(() => lab.remove(), 1500);
+      }
+      b.textContent = ok ? '✓' : '×';
+      setTimeout(() => { b.innerHTML = COPY_SVG; }, 1200);
+    });
+
+    tbodyEl.addEventListener('mouseover', e => {
+      const t = e.target.closest('.has-note');
+      if (t) showTip(t, t.dataset.note);
+    });
+    tbodyEl.addEventListener('focusin', e => {
+      const t = e.target.closest('.has-note');
+      if (t) showTip(t, t.dataset.note);
+    });
+    document.addEventListener('click', e => {
+      if (tip.style.display !== 'block') return;
+      if (e.target.closest('.has-note')) return;
+      hideTip();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') hideTip();
+    });
+
+    el('copyToggle').addEventListener('change', e => {
+      el('table').classList.toggle('show-copy', e.target.checked);
+    });
+    el('freezeToggle').addEventListener('change', e => {
+      el('tablewrap').classList.toggle('freeze', e.target.checked);
+    });
+
+    const ord = id => orderOf.has(id) ? orderOf.get(id) : 1e9;
+
+    let priorityBrand = null;
+    function calcPriorityBrand(cfg) {
+      const ids = (cfg.mainAll ? [] : cfg.mains).concat(cfg.targetAll ? [] : cfg.targets);
+      const set = new Set();
+      ids.forEach(id => {
+        const c = byId.get(id);
+        if (c) (c.brandIds || []).forEach(b => set.add(b));
+      });
+      return set.size === 1 ? [...set][0] : null;
+    }
+
+    function rankOf(id) {
+      const c = byId.get(id);
+      if (!c) return 1e9;
+      const bs = c.brandIds || [];
+      if (priorityBrand && bs.includes(priorityBrand)) return -1;
+      let best = 1e9;
+      bs.forEach(b => {
+        if (brandRank.has(b) && brandRank.get(b) < best) best = brandRank.get(b);
+      });
+      return best;
+    }
+
+    function repTarget(row) {
+      if (!row.group) return row.target;
+      let best = null;
+      row.group.members.forEach(id => { if (best === null || ord(id) < ord(best)) best = id; });
+      return best;
+    }
+
+    const PAGE_SIZE = 100;
+    let sortedRows = [];
+    let shown = 0;
+    let rendering = false;
+    let renderToken = 0;
+
+    function makeRow(row) {
+      const tr = document.createElement('tr');
+      if (row.group) tr.className = 'grow';
+      tr.append(
+        whoCell(row.main),
+        row.group ? groupCell(row.group) : whoCell(row.target),
+        ageCell(row),
+        textCell(row.call),
+        textCell(row.called));
+      return tr;
+    }
+
+    function appendRows(n) {
+      const frag = document.createDocumentFragment();
+      const end = Math.min(sortedRows.length, shown + n);
+      for (let i = shown; i < end; i++) frag.appendChild(makeRow(sortedRows[i]));
+      el('tbody').appendChild(frag);
+      shown = end;
+      updateMore();
+    }
+
+    function updateMore() {
+      const rest = sortedRows.length - shown;
+      el('more').style.display = rest > 0 ? 'block' : 'none';
+      el('moreBtn').textContent = 'さらに' + Math.min(rest, PAGE_SIZE * 2) + '件表示';
+      el('moreMsg').textContent = '表示中 ' + shown + ' / ' + sortedRows.length + '行';
+    }
+
+    el('moreBtn').addEventListener('click', () => appendRows(PAGE_SIZE * 2));
+
+    el('allBtn').addEventListener('click', () => {
+      if (rendering) return;
+      rendering = true;
+      const token = renderToken;
+      el('allBtn').disabled = true;
+      el('moreBtn').disabled = true;
+      (function step() {
+        if (token !== renderToken) return;
+        if (shown >= sortedRows.length) {
+          rendering = false;
+          el('allBtn').disabled = false;
+          el('moreBtn').disabled = false;
+          updateMore();
+          return;
+        }
+        appendRows(100);
+        setTimeout(step, 0);
+      })();
+    });
+
+    function renderResult(r) {
+      hideTip();
+      renderToken++;
+      rendering = false;
+      el('allBtn').disabled = false;
+      el('moreBtn').disabled = false;
+      el('tbody').innerHTML = '';
+
+      sortedRows = r.rows.slice().sort((a, b) =>
+        ((a.group ? 1 : 0) - (b.group ? 1 : 0)) ||
+        (rankOf(a.main) - rankOf(b.main)) ||
+        (ord(a.main) - ord(b.main)) ||
+        (rankOf(repTarget(a)) - rankOf(repTarget(b))) ||
+        (ord(repTarget(a)) - ord(repTarget(b))) ||
+        ((a.group ? a.group.name : '').localeCompare(b.group ? b.group.name : '', 'ja')));
+      shown = 0;
+      appendRows(PAGE_SIZE);
+      el('table').style.display = sortedRows.length ? 'table' : 'none';
+
+      const groupCount = sortedRows.filter(x => x.group).length;
+      let msg = sortedRows.length
+        ? sortedRows.length + '組' + (groupCount ? '(うちグループ ' + groupCount + '組)' : '')
+        : '該当する呼称は見つかりませんでした(呼称が入力済みのレコードのみ表示します)';
+      if (sortedRows.length > shown) msg += '(先頭 ' + shown + '行を表示しています。続きは表の下のボタンで表示できます)';
+      if (r.warnings && r.warnings.length) msg += '\n※ ' + r.warnings.join('\n※ ');
+      if (priorityBrand) {
+        const b = masters.brands.find(x => x.id === priorityBrand);
+        if (b) msg += '\n並び順:選択キャラのブランドが「' + b.name + '」のみのため、このブランドを優先して表示しています';
+      }
+      el('msg').textContent = msg;
+    }
+
+    el('search').addEventListener('click', () => {
+      const cfg = {
+        mainAll: mainPicker.isAll(),
+        mains: mainPicker.ids(),
+        targetAll: targetPicker.isAll(),
+        targets: targetPicker.ids()
+      };
+      priorityBrand = calcPriorityBrand(cfg);
+      busy = true; updateSearchButton();
+
+      const started = Date.now();
+      el('msg').textContent = '検索中…';
+      const timer = setInterval(() => {
+        el('msg').textContent = '検索中… ' + Math.floor((Date.now() - started) / 1000) + '秒';
+      }, 1000);
+
+      google.script.run
+        .withSuccessHandler(r => {
+          clearInterval(timer);
+          busy = false; updateSearchButton();
+          try {
+            renderResult(r);
+          } catch (e) {
+            el('msg').textContent = '表示エラー: ' + e.message;
+            console.error(e);
+          }
+        })
+        .withFailureHandler(err => {
+          clearInterval(timer);
+          busy = false; updateSearchButton();
+          el('msg').textContent = 'エラー: ' + err.message;
+        })
+        .searchAddressing(cfg);
+    });
+
+    mainPicker = createPicker('mainPicker', '呼ぶ側', false);
+    targetPicker = createPicker('targetPicker', '呼ばれる側', true);
+
+    let pending = 2, loadFailed = false;
+    function loaded() {
+      if (--pending > 0 || loadFailed) return;
+      masters.units.forEach(u => unitById.set(u.id, u));
+      masters.brands.forEach((b, i) => brandRank.set(b.id, i));
+      chars.forEach(c => (c.unitIds || []).forEach(u => {
+        if (!unitMembers.has(u)) unitMembers.set(u, []);
+        unitMembers.get(u).push(c.id);
+      }));
+      mainPicker.init();
+      targetPicker.init();
+      el('msg').textContent = '呼ぶ側のユニット・キャラを選択して「呼称検索」を押してください(呼ばれる側は初期設定で「全員」です)';
+      updateSearchButton();
+    }
+    function loadError(err) {
+      loadFailed = true;
+      el('msg').textContent = 'エラー: ' + err.message;
+    }
+
+    google.script.run
+      .withSuccessHandler(list => {
+        chars = list;
+        list.forEach((c, i) => { byId.set(c.id, c); orderOf.set(c.id, i); });
+        loaded();
+      })
+      .withFailureHandler(loadError)
+      .getCharacters(false);
+
+    google.script.run
+      .withSuccessHandler(m => { masters = m; loaded(); })
+      .withFailureHandler(loadError)
+      .getMasters(false);
+  </script>
+</body>
+</html>

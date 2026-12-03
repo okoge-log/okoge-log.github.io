@@ -511,3 +511,13 @@ export interface MusicCreatorEntry {
   counts: { composer: number; lyricist: number; arranger: number; songs: number };
   aliases?: string[];
 }
+
+/** gas/ (旧 4 シート版 GAS) の ?type=bundle 形式。UI 側は normalizeCallTableDataset で CallTableDataset に変換して扱う */
+export interface CallTableBundle {
+  items: CallEntry[];
+  characters?: CallTableCharacter[];
+  masters?: {
+    brands: CallTableBrand[];
+    units: CallTableUnit[];
+  };
+}

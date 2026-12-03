@@ -46,7 +46,8 @@
     "thumbs:prepare": "node scripts/prepare-thumbs.mjs",
     "thumbs:check": "node scripts/prepare-thumbs.mjs --check",
     "thumbs:deploy": "node scripts/prepare-thumbs.mjs --deploy",
-    "verify:private": "node scripts/verify-no-private-images.mjs"
+    "verify:private": "node scripts/verify-no-private-images.mjs",
+    "test:gas": "node --test tests/gas.test.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",

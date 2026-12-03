@@ -1,6 +1,7 @@
 import type {
   CallEntry,
   CallTableBrand,
+  CallTableBundle,
   CallTableCharacter,
   CallTableDataset,
   CallTableUnit,
@@ -273,8 +274,10 @@ export function normalizeCallTable(raw: unknown, charById?: Map<string, CallTabl
 export function normalizeCallTableDataset(raw: unknown): CallTableDataset {
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
     const obj = raw as Record<string, unknown>;
-    const brands = normalizeBrands(obj.brands);
-    const units = normalizeUnits(obj.units, brands);
+    // gas/ (旧 4 シート版 GAS) の ?type=bundle は masters.{brands,units} にマスタを入れる
+    const masters = obj.masters && typeof obj.masters === 'object' ? (obj.masters as Record<string, unknown>) : {};
+    const brands = normalizeBrands(obj.brands ?? masters.brands);
+    const units = normalizeUnits(obj.units ?? masters.units, brands);
     const characters = normalizeCharacters(obj.characters);
     const charById = new Map(characters.map((c) => [c.id, c]));
     const entries = normalizeCallTable(obj, charById);
@@ -286,4 +289,17 @@ export function normalizeCallTableDataset(raw: unknown): CallTableDataset {
 
 export function sortByUpdatedDesc(items: DatabaseItem[]): DatabaseItem[] {
   return [...items].sort((a, b) => (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0));
+}
+
+/** gas/ (旧 4 シート版 GAS) の ?type=bundle 形式を CallTableBundle として正規化する */
+export function normalizeCallTableBundle(raw: unknown): CallTableBundle {
+  const dataset = normalizeCallTableDataset(raw);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { items: dataset.entries };
+  const obj = raw as Record<string, unknown>;
+  if (!Array.isArray(obj.characters)) return { items: dataset.entries };
+  return {
+    items: dataset.entries,
+    characters: dataset.characters,
+    masters: { brands: dataset.brands, units: dataset.units },
+  };
 }

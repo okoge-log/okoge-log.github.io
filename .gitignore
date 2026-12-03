@@ -14,3 +14,4 @@ npm-debug.log*
 /gas/call-table-admin/.clasp.json
 /thumb-host/public/thumbs/*
 !/thumb-host/public/thumbs/README.md
+gas/.clasp.json
