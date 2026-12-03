@@ -1,5 +1,13 @@
 import { siteConfig } from '../config/site';
-import { type PreparedLight, batteryText, batteryTypes, dateLabel, loadLightsClient, prepareLights } from '../lib/lights';
+import {
+  type PreparedLight,
+  batteryText,
+  batteryTypes,
+  dateLabel,
+  loadLightItemsClient,
+  loadLightsClient,
+  prepareLights,
+} from '../lib/lights';
 import { resolveImageUrl } from '../lib/image';
 import { withBase } from '../lib/url';
 import { createListPage } from './list-page';
@@ -9,14 +17,20 @@ const KIND_ORDER = ['コンサートライト', 'リングライト', 'バング
 const BATTERY_ORDER = ['LR44', 'CR2032', 'CR2016', 'CR1632', 'CR1616', 'CR1220'];
 
 export async function initLights(): Promise<void> {
-  const version = $('l-config').dataset.version ?? '';
-  const { lights: entries, error } = await loadLightsClient(version);
-  if (error) {
+  const cfg = $('l-config');
+  const version = cfg.dataset.version ?? '';
+  const itemsVersion = cfg.dataset.itemsVersion ?? '';
+  const [seriesRes, itemsRes] = await Promise.all([
+    loadLightsClient(version),
+    loadLightItemsClient(itemsVersion),
+  ]);
+  const errors = [seriesRes.error, itemsRes.error].filter(Boolean);
+  if (errors.length > 0) {
     const el = $('l-error');
-    el.textContent = error;
+    el.textContent = errors.join(' / ');
     el.classList.remove('hidden');
   }
-  const lights = prepareLights(entries);
+  const lights = prepareLights(seriesRes.lights, itemsRes.items);
 
   const ordered = (names: Set<string>, preferred: string[]) => [
     ...preferred.filter((n) => names.has(n)),
@@ -36,6 +50,7 @@ export async function initLights(): Promise<void> {
   const placeholder = withBase('/images/placeholder.svg');
 
   const chip = (t: string) => `<span class="inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700">${esc(t)}</span>`;
+  const countChip = (n: number) => `<span class="inline-flex items-center rounded-full border border-accent-200 bg-accent-50 px-2 py-0.5 text-[10px] font-medium leading-none text-accent-800">個別 ${n}種</span>`;
   const itemHtml = (l: PreparedLight): string => {
     const img = l.image ? resolveImageUrl(l.image) : '';
     const thumb = img
@@ -46,7 +61,7 @@ export async function initLights(): Promise<void> {
     ${thumb}
     <span class="min-w-0">
       <span class="block text-sm font-bold leading-snug text-stone-900">${esc(l.name)}</span>
-      <span class="mt-1 flex flex-wrap items-center gap-1">${l.kinds.map(chip).join('')}${l.colorType ? chip(l.colorType) : ''}${l.type ? chip(`タイプ: ${l.type}`) : ''}</span>
+      <span class="mt-1 flex flex-wrap items-center gap-1">${l.kinds.map(chip).join('')}${l.colorType ? chip(l.colorType) : ''}${l.type ? chip(`タイプ: ${l.type}`) : ''}${l.itemCount > 0 ? countChip(l.itemCount) : ''}</span>
       <span class="mt-1 block text-sm text-stone-800"><span class="text-[11px] text-stone-500">電池 </span>${esc(batteryText(l) || '-')}${l.needsDriver ? ' <span class="text-[11px] text-amber-700">※要ドライバー</span>' : ''}</span>
       ${l.date || l.event ? `<span class="mt-0.5 block truncate text-[11px] text-stone-500">${esc([l.date ? dateLabel(l.date) : '', l.event].filter(Boolean).join(' ・ '))}</span>` : ''}
     </span>
@@ -56,7 +71,7 @@ export async function initLights(): Promise<void> {
 
   createListPage<PreparedLight>({
     items: lights,
-    pageSize: Number($('l-config').dataset.pageSize) || siteConfig.lightsPageSize,
+    pageSize: Number(cfg.dataset.pageSize) || siteConfig.lightsPageSize,
     haystack: (l) => l.haystack,
     renderItem: itemHtml,
     groupOf: (l, sort) => (sort === 'battery' ? firstBattery(l) || '電池の指定なし' : sort === 'kind' ? firstKind(l) || '種別の指定なし' : undefined),
@@ -80,13 +95,18 @@ export async function initLights(): Promise<void> {
       { param: 'listed', el: $<HTMLInputElement>('l-listed'), test: (l) => !l.hiddenInTable },
     ],
     facets: [],
-    hidden: [],
+    hidden: [
+      { param: 'character', test: (l, v) => l.itemCharacters.includes(v), describe: (v) => `キャラクター: <strong>${esc(v)}</strong> の個別ライトがあるシリーズ` },
+      { param: 'unit', test: (l, v) => l.itemUnits.includes(v), describe: (v) => `ユニット: <strong>${esc(v)}</strong> の個別ライトがあるシリーズ` },
+      { param: 'attribute', test: (l, v) => l.itemAttributes.includes(v), describe: (v) => `属性: <strong>${esc(v)}</strong> の個別ライトがあるシリーズ` },
+    ],
+    bannerEl: $('l-banner'),
     countEl: $('l-count'),
     countLabel: (m, t, info) => (m === t ? `全 ${t} 件${info}` : `${m} 件ヒット(全 ${t} 件)${info}`),
     gridEl: $('l-grid'),
     emptyEl: $('l-empty'),
     pagerEl: $('l-pagination'),
     copyEl: $<HTMLButtonElement>('l-copy'),
-    resetEl: $('l-reset'),
+    resetEl: $<HTMLButtonElement>('l-reset'),
   });
 }

@@ -67,7 +67,7 @@ npm run preview        # ビルド結果を確認
 | `PUBLIC_GAS_DOCUMENTS_API_URL` | 資料関係DB用 GAS 公開 Web API の URL。未設定時は `src/data/documents.json`。個人用画像のパスは含めないでください(`private/` 始まりは破棄) |
 | `PUBLIC_GAS_MANGA_API_URL` / `PUBLIC_GAS_MANGA_AUTHORS_API_URL` | 漫画DB・漫画作者DB用 GAS 公開 Web API の URL。未設定時は `src/data/manga.json` / `manga-authors.json`。画像パスは含めないでください |
 | `PUBLIC_GAS_CARDS_API_URL` | フォト&カードDB用 GAS 公開 Web API の URL。未設定時は `src/data/cards.json`。画像パスは含めないでください |
-| `PUBLIC_GAS_LIGHTS_API_URL` | コンサートライトDB用 GAS 公開 Web API の URL。未設定時は `src/data/lights.json` |
+| `PUBLIC_GAS_LIGHTS_API_URL` / `PUBLIC_GAS_LIGHT_ITEMS_API_URL` | コンサートライト大種別DB / 個別ライトDB用 GAS 公開 Web API の URL。未設定時は `src/data/lights.json` / `src/data/light-items.json` |
 | `PUBLIC_GAS_SONGS_API_URL` / `PUBLIC_GAS_ALBUMS_API_URL` / `PUBLIC_GAS_MUSIC_CREATORS_API_URL` | 楽曲DB・アルバムDB・楽曲クリエイターDB用 GAS 公開 Web API の URL。未設定時は `src/data/songs.json` / `albums.json` / `music-creators.json`。**歌詞・ジャケットのパスは含めないでください** |
 | `PUBLIC_MUSIC_VIDEO_THUMBNAILS` | `false` で YouTube サムネイルの画像参照をやめ、リンクカードにする(既定は参照する) |
 | `IMAGE_OUT_DIR` | (スクリプト用。`PUBLIC_` ではなくブラウザへは出ません)個人用画像の出力先。`--out <dir>` でも指定可。既定 `image-out/`。リポジトリ外 (例: `~/private-images`) を推奨 |
@@ -196,13 +196,15 @@ npm run images:manga                          # 画像を取得 → 出力先 (�
 
 ### ライト(`/lights/`)
 
-Notion の「SideM公式ライト・必要電池リスト」(37件)を取り込んだページです。ライトごとの必要電池(型番・個数・ドライバー要否)を、電池別・ライト種別ごとの見出し付きで確認できます。電池は型番と個数で構造化してあり、将来「ライトを選んで必要な電池を集計する」機能を足せますが、選択機能は未実装です。列の扱い・CSVとの差は [`docs/databases.md`](docs/databases.md) を参照してください。
+Notion の「SideM公式ライト・必要電池リスト」(大種別DB・37件)と、Google スプレッドシート(+GAS)で管理する個別ライトDB(ユニット別・アイドル別・属性別・その他)の2DB構成です。詳細ページでは親ライトに紐づく個別ライト一覧とキャラクター/ユニット詳細への相互リンクを表示します。スプレッドシートの列構成・GAS例・CSV取り込み手順は [`docs/databases.md`](docs/databases.md) を参照してください。
 
-**機能**: キーワード検索 / ライト種別・電池の型番・カラータイプ・タイプ / ドライバー必須のみ / 一覧表の対象のみ / 並び順(電池別・ライト別・新旧・名前) / ページネーション / 条件のURL共有
+**機能**: キーワード検索 / ライト種別・電池の型番・カラータイプ・タイプ / ドライバー必須のみ / 一覧表の対象のみ / キャラクター・ユニット・属性による絞り込み / 並び順(電池別・ライト別・新旧・名前) / ページネーション / 条件のURL共有
 
 ```bash
-npm run import:lights    # 公開ビューから再取得
-npm run images:lights    # イラストを取得 → 出力先/public (公開用。R2 公開バケットへ)
+npm run import:lights                            # 親ライト大種別DBを公開ビューから再取得
+npm run images:lights                            # イラストを取得 → 出力先/public (公開用。R2 公開バケットへ)
+npm run lights:seed-csv                          # Google スプレッドシート貼り付け用の個別ライト叩き台 CSV を生成
+npm run import:light-items -- --csv <file.csv>   # 個別ライト CSV から静的フォールバック (src/data/light-items.json) を更新
 ```
 
 ### 画像の公開用 / 個人用と R2

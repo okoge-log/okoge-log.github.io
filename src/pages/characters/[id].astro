@@ -244,9 +244,10 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
       )
     }
 
-    <p class="mb-8 text-sm">
-      <a href={withBase(`/songs/?character=${encodeURIComponent(entry.name)}`)}>楽曲一覧で「{entry.name}」が歌う楽曲を見る &rarr;</a>
-    </p>
+    <div class="mb-8 flex flex-col gap-2 text-sm">
+      <p><a href={withBase(`/songs/?character=${encodeURIComponent(entry.name)}`)}>楽曲一覧で「{entry.name}」が歌う楽曲を見る &rarr;</a></p>
+      <p><a href={withBase(`/lights/?character=${encodeURIComponent(entry.name)}`)}>公式ライト一覧で「{entry.name}」のライトを見る &rarr;</a></p>
+    </div>
 
     {
       relatedQuotes.length > 0 && (

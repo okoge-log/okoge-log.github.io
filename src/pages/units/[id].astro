@@ -88,12 +88,11 @@ const memberCard = (c: (typeof characters)[number]) => ({
       )
     }
 
-    <p class="mb-8 text-sm">
-      <a href={withBase(`/characters/?unit=${encodeURIComponent(entry.name)}`)}>キャラクター一覧で「{entry.name}」を絞り込む &rarr;</a>
-    </p>
-    <p class="mb-8 text-sm">
-      <a href={withBase(`/songs/?unit=${encodeURIComponent(entry.name)}`)}>楽曲一覧で「{entry.name}」の楽曲を見る &rarr;</a>
-    </p>
+    <div class="mb-8 flex flex-col gap-2 text-sm">
+      <p><a href={withBase(`/characters/?unit=${encodeURIComponent(entry.name)}`)}>キャラクター一覧で「{entry.name}」を絞り込む &rarr;</a></p>
+      <p><a href={withBase(`/songs/?unit=${encodeURIComponent(entry.name)}`)}>楽曲一覧で「{entry.name}」の楽曲を見る &rarr;</a></p>
+      <p><a href={withBase(`/lights/?unit=${encodeURIComponent(entry.name)}`)}>公式ライト一覧で「{entry.name}」のライトを見る &rarr;</a></p>
+    </div>
 
     <nav class="mt-10 grid grid-cols-2 gap-3 text-sm" aria-label="前後のユニット">
       <div>{prev && <a href={withBase(`/units/${encodeURIComponent(prev.id)}/`)} class="chip max-w-full">&larr; {prev.name}</a>}</div>

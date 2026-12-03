@@ -732,20 +732,94 @@ rclone copy "$IMAGE_OUT_DIR/private/" r2:okoge-private/ --progress
 - **CSV は使っていません**(公開ビューだけで完結します)。添付CSV(36件)より公開ビュー(37件)のほうが新しく、CSV にない「IWSF2026 公式マルチカラーライト」を含みます。「一覧表表示対象外」も CSV は10件、公開ビューは12件です
 - 画像取得: `npm run images:lights`。ライトのイラストは**公開用**として扱い、一意の添付ファイル23枚(元386KB → WebP 約145KB)を `<出力先>/public/lights/<添付ID>.webp` に出力します(リポジトリにはコミットせず、コミットするのは `docs/manifests/lights.public.json` だけ)。R2 公開バケットへのアップロード手順は「衣装＆立ち絵DB」と共通です。`PUBLIC_R2_BASE_URL` 未設定、またはR2に未配置のときはプレースホルダー表示です。行ごとに同じ汎用イラストを共有しているものが多く、行数(37)より画像数(23)が少なくなります
 
-### データ構造
+### データ構造 (2DB構成: 大種別DB + 個別ライトDB)
 
-- 1ライト1レコード。必要電池は表示用の文字列ではなく `batteries: [{ "type": "LR44", "count": 3 }]`(型番と個数)で持ち、ドライバー要否は `needsDriver`、ライト種別は `kinds[]`、カラータイプ `colorType`、タイプ `type` に分けています
-- 将来「持っているライトを選ぶ → 必要な電池の型番・合計個数を出す」機能を足す場合は、選ばれたライトの `batteries` を型番ごとに合算するだけで済む構造です。**選択機能は未実装**で、表示は現行Notion相当(一覧・絞り込み・並べ替え)のみです
+- **親: ライト大種別DB (`src/data/lights.json`, 37件)** — イベント/シリーズ単位のライト種別と、共通の必要電池 (`batteries: [{ "type": "LR44", "count": 3 }]`)・ドライバー要否 (`needsDriver`)・ライト種別 (`kinds[]`)・カラータイプ (`colorType`)・タイプ (`type`)・イラスト (`image`) を保持します
+- **子: 個別ライトDB (`src/data/light-items.json`, 正本は Google スプレッドシート + GAS)** — 親ライト種別の配下にぶら下がる個別ライト(ユニット別 / アイドル別 / 属性別 / その他単一)を保持します。電池・ドライバーは原則として親の値を継承し、親と異なる個別商品だけ上書き列で指定できます
+- **未登録シリーズのフォールバック**: 個別ライトDBに1件も登録されていない親シリーズは、画面側で自動的に「親ライト1件 = 仮の1項目」として扱われるため、全37シリーズを一度に埋めなくても段階的に整備できます
 - 「必要電池」「略称（表記用）」は数式列のため取り込まず(無視)、素の列(電池・必要数・ドライバー・略称)から表示側で同じ見え方を再現しています(CSV と照合して不一致0件)
-- リレーション列はありません。「関連イベント」はテキストで、シリーズDB(ゲームのガシャ・イベント)の名称とは一致しないため、キャラクター・ユニット・シリーズへのリンクは作っていません
 
 ### ページとURL設計
 
-- `/lights/`(一覧) / `/lights/<ID>/`(詳細)。ヘッダーナビに「ライト」を追加(項目が増えたため、メニューを横並びにする幅を 1280px 以上に変更しました)
-- 一覧は `/data/lights.json` を一覧ページを開いたときに遅延取得します。`PUBLIC_GAS_LIGHTS_API_URL` を設定すればAPI優先・失敗時は静的JSONに戻ります
-- 一覧のクエリ: `q` / `sort`(battery・kind・new・old・name) / `kind` / `battery` / `color` / `type` / `driver=1`(ドライバー必須のみ) / `listed=1`(一覧表の対象のみ) / `page`
+- `/lights/`(一覧) / `/lights/<ID>/`(詳細)。既存URLとの互換性を維持しています
+- 一覧は `/data/lights.json` と `/data/light-items.json` を一覧ページを開いたときに遅延取得します。`PUBLIC_GAS_LIGHTS_API_URL` / `PUBLIC_GAS_LIGHT_ITEMS_API_URL` を設定すれば API 優先・失敗時は静的 JSON に戻ります
+- 一覧のクエリ: `q` / `sort`(battery・kind・new・old・name) / `kind` / `battery` / `color` / `type` / `driver=1`(ドライバー必須のみ) / `listed=1`(一覧表の対象のみ) / `character=<キャラ名>` / `unit=<ユニット名>` / `attribute=<属性>` / `page`
 - 元Notionのビューとの対応: 「電池別」= 並び順「電池別」+「一覧表の対象だけ」、「ライト別」= 並び順「ライト別」+「一覧表の対象だけ」、「All（画像）」「All（詳細）」= 既定表示(全件・カード)。電池の型番・ライト種別ごとに見出しを挿入します
-- 詳細ページ: 電池の型番から `/lights/?battery=<型番>`、同じ関連イベントのライト一覧
+- 詳細ページ (`/lights/<ID>/`): 親ライトの仕様、紐づく個別ライト一覧(色ドット・振り分け種別・キャラクター/ユニット詳細へのリンク・個別電池上書き注記・参考商品URL)、電池の型番から `/lights/?battery=<型番>`、同じ関連イベントのライト一覧
+- 相互リンク: キャラクター詳細 (`/characters/<ID>/`) から `/lights/?character=<名前>`、ユニット詳細 (`/units/<ID>/`) から `/lights/?unit=<名前>` へ遷移できます
+
+### 個別ライトDB (Google スプレッドシート + GAS) の作り方と運用
+
+正本は **Google スプレッドシート (+ GAS)** で管理し、ローカル CSV / `src/data/light-items.json` は叩き台・静的フォールバックとして使います。初期状態の `src/data/light-items.json` には動作確認用の代表5シリーズ(70件: 10thユニット16 / 10th個人49 / プロミ2019属性3 / MOIW2025単一1 / イワシバングル単一1)を同梱しています。
+
+#### 1. 叩き台 CSV を生成して Google スプレッドシートへ取り込む
+
+```bash
+# 全37シリーズ分の叩き台 CSV (UTF-8 BOM付き) を生成 (既定: image-out/light-items-seed.csv)
+npm run lights:seed-csv
+
+# 特定シリーズだけ生成する場合
+npm run lights:seed-csv -- --series c122c96b766a,db01ec70fc45 --out /tmp/seed.csv
+
+# 動作確認用の代表5シリーズだけ生成する場合
+npm run lights:seed-csv -- --sample
+```
+
+Google スプレッドシートで新規シート(シート名例: `light_items`)を作成し、「ファイル → インポート → アップロード」から生成した CSV を取り込んでください。不要な行の削除・出演ユニット/アイドルに合わせた絞り込み・属性別/色別の書き換えをスプレッドシート上で行います。
+
+#### 2. Google スプレッドシートの列構成 (1行目ヘッダー)
+
+1行目のヘッダーには**英字キー**をそのまま使うことを推奨します(GAS の汎用スクリプトでそのまま JSON 化できるため)。CSV 取り込みスクリプトおよびクライアント側の正規化処理は**日本語別名ヘッダー**にも対応しています。
+
+| 列 | 1行目ヘッダー (GASキー) | 日本語別名 | 必須 | 型 / 許可値 | 入力例 | 説明 |
+|---|---|---|---|---|---|---|
+| A | `id` | `ライトID` | **必須** | 文字列 (一意) | `c122c96b766a-u05` | 安定した固定ID。将来の CSV インポート/エクスポート照合キーになるため、公開後は極力変更しない |
+| B | `seriesId` | `親ID` | **必須** | 文字列 | `c122c96b766a` | 親ライト種別DB (`src/data/lights.json`) の `id` |
+| C | `seriesName` | `親シリーズ名` | 参照用 | 文字列 | `10th ユニットコンサートライト` | スプレッドシート編集時の見やすさ用 (サイト側では無視し親DBから自動参照) |
+| D | `variantType` | `振り分け種別` | **必須** | `ユニット` / `アイドル` / `属性` / `その他` | `ユニット` | 展開区分 (`個人` と書いても `アイドル` に自動変換) |
+| E | `label` | `個別名` | 任意 | 文字列 | `W` | カード・選択UIで見出しになる短い名前 (空欄時は対象キャラ/ユニット/属性から自動補完) |
+| F | `name` | `正式名` | 任意 | 文字列 | `10th 公式コンサートライト 【天道 輝】` | 正式な個別商品名 (空欄時は「親略称 (個別名)」を表示側で組み立て) |
+| G | `units` | `対象ユニット` | 任意 | 文字列 (複数可・カンマ区切り) | `W` | `units.json` の `name` と一致させる。`variantType=アイドル` で空欄ならキャラクターDBから自動補完 |
+| H | `characters` | `対象キャラクター` | 任意 | 文字列 (複数可・カンマ区切り) | `天道 輝` | `characters.json` の `name` と一致させる (スペースも合わせる) |
+| I | `attribute` | `対象属性` | 任意 | `フィジカル` / `インテリ` / `メンタル` 等 | `フィジカル` | 属性別ライトやアイドル別ライトの属性。`variantType=アイドル` で空欄ならキャラクターDBから自動補完 |
+| J | `color` | `カラー` | 任意 | `#rrggbb` | `#eab308` | 発光色の目安 (色ドット表示に使用。空欄可) |
+| K | `batteryType` | `電池上書き` | 任意 | 文字列 | `CR2032` | **親ライトと異なる電池型番のときだけ入力** (通常は空欄 = 親DBの電池を継承) |
+| L | `batteryCount` | `電池必要数上書き` | 任意 | 数値 | `2` | **親ライトと異なる必要個数のときだけ入力** (通常は空欄 = 親DBを継承) |
+| M | `needsDriver` | `ドライバー上書き` | 任意 | `TRUE` / `FALSE` | `TRUE` | **親ライトと異なる場合だけ入力** (空欄 = 親DBを継承) |
+| N | `order` | `並び順` | 任意 | 数値 | `5` | シリーズ内の並び順 (空欄時はアイドルNo / ユニットNo / `9999`) |
+| O | `shopUrl` | `商品URL` | 任意 | URL (`http`/`https`) | `https://shop.asobistore.jp/products/detail/...` | アソビストア等の参考ページURL (任意) |
+| P | `note` | `備考` | 任意 | 文字列 | `属性3本セットの1本` | セット販売・会場限定などの補足メモ |
+
+#### 3. GAS Web API の設定例
+
+スプレッドシートの「拡張機能 → Apps Script」に以下を貼り付け、「ウェブアプリとしてデプロイ (アクセスできるユーザー: 全員)」し、発行された URL を環境変数 `PUBLIC_GAS_LIGHT_ITEMS_API_URL` に設定します。
+
+```javascript
+function doGet() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('light_items');
+  const values = sheet.getDataRange().getValues();
+  const headers = values[0];
+  const items = values.slice(1)
+    .filter((row) => row[0] && row[1]) // id と seriesId がある行のみ
+    .map((row) => Object.fromEntries(headers.map((h, i) => [h, row[i]])));
+  return ContentService.createTextOutput(JSON.stringify({ items }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+```
+
+#### 4. ローカルの静的フォールバック (`src/data/light-items.json`) を更新する
+
+GAS を使わずに静的反映したい場合や、フォールバック用 JSON を最新化したい場合は、スプレッドシートから CSV をダウンロード(または GAS URL を直接指定)して取り込みます。
+
+```bash
+# スプレッドシートから書き出した CSV を取り込む
+npm run import:light-items -- --csv ~/Downloads/light_items.csv
+
+# 公開中の GAS API から直接取り込んで静的JSONを更新する
+npm run import:light-items -- --url "https://script.google.com/macros/s/.../exec"
+```
+
+取り込み時に親DB (`lights.json`)・キャラクターDB (`characters.json`)・ユニットDB (`units.json`) と照合し、存在しない `seriesId`・未登録の名前・重複 `id` を警告出力します。
 
 ### 外部リンク・第三者著作物
 

@@ -369,6 +369,40 @@ export interface LightEntry {
   imageName: string;
 }
 
+export type LightVariantType = 'ユニット' | 'アイドル' | '属性' | 'その他';
+
+/** 個別ライトDB (Googleスプレッドシート/GAS管理。親 LightEntry へのリレーション + 対象ユニット/キャラ/属性) */
+export interface LightItemEntry {
+  /** 安定した固定ID (将来のCSVインポート/エクスポート照合キー) */
+  id: string;
+  /** 親ライト種別 (LightEntry.id) */
+  seriesId: string;
+  /** 正式な個別商品名 (空なら親名 + 個別ラベルを表示側で組み立てる) */
+  name: string;
+  /** 短縮表示ラベル (例: "W" / "天道 輝" / "フィジカル") */
+  label: string;
+  /** 振り分け種別 (ユニット / アイドル / 属性 / その他) */
+  variantType: LightVariantType;
+  /** 対象ユニット名 (units.json の name。アイドル別はキャラクターDBから自動補完) */
+  units: string[];
+  /** 対象キャラクター名 (characters.json の name) */
+  characters: string[];
+  /** 対象属性 (フィジカル / インテリ / メンタル 等。アイドル別はキャラクターDBから自動補完) */
+  attribute: string;
+  /** 任意の発光色 (#rrggbb または色名) */
+  color: string;
+  /** 親と異なる電池仕様の上書き (未指定/空なら親 LightEntry.batteries を継承) */
+  batteries?: { type: string; count: number }[];
+  /** 親と異なるドライバー要否の上書き (undefined なら親 LightEntry.needsDriver を継承) */
+  needsDriver?: boolean;
+  /** シリーズ内の並び順 (未指定は 9999) */
+  order: number;
+  /** 参考商品URL (アソビストア等。http/https のみ) */
+  shopUrl: string;
+  /** 備考 (セット販売・会場限定 等) */
+  note: string;
+}
+
 /** 楽曲DB。歌詞・ジャケットは持たない (公開データに含めない。個人用の仕組みは docs/databases.md の「楽曲・アルバム・クリエイター」参照) */
 export interface SongEntry {
   id: string;
