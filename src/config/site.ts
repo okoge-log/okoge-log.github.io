@@ -48,6 +48,7 @@ export const siteConfig = {
   mangaAuthorsApiUrl: clean(env.PUBLIC_GAS_MANGA_AUTHORS_API_URL),
   mangaPageSize: 30,
   lightsApiUrl: clean(env.PUBLIC_GAS_LIGHTS_API_URL),
+  lightItemsApiUrl: clean(env.PUBLIC_GAS_LIGHT_ITEMS_API_URL),
   lightsPageSize: 40,
   songsApiUrl: clean(env.PUBLIC_GAS_SONGS_API_URL),
   albumsApiUrl: clean(env.PUBLIC_GAS_ALBUMS_API_URL),

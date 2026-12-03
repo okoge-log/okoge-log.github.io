@@ -1,26 +1,60 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
 import { resolveImageUrl } from '../../lib/image';
-import { batteryLabel, dateLabel } from '../../lib/lights';
-import { loadLightsAtBuild } from '../../lib/lights-bundled';
+import {
+  batteryLabel,
+  dateLabel,
+  resolveItemBatteries,
+  resolveItemNeedsDriver,
+  safeHexColor,
+} from '../../lib/lights';
+import { loadLightItemsAtBuild, loadLightsAtBuild } from '../../lib/lights-bundled';
 import { withBase } from '../../lib/url';
 
 export async function getStaticPaths() {
-  const lights = await loadLightsAtBuild();
-  return lights.map((entry) => ({
-    params: { id: entry.id },
-    props: {
-      entry,
-      sameEvent: entry.event ? lights.filter((l) => l.event === entry.event && l.id !== entry.id) : [],
-    },
-  }));
+  const [lights, allItems, characters, units] = await Promise.all([
+    loadLightsAtBuild(),
+    loadLightItemsAtBuild(),
+    loadCharactersAtBuild(),
+    loadUnitsAtBuild(),
+  ]);
+  const charIdByName = new Map(characters.map((c) => [c.name, c.id]));
+  const unitIdByName = new Map(units.map((u) => [u.name, u.id]));
+  const itemsBySeries = new Map<string, typeof allItems>();
+  for (const it of allItems) {
+    const list = itemsBySeries.get(it.seriesId) ?? [];
+    list.push(it);
+    itemsBySeries.set(it.seriesId, list);
+  }
+
+  return lights.map((entry) => {
+    const children = [...(itemsBySeries.get(entry.id) ?? [])].sort(
+      (a, b) => a.order - b.order || a.id.localeCompare(b.id, 'ja'),
+    );
+    return {
+      params: { id: entry.id },
+      props: {
+        entry,
+        children,
+        sameEvent: entry.event ? lights.filter((l) => l.event === entry.event && l.id !== entry.id) : [],
+        charLinks: Object.fromEntries(
+          children.flatMap((c) => c.characters).flatMap((n) => (charIdByName.has(n) ? [[n, charIdByName.get(n)!]] : [])),
+        ),
+        unitLinks: Object.fromEntries(
+          children.flatMap((c) => c.units).flatMap((n) => (unitIdByName.has(n) ? [[n, unitIdByName.get(n)!]] : [])),
+        ),
+      },
+    };
+  });
 }
 
-const { entry, sameEvent } = Astro.props;
+const { entry, children, sameEvent, charLinks, unitLinks } = Astro.props;
 const q = (k: string, v: string) => withBase(`/lights/?${k}=${encodeURIComponent(v)}`);
 const placeholder = withBase('/images/placeholder.svg');
 const image = entry.image ? resolveImageUrl(entry.image) : '';
 const batteryText = entry.batteries.map(batteryLabel).join(' + ');
+const variantSummary = [...new Set(children.map((c) => c.variantType))];
 ---
 
 <BaseLayout title={entry.name} description={`${entry.name}の必要電池: ${batteryText || '不明'}`}>
@@ -59,6 +93,93 @@ const batteryText = entry.batteries.map(batteryLabel).join(' + ');
         {entry.hiddenInTable && <div class="sm:col-span-2 text-xs text-stone-500">元のデータベースでは「一覧表表示対象外」に設定されています(一覧の「一覧表の対象だけ」では除外されます)。</div>}
       </dl>
     </div>
+
+    <section class="mb-8" aria-labelledby="light-items-heading">
+      <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="light-items-heading" class="text-lg font-bold text-stone-900">
+          個別ライト一覧
+          {children.length > 0 && <span class="ml-2 text-sm font-normal text-stone-500">({children.length}種{variantSummary.length ? ` / ${variantSummary.join('・')}` : ''})</span>}
+        </h2>
+      </div>
+
+      {children.length > 0 ? (
+        <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {children.map((item) => {
+            const hex = safeHexColor(item.color);
+            const effBatteries = resolveItemBatteries(item, entry);
+            const effDriver = resolveItemNeedsDriver(item, entry);
+            const hasBatteryOverride = Boolean(item.batteries && item.batteries.length > 0);
+            const hasDriverOverride = item.needsDriver !== undefined && item.needsDriver !== entry.needsDriver;
+            return (
+              <li class="card flex flex-col justify-between gap-2 p-3 text-sm">
+                <div>
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="flex min-w-0 items-center gap-2 font-bold text-stone-900">
+                      {hex && (
+                        <span
+                          class="inline-block h-3 w-3 shrink-0 rounded-full border border-stone-300"
+                          style={`background-color:${hex}`}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span class="truncate">{item.label || item.name || entry.shortName || entry.name}</span>
+                    </span>
+                    <span class="shrink-0 rounded-full border border-stone-200 bg-stone-50 px-2 py-0.5 text-[10px] text-stone-600">{item.variantType}</span>
+                  </div>
+
+                  {item.name && item.name !== item.label && (
+                    <p class="mt-0.5 text-xs text-stone-500">{item.name}</p>
+                  )}
+
+                  {(item.characters.length > 0 || item.units.length > 0 || item.attribute) && (
+                    <div class="mt-2 flex flex-wrap items-center gap-1 text-xs">
+                      {item.characters.map((cName) =>
+                        charLinks[cName] ? (
+                          <a href={withBase(`/characters/${encodeURIComponent(charLinks[cName])}/`)} class="chip !px-2 !py-0.5 !text-[11px]">{cName}</a>
+                        ) : (
+                          <span class="rounded-full border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] text-stone-700">{cName}</span>
+                        ),
+                      )}
+                      {item.units.map((uName) =>
+                        unitLinks[uName] ? (
+                          <a href={withBase(`/units/${encodeURIComponent(unitLinks[uName])}/`)} class="chip !px-2 !py-0.5 !text-[11px]">{uName}</a>
+                        ) : (
+                          <span class="rounded-full border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] text-stone-700">{uName}</span>
+                        ),
+                      )}
+                      {item.attribute && (
+                        <a href={q('attribute', item.attribute)} class="rounded-full border border-stone-200 bg-stone-100 px-2 py-0.5 text-[11px] text-stone-700 no-underline hover:border-accent-300">
+                          {item.attribute}
+                        </a>
+                      )}
+                    </div>
+                  )}
+
+                  {(hasBatteryOverride || hasDriverOverride) && (
+                    <p class="mt-2 text-xs text-amber-800">
+                      個別仕様: {effBatteries.map(batteryLabel).join(' + ') || '-'}
+                      {effDriver ? ' ※要ドライバー' : ''}
+                    </p>
+                  )}
+
+                  {item.note && <p class="mt-1.5 text-xs text-stone-500">{item.note}</p>}
+                </div>
+
+                {item.shopUrl && (
+                  <p class="border-t border-stone-100 pt-1.5 text-xs">
+                    <a href={item.shopUrl} target="_blank" rel="noopener noreferrer">参考商品ページ &nearr;</a>
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p class="card p-4 text-sm text-stone-600">
+          このシリーズの個別ライト(ユニット別・アイドル別など)はまだ個別ライトDBに登録されていません。登録されるまでは親ライト単位として扱われます。
+        </p>
+      )}
+    </section>
 
     {
       sameEvent.length > 0 && (

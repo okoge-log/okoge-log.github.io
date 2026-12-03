@@ -28,6 +28,8 @@
     "images:albums": "node scripts/import-album-covers.mjs",
     "import:lyrics": "node scripts/import-lyrics.mjs",
     "import:lights": "node scripts/import-notion-lights.mjs",
+    "import:light-items": "node scripts/import-light-items.mjs",
+    "lights:seed-csv": "node scripts/generate-light-items-seed.mjs",
     "images:lights": "node scripts/import-notion-lights.mjs --images all --images-only",
     "import:cards": "node scripts/import-notion-cards.mjs",
     "images:cards": "node scripts/import-notion-cards.mjs --images all --images-only",
