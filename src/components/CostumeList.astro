@@ -1,0 +1,36 @@
+---
+import type { CostumeEntry } from '../lib/types';
+import { thumbnailByName } from '../lib/thumbnail';
+import { withBase } from '../lib/url';
+
+interface Props {
+  costumes: CostumeEntry[];
+  limit?: number;
+  /** 衣装名ではなくキャラクター名を主表示にする (同じ衣装の一覧向け) */
+  byCharacter?: boolean;
+}
+const { costumes, limit, byCharacter = false } = Astro.props;
+const shown = limit ? costumes.slice(0, limit) : costumes;
+---
+
+<ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+  {
+    shown.map((c) => (
+      <li>
+        <a href={withBase(`/costumes/${encodeURIComponent(c.id)}/`)} class="card flex h-full items-center gap-2.5 px-3 py-2 no-underline hover:border-accent-300">
+          {thumbnailByName(c.character) ? (
+            <img src={thumbnailByName(c.character)} alt="" width="32" height="32" loading="lazy" class="h-8 w-8 shrink-0 rounded-full bg-white object-cover" />
+          ) : (
+            <span class="h-8 w-8 shrink-0 rounded-full bg-stone-200" aria-hidden="true" />
+          )}
+          <span class="min-w-0">
+            <span class="block truncate text-sm font-medium text-stone-900">{byCharacter ? c.character || c.name : c.name}</span>
+            <span class="block truncate text-[11px] text-stone-500">
+              {[...c.kinds, c.variant === 'アナザー' ? 'アナザー' : '', c.date ? c.date.slice(0, 7).replace('-', '年') + '月' : ''].filter(Boolean).join(' ・ ')}
+            </span>
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ul>

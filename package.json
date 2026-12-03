@@ -15,8 +15,12 @@
     "import:quotes": "node scripts/import-notion-quotes.mjs",
     "import:characters": "node scripts/import-notion-characters.mjs",
     "check:links": "node scripts/check-links.mjs",
+    "import:costumes": "node scripts/import-notion-costumes.mjs",
+    "images:costumes": "node scripts/import-notion-costumes.mjs --images all --images-only",
+    "images:costumes:sample": "node scripts/import-notion-costumes.mjs --images sample --images-only",
     "import:stories": "node scripts/import-notion-stories.mjs",
-    "thumbnails": "node scripts/apply-thumbnails.mjs"
+    "thumbnails": "node scripts/apply-thumbnails.mjs",
+    "verify:private": "node scripts/verify-no-private-images.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",

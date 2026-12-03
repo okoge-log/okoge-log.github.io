@@ -1,0 +1,637 @@
+{
+  "source": {
+    "costumes": {
+      "url": "https://okoge-p.notion.site/117b9ca6362c4629b38c5a74477c603a?v=ae676aa6b29f4c268754b04058dcfed0",
+      "pageId": "117b9ca6-362c-4629-b38c-5a74477c603a",
+      "viewId": "ae676aa6-b29f-4c26-8754-b04058dcfed0",
+      "collectionId": "d9bc17a3-9ac9-4159-8560-d9d5b6d53b43"
+    },
+    "types": {
+      "url": "https://okoge-p.notion.site/1cbb0b837a5b808f9fd0df74ff49a3fb?v=1cbb0b837a5b81c08799000c166f8eec",
+      "pageId": "1cbb0b83-7a5b-808f-9fd0-df74ff49a3fb",
+      "viewId": "1cbb0b83-7a5b-81c0-8799-000c166f8eec",
+      "collectionId": "1cbb0b83-7a5b-8105-a618-000bbec490d8"
+    }
+  },
+  "fetchedAt": "2026-12-02T19:34:33.637Z",
+  "counts": {
+    "costumes": 1492,
+    "types": 406
+  },
+  "images": {
+    "mode": "none",
+    "costumes": {
+      "rows": 1492,
+      "images": 11150,
+      "public": 0,
+      "private": 11150,
+      "fetched": 0,
+      "failed": 0,
+      "origBytes": 0,
+      "savedBytes": 0,
+      "sampledRows": 0,
+      "sampledImages": 0
+    },
+    "costume-types": {
+      "rows": 406,
+      "images": 0,
+      "public": 0,
+      "private": 0,
+      "fetched": 0,
+      "failed": 0,
+      "origBytes": 0,
+      "savedBytes": 0,
+      "sampledRows": 0,
+      "sampledImages": 0
+    }
+  },
+  "costumes": {
+    "title": "SideM 衣装 ＆ 立ち絵DB",
+    "properties": [
+      {
+        "name": "衣装タグ",
+        "type": "rollup",
+        "status": "derived",
+        "field": "tags",
+        "note": "ロールアップ。衣装種類の「タグ」から表示側で取得",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "メディア",
+        "type": "multi_select",
+        "status": "migrated",
+        "field": "media",
+        "note": "",
+        "filled": 1492,
+        "total": 1492
+      },
+      {
+        "name": "ストーリー専用",
+        "type": "checkbox",
+        "status": "migrated",
+        "field": "storyOnly",
+        "note": "ストーリー専用の立ち絵",
+        "filled": 185,
+        "total": 1492
+      },
+      {
+        "name": "order（衣装）",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ。衣装種類の order",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "キャラクターNo",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ。キャラクター詳細から",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "画像提供",
+        "type": "text",
+        "status": "migrated",
+        "field": "imageCredit",
+        "note": "画像の提供者 (クレジット)",
+        "filled": 433,
+        "total": 1492
+      },
+      {
+        "name": "衣装詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "typeId",
+        "note": "衣装種類DBへのリレーション (短ID)",
+        "filled": 1492,
+        "total": 1492
+      },
+      {
+        "name": "ユニット",
+        "type": "rollup",
+        "status": "derived",
+        "field": "units",
+        "note": "ロールアップ。キャラクターDBのユニットから算出",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "キャラクター詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "character",
+        "note": "キャラクター名で結合",
+        "filled": 1492,
+        "total": 1492
+      },
+      {
+        "name": "シリーズ名",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "Wiki URL",
+        "type": "url",
+        "status": "migrated",
+        "field": "wikiUrl",
+        "note": "",
+        "filled": 1001,
+        "total": 1492
+      },
+      {
+        "name": "着用キャラクター",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ (キャラクターアイコン)。サムネイル共通ヘルパーで代替",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "order",
+        "type": "number",
+        "status": "migrated",
+        "field": "order",
+        "note": "",
+        "filled": 205,
+        "total": 1492
+      },
+      {
+        "name": "衣装名（表示用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "表示種別",
+        "type": "multi_select",
+        "status": "migrated",
+        "field": "kinds",
+        "note": "立ち絵 / SDキャラ など",
+        "filled": 1492,
+        "total": 1492
+      },
+      {
+        "name": "関連フォト&カード詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "cardIds",
+        "note": "フォト&カードDB移植時の結合用 (短ID)",
+        "filled": 1091,
+        "total": 1492
+      },
+      {
+        "name": "初出",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "初出（手動入力）",
+        "type": "date",
+        "status": "migrated",
+        "field": "date",
+        "note": "空ならシリーズの初出日で補う (派生)",
+        "filled": 130,
+        "total": 1492
+      },
+      {
+        "name": "ユニット詳細",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "アイドル衣装",
+        "type": "rollup",
+        "status": "ignored",
+        "field": "-",
+        "note": "ロールアップ (衣装種類の判定)",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "関連フォト＆カード名",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "劇中劇 役名",
+        "type": "text",
+        "status": "migrated",
+        "field": "role",
+        "note": "",
+        "filled": 16,
+        "total": 1492
+      },
+      {
+        "name": "シリーズ名（検索用）",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ。シリーズ詳細から",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "関連キャラクターアイコン",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ。サムネイル共通ヘルパーで代替",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "シリーズ詳細（表示用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "年代",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "月",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "衣装説明",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ。衣装種類の「説明テキスト」",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "編集作業済み",
+        "type": "checkbox",
+        "status": "ignored",
+        "field": "-",
+        "note": "入力作業の状態管理用 (全行 Yes)",
+        "filled": 1098,
+        "total": 1492
+      },
+      {
+        "name": "シリーズ詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "seriesIds",
+        "note": "シリーズDBへのリレーション (短ID)",
+        "filled": 976,
+        "total": 1492
+      },
+      {
+        "name": "衣装詳細（表示用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "衣装名",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ。衣装種類の名前",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "キャラクター",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ。キャラクター詳細から",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "関連キャラクター詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "relatedCharacters",
+        "note": "劇中劇などの関連キャラ",
+        "filled": 18,
+        "total": 1492
+      },
+      {
+        "name": "関連キャラクター",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ。関連キャラクター詳細から",
+        "filled": 79,
+        "total": 1492
+      },
+      {
+        "name": "初出（シリーズ）",
+        "type": "rollup",
+        "status": "derived",
+        "field": "date",
+        "note": "ロールアップ。シリーズの初出日 (最も早いもの)",
+        "filled": 0,
+        "total": 1492
+      },
+      {
+        "name": "名前",
+        "type": "title",
+        "status": "migrated",
+        "field": "name",
+        "note": "タイトル列 (例: 「衣装名　立ち絵　キャラ名」)",
+        "filled": 1492,
+        "total": 1492
+      },
+      {
+        "name": "通常 / アナザー",
+        "type": "select",
+        "status": "migrated",
+        "field": "variant",
+        "note": "",
+        "filled": 1492,
+        "total": 1492
+      },
+      {
+        "name": "フォト名（手動設定）",
+        "type": "text",
+        "status": "migrated",
+        "field": "photoName",
+        "note": "",
+        "filled": 1000,
+        "total": 1492
+      },
+      {
+        "name": "備考",
+        "type": "text",
+        "status": "migrated",
+        "field": "note",
+        "note": "",
+        "filled": 2,
+        "total": 1492
+      }
+    ]
+  },
+  "types": {
+    "title": "SideM 衣装種類DB",
+    "properties": [
+      {
+        "name": "関連キャラクターアイコン",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ。サムネイル共通ヘルパーで代替",
+        "filled": 0,
+        "total": 406
+      },
+      {
+        "name": "説明テキスト",
+        "type": "text",
+        "status": "migrated",
+        "field": "description",
+        "note": "衣装の公式説明文",
+        "filled": 218,
+        "total": 406
+      },
+      {
+        "name": "メディア",
+        "type": "multi_select",
+        "status": "migrated",
+        "field": "media",
+        "note": "",
+        "filled": 349,
+        "total": 406
+      },
+      {
+        "name": "関連キャラクター",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ。キャラクター詳細から",
+        "filled": 0,
+        "total": 406
+      },
+      {
+        "name": "シリーズ名（検索用）",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ",
+        "filled": 0,
+        "total": 406
+      },
+      {
+        "name": "アイドル衣装名",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 406
+      },
+      {
+        "name": "関連シリーズ詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "seriesIds",
+        "note": "短ID",
+        "filled": 282,
+        "total": 406
+      },
+      {
+        "name": "関連衣装詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "relatedTypeIds",
+        "note": "関連する衣装種類 (短ID)",
+        "filled": 18,
+        "total": 406
+      },
+      {
+        "name": "概要",
+        "type": "text",
+        "status": "migrated",
+        "field": "summary",
+        "note": "",
+        "filled": 37,
+        "total": 406
+      },
+      {
+        "name": "初出",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 406
+      },
+      {
+        "name": "ゲーム限定衣装",
+        "type": "checkbox",
+        "status": "migrated",
+        "field": "gameLimited",
+        "note": "",
+        "filled": 390,
+        "total": 406
+      },
+      {
+        "name": "初出（シリーズ）",
+        "type": "rollup",
+        "status": "derived",
+        "field": "date",
+        "note": "ロールアップ。関連シリーズの初出日 (最も早いもの)",
+        "filled": 0,
+        "total": 406
+      },
+      {
+        "name": "タグ",
+        "type": "multi_select",
+        "status": "migrated",
+        "field": "tags",
+        "note": "",
+        "filled": 405,
+        "total": 406
+      },
+      {
+        "name": "キャラクターNo",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ",
+        "filled": 0,
+        "total": 406
+      },
+      {
+        "name": "キャラクター詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "characters",
+        "note": "キャラクター名で結合",
+        "filled": 373,
+        "total": 406
+      },
+      {
+        "name": "衣装名",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 406
+      },
+      {
+        "name": "関連シリーズ詳細（表示用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 406
+      },
+      {
+        "name": "アイドル衣装",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 406
+      },
+      {
+        "name": "補足",
+        "type": "text",
+        "status": "migrated",
+        "field": "note",
+        "note": "",
+        "filled": 2,
+        "total": 406
+      },
+      {
+        "name": "名前",
+        "type": "title",
+        "status": "migrated",
+        "field": "name",
+        "note": "タイトル列",
+        "filled": 406,
+        "total": 406
+      },
+      {
+        "name": "order",
+        "type": "number",
+        "status": "migrated",
+        "field": "order",
+        "note": "",
+        "filled": 393,
+        "total": 406
+      },
+      {
+        "name": "初出（手動入力）",
+        "type": "date",
+        "status": "migrated",
+        "field": "date",
+        "note": "空ならシリーズの初出日で補う (派生)",
+        "filled": 8,
+        "total": 406
+      },
+      {
+        "name": "Wiki URL",
+        "type": "url",
+        "status": "migrated",
+        "field": "wikiUrl",
+        "note": "",
+        "filled": 0,
+        "total": 406
+      },
+      {
+        "name": "キャラクター（入力用）",
+        "type": "multi_select",
+        "status": "ignored",
+        "field": "-",
+        "note": "入力用の予備列 (全行空)",
+        "filled": 0,
+        "total": 406
+      }
+    ]
+  },
+  "warnings": [
+    "キャラクターDBに無いキャラクター参照: 0e910eebfe3a"
+  ]
+}

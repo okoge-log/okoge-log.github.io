@@ -4,6 +4,7 @@ import { resolveImageUrl } from '../lib/image';
 import { normalizeDatabase } from '../lib/normalize';
 import type { DatabaseItem } from '../lib/types';
 import { withBase } from '../lib/url';
+import { createLocalImages } from './local-images';
 
 type SortKey = 'new' | 'old' | 'title';
 
@@ -14,8 +15,6 @@ interface State {
   sort: SortKey;
   page: number;
 }
-
-const IMAGE_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|svg|heic|heif)$/i;
 
 const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -64,12 +63,6 @@ export async function initDatabase(): Promise<void> {
   const modalActions = $('db-modal-actions');
   const modalClose = $('db-modal-close');
 
-  const folderBtn = $('local-folder-btn');
-  const filesBtn = $('local-files-btn');
-  const clearBtn = $<HTMLButtonElement>('local-clear-btn');
-  const folderInput = $<HTMLInputElement>('local-folder-input');
-  const filesInput = $<HTMLInputElement>('local-files-input');
-  const localStatus = $('local-status');
 
   const pageSize = siteConfig.pageSize;
   const { items, error } = await loadItems();
@@ -79,8 +72,14 @@ export async function initDatabase(): Promise<void> {
   }
 
   const byId = new Map(items.map((i) => [i.id, i]));
-  const localImages = new Map<string, string>();
-  let unmatchedCount = 0;
+  const localImages = createLocalImages({
+    prefix: 'local',
+    keys: () => items.map((i) => i.id),
+    onChange: () => {
+      render();
+      if (openId) openModal(openId);
+    },
+  });
 
   const imageOf = (item: DatabaseItem): string => localImages.get(item.id) ?? resolveImageUrl(item.publicImageUrl);
 
@@ -316,67 +315,6 @@ export async function initDatabase(): Promise<void> {
   gridEl.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
     if (btn?.dataset.id) openModal(btn.dataset.id);
-  });
-
-  // ---- ローカル画像の紐づけ (サーバー送信なし・ブラウザメモリ上のみ) ----
-  function updateLocalStatus(selected?: number): void {
-    const n = localImages.size;
-    clearBtn.disabled = n === 0;
-    if (n === 0 && selected === undefined) {
-      localStatus.textContent = 'ローカル画像は紐づけられていません。';
-      return;
-    }
-    let text = `${n}件のローカル画像を紐づけ中`;
-    if (selected !== undefined) {
-      text += `(選択 ${selected} 枚中、IDに一致しなかった画像 ${unmatchedCount} 枚)`;
-    }
-    localStatus.textContent = text;
-  }
-
-  function linkFiles(fileList: FileList | null): void {
-    const files = [...(fileList ?? [])].filter((f) => f.type.startsWith('image/') || IMAGE_EXT.test(f.name));
-    if (files.length === 0) {
-      localStatus.textContent = '選択された中に画像ファイルが見つかりませんでした。';
-      return;
-    }
-    const lowerIds = new Map(items.map((i) => [i.id.toLowerCase(), i.id]));
-    unmatchedCount = 0;
-    for (const file of files) {
-      const stem = file.name.replace(/\.[^.]+$/, '');
-      const id = byId.has(stem) ? stem : lowerIds.get(stem.toLowerCase());
-      if (!id) {
-        unmatchedCount++;
-        continue;
-      }
-      const prev = localImages.get(id);
-      if (prev) URL.revokeObjectURL(prev);
-      localImages.set(id, URL.createObjectURL(file));
-    }
-    updateLocalStatus(files.length);
-    render();
-    if (openId) openModal(openId);
-  }
-
-  function clearLocal(): void {
-    for (const url of localImages.values()) URL.revokeObjectURL(url);
-    localImages.clear();
-    unmatchedCount = 0;
-    updateLocalStatus();
-    render();
-    if (openId) openModal(openId);
-  }
-
-  folderBtn.addEventListener('click', () => folderInput.click());
-  filesBtn.addEventListener('click', () => filesInput.click());
-  for (const input of [folderInput, filesInput]) {
-    input.addEventListener('change', () => {
-      linkFiles(input.files);
-      input.value = '';
-    });
-  }
-  clearBtn.addEventListener('click', clearLocal);
-  window.addEventListener('pagehide', () => {
-    for (const url of localImages.values()) URL.revokeObjectURL(url);
   });
 
   // ---- 初期表示 ----

@@ -63,7 +63,7 @@ export interface ListPageOptions<T> {
   resetEl: HTMLElement;
 }
 
-export function createListPage<T>(o: ListPageOptions<T>): void {
+export function createListPage<T>(o: ListPageOptions<T>): { render: () => void } {
   const selects = o.selects ?? [];
   const toggles = o.toggles ?? [];
   const facets = o.facets ?? [];
@@ -270,4 +270,5 @@ export function createListPage<T>(o: ListPageOptions<T>): void {
 
   readUrl();
   render();
+  return { render: () => render() };
 }

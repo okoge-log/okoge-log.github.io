@@ -63,6 +63,8 @@ npm run preview        # ビルド結果を確認
 | `PUBLIC_GAS_QUOTES_API_URL` | 語録まとめ用 GAS 公開 Web API の URL。未設定時は `src/data/quotes.json`(Notion から取り込んだ静的データ) |
 | `PUBLIC_GAS_CHARACTERS_API_URL` / `PUBLIC_GAS_UNITS_API_URL` | キャラクターDB・ユニットDB用 GAS 公開 Web API の URL。未設定時は `src/data/characters.json` / `units.json`(Notion から取り込んだ静的データ) |
 | `PUBLIC_GAS_STORIES_API_URL` / `PUBLIC_GAS_SERIES_API_URL` | ストーリーDB・シリーズDB用 GAS 公開 Web API の URL。未設定時は `src/data/stories.json` / `series.json`(Notion から取り込んだ静的データ) |
+| `PUBLIC_GAS_COSTUMES_API_URL` / `PUBLIC_GAS_COSTUME_TYPES_API_URL` | 衣装＆立ち絵DB・衣装種類DB用 GAS 公開 Web API の URL。未設定時は `src/data/costumes.json` / `costume-types.json`。**GAS/API に個人用画像のURL・パスを含めないでください**(公開APIです。`private/` から始まるパスは読み込み時に破棄し、`publicImages` 以外の画像情報は使いません) |
+| `PUBLIC_R2_PRIVATE_BASE_URL` | 個人用画像のバケット(Cloudflare Access で保護)のURL。**公開サイトのビルドでは必ず未設定にしてください**(`PUBLIC_` の値は配信物に埋め込まれます)。未設定だと個人用画像は表示されず、プレースホルダーになります。設定は自分専用の閲覧環境のビルドだけ。詳細は「個人用画像の置き場所とアクセス保護」 |
 | `PUBLIC_SITE_TITLE` / `PUBLIC_SITE_DESCRIPTION` | サイト名・説明文(未設定時は `src/config/site.ts` の既定値) |
 | `SITE_URL` / `BASE_PATH` | ビルド時の `site` / `base`。既定は `https://okoge-log.github.io` と `/` |
 
@@ -135,6 +137,66 @@ npm run build
 - カテゴリごとの色は `src/data/category-colors.json`(`#rrggbb`)で設定できます。Pages CMS の「カテゴリの色」からも編集可能です。
 
 **キャラクターのサムネイル**: `public/images/icons/` の公式アイコン(`01.webp`〜`54.webp`、`99.webp`)を `characters.json` の `thumbnail` として持ち、`src/lib/thumbnail.ts` 経由で各ページのキャラ表示に共通利用します。差し替えはファイルを置き換えて `npm run thumbnails`。
+
+### 衣装・立ち絵(`/costumes/`)・衣装の種類(`/costume-types/`)
+
+Notion の衣装＆立ち絵DB(1,492件)・衣装種類DB(406件)のメタデータを取り込んだ別ページです。列の扱い・公開用/個人用の判定ルール・R2 へのアップロード手順は [`docs/databases.md`](docs/databases.md) を参照してください。
+
+**機能**: キーワード検索 / 表示種別(立ち絵・SDキャラ・表情集)・通常/アナザー・初出の年 / ストーリー専用・画像ありのみ / 衣装タグ・媒体・キャラクター・ユニット(複数選択)/ 並び順 / ページネーション / 条件のURL共有 / 衣装詳細(同じ衣装の立ち絵・シリーズ・キャラ)/ 衣装種類詳細(説明文・着用キャラ・立ち絵一覧)/ シリーズ詳細の「関連する衣装・立ち絵」。
+
+```bash
+npm run import:costumes          # メタデータだけ再取得 (画像は取得しない)
+npm run images:costumes:sample   # 画像を12行だけ取得して試す
+npm run images:costumes          # 画像を全件取得して WebP 化 → image-out/ (gitignore 済み。要 ffmpeg)
+npm run build && npm run verify:private   # ビルドと「個人用画像が混入していないか」の検査
+```
+
+### 画像の公開用 / 個人用と R2
+
+立ち絵などの画像は容量が大きい(衣装だけで約570MBの見込み)うえ、公式ゲームのスクリーンショットなので、**リポジトリにはコミットしません**。画像は Cloudflare R2 に置き、リポジトリにはメタデータ(行ごとの画像枚数・公開用のキー一覧)と、取得・WebP変換・アップロード用ファイルの出力スクリプトだけを入れます。
+
+| 区分 | 置き場所 | サイトでの解決 | 表示される人 |
+|---|---|---|---|
+| 公開用 | 公開バケット(`PUBLIC_R2_BASE_URL`) | データの相対パス + `PUBLIC_R2_BASE_URL` | 誰でも |
+| 個人用 | **個人用バケット**(`PUBLIC_R2_PRIVATE_BASE_URL`) | 自分専用ビルドだけが持つ索引 + `PUBLIC_R2_PRIVATE_BASE_URL` | Cloudflare Access でログインした自分だけ |
+| 未配置・取得失敗・個人用で閲覧不可 | - | プレースホルダー(`public/images/placeholder.svg`) | - |
+
+フォト&カード・漫画の画像は常に個人用です。それ以外(衣装・資料)は、`src/data/image-visibility.json` で公開してよいと指定した画像だけが公開用で、**指定がなければ個人用**(安全側)です。判定ルールは [`docs/databases.md`](docs/databases.md#画像の公開用--個人用の判定ルール) を参照してください。
+
+#### 個人用画像の置き場所とアクセス保護(Cloudflare R2 + Zero Trust Access)
+
+1. **バケットを2つ作る**(例: `okoge-public` と `okoge-private`)。
+2. 公開バケットだけ、公開URL(`r2.dev` またはカスタムドメイン)を有効にして `PUBLIC_R2_BASE_URL` に設定します。
+3. **個人用バケットでは `r2.dev` の公開URLを有効にしないでください。** 有効にすると誰でもURLだけで画像を取得できてしまいます。
+4. 個人用バケットに**カスタムドメイン**(例: `img.example.com`)を割り当て、Cloudflare Zero Trust の **Access アプリケーション**(Self-hosted)でそのドメインを保護します。ポリシーは **Allow → Emails → 自分のメールアドレスのみ**(ワンタイムPINまたはGoogleログイン)。それ以外は Block(既定)のままにします。
+   - Access で保護された Worker(R2 バケットをバインドして配信)を使う方法でも構いません。その場合も Worker のドメインを同じ Access アプリで保護します。
+5. 個人用画像を表示したい**自分専用の閲覧環境**だけで、`PUBLIC_R2_PRIVATE_BASE_URL=https://img.example.com` を設定してビルドします。この環境(サイト本体)も Access で保護してください(同じ親ドメイン配下に置くと、ログインのCookieが画像リクエストにも送られて確実です。別サイトのドメインから読み込む構成では、ブラウザのサードパーティCookie制限で表示されないことがあります)。
+6. **公開サイト(GitHub Pages)のビルドには `PUBLIC_R2_PRIVATE_BASE_URL` を設定しません。** 未設定のビルドには、個人用画像のパス索引そのものが取り込まれません。
+
+> フォルダ名(個人用画像のパス)は `image-out/.private-salt` から作る HMAC で推測しにくくしていますが、**秘匿の本体は Access です**。パスを知られても Access をすり抜けられなければ画像は取得できません。`.private-salt` はコミットせず、バックアップしてください(失うとパスが変わります)。
+
+**アップロードして確認する手順**
+
+```bash
+npm run images:costumes                         # image-out/public と image-out/private に出力
+rclone copy image-out/public/  r2:okoge-public/  --progress
+rclone copy image-out/private/ r2:okoge-private/ --progress
+```
+
+- 公開サイト用ビルド: `PUBLIC_R2_BASE_URL` だけ設定 → `npm run build && npm run verify:private` が全項目「OK」になること。
+- 個人用の閲覧環境: `PUBLIC_R2_PRIVATE_BASE_URL` を設定してビルド → サイトを開き、`/costumes/<行ID>/` の画像が表示されることを確認。**Accessのログイン前にブラウザの別ウィンドウ(シークレット)で `https://img.example.com/<キー>` を開き、ログイン画面が出て画像が見えないこと**、ログイン後に見えることを確認します。
+- 個人用の閲覧環境は `npm run verify:private` が(意図どおり)「不合格」になります。個人用ベースURLが成果物に入っているためで、**そのビルド成果物を公開サーバーへ置かないでください**。
+
+**R2 を使わず手元で見る**: `/costumes/` や `/database/` の「手元の画像を紐づけて表示」で、手元のフォルダ(または複数選択した画像)を選ぶと、ファイル名が一致した行の画像をそのブラウザ内だけで表示します(`<行ID>_<連番>.webp` など。サーバーへは送信されません)。個人用画像を手元のファイルだけで見たいときの方法です。
+
+#### 混入チェック(`npm run verify:private`)
+
+`npm run build` のあとに実行すると、次を検査します(1件でも不合格なら終了コード1)。
+
+- `src/data/private/`・`image-out/`・`*.private.json` が git に入っていない / git 管理下の画像が `public/` 以外に無く、300KB を超えるものも無い
+- `dist` に個人用画像の実体(同一ハッシュ)が無い
+- `dist` のテキスト(HTML/JS/JSON)に、個人用パスの索引(全件)や `PUBLIC_R2_PRIVATE_BASE_URL` の値が無い
+- 公開JSON(`dist/data/*.json`)に `private/` 始まりのパスや個人用のキーが無い
 
 ### 語録まとめ(`/quotes/`)
 

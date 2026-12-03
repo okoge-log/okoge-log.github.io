@@ -66,3 +66,18 @@ export function describeProperties(db, mapping, warn = () => {}) {
   }
   return out;
 }
+
+/** 空文字・null・false・空配列・空オブジェクトのキーを省く (読み込み側の normalize が既定値を補う) */
+export function compact(obj) {
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === '' || v === null || v === undefined || v === false) continue;
+    if (Array.isArray(v) && v.length === 0) continue;
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      const inner = compact(v);
+      if (Object.keys(inner).length === 0) continue;
+      out[k] = inner;
+    } else out[k] = v;
+  }
+  return out;
+}

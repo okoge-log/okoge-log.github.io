@@ -21,7 +21,15 @@ export const siteConfig = {
   unitsApiUrl: clean(env.PUBLIC_GAS_UNITS_API_URL),
   storiesApiUrl: clean(env.PUBLIC_GAS_STORIES_API_URL),
   seriesApiUrl: clean(env.PUBLIC_GAS_SERIES_API_URL),
+  costumesApiUrl: clean(env.PUBLIC_GAS_COSTUMES_API_URL),
+  costumeTypesApiUrl: clean(env.PUBLIC_GAS_COSTUME_TYPES_API_URL),
+  /** 公開用画像のベースURL (公開用 R2 バケット) */
   r2BaseUrl: clean(env.PUBLIC_R2_BASE_URL),
+  /**
+   * 個人用画像のベースURL (Cloudflare Access で保護した個人用 R2)。
+   * 公開サイト (GitHub Pages) のビルドでは必ず未設定にする。未設定なら個人用画像は一切表示しない。
+   */
+  r2PrivateBaseUrl: clean(env.PUBLIC_R2_PRIVATE_BASE_URL),
 
   /** 表示件数など */
   pageSize: 24,
@@ -30,6 +38,8 @@ export const siteConfig = {
   unitsPageSize: 12,
   storiesPageSize: 30,
   seriesPageSize: 24,
+  costumesPageSize: 24,
+  costumeTypesPageSize: 24,
   home: {
     latestItems: 4,
     latestPosts: 3,
@@ -44,6 +54,7 @@ export const siteConfig = {
     { label: 'ユニット', href: '/units/' },
     { label: 'ストーリー', href: '/stories/' },
     { label: 'シリーズ', href: '/series/' },
+    { label: '衣装', href: '/costumes/' },
     { label: '語録まとめ', href: '/quotes/' },
     { label: 'ブログ', href: '/blog/' },
   ],

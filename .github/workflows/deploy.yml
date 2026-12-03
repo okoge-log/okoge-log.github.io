@@ -43,6 +43,8 @@ jobs:
           PUBLIC_GAS_QUOTES_API_URL: ${{ vars.PUBLIC_GAS_QUOTES_API_URL }}
           PUBLIC_SITE_TITLE: ${{ vars.PUBLIC_SITE_TITLE }}
           PUBLIC_SITE_DESCRIPTION: ${{ vars.PUBLIC_SITE_DESCRIPTION }}
+      - name: 個人用画像の混入チェック (公開ビルドでは PUBLIC_R2_PRIVATE_BASE_URL を渡さない)
+        run: npm run verify:private
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

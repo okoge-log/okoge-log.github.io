@@ -1,6 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import StoryList from '../../components/StoryList.astro';
+import CostumeList from '../../components/CostumeList.astro';
+import { loadCostumesAtBuild } from '../../lib/costumes-bundled';
 import { LINK_LABELS, formatDate, hostOf, mediaLabel } from '../../lib/stories';
 import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { richText, stripLinks } from '../../lib/rich-text';
@@ -9,13 +11,15 @@ import { withBase } from '../../lib/url';
 import { categoryStyle } from '../../lib/category-color';
 
 export async function getStaticPaths() {
-  const [stories, series] = await Promise.all([loadStoriesAtBuild(), loadSeriesAtBuild()]);
+  const [stories, series, costumes] = await Promise.all([loadStoriesAtBuild(), loadSeriesAtBuild(), loadCostumesAtBuild()]);
+  const costumesBySeries = new Map<string, typeof costumes>();
+  for (const c of costumes) for (const id of c.seriesIds) costumesBySeries.set(id, [...(costumesBySeries.get(id) ?? []), c]);
   const storyById = new Map(stories.map((s) => [s.id, s]));
   const seriesById = new Map(series.map((s) => [s.id, s]));
-  return series.map((entry) => ({ params: { id: entry.id }, props: { entry, storyById, seriesById } }));
+  return series.map((entry) => ({ params: { id: entry.id }, props: { entry, storyById, seriesById, costumes: costumesBySeries.get(entry.id) ?? [] } }));
 }
 
-const { entry, storyById, seriesById } = Astro.props;
+const { entry, storyById, seriesById, costumes } = Astro.props;
 const stories = entry.storyIds
   .map((id) => storyById.get(id))
   .filter((s) => !!s)
@@ -109,6 +113,16 @@ const LABEL = { wiki: '非公式まとめ(Wiki)', detail: 'アーカイブ', oth
         )
       }
     </section>
+
+    {
+      costumes.length > 0 && (
+        <section class="mb-8" aria-labelledby="costumes-heading">
+          <h2 id="costumes-heading" class="mb-2 text-lg font-bold text-stone-900">関連する衣装・立ち絵 <span class="text-sm font-normal text-stone-500">({costumes.length}件)</span></h2>
+          <CostumeList costumes={costumes} limit={24} />
+          <p class="mt-2 text-sm"><a href={withBase(`/costumes/?series=${entry.id}`)}>衣装・立ち絵一覧で絞り込む &rarr;</a></p>
+        </section>
+      )
+    }
 
     {
       related.length > 0 && (

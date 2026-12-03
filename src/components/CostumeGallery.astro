@@ -1,0 +1,49 @@
+---
+import { buildGallery, type GalleryInput } from '../lib/image-visibility';
+import { withBase } from '../lib/url';
+
+interface Props extends GalleryInput {
+  alt: string;
+}
+const { alt, ...input } = Astro.props;
+const images = buildGallery(input);
+const placeholder = withBase('/images/placeholder.svg');
+const privateCount = images.filter((i) => i.visibility === 'private').length;
+---
+
+{
+  images.length > 0 && (
+    <section aria-labelledby="gallery-heading" class="mb-8">
+      <h2 id="gallery-heading" class="mb-2 text-lg font-bold text-stone-900">
+        画像 <span class="text-sm font-normal text-stone-500">({images.length}枚)</span>
+      </h2>
+      {privateCount > 0 && images.some((i) => i.reason !== 'ok') && (
+        <p class="mb-3 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs leading-relaxed text-stone-600">
+          このページの画像は<strong>個人用</strong>です。公開サイトには表示されません(ページ内の「手元の画像を紐づけて表示」で、手元のファイルをこのブラウザだけで表示できます)。
+        </p>
+      )}
+      <ul id="gallery" class="grid gap-3 sm:grid-cols-2">
+        {images.map((img) => (
+          <li class="card overflow-hidden">
+            <div class="flex aspect-[4/3] items-center justify-center bg-stone-100">
+              <img
+                src={img.url || placeholder}
+                alt={`${alt} (${img.n}/${images.length})`}
+                loading="lazy"
+                decoding="async"
+                data-local-key={img.key}
+                data-placeholder-src={placeholder}
+                {...(img.url ? { 'data-img-fallback': '' } : {})}
+                class={`h-full w-full ${img.url ? 'object-contain' : 'object-contain p-8 opacity-50'}`}
+              />
+            </div>
+            <p class="px-3 py-1.5 text-[11px] text-stone-500">
+              {img.n} / {images.length}
+              <span data-caption-note>{img.visibility === 'private' ? (img.url ? '・個人用画像' : '・個人用画像(この環境では非表示)') : ''}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

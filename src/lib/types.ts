@@ -212,3 +212,52 @@ export interface StoryMeta {
   fetchedAt?: string;
   categories: { name: string; media: string; order: number }[];
 }
+
+/** 衣装＆立ち絵DB (1行 = 1キャラ×1衣装×1表示種別)。画像は本文の画像ブロック (公開範囲ごとに別管理) */
+export interface CostumeEntry {
+  id: string;
+  name: string;
+  typeId: string;
+  character: string;
+  relatedCharacters: string[];
+  units: string[];
+  seriesIds: string[];
+  /** 検索・表示用のシリーズ名 (シリーズDBから取り込み時に付与) */
+  seriesNames: string[];
+  cardIds: string[];
+  media: string[];
+  kinds: string[];
+  variant: string;
+  storyOnly: boolean;
+  role: string;
+  photoName: string;
+  note: string;
+  imageCredit: string;
+  wikiUrl: string;
+  order: number;
+  date: string;
+  /** 画像の総枚数 (公開+個人用) */
+  imageCount: number;
+  /** 公開用画像のみ ({ 連番: R2相対パス })。個人用のパスはデータに含めない */
+  publicImages: Record<string, string>;
+}
+
+export interface CostumeTypeEntry {
+  id: string;
+  name: string;
+  summary: string;
+  description: string;
+  note: string;
+  media: string[];
+  tags: string[];
+  gameLimited: boolean;
+  seriesIds: string[];
+  seriesNames: string[];
+  relatedTypeIds: string[];
+  characters: string[];
+  wikiUrl: string;
+  order: number;
+  date: string;
+  imageCount: number;
+  publicImages: Record<string, string>;
+}
