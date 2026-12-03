@@ -1,0 +1,15 @@
+---
+import { resolveImageUrl } from '../../lib/image';
+
+interface Props {
+  src: string;
+  alt?: string;
+  caption?: string;
+}
+const { src, alt = '', caption } = Astro.props;
+---
+
+<figure>
+  <img src={resolveImageUrl(src)} alt={alt || caption || ''} loading="lazy" />
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

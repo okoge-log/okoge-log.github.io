@@ -1,0 +1,20 @@
+---
+import { resolveImageUrl } from '../../lib/image';
+
+interface Props {
+  images?: { src: string; alt?: string; caption?: string }[];
+}
+const { images = [] } = Astro.props;
+const columns = images.length >= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2';
+---
+
+<div class={`not-prose my-6 grid grid-cols-1 gap-3 ${columns}`}>
+  {
+    images.map(({ src, alt = '', caption }) => (
+      <figure class="!m-0">
+        <img src={resolveImageUrl(src)} alt={alt || caption || ''} loading="lazy" class="aspect-[4/3] w-full rounded-lg object-cover" />
+        {caption && <figcaption class="mt-1 text-center text-sm text-stone-500">{caption}</figcaption>}
+      </figure>
+    ))
+  }
+</div>

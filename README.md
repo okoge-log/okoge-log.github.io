@@ -394,6 +394,15 @@ git add -A && git commit -m "語録まとめを更新" && git push
 
 `.pages.yml` は `.md` 記事を対象にしています(`.mdx` は直接編集してください)。
 
+## TinaCMS の試作(ローカルのみ・本番未接続)
+
+1. `.env` に `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` / `PUBLIC_R2_BASE_URL` を設定します(値はコミットしない)。
+2. `npm run tina:dev` を実行し、`http://localhost:4321/admin/index.html` を開きます。
+3. 「ブログ記事 (Tina 用 / MDX)」から `src/content/blog/tina/*.mdx` を作成・編集します。目次は `toc`、独自ブロックは `Figure` / `ImageRow` / `Details` / `Big` です。
+4. 画像は `/api/s3/*`(`tina/media/`)経由で R2 にアップロードされます。このルートは dev 時のみ有効で、静的ビルドには含まれません。
+
+「既存ブログ記事 (.md)」は閲覧確認用です。Tina で保存すると `pubDate` の形式と箇条書き記号が書き換わるため、保存しないでください。
+
 ## GitHub Pages への公開手順
 
 1. このリポジトリを `okoge-log/okoge-log.github.io` として GitHub に push します。
