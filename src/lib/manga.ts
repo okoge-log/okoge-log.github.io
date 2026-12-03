@@ -35,7 +35,6 @@ export function normalizeManga(raw: unknown): MangaEntry[] {
       archiveUrl: str(r.archiveUrl),
       date: str(r.date),
       order: Number.isFinite(Number(r.order)) && str(r.order) !== '' ? Number(r.order) : 100000 + i,
-      imageCount: int(r.imageCount),
     }));
 }
 

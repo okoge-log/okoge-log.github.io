@@ -12,7 +12,7 @@
  *
  * 使い方:
  *   node scripts/import-notion-cards.mjs                  画像の枚数は行ページ本文から数える (約8,000リクエスト)
- *   node scripts/import-notion-cards.mjs --no-page-images 画像の枚数は前回の cards.json から引き継ぐ (高速)
+ *   node scripts/import-notion-cards.mjs --no-page-images 画像の収集を省略する (高速)
  *   node scripts/import-notion-cards.mjs --images sample  代表行だけダウンロード・圧縮して容量を見積もる (--sample 12)
  *   node scripts/import-notion-cards.mjs --images all     全画像をダウンロード・圧縮 (npm run images:cards)
  *   node scripts/import-notion-cards.mjs --images-only    データJSONは更新せず画像の取得・変換だけ行う
@@ -34,7 +34,7 @@ import {
   propText,
 } from './lib/notion-public.mjs';
 import { DATA_DIR, compact, describeProperties, parseArgs, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
-import { collectPageImages, planAndFetchImages, writeImageOutputs } from './lib/page-images.mjs';
+import { IMAGE_OUT_DIR, collectPageImages, planAndFetchImages, writeImageOutputs, writeImageReport } from './lib/page-images.mjs';
 
 const { option, flag } = parseArgs();
 const OPT = {
@@ -66,7 +66,7 @@ const MAP = {
   ツアマスカード識別番号1: { status: 'migrated', field: 'tourNo1', note: 'ツアマスのカード識別番号の素の値' },
   ツアマスカード識別番号2: { status: 'migrated', field: 'tourNo2', note: 'ツアマスのカード識別番号の素の値' },
   データ更新済み: { status: 'ignored', field: '-', note: '運用用チェックボックス (Notion 内の作業管理)' },
-  画像設定済み: { status: 'ignored', field: '-', note: '運用用チェックボックス (画像を貼り終えたか)。画像の有無・枚数は行ページ本文から再計算 (Yes の行数 = 画像のある行数に一致)' },
+  画像設定済み: { status: 'ignored', field: '-', note: '運用用チェックボックス (Notion 内の作業管理)。画像の有無・件数は公開データに載せないため入力数も記載しない' },
   キャラクター: { status: 'derived', field: '-', note: 'ロールアップ。キャラクター詳細から' },
   キャラクターNo: { status: 'derived', field: '-', note: 'ロールアップ' },
   登場キャラクター: { status: 'derived', field: '-', note: 'ロールアップ' },
@@ -96,7 +96,6 @@ async function main() {
 
   const characters = await readJson(path.join(DATA_DIR, 'characters.json'), []);
   const series = await readJson(path.join(DATA_DIR, 'series.json'), []);
-  const previous = await readJson(path.join(DATA_DIR, 'cards.json'), []);
   if (characters.length === 0) throw new Error('先に npm run import:characters を実行してください');
   const charByShort = new Map(characters.map((c) => [shortId(c.notionId), c]));
   const unitsOfChar = new Map(characters.map((c) => [c.name, c.units || []]));
@@ -107,7 +106,6 @@ async function main() {
   const costumesOfCard = new Map();
   for (const c of costumes) for (const cardId of c.cardIds || []) costumesOfCard.set(cardId, [...(costumesOfCard.get(cardId) ?? []), c.id]);
   const missingTypes = new Set();
-  const prevCount = new Map(previous.map((c) => [c.id, c.imageCount || 0]));
   const missingChars = new Set();
   const missingSeries = new Set();
 
@@ -185,15 +183,16 @@ async function main() {
   imageRows.sort((a, b) => a.id.localeCompare(b.id));
   const plan = OPT.pageImages
     ? await planAndFetchImages({ db: 'cards', origin: db.origin, rows: imageRows, mode: OPT.images, sampleRows: OPT.sample, forcePrivate: true })
-    : { stats: { ...(await readJson(path.join(DATA_DIR, 'cards.meta.json'), {})).images, failed: [] } };
-  if (OPT.pageImages) await writeImageOutputs({ db: 'cards', plan });
-  const counts = new Map(imageRows.map((r) => [r.id, r.images.length]));
-  for (const row of out) {
-    row.imageCount = OPT.pageImages ? counts.get(row.id) || 0 : prevCount.get(row.id) || 0;
-    delete row._pageId;
+    : null;
+  // 画像の枚数・有無は公開データ (cards.json / cards.meta.json) に載せず、個人用の出力先のレポートにだけ書く
+  let imageStats = null;
+  if (plan) {
+    await writeImageOutputs({ db: 'cards', plan });
+    imageStats = { mode: OPT.images, ...plan.stats, failed: plan.stats.failed.length };
+    await writeImageReport({ db: 'cards', plan: { stats: imageStats } });
   }
+  for (const row of out) delete row._pageId;
 
-  const imageStats = { ...plan.stats, failed: plan.stats.failed.length };
   const meta = {
     source: { url: OPT.url, pageId: db.pageId, viewId: db.viewId, collectionId: db.collectionId },
     fetchedAt: new Date().toISOString(),
@@ -202,20 +201,18 @@ async function main() {
       withSeries: out.filter((c) => c.seriesIds.length > 0).length,
       withCostumeType: out.filter((c) => c.costumeTypeIds.length > 0).length,
       withCostume: out.filter((c) => c.costumeIds.length > 0).length,
-      withImages: out.filter((c) => c.imageCount > 0).length,
     },
-    images: OPT.pageImages ? { mode: OPT.images, ...imageStats } : { ...plan.stats, note: '--no-page-images のため前回の集計を引き継ぎ' },
-    cards: { title: plainText(db.collection.name), properties: describeProperties(db, MAP, warn) },
+    cards: { title: plainText(db.collection.name), properties: describeProperties(db, MAP, warn).map((c) => (c.name === '画像設定済み' ? { ...c, filled: undefined, total: undefined } : c)) },
     warnings,
   };
   if (OPT.imagesOnly) {
-    console.log(`\n画像のみ処理しました: ${JSON.stringify(imageStats)}`);
+    console.log(`\n画像のみ処理しました (レポート: ${path.join(IMAGE_OUT_DIR, 'report.cards.json')})`);
     return;
   }
   await writeJson(path.join(DATA_DIR, 'cards.json'), out.map(compact));
   await writeJson(path.join(DATA_DIR, 'cards.meta.json'), meta, { pretty: true });
-  console.log(`\nカード ${out.length} 件 (シリーズあり ${meta.counts.withSeries} / 衣装種類あり ${meta.counts.withCostumeType} / 立ち絵あり ${meta.counts.withCostume} / 画像あり ${meta.counts.withImages})`);
-  console.log(`画像: ${JSON.stringify(imageStats)} / 警告 ${warnings.length} 件`);
+  console.log(`\nカード ${out.length} 件 (シリーズあり ${meta.counts.withSeries} / 衣装種類あり ${meta.counts.withCostumeType} / 立ち絵あり ${meta.counts.withCostume})`);
+  console.log(`画像の集計は ${path.join(IMAGE_OUT_DIR, 'report.cards.json')} (公開データには含めません) / 警告 ${warnings.length} 件`);
 }
 
 main().catch((e) => {

@@ -49,6 +49,14 @@ export const siteConfig = {
   mangaPageSize: 30,
   lightsApiUrl: clean(env.PUBLIC_GAS_LIGHTS_API_URL),
   lightsPageSize: 40,
+  songsApiUrl: clean(env.PUBLIC_GAS_SONGS_API_URL),
+  albumsApiUrl: clean(env.PUBLIC_GAS_ALBUMS_API_URL),
+  musicCreatorsApiUrl: clean(env.PUBLIC_GAS_MUSIC_CREATORS_API_URL),
+  songsPageSize: 30,
+  albumsPageSize: 24,
+  musicCreatorsPageSize: 40,
+  /** 視聴動画リンクのサムネイルに YouTube の動画ID由来の画像URL(i.ytimg.com)を参照する。false でリンクカード(再生アイコン)表示 */
+  musicVideoThumbnails: env.PUBLIC_MUSIC_VIDEO_THUMBNAILS !== 'false',
   home: {
     latestItems: 4,
     latestPosts: 3,
@@ -68,6 +76,7 @@ export const siteConfig = {
     { label: 'カード', href: '/cards/' },
     { label: '漫画', href: '/manga/' },
     { label: 'ライト', href: '/lights/' },
+    { label: '楽曲', href: '/songs/' },
     { label: '語録まとめ', href: '/quotes/' },
     { label: 'ブログ', href: '/blog/' },
   ],

@@ -9,19 +9,6 @@
   "counts": {
     "documents": 676
   },
-  "images": {
-    "mode": "sample",
-    "rows": 676,
-    "images": 1068,
-    "public": 0,
-    "private": 1068,
-    "fetched": 33,
-    "failed": 0,
-    "origBytes": 90663506,
-    "savedBytes": 1791756,
-    "sampledRows": 20,
-    "sampledImages": 33
-  },
   "documents": {
     "title": "SideM 資料関係DB",
     "properties": [

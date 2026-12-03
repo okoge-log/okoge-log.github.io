@@ -24,6 +24,13 @@ export interface GalleryImage {
   reason: 'ok' | 'private-hidden' | 'not-placed';
 }
 
+/**
+ * 画像の枚数・有無は、公開側では一切出さない (データにも HTML にも持たない)。
+ * 公開側に出るのは「公開用画像」(publicImages) だけで、個人用画像の枚数は個人用ビルドの索引
+ * (src/data/private/<db>.images.json) からのみ分かる。公開ビルドでは索引を取り込まないので、個人用画像は数えられず、
+ * ギャラリー・画像枚数・「画像あり」の表示は個人用画像については出力されない。
+ */
+
 type PrivateIndex = Record<string, Record<string, Record<string, string>>>;
 
 /**
@@ -35,9 +42,9 @@ const privateIndex: Record<string, Record<string, Record<string, string>>> = imp
   : {};
 export const privateImagesEnabled = (): boolean => siteConfig.r2PrivateBaseUrl !== '';
 
-function privatePath(db: string, id: string, n: number): string {
+function privateEntries(db: string, id: string): Record<string, string> {
   const file = Object.entries(privateIndex).find(([k]) => k.endsWith(`/${db}.images.json`));
-  return file?.[1]?.[id]?.[String(n)] ?? '';
+  return file?.[1]?.[id] ?? {};
 }
 
 export function resolvePrivateImageUrl(path: string): string {
@@ -49,28 +56,25 @@ export function resolvePrivateImageUrl(path: string): string {
 export interface GalleryInput {
   db: string;
   id: string;
-  /** 画像の総枚数 (公開+個人用) */
-  count: number;
   /** 公開用画像のパス ({ 連番: 相対パス })。データ(JSON/API)に含めてよいのはこちらだけ */
   publicImages?: Record<string, string>;
 }
 
-/** 行の画像を連番順に並べ、公開範囲ごとに表示用URLを解決する */
-export function buildGallery({ db, id, count, publicImages = {} }: GalleryInput): GalleryImage[] {
-  const out: GalleryImage[] = [];
-  for (let n = 1; n <= count; n++) {
+/** 行の画像を連番順に並べ、公開範囲ごとに表示用URLを解決する (個人用画像は個人用ビルドの索引にあるものだけ) */
+export function buildGallery({ db, id, publicImages = {} }: GalleryInput): GalleryImage[] {
+  const priv = privateImagesEnabled() ? privateEntries(db, id) : {};
+  const nums = [...new Set([...Object.keys(publicImages), ...Object.keys(priv)].map(Number).filter((n) => n > 0))].sort((a, b) => a - b);
+  return nums.map((n, i) => {
     const key = `${id}/${n}`;
     const pub = publicImages[String(n)];
-    if (pub) {
-      out.push({ n, key, visibility: 'public', url: resolveImageUrl(pub), reason: 'ok' });
-      continue;
-    }
-    const priv = privateImagesEnabled() ? privatePath(db, id, n) : '';
-    const url = priv ? resolvePrivateImageUrl(priv) : '';
-    out.push({ n, key, visibility: 'private', url, reason: url ? 'ok' : privateImagesEnabled() ? 'not-placed' : 'private-hidden' });
-  }
-  return out;
+    if (pub) return { n: i + 1, key, visibility: 'public', url: resolveImageUrl(pub), reason: 'ok' };
+    const url = resolvePrivateImageUrl(priv[String(n)] ?? '');
+    return { n: i + 1, key, visibility: 'private', url, reason: url ? 'ok' : 'not-placed' };
+  });
 }
 
-/** 一覧のサムネイル用 (先頭の1枚) */
-export const coverOf = (input: GalleryInput): GalleryImage | undefined => buildGallery({ ...input, count: Math.min(1, input.count) })[0];
+/** 一覧のサムネイル用 (先頭の1枚)。画像が無い・公開側で個人用の画像は undefined */
+export const coverOf = (input: GalleryInput): GalleryImage | undefined => buildGallery(input)[0];
+
+/** 画像が無いときの一覧の補足。公開ビルドでは (個人用画像の有無が分かるため) 何も出さず、個人用ビルドだけ「画像なし」と出す */
+export const placeholderNote = (): string => (privateImagesEnabled() ? '画像なし' : '');

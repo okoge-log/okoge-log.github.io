@@ -35,7 +35,7 @@ import {
   propText,
 } from './lib/notion-public.mjs';
 import { DATA_DIR, compact, describeProperties, parseArgs, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
-import { collectPageImages, planAndFetchImages, writeImageOutputs } from './lib/page-images.mjs';
+import { IMAGE_OUT_DIR, collectPageImages, planAndFetchImages, writeImageOutputs, writeImageReport } from './lib/page-images.mjs';
 
 const { option, flag } = parseArgs();
 const OPT = {
@@ -144,31 +144,30 @@ async function main() {
   imageRows.sort((a, b) => a.id.localeCompare(b.id));
   const plan = await planAndFetchImages({ db: 'documents', origin: db.origin, rows: imageRows, mode: OPT.images, sampleRows: OPT.sample });
   await writeImageOutputs({ db: 'documents', plan });
-  const counts = new Map(imageRows.map((r) => [r.id, r.images.length]));
   for (const row of out) {
-    row.imageCount = counts.get(row.id) || 0;
     row.publicImages = plan.publicImages[row.id] || undefined;
     delete row._pageId;
   }
 
   out.sort((a, b) => (a.order ?? 99999) - (b.order ?? 99999) || a.category.localeCompare(b.category, 'ja') || a.name.localeCompare(b.name, 'ja'));
-  const imageStats = { ...plan.stats, failed: plan.stats.failed.length };
+  // 画像の枚数・有無は公開データに載せず、個人用の出力先のレポートにだけ書く
+  const imageStats = { mode: OPT.images, ...plan.stats, failed: plan.stats.failed.length };
+  await writeImageReport({ db: 'documents', plan: { stats: imageStats } });
   const meta = {
     source: { url: OPT.url, pageId: db.pageId, viewId: db.viewId, collectionId: db.collectionId },
     fetchedAt: new Date().toISOString(),
     counts: { documents: out.length },
-    images: { mode: OPT.images, ...imageStats },
     documents: { title: plainText(db.collection.name), properties: describeProperties(db, MAP, warn) },
     warnings,
   };
   if (OPT.imagesOnly) {
-    console.log(`\n画像のみ処理しました: ${JSON.stringify(imageStats)}`);
+    console.log(`\n画像のみ処理しました (レポート: ${path.join(IMAGE_OUT_DIR, 'report.documents.json')})`);
     return;
   }
   await writeJson(path.join(DATA_DIR, 'documents.json'), out.map(compact));
   await writeJson(path.join(DATA_DIR, 'documents.meta.json'), meta, { pretty: true });
   console.log(`\n資料 ${out.length} 件`);
-  console.log(`画像: ${JSON.stringify(imageStats)} / 警告 ${warnings.length} 件`);
+  console.log(`画像の集計は ${path.join(IMAGE_OUT_DIR, 'report.documents.json')} (公開データには含めません) / 警告 ${warnings.length} 件`);
 }
 
 main().catch((e) => {

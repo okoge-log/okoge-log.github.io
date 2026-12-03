@@ -1,0 +1,63 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MusicNotice from '../../components/MusicNotice.astro';
+import { ROLE_LABELS, dateLabel } from '../../lib/music';
+import { loadMusicCreatorsAtBuild, loadSongsAtBuild } from '../../lib/music-bundled';
+import { withBase } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const [songs, creators] = await Promise.all([loadSongsAtBuild(), loadMusicCreatorsAtBuild()]);
+  return creators.map((entry) => ({
+    params: { id: entry.id },
+    props: {
+      entry,
+      byRole: {
+        lyricist: songs.filter((s) => s.lyricistIds.includes(entry.id)),
+        composer: songs.filter((s) => s.composerIds.includes(entry.id)),
+        arranger: songs.filter((s) => s.arrangerIds.includes(entry.id)),
+      },
+    },
+  }));
+}
+
+const { entry, byRole } = Astro.props;
+const roles = (['lyricist', 'composer', 'arranger'] as const).filter((r) => byRole[r].length > 0);
+---
+
+<BaseLayout title={entry.name} description={`${entry.name}の担当楽曲(${entry.counts.songs}曲)`}>
+  <article class="mx-auto max-w-4xl">
+    <p class="mb-4 text-sm"><a href={withBase('/music-creators/')}>&larr; クリエイター一覧へ戻る</a></p>
+
+    <header class="mb-6">
+      <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+      {entry.reading && <p class="mt-1 text-sm text-stone-500">{entry.reading}</p>}
+      {entry.aliases && entry.aliases.length > 0 && <p class="mt-1 text-sm text-stone-500">別名義: {entry.aliases.join(' / ')}</p>}
+      <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-stone-600">
+        <span>担当 {entry.counts.songs} 曲</span>
+        {roles.map((r) => <span class="chip !py-0 !text-[11px]">{ROLE_LABELS[r]} {byRole[r].length}</span>)}
+        <a href={withBase(`/songs/?creator=${encodeURIComponent(entry.id)}`)} class="text-xs">楽曲一覧で絞り込む &rarr;</a>
+      </p>
+    </header>
+
+    {
+      roles.map((r) => (
+        <section class="mb-8" aria-labelledby={`role-${r}`}>
+          <h2 id={`role-${r}`} class="mb-2 text-lg font-bold text-stone-900">{ROLE_LABELS[r]} <span class="text-sm font-normal text-stone-500">({byRole[r].length}曲)</span></h2>
+          <ul class="card divide-y divide-stone-100 text-sm">
+            {byRole[r].map((s) => (
+              <li>
+                <a href={withBase(`/songs/${encodeURIComponent(s.id)}/`)} class="flex items-baseline gap-3 px-3 py-2 no-underline hover:bg-stone-50">
+                  <span class="min-w-0 flex-1 truncate font-medium text-stone-900">{s.name}</span>
+                  <span class="hidden shrink-0 truncate text-[11px] text-stone-500 sm:block sm:max-w-[14rem]">{s.unitCredit || s.characters.join('・')}</span>
+                  <span class="shrink-0 text-[11px] text-stone-400">{s.date ? dateLabel(s.date) : ''}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+
+    <MusicNotice />
+  </article>
+</BaseLayout>

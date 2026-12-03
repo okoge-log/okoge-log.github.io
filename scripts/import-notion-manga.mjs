@@ -12,7 +12,7 @@
  * 使い方:
  *   node scripts/import-notion-manga.mjs                       公開ビューだけから取り込む
  *   node scripts/import-notion-manga.mjs --csv "<漫画DBのCSV>"  CSV(Notion の「書き出し」)で補完する (下記)
- *   node scripts/import-notion-manga.mjs --no-page-images      行ページ本文の画像枚数の集計を省略し、前回値を引き継ぐ
+ *   node scripts/import-notion-manga.mjs --no-page-images      行ページ本文の画像の収集を省略する
  *   node scripts/import-notion-manga.mjs --images sample|all   画像のある行だけダウンロード・圧縮 (現状は0枚)
  *
  * CSV 補完 (--csv):
@@ -41,7 +41,7 @@ import {
   propText,
 } from './lib/notion-public.mjs';
 import { DATA_DIR, compact, describeProperties, parseArgs, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
-import { collectPageImages, planAndFetchImages, writeImageOutputs } from './lib/page-images.mjs';
+import { IMAGE_OUT_DIR, collectPageImages, planAndFetchImages, writeImageOutputs, writeImageReport } from './lib/page-images.mjs';
 
 const { option, flag } = parseArgs();
 const OPT = {
@@ -143,12 +143,10 @@ async function main() {
   const client = createNotionClient('https://okoge-p.notion.site');
   const characters = await readJson(path.join(DATA_DIR, 'characters.json'), []);
   const series = await readJson(path.join(DATA_DIR, 'series.json'), []);
-  const previous = await readJson(path.join(DATA_DIR, 'manga.json'), []);
   if (characters.length === 0) throw new Error('先に npm run import:characters を実行してください');
   const charByShort = new Map(characters.map((c) => [shortId(c.notionId), c]));
   const unitsOfChar = new Map(characters.map((c) => [c.name, c.units || []]));
   const seriesById = new Map(series.map((s) => [s.id, s]));
-  const prevCount = new Map(previous.map((c) => [c.id, c.imageCount || 0]));
   const missingChars = new Set();
   const missingSeries = new Set();
   const charNames = (ids) => [
@@ -308,16 +306,17 @@ async function main() {
   imageRows.sort((a, b) => a.id.localeCompare(b.id));
   const plan = OPT.pageImages
     ? await planAndFetchImages({ db: 'manga', origin: db.origin, rows: imageRows, mode: OPT.images, sampleRows: OPT.sample, forcePrivate: true })
-    : { stats: { ...((await readJson(path.join(DATA_DIR, 'manga.meta.json'), {})).images ?? {}), failed: [] } };
-  if (OPT.pageImages) await writeImageOutputs({ db: 'manga', plan });
-  const counts = new Map(imageRows.map((r) => [r.id, r.images.length]));
-  for (const row of out) {
-    row.imageCount = OPT.pageImages ? counts.get(row.id) || 0 : prevCount.get(row.id) || 0;
-    delete row._pageId;
+    : null;
+  // 画像の枚数・有無は公開データ (manga.json / manga.meta.json) に載せず、個人用の出力先のレポートにだけ書く
+  let imageStats = null;
+  if (plan) {
+    await writeImageOutputs({ db: 'manga', plan });
+    imageStats = { mode: OPT.images, ...plan.stats, failed: plan.stats.failed.length };
+    await writeImageReport({ db: 'manga', plan: { stats: imageStats } });
   }
+  for (const row of out) delete row._pageId;
 
   out.sort((a, b) => (a.order ?? 99999) - (b.order ?? 99999) || a.name.localeCompare(b.name, 'ja'));
-  const imageStats = { ...plan.stats, failed: Array.isArray(plan.stats.failed) ? plan.stats.failed.length : plan.stats.failed };
   const fetchedAt = new Date().toISOString();
   const mangaMeta = {
     source: { url: OPT.mangaUrl, pageId: db.pageId, viewId: db.viewId, collectionId: db.collectionId },
@@ -329,10 +328,8 @@ async function main() {
       withAuthor: out.filter((r) => r.authorIds.length > 0).length,
       withSeries: out.filter((r) => r.seriesIds.length > 0).length,
       withArchiveUrl: out.filter((r) => /^https?:\/\//.test(r.archiveUrl)).length,
-      withImages: out.filter((r) => r.imageCount > 0).length,
     },
     csv: csvInfo,
-    images: OPT.pageImages ? { mode: OPT.images, ...imageStats } : { ...imageStats, note: '--no-page-images のため前回の集計を引き継ぎ' },
     manga: { title: plainText(db.collection.name), properties: describeProperties(db, MANGA_MAP, warn) },
     warnings,
   };
@@ -343,14 +340,14 @@ async function main() {
     authors: { title: plainText(adb.collection.name), properties: describeProperties(adb, AUTHOR_MAP, warn) },
   };
   if (OPT.imagesOnly) {
-    console.log(`\n画像のみ処理しました: ${JSON.stringify(imageStats)}`);
+    console.log(`\n画像のみ処理しました (レポート: ${path.join(IMAGE_OUT_DIR, 'report.manga.json')})`);
     return;
   }
   await writeJson(path.join(DATA_DIR, 'manga.json'), out.map(compact));
   await writeJson(path.join(DATA_DIR, 'manga.meta.json'), mangaMeta, { pretty: true });
   await writeJson(path.join(DATA_DIR, 'manga-authors.json'), authors.map(compact));
   await writeJson(path.join(DATA_DIR, 'manga-authors.meta.json'), authorsMeta, { pretty: true });
-  console.log(`\n漫画 ${out.length} 件 / 作者 ${authors.length} 名 / 画像あり ${mangaMeta.counts.withImages} 件 / 警告 ${warnings.length} 件`);
+  console.log(`\n漫画 ${out.length} 件 / 作者 ${authors.length} 名 / 警告 ${warnings.length} 件`);
 }
 
 main().catch((e) => {

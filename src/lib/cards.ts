@@ -48,7 +48,6 @@ export function normalizeCards(raw: unknown): CardEntry[] {
       wikiUrl: str(r.wikiUrl),
       date: str(r.date),
       order: Number.isFinite(Number(r.order)) && str(r.order) !== '' ? Number(r.order) : 100000 + i,
-      imageCount: int(r.imageCount),
     }));
 }
 

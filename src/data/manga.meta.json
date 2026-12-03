@@ -12,8 +12,7 @@
     "blankRowsIgnored": 144,
     "withAuthor": 2260,
     "withSeries": 2362,
-    "withArchiveUrl": 2408,
-    "withImages": 0
+    "withArchiveUrl": 2408
   },
   "csv": {
     "used": true,
@@ -70,19 +69,6 @@
       "第4話『伝説の始まり』",
       "第5話『まわる歯車』"
     ]
-  },
-  "images": {
-    "mode": "none",
-    "rows": 2411,
-    "images": 0,
-    "public": 0,
-    "private": 0,
-    "fetched": 0,
-    "failed": 0,
-    "origBytes": 0,
-    "savedBytes": 0,
-    "sampledRows": 0,
-    "sampledImages": 0
   },
   "manga": {
     "title": "SideM 漫画DB",

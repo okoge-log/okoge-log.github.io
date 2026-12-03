@@ -1,0 +1,57 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import MusicTabs from '../../components/MusicTabs.astro';
+import MusicNotice from '../../components/MusicNotice.astro';
+import { siteConfig } from '../../config/site';
+import { songsVersion } from '../../lib/music-bundled';
+---
+
+<BaseLayout
+  title="楽曲クリエイター"
+  description="SideM の楽曲を手がけた作詞家・作曲家・編曲家の一覧と、担当楽曲数です。"
+>
+  <SectionHeading title="楽曲クリエイター(作詞・作曲・編曲)" lead="楽曲を手がけた作詞家・作曲家・編曲家の一覧です。名前から担当楽曲の一覧に進めます。" />
+  <MusicTabs current="creators" />
+
+  <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_10rem_12rem]">
+      <div class="sm:col-span-2 lg:col-span-1">
+        <label for="c-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
+        <input id="c-search" type="search" class="field" placeholder="名前・よみがな・別名義" autocomplete="off" />
+      </div>
+      <div>
+        <label for="c-role" class="mb-1 block text-xs font-medium text-stone-600">担当</label>
+        <select id="c-role" class="field"><option value="">すべて</option></select>
+      </div>
+      <div>
+        <label for="c-sort" class="mb-1 block text-xs font-medium text-stone-600">並び順</label>
+        <select id="c-sort" class="field">
+          <option value="songs">担当曲数が多い順</option>
+          <option value="name">名前順</option>
+        </select>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <p id="c-count" class="text-stone-600" role="status" aria-live="polite">読み込み中…</p>
+      <div class="flex items-center gap-2">
+        <button id="c-copy" type="button" class="btn-outline !px-3 !py-1.5">この条件のURLをコピー</button>
+        <button id="c-reset" type="button" class="btn-outline !px-3 !py-1.5">条件をクリア</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="c-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
+  <ul id="c-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"></ul>
+  <p id="c-empty" class="hidden py-12 text-center text-stone-500">条件に一致するクリエイターはいません。</p>
+  <nav id="c-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+
+  <div class="mt-10" id="c-config" data-page-size={siteConfig.musicCreatorsPageSize} data-version={songsVersion()}>
+    <MusicNotice />
+  </div>
+</BaseLayout>
+
+<script>
+  import { initMusicCreators } from '../../scripts/music-creators';
+  initMusicCreators();
+</script>

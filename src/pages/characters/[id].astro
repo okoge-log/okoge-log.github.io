@@ -244,6 +244,10 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
       )
     }
 
+    <p class="mb-8 text-sm">
+      <a href={withBase(`/songs/?character=${encodeURIComponent(entry.name)}`)}>楽曲一覧で「{entry.name}」が歌う楽曲を見る &rarr;</a>
+    </p>
+
     {
       relatedQuotes.length > 0 && (
         <section class="mb-8" aria-labelledby="c-quotes">

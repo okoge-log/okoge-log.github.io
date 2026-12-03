@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { buildGallery } from '../../lib/image-visibility';
 import CostumeGallery from '../../components/CostumeGallery.astro';
 import LocalImagePanel from '../../components/LocalImagePanel.astro';
 import { loadCharactersAtBuild } from '../../lib/characters';
@@ -19,6 +20,7 @@ const { entry, charId } = Astro.props;
 const q = (k: string, v: string) => withBase(`/manga/?${k}=${encodeURIComponent(v)}`);
 const link = safeExternalUrl(entry.archiveUrl);
 const date = entry.date ? entry.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$1年$2月$3日').replace(/^(\d{4})-(\d{2})$/, '$1年$2月') : '';
+const gallery = buildGallery({ db: 'manga', id: entry.id, publicImages: {} });
 ---
 
 <BaseLayout title={entry.name} description={entry.text.replace(/\s+/g, ' ').slice(0, 120) || `${entry.name}(漫画)`}>
@@ -106,9 +108,9 @@ const date = entry.date ? entry.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$1年
       }
     </dl>
 
-    <CostumeGallery db="manga" id={entry.id} count={entry.imageCount} publicImages={{}} alt={entry.name} />
-    {entry.imageCount > 0 && <LocalImagePanel prefix="local" privateNote rule="ファイル名とキーの一致(<行ID>_<連番>.webp など。下の行IDを参照)で自動的に紐づけます。" />}
-    {entry.imageCount > 0 && <p class="-mt-4 mb-8 text-xs text-stone-500">行ID: <code>{entry.id}</code>(ファイル名の例: <code>{entry.id}_1.webp</code>、または <code>{entry.id}/1.webp</code>)</p>}
+    <CostumeGallery db="manga" id={entry.id} publicImages={{}} alt={entry.name} />
+    {gallery.length > 0 && <LocalImagePanel prefix="local" privateNote rule="ファイル名とキーの一致(<行ID>_<連番>.webp など。下の行IDを参照)で自動的に紐づけます。" />}
+    {gallery.length > 0 && <p class="-mt-4 mb-8 text-xs text-stone-500">行ID: <code>{entry.id}</code>(ファイル名の例: <code>{entry.id}_1.webp</code>、または <code>{entry.id}/1.webp</code>)</p>}
 
     <p class="text-xs leading-relaxed text-stone-500">非公式の個人まとめです。漫画の内容・タイトル・画像などの権利は各権利者に帰属します。</p>
   </article>

@@ -50,7 +50,6 @@ export function normalizeCostumes(raw: unknown): CostumeEntry[] {
       wikiUrl: str(r.wikiUrl),
       order: Number.isFinite(Number(r.order)) && r.order !== undefined ? Number(r.order) : i,
       date: str(r.date),
-      imageCount: int(r.imageCount),
       publicImages: publicPaths(r.publicImages),
     }));
 }
@@ -75,7 +74,6 @@ export function normalizeCostumeTypes(raw: unknown): CostumeTypeEntry[] {
       wikiUrl: str(r.wikiUrl),
       order: Number.isFinite(Number(r.order)) && r.order !== undefined ? Number(r.order) : 9999 + i,
       date: str(r.date),
-      imageCount: int(r.imageCount),
       publicImages: publicPaths(r.publicImages),
     }));
 }

@@ -1,7 +1,7 @@
 import { siteConfig } from '../config/site';
 import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
 import { type PreparedDocument, loadDocumentsClient, prepareDocuments } from '../lib/documents';
-import { coverOf } from '../lib/image-visibility';
+import { coverOf, placeholderNote, privateImagesEnabled } from '../lib/image-visibility';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { createListPage } from './list-page';
@@ -46,14 +46,14 @@ export async function initDocuments(): Promise<void> {
   };
 
   const coverUrl = (d: PreparedDocument) =>
-    local.get(`${d.id}/1`) || coverOf({ db: 'documents', id: d.id, count: d.imageCount, publicImages: d.publicImages })?.url || '';
+    local.get(`${d.id}/1`) || coverOf({ db: 'documents', id: d.id, publicImages: d.publicImages })?.url || '';
 
   const cardHtml = (d: PreparedDocument): string => {
     const url = coverUrl(d);
     const isLocal = !!local.get(`${d.id}/1`);
     const thumb = url
       ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" data-img-fallback class="h-full w-full object-contain" />`
-      : `<span class="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center text-[11px] text-stone-500"><img src="${esc(placeholder)}" alt="" class="h-10 w-10 opacity-40" /><span>${d.imageCount > 0 ? `画像 ${d.imageCount} 枚(個人用)` : '画像なし'}</span></span>`;
+      : `<span class="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center text-[11px] text-stone-500"><img src="${esc(placeholder)}" alt="" class="h-10 w-10 opacity-40" /><span>${placeholderNote()}</span></span>`;
     const badges = [...(d.category ? [d.category] : []), ...d.tags]
       .map((k) => `<span class="inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700">${esc(k)}</span>`)
       .join('');
@@ -74,6 +74,12 @@ export async function initDocuments(): Promise<void> {
   };
 
   const firstChar = (d: PreparedDocument) => charOrder.get(d.characters[0] ?? '') ?? 999;
+  // 「画像あり」は、この環境で実際に表示できる画像が1件でもあるときだけ出す (公開ビルドで個人用画像の有無を示さないため)
+  const withImagesEl = $<HTMLInputElement>('d-with-images');
+  const hasShownImages = privateImagesEnabled() || documents.some((d) => !!coverUrl(d));
+  if (!hasShownImages) withImagesEl.closest('label')?.classList.add('hidden');
+  const withImagesToggle = hasShownImages ? [{ param: 'withImages', el: withImagesEl, test: (d: PreparedDocument) => !!coverUrl(d) }] : [];
+
   const page = createListPage<PreparedDocument>({
     items: documents,
     pageSize: Number($('d-config').dataset.pageSize) || siteConfig.documentsPageSize,
@@ -88,7 +94,7 @@ export async function initDocuments(): Promise<void> {
     ],
     selects: [{ param: 'category', el: $<HTMLSelectElement>('d-category'), options: categories.map((c) => ({ value: c, label: c })), test: (d, v) => d.category === v }],
     toggles: [
-      { param: 'withImages', el: $<HTMLInputElement>('d-with-images'), test: (d) => !!coverUrl(d) },
+      ...withImagesToggle,
       { param: 'withText', el: $<HTMLInputElement>('d-with-text'), test: (d) => d.text !== '' },
     ],
     facets: [

@@ -10,23 +10,7 @@
     "cards": 7944,
     "withSeries": 7139,
     "withCostumeType": 7944,
-    "withCostume": 560,
-    "withImages": 11
-  },
-  "images": {
-    "mode": "sample",
-    "pageImagesCounted": true,
-    "rows": 7944,
-    "images": 13,
-    "public": 0,
-    "private": 13,
-    "fetched": 13,
-    "failed": [],
-    "origBytes": 18181058,
-    "savedBytes": 828262,
-    "sampledRows": 11,
-    "sampledImages": 13,
-    "note": "--no-page-images のため前回の集計を引き継ぎ"
+    "withCostume": 560
   },
   "cards": {
     "title": "SideM フォト&カードDB",
@@ -45,9 +29,7 @@
         "type": "checkbox",
         "status": "ignored",
         "field": "-",
-        "note": "運用用チェックボックス (Notion 内の作業管理)。画像の有無は行ページ本文から再計算",
-        "filled": 62,
-        "total": 7944
+        "note": "運用用チェックボックス (Notion 内の作業管理)。画像の有無・件数は公開データに載せないため入力数も記載しない"
       },
       {
         "name": "関連フォト&カードDB詳細",
