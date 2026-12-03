@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { loadQuotesAtBuild, loadQuotesMeta, categoryClass } from '../../lib/quotes';
+import { bundledCharacters } from '../../lib/characters';
 import { withBase } from '../../lib/url';
 
 export async function getStaticPaths() {
@@ -11,6 +12,7 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const meta = loadQuotesMeta();
 const colorOf = new Map(meta.categories.map((c) => [c.name, c.color]));
+const profileOf = new Map(bundledCharacters().map((c) => [c.name, c.id]));
 const iconOf = new Map(meta.characters.map((c) => [c.name, c.icon]));
 
 const bodies = import.meta.glob('../../data/quotes-body/*.html', { query: '?raw', import: 'default', eager: true }) as Record<
@@ -80,6 +82,11 @@ const description = entry.summary || `${entry.title} - ${meta.title}`;
                       )}
                       {name}
                     </a>
+                    {profileOf.has(name) && (
+                      <a href={withBase(`/characters/${encodeURIComponent(profileOf.get(name)!)}/`)} class="ml-1 text-xs">
+                        プロフィール
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>

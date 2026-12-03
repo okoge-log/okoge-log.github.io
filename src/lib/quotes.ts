@@ -3,6 +3,7 @@ import quotesJson from '../data/quotes.json';
 import quotesMeta from '../data/quotes.meta.json';
 import { INDEX_ROW_ORDER, indexOf, normalizeText, type IndexRow } from './kana';
 import { str, toArray, toTags } from './normalize';
+import { NOTION_COLOR_CLASSES, categoryClass } from './notion-colors';
 import type { QuoteCategoryMeta, QuoteEntry, QuoteLink, QuoteMeta, QuoteRelated } from './types';
 
 /** 絞り込み・並び替え用の派生値を付けた語録 */
@@ -127,20 +128,6 @@ export async function loadQuotesAtBuild(): Promise<QuoteEntry[]> {
   return BUNDLED;
 }
 
-export const NOTION_COLOR_CLASSES: Record<string, string> = {
-  default: 'border-stone-300 bg-stone-100 text-stone-700',
-  gray: 'border-stone-300 bg-stone-100 text-stone-700',
-  brown: 'border-amber-300 bg-amber-100 text-amber-900',
-  orange: 'border-orange-300 bg-orange-100 text-orange-900',
-  yellow: 'border-yellow-300 bg-yellow-100 text-yellow-900',
-  green: 'border-green-300 bg-green-100 text-green-900',
-  blue: 'border-sky-300 bg-sky-100 text-sky-900',
-  purple: 'border-purple-300 bg-purple-100 text-purple-900',
-  pink: 'border-pink-300 bg-pink-100 text-pink-900',
-  red: 'border-red-300 bg-red-100 text-red-900',
-};
-
-export const categoryClass = (color: string | undefined): string =>
-  NOTION_COLOR_CLASSES[color ?? 'default'] ?? NOTION_COLOR_CLASSES.default;
+export { NOTION_COLOR_CLASSES, categoryClass };
 
 export { INDEX_ROW_ORDER };

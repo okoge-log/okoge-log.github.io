@@ -69,3 +69,75 @@ export interface QuoteMeta {
   categories: QuoteCategoryMeta[];
   characters: QuoteCharacterMeta[];
 }
+
+/** キャラクターDB 1件。`characters.json` / GAS API はこの形(配列)で返す。数値列は数値または数字文字列、空は null / 空文字 */
+export interface CharacterEntry {
+  /** URL・キー用 (Notion の No)。詳細ページは /characters/<id>/ */
+  id: string;
+  no: number | null;
+  /** 他DB (語録・呼称表) との結合キー */
+  name: string;
+  reading: string;
+  romaji: string;
+  copy: string;
+  selfIntro: string;
+  cv: string;
+  cv2: string;
+  zodiac: string;
+  bloodType: string;
+  birthplace: string;
+  bwh: string;
+  hobby: string;
+  skill: string;
+  likes: string;
+  likesFood: string;
+  dislikes: string;
+  dislikesFood: string;
+  motto: string;
+  education: string;
+  licenses: string;
+  languages: string;
+  otherPersonal: string;
+  otherAffiliation: string;
+  note: string;
+  callPattern: string;
+  honorificPattern: string;
+  attribute: string;
+  handedness: string;
+  age: number | null;
+  height: number | null;
+  weight: number | null;
+  shoeSize: number | null;
+  birthMonth: number | null;
+  birthDay: number | null;
+  isUnitLeader: boolean;
+  hasIdolNo: boolean;
+  /** 所属ユニット名 (ユニットDBの name が結合キー) */
+  units: string[];
+  firstPerson: string;
+  producerCallName: string;
+  image: string;
+  icon: string;
+  notionUrl?: string;
+}
+
+/** ユニットDB 1件。`units.json` / GAS API はこの形(配列)で返す */
+export interface UnitEntry {
+  id: string;
+  no: number | null;
+  name: string;
+  reading: string;
+  catchCopy: string;
+  color: string;
+  /** 所属メンバー名 (キャラクターDBの name が結合キー) */
+  members: string[];
+  image: string;
+  notionUrl?: string;
+}
+
+export interface CharacterMeta {
+  title: string;
+  description: string;
+  fetchedAt?: string;
+  attributes: { name: string; color: string }[];
+}

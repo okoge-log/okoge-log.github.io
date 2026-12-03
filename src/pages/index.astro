@@ -12,6 +12,8 @@ const posts = (await getSortedPosts()).slice(0, siteConfig.home.latestPosts);
 
 const entrances = [
   { href: '/database/', title: 'データベース', text: '資料・ギャラリーを検索や絞り込みで探せます。' },
+  { href: '/characters/', title: 'キャラクター', text: 'プロフィールを五十音・ユニット・属性・誕生月などで探せます。' },
+  { href: '/units/', title: 'ユニット', text: 'ユニットとメンバーを一覧できます。' },
   { href: '/call-table/', title: '呼称表', text: 'キャラクター同士の呼び方をマトリクスで一覧できます。' },
   { href: '/quotes/', title: '語録まとめ', text: 'SideMのパッション語録・称号・名場面を五十音やキャラクターで探せます。' },
   { href: '/blog/', title: 'ブログ', text: '作者目線の解説や制作メモを読めます。' },
@@ -24,7 +26,7 @@ const entrances = [
     <h1 class="mt-2 text-3xl font-bold text-stone-900 sm:text-4xl">{siteConfig.title}</h1>
     <p class="mt-4 max-w-2xl leading-relaxed text-stone-700">{siteConfig.description}</p>
 
-    <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {
         entrances.map((e) => (
           <li>

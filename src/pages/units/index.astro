@@ -1,0 +1,61 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import { siteConfig } from '../../config/site';
+---
+
+<BaseLayout
+  title="ユニット"
+  description="ユニットを名前・読み・メンバーで検索できる個人まとめです。メンバーのプロフィールにも移動できます。"
+>
+  <SectionHeading
+    title="ユニット"
+    lead="ユニットを、五十音・メンバー名・キーワードで探せます。カードを開くとメンバー一覧とキャラクターのプロフィールへ移動できます。"
+  />
+
+  <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
+    <div class="grid gap-3 sm:grid-cols-[1fr_12rem]">
+      <div>
+        <label for="u-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
+        <input id="u-search" type="search" class="field" placeholder="ユニット名・読み・メンバー名など(ひらがな/カタカナ可)" autocomplete="off" />
+      </div>
+      <div>
+        <label for="u-sort" class="mb-1 block text-xs font-medium text-stone-600">並び順</label>
+        <select id="u-sort" class="field">
+          <option value="no">No.順</option>
+          <option value="kana">五十音順</option>
+          <option value="members">メンバーが多い順</option>
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <p class="mb-1 text-xs font-medium text-stone-600">頭文字(五十音・英数字)</p>
+      <div id="u-index" class="flex flex-wrap gap-1.5" role="group" aria-label="頭文字で絞り込み"></div>
+      <div id="u-kana" class="mt-1.5 hidden flex-wrap gap-1.5" role="group" aria-label="行内の頭文字で絞り込み"></div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <p id="u-count" class="text-stone-600" role="status" aria-live="polite">読み込み中…</p>
+      <div class="flex items-center gap-2">
+        <button id="u-copy" type="button" class="btn-outline !px-3 !py-1.5">この条件のURLをコピー</button>
+        <button id="u-reset" type="button" class="btn-outline !px-3 !py-1.5">条件をクリア</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="u-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
+
+  <ul id="u-grid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></ul>
+  <p id="u-empty" class="hidden py-12 text-center text-stone-500">条件に一致するユニットはありません。</p>
+  <nav id="u-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+
+  <p class="mt-10 text-xs leading-relaxed text-stone-500" id="u-config" data-page-size={siteConfig.unitsPageSize}>
+    非公式の個人まとめです。ユニット画像・名称・設定などの権利は各権利者に帰属します。
+  </p>
+</BaseLayout>
+
+<script>
+  import { initUnits } from '../../scripts/units';
+  initUnits();
+</script>
