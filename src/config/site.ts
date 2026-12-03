@@ -13,6 +13,11 @@ export const siteConfig = {
     '二次創作・個人アーカイブのためのクリーンなサイト。データベース、呼称表、作者目線の解説ブログをひとつの入り口から。',
   language: 'ja',
 
+  /** ブランドカラー設定 (既定: #0fbe94。変更すると CSS 変数と theme-color に一元反映) */
+  theme: {
+    brandColor: clean(env.PUBLIC_BRAND_COLOR) || '#0fbe94',
+  },
+
   /** 外部API・画像の設定 (すべて .env の PUBLIC_* で上書き) */
   dbApiUrl: clean(env.PUBLIC_GAS_DB_API_URL),
   callTableApiUrl: clean(env.PUBLIC_GAS_CALLTABLE_API_URL),

@@ -5,10 +5,11 @@ import { isActivePath, withBase } from '../lib/url';
 const current = Astro.url.pathname;
 ---
 
-<header class="sticky top-0 z-30 border-b border-stone-200 bg-white/90 backdrop-blur">
+<header class="sticky top-0 z-30 border-t-[3px] border-t-accent-500 border-b border-stone-200 bg-white/95 backdrop-blur">
   <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-    <a href={withBase('/')} class="shrink-0 text-lg font-bold tracking-wide text-accent-800 no-underline">
-      {siteConfig.title}
+    <a href={withBase('/')} class="inline-flex shrink-0 items-center gap-2 text-lg font-bold tracking-wide text-accent-800 no-underline hover:text-accent-600">
+      <span class="inline-block h-2.5 w-2.5 rounded-full bg-accent-500" aria-hidden="true"></span>
+      <span>{siteConfig.title}</span>
     </a>
 
     <button
@@ -40,7 +41,7 @@ const current = Astro.url.pathname;
                   aria-current={active ? 'page' : undefined}
                   class:list={[
                     'block whitespace-nowrap rounded-lg px-2 py-2 text-sm 2xl:px-3 no-underline transition',
-                    active ? 'bg-accent-100 font-bold text-accent-800' : 'text-stone-600 hover:bg-stone-100',
+                    active ? 'bg-accent-100 font-bold text-accent-800 ring-1 ring-inset ring-accent-200' : 'text-stone-600 hover:bg-accent-50 hover:text-accent-800',
                   ]}
                 >
                   {item.label}
