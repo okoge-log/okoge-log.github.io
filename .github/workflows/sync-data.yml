@@ -1,0 +1,210 @@
+name: Sync Data from Google Sheets
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 同期対象データベース
+        type: choice
+        default: all
+        options:
+          - all
+          - stories
+          - costumes
+      allow_shrink:
+        description: 10%超の件数減少時の安全停止を解除する（大規模整理時のみ有効化）
+        type: boolean
+        default: false
+  # 毎日 03:00 JST (18:00 UTC) に定期チェックし、差分がある時だけ PR を作成する
+  schedule:
+    - cron: '0 18 * * *'
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: sync-sheets-data
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      SYNC_BRANCH: bot/sync-sheets-data
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Google スプレッドシートからデータ同期
+        id: sync
+        env:
+          # 公開 CSV エクスポート URL のみ参照する（個人用URL・秘匿トークンは一切渡さない）
+          SHEET_CSV_SERIES_URL: ${{ vars.SHEET_CSV_SERIES_URL }}
+          SHEET_CSV_STORIES_URL: ${{ vars.SHEET_CSV_STORIES_URL }}
+          SHEET_CSV_COSTUME_TYPES_URL: ${{ vars.SHEET_CSV_COSTUME_TYPES_URL }}
+          SHEET_CSV_COSTUMES_URL: ${{ vars.SHEET_CSV_COSTUMES_URL }}
+        run: |
+          TARGET="${{ inputs.target || 'all' }}"
+          EXTRA_ARGS=""
+          if [ "${{ inputs.allow_shrink }}" = "true" ]; then
+            EXTRA_ARGS="--allow-shrink"
+          fi
+          npm run sync:sheets -- --target "$TARGET" --summary-md /tmp/sync-summary.md $EXTRA_ARGS
+
+      - name: 差分有無の確認
+        id: diff
+        run: |
+          CHANGED="$(git status --porcelain -- src/data/)"
+          if [ -n "$CHANGED" ]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            echo "変更ファイル:"
+            echo "$CHANGED"
+          else
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            echo "データ差分なし: PR は作成しません。"
+          fi
+
+      - name: データ整合性チェック
+        if: steps.diff.outputs.has_changes == 'true'
+        run: npm run check:data -- --summary-md /tmp/check-summary.md
+
+      - name: Build（公開ビルド検証）
+        if: steps.diff.outputs.has_changes == 'true'
+        run: npm run build
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://okoge-log.github.io' }}
+          BASE_PATH: ${{ vars.BASE_PATH || '/' }}
+          PUBLIC_R2_BASE_URL: ${{ vars.PUBLIC_R2_BASE_URL }}
+          PUBLIC_GAS_DB_API_URL: ${{ vars.PUBLIC_GAS_DB_API_URL }}
+          PUBLIC_GAS_CALLTABLE_API_URL: ${{ vars.PUBLIC_GAS_CALLTABLE_API_URL }}
+          PUBLIC_GAS_QUOTES_API_URL: ${{ vars.PUBLIC_GAS_QUOTES_API_URL }}
+          PUBLIC_SITE_TITLE: ${{ vars.PUBLIC_SITE_TITLE }}
+          PUBLIC_SITE_DESCRIPTION: ${{ vars.PUBLIC_SITE_DESCRIPTION }}
+          PUBLIC_BRAND_COLOR: ${{ vars.PUBLIC_BRAND_COLOR }}
+
+      - name: 個人用画像の混入チェック
+        if: steps.diff.outputs.has_changes == 'true'
+        run: npm run verify:private
+
+      - name: Job Summary 出力
+        if: always()
+        run: |
+          echo "## Google スプレッドシート同期結果" >> "$GITHUB_STEP_SUMMARY"
+          echo "- 対象: \`${{ inputs.target || 'all' }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- 差分あり: \`${{ steps.diff.outputs.has_changes || 'false' }}\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f /tmp/sync-summary.md ] && [ -s /tmp/sync-summary.md ]; then
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            cat /tmp/sync-summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f /tmp/check-summary.md ] && [ -s /tmp/check-summary.md ]; then
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            cat /tmp/check-summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: 差分がある場合のみ PR を作成または更新
+        if: steps.diff.outputs.has_changes == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DATE_JST="$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M JST')"
+          TARGET="${{ inputs.target || 'all' }}"
+          BASE_BRANCH="${GITHUB_REF_NAME:-main}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B "$SYNC_BRANCH"
+          git add src/data/
+          git commit -m "chore(data): sync from Google Sheets ($TARGET / $DATE_JST)"
+          git push --force origin "$SYNC_BRANCH"
+
+          {
+            echo "## Google スプレッドシートからの自動データ同期"
+            echo ""
+            echo "- 実行日時: ${DATE_JST}"
+            echo "- 同期対象: \`${TARGET}\`"
+            echo "- 実行ログ: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo ""
+            echo "### 差分サマリ"
+            echo ""
+            if [ -f /tmp/sync-summary.md ] && [ -s /tmp/sync-summary.md ]; then
+              cat /tmp/sync-summary.md
+            else
+              echo "_差分サマリなし_"
+            fi
+            if [ -f /tmp/check-summary.md ] && [ -s /tmp/check-summary.md ]; then
+              echo ""
+              echo "### データ整合性チェック (\`npm run check:data\`)"
+              echo ""
+              cat /tmp/check-summary.md
+            fi
+            echo ""
+            echo "### 検証結果"
+            echo "- \`npm run check:data\`: OK"
+            echo "- \`npm run build\`: OK"
+            echo "- \`npm run verify:private\`: OK"
+            echo ""
+            echo "内容を確認のうえマージすると、GitHub Pages へ自動デプロイされます。"
+          } > /tmp/pr-body.md
+
+          PR_TITLE="chore(data): スプレッドシート同期 (${TARGET} / ${DATE_JST})"
+          EXISTING_PR="$(gh pr list --head "$SYNC_BRANCH" --base "$BASE_BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --title "$PR_TITLE" --body-file /tmp/pr-body.md
+            echo "既存の同期 PR #$EXISTING_PR を更新しました。"
+          else
+            gh pr create --base "$BASE_BRANCH" --head "$SYNC_BRANCH" --title "$PR_TITLE" --body-file /tmp/pr-body.md
+            echo "同期 PR を新規作成しました。"
+          fi
+
+      - name: 失敗時の GitHub Issue 自動通知
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DATE_JST="$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M JST')"
+          TARGET="${{ inputs.target || 'all' }}"
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+          gh label create data-sync-failed \
+            --color d73a4a \
+            --description "Google スプレッドシートからの自動データ同期失敗" 2>/dev/null || true
+
+          {
+            echo "Google スプレッドシートからのデータ同期ワークフローが失敗しました。"
+            echo ""
+            echo "- 発生日時: ${DATE_JST}"
+            echo "- 同期対象: \`${TARGET}\`"
+            echo "- 実行トリガー: \`${GITHUB_EVENT_NAME}\`"
+            echo "- 実行ログ: ${RUN_URL}"
+            echo ""
+            echo "主な確認ポイント:"
+            echo "1. スプレッドシートの共有設定・公開 CSV URL (\`SHEET_CSV_*_URL\`) が有効か"
+            echo "2. シートに必須列の欠落・ID 重複・禁止列の混入がないか"
+            echo "3. 10% 超の件数急減による安全停止が発動していないか（意図した整理なら手動実行で \`allow_shrink=true\` を指定）"
+          } > /tmp/issue-body.md
+
+          EXISTING_ISSUE="$(gh issue list --label data-sync-failed --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$EXISTING_ISSUE" ]; then
+            gh issue comment "$EXISTING_ISSUE" --body-file /tmp/issue-body.md
+            echo "既存の障害 Issue #$EXISTING_ISSUE へ追記しました。"
+          else
+            gh issue create \
+              --label data-sync-failed \
+              --title "[Data Sync] スプレッドシート自動同期が失敗しました (${DATE_JST})" \
+              --body-file /tmp/issue-body.md
+            echo "障害 Issue を新規作成しました。"
+          fi

@@ -349,7 +349,8 @@ git add -A && git commit -m "語録まとめを更新" && git push
 1. このリポジトリを `okoge-log/okoge-log.github.io` として GitHub に push します。
 2. GitHub の **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にします。
 3. (任意)**Settings → Secrets and variables → Actions → Variables** に `PUBLIC_R2_BASE_URL` / `PUBLIC_GAS_DB_API_URL` / `PUBLIC_GAS_CALLTABLE_API_URL` などを登録します(公開される値のため Secrets ではなく Variables を使います)。
-4. `main` ブランチへ push すると `.github/workflows/deploy.yml` がビルドとデプロイを行い、`https://okoge-log.github.io/` で公開されます。
-5. 独自ドメインやプロジェクトサイト(サブディレクトリ)で公開する場合は、Variables の `SITE_URL` / `BASE_PATH`(例: `/repo-name`)を設定してください。
+4. (任意・スプレッドシート自動同期を使う場合) 同じ **Variables** に `SHEET_CSV_SERIES_URL` / `SHEET_CSV_STORIES_URL` / `SHEET_CSV_COSTUME_TYPES_URL` / `SHEET_CSV_COSTUMES_URL` を登録し、**Settings → Actions → General → Workflow permissions** で **Allow GitHub Actions to create and approve pull requests** を有効化します。`.github/workflows/sync-data.yml` が毎日 03:00 JST および手動実行でスプレッドシートを取り込み、差分がある時だけ PR を自動作成します（失敗時は `data-sync-failed` ラベルの Issue を自動起票）。詳細は [`docs/databases.md`](docs/databases.md) を参照してください。
+5. `main` ブランチへ push（または自動作成された同期 PR をマージ）すると `.github/workflows/deploy.yml` が `check:data`・ビルド・`verify:private` とデプロイを行い、`https://okoge-log.github.io/` で公開されます。
+6. 独自ドメインやプロジェクトサイト(サブディレクトリ)で公開する場合は、Variables の `SITE_URL` / `BASE_PATH`(例: `/repo-name`)を設定してください。
 
 > 注意: Markdown 内に直接書いた `/database/` のようなリンクは base を自動付与しません。サブディレクトリ公開時は base 付きで記述してください。
