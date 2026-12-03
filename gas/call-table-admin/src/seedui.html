@@ -34,7 +34,7 @@
   <div class="wrap">
     <header>
       <h1>呼称レコード作成 (スプレッドシート追記)</h1>
-      <a id="linkIndex" class="link-btn" href="?page=index">メニューへ戻る</a>
+      <a id="linkIndex" class="link-btn" target="_top" href="?page=index">メニューへ戻る</a>
     </header>
 
     <div id="errBox" class="err" role="alert"></div>
@@ -125,7 +125,7 @@
 
   <script>
     (function () {
-      var APP_URL = <?= JSON.stringify(appUrl) ?>;
+      var APP_URL = <?!= JSON.stringify(appUrl) ?>;
       if (APP_URL) document.getElementById('linkIndex').setAttribute('href', APP_URL + '?page=index');
 
       var mode = 'bulk';

@@ -42,11 +42,11 @@
     </header>
 
     <section class="nav-grid" aria-label="機能メニュー">
-      <a id="linkSearch" class="card nav-card" href="?page=search">
+      <a id="linkSearch" class="card nav-card" target="_top" href="?page=search">
         <h2>呼称表を検索する</h2>
         <p>呼ぶ側・呼ばれる側（ブランド・ユニット・個別キャラ・全員）で絞り込み、呼び方・呼ばれ方・年齢差を確認します。</p>
       </a>
-      <a id="linkSeed" class="card nav-card" href="?page=seed">
+      <a id="linkSeed" class="card nav-card" target="_top" href="?page=seed">
         <h2>呼称レコードを作成する</h2>
         <p>一括またはピンポイントで、重複を避けながら「呼称」シートへ新しい行を追加します。</p>
       </a>
@@ -64,7 +64,7 @@
 
   <script>
     (function () {
-      var APP_URL = <?= JSON.stringify(appUrl) ?>;
+      var APP_URL = <?!= JSON.stringify(appUrl) ?>;
       if (APP_URL) {
         document.getElementById('linkSearch').setAttribute('href', APP_URL + '?page=search');
         document.getElementById('linkSeed').setAttribute('href', APP_URL + '?page=seed');
