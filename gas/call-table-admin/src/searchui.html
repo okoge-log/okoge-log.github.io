@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>呼称表 検索</title>
+  <style>
+    :root { --accent: #0fbe94; --accent-dark: #098f6f; --accent-soft: #e6f9f4; --bg: #f6f7f8; --card: #ffffff; --border: #dfe3e8; --text: #1f2937; --muted: #6b7280; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+    .sticky-bar { position: sticky; top: 0; z-index: 40; background: rgba(255,255,255,0.96); backdrop-filter: blur(6px); border-bottom: 1px solid var(--border); padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .bar-left, .bar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .link-btn, .btn { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; text-decoration: none; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; border: 1px solid var(--border); background: #fff; color: var(--text); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .toggle-label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text); cursor: pointer; user-select: none; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 14px 14px 64px; }
+    .filter-grid { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .panel-title { font-weight: 700; font-size: 15px; }
+    .mode-group { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .mode-btn { border: 0; background: #fff; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--muted); }
+    .mode-btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
+    .brand-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .brand-tab { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .brand-tab.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark); font-weight: 700; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; background: #9ca3af; }
+    .unit-list { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; max-height: 92px; overflow-y: auto; padding-bottom: 2px; }
+    .unit-chip { border: 1px solid var(--border); background: #fafafa; border-radius: 6px; padding: 3px 8px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+    .unit-chip.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark); font-weight: 600; }
+    .search-row { display: flex; gap: 6px; margin-bottom: 8px; }
+    .search-input { flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; font-size: 13px; }
+    .char-grid { display: flex; flex-wrap: wrap; gap: 6px; max-height: 190px; overflow-y: auto; padding: 4px 0; }
+    .char-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 3px 10px 3px 4px; font-size: 12px; cursor: pointer; }
+    .char-chip.selected { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark); font-weight: 700; }
+    .char-chip img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: #f3f4f6; flex: 0 0 auto; }
+    .selected-summary { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .status-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
+    .err { margin-bottom: 10px; padding: 10px 12px; border-radius: 8px; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; display: none; }
+    .table-wrap { background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow: auto; max-height: 72vh; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+    th, td { border-bottom: 1px solid #edf0f2; padding: 9px 10px; text-align: left; vertical-align: top; background: #fff; }
+    thead th { background: #f3f6f8; font-weight: 700; white-space: nowrap; }
+    .table-wrap.sticky-on thead th { position: sticky; top: 0; z-index: 20; }
+    .table-wrap.sticky-on th.col-1, .table-wrap.sticky-on td.col-1 { position: sticky; left: 0; z-index: 15; min-width: 150px; background: #fcfdfd; }
+    .table-wrap.sticky-on th.col-2, .table-wrap.sticky-on td.col-2 { position: sticky; left: 150px; z-index: 14; min-width: 170px; background: #fcfdfd; border-right: 1px solid var(--border); }
+    .table-wrap.sticky-on thead th.col-1 { z-index: 25; background: #e9f2f0; }
+    .table-wrap.sticky-on thead th.col-2 { z-index: 24; background: #e9f2f0; }
+    .person { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+    .person img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #f3f4f6; flex: 0 0 auto; }
+    .group-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent-dark); margin-right: 5px; }
+    .group-members { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .mini-member { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); background: #f3f4f6; border-radius: 999px; padding: 1px 6px 1px 2px; }
+    .mini-member img { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; }
+    .calls-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2px; }
+    .call-token { display: inline-flex; align-items: center; gap: 3px; }
+    .call-text.has-note { border-bottom: 1px dotted var(--accent-dark); cursor: pointer; }
+    .note-btn { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 999px; font-size: 10px; line-height: 1; padding: 2px 5px; cursor: pointer; }
+    .copy-btn { border: 1px solid var(--border); background: #fff; color: var(--muted); border-radius: 5px; font-size: 11px; padding: 1px 5px; cursor: pointer; margin-left: 2px; }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent-dark); }
+    .copy-ok { font-size: 11px; color: var(--accent-dark); font-weight: 700; margin-left: 2px; }
+    .age-cell { white-space: nowrap; color: var(--muted); font-size: 12px; }
+    .pager { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
+    .cards { display: none; gap: 10px; flex-direction: column; }
+    .row-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .row-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .row-card-line { margin-top: 6px; font-size: 13px; }
+    .row-card-label { font-size: 11px; color: var(--muted); font-weight: 700; margin-right: 6px; }
+    .note-pop { position: fixed; z-index: 90; max-width: 320px; background: #1f2937; color: #fff; border-radius: 10px; padding: 10px 12px; box-shadow: 0 10px 28px rgba(0,0,0,0.25); font-size: 12px; display: none; }
+    .note-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; font-weight: 700; }
+    .note-pop-close { border: 0; background: transparent; color: #d1d5db; cursor: pointer; font-size: 14px; padding: 0 4px; }
+    .note-pop-body { white-space: pre-wrap; word-break: break-word; }
+    .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 95; background: #111827; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; display: none; box-shadow: 0 6px 20px rgba(0,0,0,0.22); }
+    @media (max-width: 900px) { .filter-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) {
+      .table-wrap { display: none !important; }
+      .cards { display: flex; }
+      .sticky-only-desktop { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sticky-bar">
+    <div class="bar-left">
+      <a id="linkIndex" class="link-btn" href="?page=index">メニュー</a>
+      <button id="searchBtn" class="btn btn-primary" type="button">検索する</button>
+      <button id="clearBtn" class="btn" type="button">条件リセット</button>
+    </div>
+    <div class="bar-right">
+      <label class="toggle-label"><input id="toggleCopy" type="checkbox" />コピーボタンを表示</label>
+      <label class="toggle-label sticky-only-desktop"><input id="toggleSticky" type="checkbox" checked />見出し・左2列を固定</label>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div id="errBox" class="err" role="alert"></div>
+
+    <div class="filter-grid">
+      <section class="panel" id="panelMain" aria-label="呼ぶ側"></section>
+      <section class="panel" id="panelTarget" aria-label="呼ばれる側"></section>
+    </div>
+
+    <div class="status-line">
+      <span id="resultStatus">マスタを読み込み中…</span>
+      <span id="pageInfo"></span>
+    </div>
+
+    <div id="tableWrap" class="table-wrap sticky-on" style="display:none;">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-1">呼ぶ側</th>
+            <th class="col-2">呼ばれる側</th>
+            <th>呼び方</th>
+            <th>呼ばれ方</th>
+            <th>年齢差</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <div id="cardsWrap" class="cards"></div>
+
+    <div id="pagerWrap" class="pager" style="display:none;">
+      <button id="moreBtn" class="btn" type="button">さらに表示 (+100件)</button>
+      <button id="allBtn" class="btn" type="button">すべて表示</button>
+    </div>
+  </div>
+
+  <div id="notePop" class="note-pop" role="dialog" aria-label="備考・ソース">
+    <div class="note-pop-head">
+      <span id="notePopTitle">備考・ソース</span>
+      <button id="notePopClose" class="note-pop-close" type="button" aria-label="閉じる">×</button>
+    </div>
+    <div id="notePopBody" class="note-pop-body"></div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var APP_URL = <?= JSON.stringify(appUrl) ?>;
+      if (APP_URL) document.getElementById('linkIndex').setAttribute('href', APP_URL + '?page=index');
+
+      var COL_LABELS = ['呼ぶ側', '呼ばれる側', '呼び方', '呼ばれ方', '年齢差'];
+      var PAGE_SIZE = 100;
+
+      var allChars = [];
+      var charMap = {};
+      var allBrands = [];
+      var allUnits = [];
+      var allRows = [];
+      var shownCount = PAGE_SIZE;
+      var showCopy = false;
+      var toastTimer = null;
+
+      var sideState = {
+        main: { all: false, brandId: '', unitIds: {}, charIds: {}, keyword: '' },
+        target: { all: true, brandId: '', unitIds: {}, charIds: {}, keyword: '' },
+      };
+
+      var errEl = document.getElementById('errBox');
+      var statusEl = document.getElementById('resultStatus');
+      var pageInfoEl = document.getElementById('pageInfo');
+      var tableWrap = document.getElementById('tableWrap');
+      var tableBody = document.getElementById('tableBody');
+      var cardsWrap = document.getElementById('cardsWrap');
+      var pagerWrap = document.getElementById('pagerWrap');
+      var searchBtn = document.getElementById('searchBtn');
+      var clearBtn = document.getElementById('clearBtn');
+      var toggleCopyEl = document.getElementById('toggleCopy');
+      var toggleStickyEl = document.getElementById('toggleSticky');
+      var moreBtn = document.getElementById('moreBtn');
+      var allBtn = document.getElementById('allBtn');
+      var notePop = document.getElementById('notePop');
+      var notePopTitle = document.getElementById('notePopTitle');
+      var notePopBody = document.getElementById('notePopBody');
+      var notePopClose = document.getElementById('notePopClose');
+      var toastEl = document.getElementById('toast');
+
+      function showError_(msg) {
+        errEl.textContent = msg || '';
+        errEl.style.display = msg ? 'block' : 'none';
+      }
+
+      function showToast_(msg) {
+        toastEl.textContent = msg;
+        toastEl.style.display = 'block';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toastEl.style.display = 'none'; }, 2200);
+      }
+
+      function closeNotePop_() {
+        notePop.style.display = 'none';
+      }
+
+      function openNotePop_(anchorEl, title, note) {
+        notePopTitle.textContent = title || '備考・ソース';
+        notePopBody.textContent = note || '';
+        notePop.style.display = 'block';
+        var rect = anchorEl.getBoundingClientRect();
+        var popW = notePop.offsetWidth || 280;
+        var popH = notePop.offsetHeight || 80;
+        var left = Math.min(Math.max(8, rect.left), window.innerWidth - popW - 8);
+        var top = rect.bottom + 6;
+        if (top + popH > window.innerHeight - 8) {
+          top = Math.max(8, rect.top - popH - 6);
+        }
+        notePop.style.left = left + 'px';
+        notePop.style.top = top + 'px';
+      }
+
+      notePopClose.addEventListener('click', closeNotePop_);
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') closeNotePop_();
+      });
+      document.addEventListener('click', function (ev) {
+        if (notePop.style.display !== 'block') return;
+        if (notePop.contains(ev.target)) return;
+        if (ev.target && ev.target.closest && ev.target.closest('[data-note-trigger="1"]')) return;
+        closeNotePop_();
+      });
+
+      function copyText_(text, btnEl) {
+        function afterCopy_() {
+          showToast_('コピーしました:' + text);
+          var badge = btnEl.nextSibling;
+          if (badge && badge.className === 'copy-ok') badge.remove();
+          var ok = document.createElement('span');
+          ok.className = 'copy-ok';
+          ok.textContent = 'コピーしました:' + text;
+          btnEl.parentNode.insertBefore(ok, btnEl.nextSibling);
+          setTimeout(function () { if (ok.parentNode) ok.remove(); }, 1800);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(afterCopy_, function () {
+            fallbackCopy_(text);
+            afterCopy_();
+          });
+        } else {
+          fallbackCopy_(text);
+          afterCopy_();
+        }
+      }
+
+      function fallbackCopy_(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        ta.remove();
+      }
+
+      function ageCell(row) {
+        if (row.group || !row.target || row.main === row.target) return '—';
+        var ca = charMap[row.main];
+        var cb = charMap[row.target];
+        if (!ca || !cb || ca.age === null || ca.age === undefined || cb.age === null || cb.age === undefined) return '—';
+        if (ca.age > cb.age) return ca.age + '歳 > ' + cb.age + '歳（年下）';
+        if (ca.age < cb.age) return ca.age + '歳 < ' + cb.age + '歳（年上）';
+        return ca.age + '歳 = ' + cb.age + '歳（同年齢）';
+      }
+
+      function buildPersonNode_(charId) {
+        var c = charMap[charId];
+        var wrap = document.createElement('span');
+        wrap.className = 'person';
+        if (c && c.thumb) {
+          var img = document.createElement('img');
+          img.src = c.thumb;
+          img.alt = '';
+          img.loading = 'lazy';
+          wrap.appendChild(img);
+        }
+        var label = document.createElement('span');
+        label.textContent = c ? c.name : charId;
+        wrap.appendChild(label);
+        return wrap;
+      }
+
+      function buildGroupNode_(group) {
+        var box = document.createElement('div');
+        var head = document.createElement('div');
+        var badge = document.createElement('span');
+        badge.className = 'group-badge';
+        badge.textContent = 'グループ';
+        var title = document.createElement('strong');
+        title.textContent = group.name;
+        head.appendChild(badge);
+        head.appendChild(title);
+        box.appendChild(head);
+
+        if (group.members && group.members.length) {
+          var list = document.createElement('div');
+          list.className = 'group-members';
+          for (var i = 0; i < group.members.length; i++) {
+            var c = charMap[group.members[i]];
+            var chip = document.createElement('span');
+            chip.className = 'mini-member';
+            if (c && c.thumb) {
+              var img = document.createElement('img');
+              img.src = c.thumb;
+              img.alt = '';
+              img.loading = 'lazy';
+              chip.appendChild(img);
+            }
+            var n = document.createElement('span');
+            n.textContent = c ? c.name : group.members[i];
+            chip.appendChild(n);
+            list.appendChild(chip);
+          }
+          box.appendChild(list);
+        }
+        return box;
+      }
+
+      function buildCallsNode_(items) {
+        var wrap = document.createElement('div');
+        wrap.className = 'calls-inline';
+        if (!items || !items.length) {
+          var empty = document.createElement('span');
+          empty.style.color = '#9ca3af';
+          empty.textContent = '—';
+          wrap.appendChild(empty);
+          return wrap;
+        }
+        for (var i = 0; i < items.length; i++) {
+          if (i > 0) {
+            var sep = document.createElement('span');
+            sep.textContent = '、';
+            wrap.appendChild(sep);
+          }
+          (function (item) {
+            var token = document.createElement('span');
+            token.className = 'call-token';
+
+            var txt = document.createElement('span');
+            txt.className = 'call-text' + (item.note ? ' has-note' : '');
+            txt.textContent = item.text;
+            if (item.note) {
+              txt.setAttribute('data-note-trigger', '1');
+              txt.setAttribute('tabindex', '0');
+              txt.addEventListener('mouseenter', function () { openNotePop_(txt, item.text, item.note); });
+              txt.addEventListener('click', function () { openNotePop_(txt, item.text, item.note); });
+              txt.addEventListener('keydown', function (ev) {
+                if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openNotePop_(txt, item.text, item.note); }
+              });
+            }
+            token.appendChild(txt);
+
+            if (item.note) {
+              var nbtn = document.createElement('button');
+              nbtn.type = 'button';
+              nbtn.className = 'note-btn';
+              nbtn.textContent = '備考';
+              nbtn.setAttribute('data-note-trigger', '1');
+              nbtn.addEventListener('mouseenter', function () { openNotePop_(nbtn, item.text, item.note); });
+              nbtn.addEventListener('click', function () { openNotePop_(nbtn, item.text, item.note); });
+              token.appendChild(nbtn);
+            }
+
+            if (showCopy) {
+              var cbtn = document.createElement('button');
+              cbtn.type = 'button';
+              cbtn.className = 'copy-btn';
+              cbtn.textContent = 'コピー';
+              cbtn.addEventListener('click', function () { copyText_(item.text, cbtn); });
+              token.appendChild(cbtn);
+            }
+
+            wrap.appendChild(token);
+          })(items[i]);
+        }
+        return wrap;
+      }
+
+      function renderPanel_(sideKey, panelId, labelText) {
+        var panel = document.getElementById(panelId);
+        var st = sideState[sideKey];
+        panel.textContent = '';
+
+        var head = document.createElement('div');
+        head.className = 'panel-head';
+        var title = document.createElement('span');
+        title.className = 'panel-title';
+        title.textContent = labelText;
+
+        var modeGroup = document.createElement('div');
+        modeGroup.className = 'mode-group';
+        var btnFilter = document.createElement('button');
+        btnFilter.type = 'button';
+        btnFilter.className = 'mode-btn';
+        btnFilter.textContent = '絞り込み';
+        btnFilter.setAttribute('aria-pressed', String(!st.all));
+        btnFilter.addEventListener('click', function () { st.all = false; renderPanel_(sideKey, panelId, labelText); });
+
+        var btnAll = document.createElement('button');
+        btnAll.type = 'button';
+        btnAll.className = 'mode-btn';
+        btnAll.textContent = '全員';
+        btnAll.setAttribute('aria-pressed', String(st.all));
+        btnAll.addEventListener('click', function () { st.all = true; renderPanel_(sideKey, panelId, labelText); });
+
+        modeGroup.appendChild(btnFilter);
+        modeGroup.appendChild(btnAll);
+        head.appendChild(title);
+        head.appendChild(modeGroup);
+        panel.appendChild(head);
+
+        if (st.all) {
+          var note = document.createElement('p');
+          note.style.margin = '4px 0 0';
+          note.style.fontSize = '12px';
+          note.style.color = '#6b7280';
+          note.textContent = '全員が対象です（「絞り込み」に切り替えるとブランド・ユニット・個別キャラを選べます）。';
+          panel.appendChild(note);
+          return;
+        }
+
+        // ブランドタブ
+        var brandTabs = document.createElement('div');
+        brandTabs.className = 'brand-tabs';
+        var allTab = document.createElement('button');
+        allTab.type = 'button';
+        allTab.className = 'brand-tab' + (st.brandId === '' ? ' active' : '');
+        allTab.textContent = '全ブランド';
+        allTab.addEventListener('click', function () { st.brandId = ''; renderPanel_(sideKey, panelId, labelText); });
+        brandTabs.appendChild(allTab);
+
+        for (var i = 0; i < allBrands.length; i++) {
+          (function (b) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'brand-tab' + (st.brandId === b.id ? ' active' : '');
+            var dot = document.createElement('span');
+            dot.className = 'dot';
+            if (b.color && /^#[0-9a-fA-F]{3,8}$/.test(b.color)) dot.style.background = b.color;
+            var nm = document.createElement('span');
+            nm.textContent = b.name;
+            btn.appendChild(dot);
+            btn.appendChild(nm);
+            btn.addEventListener('click', function () { st.brandId = b.id; renderPanel_(sideKey, panelId, labelText); });
+            brandTabs.appendChild(btn);
+          })(allBrands[i]);
+        }
+        panel.appendChild(brandTabs);
+
+        // ユニット複数選択
+        var visibleUnits = allUnits.filter(function (u) {
+          return !st.brandId || (u.brandIds && u.brandIds.indexOf(st.brandId) !== -1);
+        });
+        if (visibleUnits.length) {
+          var unitList = document.createElement('div');
+          unitList.className = 'unit-list';
+          for (var uIdx = 0; uIdx < visibleUnits.length; uIdx++) {
+            (function (u) {
+              var active = Boolean(st.unitIds[u.id]);
+              var chip = document.createElement('button');
+              chip.type = 'button';
+              chip.className = 'unit-chip' + (active ? ' active' : '');
+              var dot = document.createElement('span');
+              dot.className = 'dot';
+              if (u.color && /^#[0-9a-fA-F]{3,8}$/.test(u.color)) dot.style.background = u.color;
+              var nm = document.createElement('span');
+              nm.textContent = u.name;
+              chip.appendChild(dot);
+              chip.appendChild(nm);
+              chip.addEventListener('click', function () {
+                if (st.unitIds[u.id]) {
+                  delete st.unitIds[u.id];
+                } else {
+                  st.unitIds[u.id] = true;
+                  // ユニット選択時に所属メンバーも自動選択
+                  for (var ci = 0; ci < allChars.length; ci++) {
+                    if (allChars[ci].unitIds && allChars[ci].unitIds.indexOf(u.id) !== -1) {
+                      st.charIds[allChars[ci].id] = true;
+                    }
+                  }
+                }
+                renderPanel_(sideKey, panelId, labelText);
+              });
+              unitList.appendChild(chip);
+            })(visibleUnits[uIdx]);
+          }
+          panel.appendChild(unitList);
+        }
+
+        // キャラ絞り込み入力
+        var searchRow = document.createElement('div');
+        searchRow.className = 'search-row';
+        var input = document.createElement('input');
+        input.type = 'search';
+        input.className = 'search-input';
+        input.placeholder = 'キャラ名で絞り込み';
+        input.value = st.keyword;
+        input.addEventListener('input', function () {
+          st.keyword = input.value.trim();
+          renderCharGrid_();
+        });
+        searchRow.appendChild(input);
+        panel.appendChild(searchRow);
+
+        var grid = document.createElement('div');
+        grid.className = 'char-grid';
+        panel.appendChild(grid);
+
+        function renderCharGrid_() {
+          grid.textContent = '';
+          var kw = st.keyword.toLowerCase();
+          var activeUnits = Object.keys(st.unitIds);
+          var list = allChars.filter(function (c) {
+            if (st.brandId && (!c.brandIds || c.brandIds.indexOf(st.brandId) === -1)) return false;
+            if (activeUnits.length) {
+              var hit = false;
+              for (var k = 0; k < activeUnits.length; k++) {
+                if (c.unitIds && c.unitIds.indexOf(activeUnits[k]) !== -1) { hit = true; break; }
+              }
+              if (!hit) return false;
+            }
+            if (kw && c.name.toLowerCase().indexOf(kw) === -1) return false;
+            return true;
+          });
+          for (var cIdx = 0; cIdx < list.length; cIdx++) {
+            (function (c) {
+              var chip = document.createElement('button');
+              chip.type = 'button';
+              chip.className = 'char-chip' + (st.charIds[c.id] ? ' selected' : '');
+              if (c.thumb) {
+                var img = document.createElement('img');
+                img.src = c.thumb;
+                img.alt = '';
+                img.loading = 'lazy';
+                chip.appendChild(img);
+              }
+              var nm = document.createElement('span');
+              nm.textContent = c.name;
+              chip.appendChild(nm);
+              chip.addEventListener('click', function () {
+                if (st.charIds[c.id]) delete st.charIds[c.id];
+                else st.charIds[c.id] = true;
+                renderPanel_(sideKey, panelId, labelText);
+              });
+              grid.appendChild(chip);
+            })(list[cIdx]);
+          }
+        }
+        renderCharGrid_();
+
+        var summary = document.createElement('div');
+        summary.className = 'selected-summary';
+        var selCount = Object.keys(st.charIds).length;
+        var countSpan = document.createElement('span');
+        countSpan.textContent = '選択中: ' + selCount + ' 人';
+        var clearSideBtn = document.createElement('button');
+        clearSideBtn.type = 'button';
+        clearSideBtn.className = 'btn';
+        clearSideBtn.style.padding = '3px 8px';
+        clearSideBtn.style.fontSize = '11px';
+        clearSideBtn.textContent = '選択を解除';
+        clearSideBtn.addEventListener('click', function () {
+          st.charIds = {};
+          st.unitIds = {};
+          renderPanel_(sideKey, panelId, labelText);
+        });
+        summary.appendChild(countSpan);
+        summary.appendChild(clearSideBtn);
+        panel.appendChild(summary);
+      }
+
+      function renderResults_() {
+        tableBody.textContent = '';
+        cardsWrap.textContent = '';
+        var total = allRows.length;
+        var visible = allRows.slice(0, shownCount);
+
+        tableWrap.style.display = total ? 'block' : 'none';
+        pageInfoEl.textContent = total ? visible.length + ' / ' + total + ' 行を表示中' : '';
+        pagerWrap.style.display = total > visible.length ? 'flex' : 'none';
+
+        for (var i = 0; i < visible.length; i++) {
+          var row = visible[i];
+          var ageText = ageCell(row);
+
+          // デスクトップ表
+          var tr = document.createElement('tr');
+          var td1 = document.createElement('td');
+          td1.className = 'col-1';
+          td1.appendChild(buildPersonNode_(row.main));
+
+          var td2 = document.createElement('td');
+          td2.className = 'col-2';
+          td2.appendChild(row.group ? buildGroupNode_(row.group) : buildPersonNode_(row.target));
+
+          var td3 = document.createElement('td');
+          td3.appendChild(buildCallsNode_(row.call));
+
+          var td4 = document.createElement('td');
+          td4.appendChild(buildCallsNode_(row.called));
+
+          var td5 = document.createElement('td');
+          td5.className = 'age-cell';
+          td5.textContent = ageText;
+
+          tr.appendChild(td1);
+          tr.appendChild(td2);
+          tr.appendChild(td3);
+          tr.appendChild(td4);
+          tr.appendChild(td5);
+          tableBody.appendChild(tr);
+
+          // モバイルカード (幅 600px 以下)
+          var card = document.createElement('article');
+          card.className = 'row-card';
+          var head = document.createElement('div');
+          head.className = 'row-card-head';
+          head.appendChild(buildPersonNode_(row.main));
+          var arrow = document.createElement('span');
+          arrow.textContent = '→';
+          head.appendChild(arrow);
+          head.appendChild(row.group ? buildGroupNode_(row.group) : buildPersonNode_(row.target));
+          card.appendChild(head);
+
+          var l1 = document.createElement('div');
+          l1.className = 'row-card-line';
+          var lb1 = document.createElement('span');
+          lb1.className = 'row-card-label';
+          lb1.textContent = COL_LABELS[2] + ':';
+          l1.appendChild(lb1);
+          l1.appendChild(buildCallsNode_(row.call));
+          card.appendChild(l1);
+
+          var l2 = document.createElement('div');
+          l2.className = 'row-card-line';
+          var lb2 = document.createElement('span');
+          lb2.className = 'row-card-label';
+          lb2.textContent = COL_LABELS[3] + ':';
+          l2.appendChild(lb2);
+          l2.appendChild(buildCallsNode_(row.called));
+          card.appendChild(l2);
+
+          if (ageText !== '—') {
+            var l3 = document.createElement('div');
+            l3.className = 'row-card-line age-cell';
+            var lb3 = document.createElement('span');
+            lb3.className = 'row-card-label';
+            lb3.textContent = COL_LABELS[4] + ':';
+            l3.appendChild(lb3);
+            l3.appendChild(document.createTextNode(ageText));
+            card.appendChild(l3);
+          }
+          cardsWrap.appendChild(card);
+        }
+      }
+
+      function runSearch_() {
+        showError_('');
+        closeNotePop_();
+        var mains = Object.keys(sideState.main.charIds);
+        var targets = Object.keys(sideState.target.charIds);
+        if (!sideState.main.all && mains.length === 0) {
+          showError_('呼ぶ側のキャラクターを1人以上選択するか、「全員」を選んでください。');
+          return;
+        }
+        if (!sideState.target.all && targets.length === 0) {
+          showError_('呼ばれる側のキャラクターを1人以上選択するか、「全員」を選んでください。');
+          return;
+        }
+
+        searchBtn.disabled = true;
+        statusEl.textContent = '検索中…';
+        google.script.run
+          .withSuccessHandler(function (res) {
+            searchBtn.disabled = false;
+            allRows = (res && Array.isArray(res.rows)) ? res.rows : [];
+            shownCount = PAGE_SIZE;
+            var grpCount = allRows.filter(function (r) { return Boolean(r.group); }).length;
+            statusEl.textContent = '検索結果: ' + allRows.length + ' 行（個別 ' + (allRows.length - grpCount) + ' 行 / グループ ' + grpCount + ' 行）';
+            renderResults_();
+          })
+          .withFailureHandler(function (err) {
+            searchBtn.disabled = false;
+            statusEl.textContent = '検索エラー';
+            showError_((err && err.message) ? err.message : String(err));
+          })
+          .searchAddressing({
+            mainAll: sideState.main.all,
+            mains: mains,
+            targetAll: sideState.target.all,
+            targets: targets,
+          });
+      }
+
+      searchBtn.addEventListener('click', runSearch_);
+      clearBtn.addEventListener('click', function () {
+        var sideM = allBrands.find(function (b) { return b.name === 'SideM'; });
+        var defaultBrandId = sideM ? sideM.id : '';
+        sideState.main = { all: false, brandId: defaultBrandId, unitIds: {}, charIds: {}, keyword: '' };
+        sideState.target = { all: true, brandId: defaultBrandId, unitIds: {}, charIds: {}, keyword: '' };
+        allRows = [];
+        renderPanel_('main', 'panelMain', COL_LABELS[0]);
+        renderPanel_('target', 'panelTarget', COL_LABELS[1]);
+        renderResults_();
+        statusEl.textContent = '条件をクリアしました。キャラを選択して検索してください。';
+      });
+      toggleCopyEl.addEventListener('change', function () {
+        showCopy = toggleCopyEl.checked;
+        renderResults_();
+      });
+      toggleStickyEl.addEventListener('change', function () {
+        tableWrap.classList.toggle('sticky-on', toggleStickyEl.checked);
+      });
+      moreBtn.addEventListener('click', function () {
+        shownCount += PAGE_SIZE;
+        renderResults_();
+      });
+      allBtn.addEventListener('click', function () {
+        shownCount = allRows.length;
+        renderResults_();
+      });
+
+      // 初期マスタ読み込み (初期ブランドは SideM)
+      var loadedChars = null;
+      var loadedMasters = null;
+      function initIfReady_() {
+        if (!loadedChars || !loadedMasters) return;
+        allChars = loadedChars;
+        charMap = {};
+        for (var i = 0; i < allChars.length; i++) charMap[allChars[i].id] = allChars[i];
+        allBrands = loadedMasters.brands || [];
+        allUnits = loadedMasters.units || [];
+        var sideM = allBrands.find(function (b) { return b.name === 'SideM'; });
+        var defaultBrandId = sideM ? sideM.id : '';
+        sideState.main.brandId = defaultBrandId;
+        sideState.target.brandId = defaultBrandId;
+        renderPanel_('main', 'panelMain', COL_LABELS[0]);
+        renderPanel_('target', 'panelTarget', COL_LABELS[1]);
+        statusEl.textContent = '準備完了。呼ぶ側・呼ばれる側を選んで「検索する」を押してください。';
+      }
+
+      google.script.run
+        .withSuccessHandler(function (c) { loadedChars = c || []; initIfReady_(); })
+        .withFailureHandler(function (err) { showError_((err && err.message) ? err.message : String(err)); })
+        .getCharacters(false);
+
+      google.script.run
+        .withSuccessHandler(function (m) { loadedMasters = m || { brands: [], units: [] }; initIfReady_(); })
+        .withFailureHandler(function (err) { showError_((err && err.message) ? err.message : String(err)); })
+        .getMasters(false);
+    })();
+  </script>
+</body>
+</html>

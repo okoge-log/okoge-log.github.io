@@ -1172,3 +1172,8 @@ npm run images:sync:costumes -- --upload
    でデプロイし、発行された Web アプリ URL をコピーする。
 4. GitHub の **Settings → Secrets and variables → Actions → Variables** に `PUBLIC_GAS_CALLTABLE_API_URL` として登録し、次回デプロイ（または `deploy.yml` の手動実行）で反映する。
 5. シート編集時は `onEdit` でキャッシュが自動クリアされます（即時再構築したい場合はシート上部メニューの **呼称表 API → キャッシュを更新する**、または API URL に `?refresh=1` を付けてアクセス）。`CacheService` の 1 キー 100KB 上限に対応するため 90KB ごとに自動チャンク分割キャッシュ（最大 6 時間）されます。
+
+#### 個人管理用 GAS アプリ・サムネイル配信基盤（`gas/call-table-admin/`・`thumb-host/`）
+
+- **個人管理用 GAS アプリ (`gas/call-table-admin/`)**: 呼称レコード作成 (`Seed.gs`)・管理用検索 UI (`searchui.html`) を持つ `clasp` プロジェクトです。シートへの書き込み権限を持つため、`appsscript.json` は必ず `access: "MYSELF"` を維持します。セットアップ・`clasp push`・スクリプトプロパティ設定の手順は [`gas/call-table-admin/README.md`](../gas/call-table-admin/README.md) を参照してください。
+- **サムネイル配信基盤 (`thumb-host/`)**: Cloudflare Workers 静的アセット (`workers.dev/thumbs`) 用の `wrangler.jsonc`・`public/robots.txt`・`public/_headers` を同梱しています。実サムネイル画像は `.gitignore` で除外し、手元での変換・命名チェック・デプロイには `npm run thumbs:prepare` / `npm run thumbs:check` / `npm run thumbs:deploy` (`scripts/prepare-thumbs.mjs`) を使用します。詳細は [`thumb-host/README.md`](../thumb-host/README.md) を参照してください。

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>呼称レコード作成</title>
+  <style>
+    :root { --accent: #0fbe94; --accent-dark: #098f6f; --accent-soft: #e6f9f4; --bg: #f6f7f8; --card: #ffffff; --border: #dfe3e8; --text: #1f2937; --muted: #6b7280; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 20px 14px 56px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+    h1 { margin: 0; font-size: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .tabs { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 14px; }
+    .tab-btn { border: 0; background: #fff; padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--muted); }
+    .tab-btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    select, input[type="text"] { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 14px; background: #fff; }
+    .checks { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+    .check-item { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+    .btn, .link-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 700; border: 1px solid var(--border); background: #fff; color: var(--text); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .hint { font-size: 12px; color: var(--muted); }
+    .err { padding: 10px 12px; border-radius: 8px; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; margin-bottom: 12px; display: none; }
+    .ok { padding: 10px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-dark); border: 1px solid #99f6e4; margin-bottom: 12px; display: none; }
+    .preview-list { max-height: 240px; overflow-y: auto; margin: 10px 0 0; padding-left: 20px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>呼称レコード作成 (スプレッドシート追記)</h1>
+      <a id="linkIndex" class="link-btn" href="?page=index">メニューへ戻る</a>
+    </header>
+
+    <div id="errBox" class="err" role="alert"></div>
+    <div id="okBox" class="ok" role="status"></div>
+
+    <div class="card">
+      <div class="tabs" role="group" aria-label="作成モード">
+        <button id="tabBulk" class="tab-btn" type="button" aria-pressed="true">一括作成</button>
+        <button id="tabPair" class="tab-btn" type="button" aria-pressed="false">ピンポイント作成</button>
+      </div>
+
+      <!-- 一括作成フォーム -->
+      <div id="bulkForm">
+        <div class="field">
+          <label for="bulkSpeaker">呼ぶ側のキャラクター</label>
+          <select id="bulkSpeaker"></select>
+        </div>
+
+        <div class="field">
+          <label>対象ブランド (未選択なら全ブランド)</label>
+          <div id="bulkBrands" class="checks"></div>
+        </div>
+
+        <div class="field">
+          <label>ブランド一致条件</label>
+          <div class="checks">
+            <label class="check-item"><input type="radio" name="brandMatch" value="any" checked />いずれかに一致 (OR)</label>
+            <label class="check-item"><input type="radio" name="brandMatch" value="all" />すべてに一致 (AND)</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>対象キャラクタータイプ (未選択なら全タイプ)</label>
+          <div id="bulkTypes" class="checks"></div>
+        </div>
+
+        <div class="field">
+          <label class="check-item"><input id="bulkIncludeSelf" type="checkbox" />本人 (A → A 一人称) も条件に一致すれば作成する</label>
+        </div>
+
+        <div class="field">
+          <label for="bulkText">呼び方テキスト (空欄なら未入力枠として作成)</label>
+          <input id="bulkText" type="text" placeholder="空欄可" />
+        </div>
+
+        <div class="field">
+          <label for="bulkSelfText">本人向け呼び方 (一人称。空欄可)</label>
+          <input id="bulkSelfText" type="text" placeholder="空欄可" />
+        </div>
+      </div>
+
+      <!-- ピンポイント作成フォーム -->
+      <div id="pairForm" style="display:none;">
+        <div class="field">
+          <label for="pairSpeaker">呼ぶ側のキャラクター (A)</label>
+          <select id="pairSpeaker"></select>
+        </div>
+        <div class="field">
+          <label for="pairTarget">呼ばれる側のキャラクター (B)</label>
+          <select id="pairTarget"></select>
+        </div>
+        <div class="field">
+          <label for="pairText">A → B の呼び方 (空欄可)</label>
+          <input id="pairText" type="text" placeholder="空欄可" />
+        </div>
+        <div class="field">
+          <label class="check-item"><input id="pairReverse" type="checkbox" />逆方向 (B → A) も同時に作成する</label>
+        </div>
+        <div class="field">
+          <label for="pinRevText">B → A の呼び方 (空欄可)</label>
+          <input id="pinRevText" type="text" placeholder="空欄可" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="previewBtn" class="btn" type="button">プレビュー</button>
+        <button id="runBtn" class="btn btn-primary" type="button" disabled>作成する</button>
+        <span id="guardHint" class="hint">プレビューを実行すると、同じ条件のときだけ「作成する」を押せます。</span>
+      </div>
+    </div>
+
+    <div id="previewCard" class="card" style="display:none;">
+      <strong id="previewTitle">プレビュー結果</strong>
+      <p id="previewSummary" style="margin:6px 0 0; font-size:13px;"></p>
+      <ul id="previewList" class="preview-list"></ul>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var APP_URL = <?= JSON.stringify(appUrl) ?>;
+      if (APP_URL) document.getElementById('linkIndex').setAttribute('href', APP_URL + '?page=index');
+
+      var mode = 'bulk';
+      var lastPreviewSig = '';
+      var lastPreviewNewCount = 0;
+      var optionChars = [];
+
+      var errBox = document.getElementById('errBox');
+      var okBox = document.getElementById('okBox');
+      var tabBulk = document.getElementById('tabBulk');
+      var tabPair = document.getElementById('tabPair');
+      var bulkForm = document.getElementById('bulkForm');
+      var pairForm = document.getElementById('pairForm');
+      var bulkSpeaker = document.getElementById('bulkSpeaker');
+      var bulkBrands = document.getElementById('bulkBrands');
+      var bulkTypes = document.getElementById('bulkTypes');
+      var bulkIncludeSelf = document.getElementById('bulkIncludeSelf');
+      var bulkText = document.getElementById('bulkText');
+      var bulkSelfText = document.getElementById('bulkSelfText');
+      var pairSpeaker = document.getElementById('pairSpeaker');
+      var pairTarget = document.getElementById('pairTarget');
+      var pairText = document.getElementById('pairText');
+      var pairReverse = document.getElementById('pairReverse');
+      var pinRevText = document.getElementById('pinRevText');
+      var previewBtn = document.getElementById('previewBtn');
+      var runBtn = document.getElementById('runBtn');
+      var guardHint = document.getElementById('guardHint');
+      var previewCard = document.getElementById('previewCard');
+      var previewTitle = document.getElementById('previewTitle');
+      var previewSummary = document.getElementById('previewSummary');
+      var previewList = document.getElementById('previewList');
+
+      function showErr_(msg) {
+        errBox.textContent = msg || '';
+        errBox.style.display = msg ? 'block' : 'none';
+      }
+      function showOk_(msg) {
+        okBox.textContent = msg || '';
+        okBox.style.display = msg ? 'block' : 'none';
+      }
+
+      function findCharName_(id) {
+        for (var i = 0; i < optionChars.length; i++) {
+          if (optionChars[i].id === id) return optionChars[i].name;
+        }
+        return '';
+      }
+
+      function buildCfg_() {
+        if (mode === 'bulk') {
+          var brands = [];
+          var bInputs = bulkBrands.querySelectorAll('input[type="checkbox"]:checked');
+          for (var i = 0; i < bInputs.length; i++) brands.push(bInputs[i].value);
+          var types = [];
+          var tInputs = bulkTypes.querySelectorAll('input[type="checkbox"]:checked');
+          for (var j = 0; j < tInputs.length; j++) types.push(tInputs[j].value);
+          var matchEl = document.querySelector('input[name="brandMatch"]:checked');
+          var sid = bulkSpeaker.value;
+          return {
+            mode: 'bulk',
+            speakerId: sid,
+            speaker: findCharName_(sid),
+            brands: brands,
+            brandMatch: matchEl ? matchEl.value : 'any',
+            targetType: types,
+            includeSelf: bulkIncludeSelf.checked,
+            text: bulkText.value.trim(),
+            selfText: bulkSelfText.value.trim(),
+          };
+        }
+        var psid = pairSpeaker.value;
+        var ptid = pairTarget.value;
+        return {
+          mode: 'pair',
+          speakerId: psid,
+          speaker: findCharName_(psid),
+          targetId: ptid,
+          target: findCharName_(ptid),
+          includeReverse: pairReverse.checked,
+          text: pairText.value.trim(),
+          reverseText: pinRevText.value.trim(),
+        };
+      }
+
+      function invalidatePreview_() {
+        var sig = JSON.stringify(buildCfg_());
+        var same = Boolean(lastPreviewSig) && sig === lastPreviewSig && lastPreviewNewCount > 0;
+        runBtn.disabled = !same;
+        guardHint.textContent = same
+          ? 'プレビュー済みの条件と一致しています。「作成する」で追記できます。'
+          : '条件が変更されたか未プレビューです。先に「プレビュー」を実行してください。';
+      }
+
+      function switchMode_(next) {
+        mode = next;
+        tabBulk.setAttribute('aria-pressed', String(mode === 'bulk'));
+        tabPair.setAttribute('aria-pressed', String(mode === 'pair'));
+        bulkForm.style.display = mode === 'bulk' ? 'block' : 'none';
+        pairForm.style.display = mode === 'pair' ? 'block' : 'none';
+        invalidatePreview_();
+      }
+
+      tabBulk.addEventListener('click', function () { switchMode_('bulk'); });
+      tabPair.addEventListener('click', function () { switchMode_('pair'); });
+      document.querySelector('.card').addEventListener('change', invalidatePreview_);
+      document.querySelector('.card').addEventListener('input', invalidatePreview_);
+
+      function renderPreview_(res) {
+        previewCard.style.display = 'block';
+        previewTitle.textContent = 'プレビュー: ' + (res.label || '');
+        var summary = '対象合計 ' + res.total + ' 件 / 既存スキップ ' + res.existing + ' 件 / 新規作成 ' + res.newCount + ' 件';
+        if (res.selfSkipped) summary += '（本人は指定条件外のためスキップ）';
+        previewSummary.textContent = summary;
+        previewList.textContent = '';
+        var names = res.names || [];
+        var limit = Math.min(names.length, 200);
+        for (var i = 0; i < limit; i++) {
+          var li = document.createElement('li');
+          li.textContent = names[i];
+          previewList.appendChild(li);
+        }
+        if (names.length > limit) {
+          var more = document.createElement('li');
+          more.textContent = '…ほか ' + (names.length - limit) + ' 件';
+          previewList.appendChild(more);
+        }
+      }
+
+      previewBtn.addEventListener('click', function () {
+        showErr_('');
+        showOk_('');
+        var cfg = buildCfg_();
+        var sig = JSON.stringify(cfg);
+        previewBtn.disabled = true;
+        runBtn.disabled = true;
+        google.script.run
+          .withSuccessHandler(function (res) {
+            previewBtn.disabled = false;
+            lastPreviewSig = sig;
+            lastPreviewNewCount = res ? res.newCount : 0;
+            renderPreview_(res);
+            invalidatePreview_();
+          })
+          .withFailureHandler(function (err) {
+            previewBtn.disabled = false;
+            showErr_((err && err.message) ? err.message : String(err));
+          })
+          .previewSeed(cfg);
+      });
+
+      runBtn.addEventListener('click', function () {
+        showErr_('');
+        showOk_('');
+        var cfg = buildCfg_();
+        if (JSON.stringify(cfg) !== lastPreviewSig) {
+          invalidatePreview_();
+          return;
+        }
+        previewBtn.disabled = true;
+        runBtn.disabled = true;
+        google.script.run
+          .withSuccessHandler(function (res) {
+            previewBtn.disabled = false;
+            lastPreviewSig = '';
+            lastPreviewNewCount = 0;
+            renderPreview_(res);
+            showOk_('作成完了: ' + res.created + ' 件を「呼称」シートへ追記しました（既存スキップ ' + res.existing + ' 件）。');
+            invalidatePreview_();
+          })
+          .withFailureHandler(function (err) {
+            previewBtn.disabled = false;
+            showErr_((err && err.message) ? err.message : String(err));
+            invalidatePreview_();
+          })
+          .runSeed(cfg);
+      });
+
+      function fillCharSelect_(selectEl, chars) {
+        selectEl.textContent = '';
+        for (var i = 0; i < chars.length; i++) {
+          var opt = document.createElement('option');
+          opt.value = chars[i].id;
+          opt.textContent = chars[i].name + ' (' + chars[i].id + ')';
+          selectEl.appendChild(opt);
+        }
+      }
+
+      google.script.run
+        .withSuccessHandler(function (opts) {
+          optionChars = (opts && opts.chars) || [];
+          fillCharSelect_(bulkSpeaker, optionChars);
+          fillCharSelect_(pairSpeaker, optionChars);
+          fillCharSelect_(pairTarget, optionChars);
+
+          var brands = (opts && opts.brands) || [];
+          for (var i = 0; i < brands.length; i++) {
+            var lb = document.createElement('label');
+            lb.className = 'check-item';
+            var cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.value = brands[i].id;
+            lb.appendChild(cb);
+            lb.appendChild(document.createTextNode(brands[i].name));
+            bulkBrands.appendChild(lb);
+          }
+
+          var types = (opts && opts.types) || [];
+          for (var j = 0; j < types.length; j++) {
+            var lt = document.createElement('label');
+            lt.className = 'check-item';
+            var ct = document.createElement('input');
+            ct.type = 'checkbox';
+            ct.value = types[j];
+            lt.appendChild(ct);
+            lt.appendChild(document.createTextNode(types[j]));
+            bulkTypes.appendChild(lt);
+          }
+          invalidatePreview_();
+        })
+        .withFailureHandler(function (err) {
+          showErr_((err && err.message) ? err.message : String(err));
+        })
+        .getSeedOptions();
+    })();
+  </script>
+</body>
+</html>

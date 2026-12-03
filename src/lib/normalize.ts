@@ -151,11 +151,12 @@ function normalizeCharacters(raw: unknown): CallTableCharacter[] {
       const thumb = sanitizePublicThumbUrl(r.thumb);
       const ageLabel = str(r.ageLabel);
       const type = str(r.type);
+      const rawAge = toFiniteNum(r.age);
       return {
         id: str(r.id),
         name: str(r.name),
         no: toFiniteNum(r.no),
-        age: toFiniteNum(r.age),
+        age: rawAge !== null && rawAge > 0 ? rawAge : null,
         ...(ageLabel ? { ageLabel } : {}),
         ...(type ? { type } : {}),
         ...(thumb ? { thumb } : {}),
@@ -164,6 +165,23 @@ function normalizeCharacters(raw: unknown): CallTableCharacter[] {
       };
     })
     .sort((a, b) => (a.no ?? Number.POSITIVE_INFINITY) - (b.no ?? Number.POSITIVE_INFINITY) || a.name.localeCompare(b.name, 'ja'));
+}
+
+/**
+ * 呼称表の年齢差表記を生成する (HANDOFF.md 4.3 準拠)
+ * かっこ内は呼ばれる側から見た関係。グループ行・一人称行・年齢未設定は '—'。
+ */
+export function formatCallAgeDiff(
+  callerAge: number | null | undefined,
+  targetAge: number | null | undefined,
+  opts?: { isGroup?: boolean; isSelf?: boolean },
+): string {
+  if (opts?.isGroup || opts?.isSelf) return '—';
+  if (callerAge === null || callerAge === undefined || targetAge === null || targetAge === undefined) return '—';
+  if (!Number.isFinite(callerAge) || !Number.isFinite(targetAge) || callerAge <= 0 || targetAge <= 0) return '—';
+  if (callerAge > targetAge) return `${callerAge}歳 > ${targetAge}歳（年下）`;
+  if (callerAge < targetAge) return `${callerAge}歳 < ${targetAge}歳（年上）`;
+  return `${callerAge}歳 = ${targetAge}歳（同年齢）`;
 }
 
 export function normalizeCallTable(raw: unknown, charById?: Map<string, CallTableCharacter>): CallEntry[] {

@@ -43,6 +43,9 @@
     "sync:sheets": "node scripts/sync-sheets.mjs",
     "images:sync": "node scripts/sync-local-images.mjs",
     "images:sync:costumes": "node scripts/sync-local-images.mjs --db costumes,costume-types",
+    "thumbs:prepare": "node scripts/prepare-thumbs.mjs",
+    "thumbs:check": "node scripts/prepare-thumbs.mjs --check",
+    "thumbs:deploy": "node scripts/prepare-thumbs.mjs --deploy",
     "verify:private": "node scripts/verify-no-private-images.mjs"
   },
   "dependencies": {
