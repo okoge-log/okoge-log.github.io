@@ -110,7 +110,7 @@ const title = type?.name ? `${type.name} / ${entry.character || entry.name}` : e
       }
       {entry.note && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">備考</dt><dd class="whitespace-pre-line">{entry.note}</dd></div>}
       {entry.imageCredit && <div><dt class="mb-1 text-xs font-medium text-stone-500">画像提供</dt><dd>{entry.imageCredit}</dd></div>}
-      {entry.cardIds.length > 0 && <div><dt class="mb-1 text-xs font-medium text-stone-500">関連フォト&amp;カード</dt><dd>{entry.cardIds.length}件</dd></div>}
+      {entry.cardIds.length > 0 && <div><dt class="mb-1 text-xs font-medium text-stone-500">関連フォト&amp;カード</dt><dd><a href={withBase(`/cards/?costume=${encodeURIComponent(entry.id)}`)}>{entry.cardIds.length}件のカードを見る</a></dd></div>}
       {
         /^https?:\/\//.test(entry.wikiUrl) && (
           <div class="sm:col-span-2">

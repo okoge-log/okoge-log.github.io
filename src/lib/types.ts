@@ -284,3 +284,35 @@ export interface DocumentEntry {
   imageCount: number;
   publicImages: Record<string, string>;
 }
+
+/** フォト&カードDB。画像は常に個人用 (公開用のパスはデータに持たない) */
+export interface CardEntry {
+  id: string;
+  name: string;
+  rarity: string;
+  media: string;
+  seriesIds: string[];
+  seriesNames: string[];
+  characters: string[];
+  mainCharacters: string[];
+  units: string[];
+  relatedCharacters: string[];
+  /** 衣装種類DB (衣装の種類) への紐づけ */
+  costumeTypeIds: string[];
+  /** 衣装＆立ち絵DB (立ち絵・SDキャラ) への紐づけ。衣装＆立ち絵側の関連カードから逆引き */
+  costumeIds: string[];
+  relatedIds: string[];
+  costumeName: string;
+  /** 劇中劇の役名 */
+  role: string;
+  playScene: boolean;
+  tourType: string;
+  tourNo1: string;
+  tourNo2: string;
+  text: string;
+  note: string;
+  wikiUrl: string;
+  date: string;
+  order: number;
+  imageCount: number;
+}

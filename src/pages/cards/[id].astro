@@ -1,0 +1,132 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CostumeGallery from '../../components/CostumeGallery.astro';
+import LocalImagePanel from '../../components/LocalImagePanel.astro';
+import { loadCardsAtBuild } from '../../lib/cards-bundled';
+import { loadCharactersAtBuild } from '../../lib/characters';
+import { loadCostumeTypesAtBuild, loadCostumesAtBuild } from '../../lib/costumes-bundled';
+import { thumbnailByName } from '../../lib/thumbnail';
+import { withBase } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const [cards, characters, costumes, types] = await Promise.all([loadCardsAtBuild(), loadCharactersAtBuild(), loadCostumesAtBuild(), loadCostumeTypesAtBuild()]);
+  const typeById = new Map(types.map((t) => [t.id, { id: t.id, name: t.name }]));
+  const charId = new Map(characters.map((c) => [c.name, c.id]));
+  const cardById = new Map(cards.map((c) => [c.id, { id: c.id, name: c.name, rarity: c.rarity }]));
+  const costumeById = new Map(costumes.map((c) => [c.id, { id: c.id, name: c.name }]));
+  return cards.map((entry) => ({ params: { id: entry.id }, props: { entry, charId, cardById, costumeById, typeById } }));
+}
+
+const { entry, charId, cardById, costumeById, typeById } = Astro.props;
+const q = (k: string, v: string) => withBase(`/cards/?${k}=${encodeURIComponent(v)}`);
+const chars = [...new Set([...entry.mainCharacters, ...entry.characters])];
+const related = entry.relatedIds.map((id) => cardById.get(id)).filter((c) => !!c);
+const costumeTypes = entry.costumeTypeIds.map((id) => typeById.get(id)).filter((t) => !!t);
+const costumes = entry.costumeIds.map((id) => costumeById.get(id)).filter((c) => !!c);
+const tourLabel = [entry.tourType, entry.tourNo1, entry.tourNo2].filter(Boolean).join(' / ');
+---
+
+<BaseLayout title={entry.name} description={entry.text.replace(/\s+/g, ' ').slice(0, 120) || `${entry.name}のフォト&カード`}>
+  <article class="mx-auto max-w-4xl">
+    <p class="mb-4 text-sm"><a href={withBase('/cards/')}>&larr; カード一覧へ戻る</a></p>
+
+    <header class="mb-6">
+      <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
+        {entry.rarity && <a href={q('rarity', entry.rarity)} class="rounded bg-accent-50 px-1.5 py-0.5 font-bold text-accent-800 no-underline">{entry.rarity}</a>}
+        {entry.media && <a href={q('media', entry.media)}>{entry.media}</a>}
+        {entry.date && <span>{entry.date.slice(0, 7).replace('-', '年')}月</span>}
+        {entry.playScene && <span class="rounded bg-stone-100 px-1.5 py-0.5">劇中劇の場面</span>}
+      </p>
+      <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+    </header>
+
+    <dl class="card mb-8 grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">
+      {
+        entry.seriesIds.length > 0 && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">シリーズ(イベント・ガシャ)</dt>
+            <dd class="space-y-1">
+              {entry.seriesIds.map((id, i) => (
+                <p>
+                  <a href={withBase(`/series/${encodeURIComponent(id)}/`)}>{entry.seriesNames[i] || id}</a>
+                  <a class="ml-2 text-[11px]" href={q('series', id)}>このシリーズのカード一覧</a>
+                </p>
+              ))}
+            </dd>
+          </div>
+        )
+      }
+      {
+        chars.length > 0 && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">キャラクター</dt>
+            <dd class="flex flex-wrap items-center gap-2">
+              {chars.map((n) => (
+                <span class="inline-flex items-center gap-1.5">
+                  <a href={q('character', n)} class="chip gap-1.5 !pl-1.5 no-underline">
+                    {thumbnailByName(n) && <img src={thumbnailByName(n)} alt="" width="20" height="20" class="h-5 w-5 rounded-full bg-white object-cover" />}
+                    {n}
+                  </a>
+                  {charId.get(n) && <a class="text-[11px]" href={withBase(`/characters/${encodeURIComponent(charId.get(n)!)}/`)}>プロフィール</a>}
+                </span>
+              ))}
+            </dd>
+          </div>
+        )
+      }
+      {entry.units.length > 0 && <div><dt class="mb-1 text-xs font-medium text-stone-500">ユニット</dt><dd class="flex flex-wrap gap-1.5">{entry.units.map((u) => <a href={q('unit', u)} class="chip no-underline">{u}</a>)}</dd></div>}
+      {entry.relatedCharacters.length > 0 && <div><dt class="mb-1 text-xs font-medium text-stone-500">関連キャラクター</dt><dd class="flex flex-wrap gap-1.5">{entry.relatedCharacters.map((n) => <span class="chip">{n}</span>)}</dd></div>}
+      {entry.role && <div><dt class="mb-1 text-xs font-medium text-stone-500">劇中劇の役名</dt><dd>{entry.role}</dd></div>}
+      {tourLabel && <div><dt class="mb-1 text-xs font-medium text-stone-500">ツアマスのカード種別・識別番号</dt><dd>{tourLabel}</dd></div>}
+      {entry.costumeName && <div><dt class="mb-1 text-xs font-medium text-stone-500">衣装名(手入力)</dt><dd>{entry.costumeName}</dd></div>}
+      {
+        costumeTypes.length > 0 && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">衣装</dt>
+            <dd class="flex flex-wrap gap-1.5">{costumeTypes.map((t) => <a href={withBase(`/costume-types/${encodeURIComponent(t!.id)}/`)} class="chip no-underline">{t!.name}</a>)}</dd>
+          </div>
+        )
+      }
+      {
+        costumes.length > 0 && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">関連する立ち絵・SDキャラ</dt>
+            <dd class="flex flex-wrap gap-1.5">{costumes.map((c) => <a href={withBase(`/costumes/${encodeURIComponent(c!.id)}/`)} class="chip no-underline">{c!.name}</a>)}</dd>
+          </div>
+        )
+      }
+      {
+        related.length > 0 && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">関連カード</dt>
+            <dd class="flex flex-wrap gap-1.5">{related.map((c) => <a href={withBase(`/cards/${encodeURIComponent(c!.id)}/`)} class="chip no-underline">{c!.rarity && <span class="mr-1 font-bold">{c!.rarity}</span>}{c!.name}</a>)}</dd>
+          </div>
+        )
+      }
+      {entry.text && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">テキスト</dt><dd class="whitespace-pre-line rounded-lg bg-stone-50 p-3 leading-relaxed">{entry.text}</dd></div>}
+      {entry.note && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">備考</dt><dd class="whitespace-pre-line">{entry.note}</dd></div>}
+      {
+        /^https?:\/\//.test(entry.wikiUrl) && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">外部リンク(非公式Wiki)</dt>
+            <dd>
+              <a href={entry.wikiUrl} target="_blank" rel="noopener noreferrer">{decodeURIComponent(entry.wikiUrl).replace(/^https?:\/\//, '')}<span aria-hidden="true"> ↗</span></a>
+              <span class="ml-2 text-xs text-stone-500">第三者サイトです。リンク先が閲覧できなくなる場合があります。</span>
+            </dd>
+          </div>
+        )
+      }
+    </dl>
+
+    <CostumeGallery db="cards" id={entry.id} count={entry.imageCount} alt={entry.name} />
+    {entry.imageCount > 0 && <LocalImagePanel prefix="local" privateNote rule="ファイル名とキーの一致(<カードID>_<連番>.webp など。下のカードIDを参照)で自動的に紐づけます。" />}
+    {entry.imageCount > 0 && <p class="-mt-4 mb-8 text-xs text-stone-500">カードID: <code>{entry.id}</code>(ファイル名の例: <code>{entry.id}_1.webp</code>、または <code>{entry.id}/1.webp</code>)</p>}
+
+    <p class="text-xs leading-relaxed text-stone-500">非公式の個人まとめです。カード名・テキスト・画像などの権利は各権利者に帰属します。</p>
+  </article>
+</BaseLayout>
+
+<script>
+  import { initGalleryLocal } from '../../scripts/gallery-local';
+  initGalleryLocal();
+</script>
