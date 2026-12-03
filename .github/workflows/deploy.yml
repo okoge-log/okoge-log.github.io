@@ -29,6 +29,8 @@ jobs:
       - uses: actions/configure-pages@v5
         id: pages
       - run: npm ci
+      - name: データ整合性チェック
+        run: npm run check:data
       - name: Build
         run: npm run build
         env:
