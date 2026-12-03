@@ -73,6 +73,7 @@ npm run preview        # ビルド結果を確認
 | `IMAGE_OUT_DIR` | (スクリプト用。`PUBLIC_` ではなくブラウザへは出ません)個人用画像の出力先。`--out <dir>` でも指定可。既定 `image-out/`。リポジトリ外 (例: `~/private-images`) を推奨 |
 | `PUBLIC_R2_PRIVATE_BASE_URL` | 個人用画像のバケット(Cloudflare Access で保護)のURL。**公開サイトのビルドでは必ず未設定にしてください**(`PUBLIC_` の値は配信物に埋め込まれます)。未設定だと個人用画像は表示されず、プレースホルダーになります。設定は自分専用の閲覧環境のビルドだけ。詳細は「個人用画像の置き場所とアクセス保護」 |
 | `PUBLIC_SITE_TITLE` / `PUBLIC_SITE_DESCRIPTION` | サイト名・説明文(未設定時は `src/config/site.ts` の既定値) |
+| `PUBLIC_BRAND_COLOR` | サイト全体のブランドカラー(既定: `#0fbe94`)。`src/config/site.ts` の `theme.brandColor` からも変更でき、CSS変数と `theme-color` に一元反映されます |
 | `SITE_URL` / `BASE_PATH` | ビルド時の `site` / `base`。既定は `https://okoge-log.github.io` と `/` |
 
 サブドメイン分離(`db.example.com` / `blog.example.com` など)で横展開する場合も、`src/config/site.ts` と環境変数を書き換えるだけで済む設計です。

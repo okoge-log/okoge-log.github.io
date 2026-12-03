@@ -4,16 +4,48 @@
 @theme {
   --font-sans: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', Meiryo, system-ui,
     sans-serif;
-  --color-accent-50: #fbf6ee;
-  --color-accent-100: #f4e8d3;
-  --color-accent-200: #e8cfa6;
-  --color-accent-300: #d9b074;
-  --color-accent-400: #c99350;
-  --color-accent-500: #b87a38;
-  --color-accent-600: #9c6230;
-  --color-accent-700: #7d4d28;
-  --color-accent-800: #663f26;
-  --color-accent-900: #55361f;
+  /* ブランドカラー (#0fbe94) と WCAG AA 準拠の派生スケール */
+  --color-brand: #0fbe94;
+  --color-accent-50: #edfcf8;
+  --color-accent-100: #d3f8ed;
+  --color-accent-200: #aaf0dc;
+  --color-accent-300: #72e3c5;
+  --color-accent-400: #34cfa8;
+  --color-accent-500: #0fbe94;
+  --color-accent-600: #097f64;
+  --color-accent-700: #086651;
+  --color-accent-800: #075041;
+  --color-accent-900: #063f34;
+}
+
+:root {
+  --brand-color: var(--color-accent-500);
+  --brand-soft: var(--color-accent-50);
+  --brand-soft-strong: var(--color-accent-100);
+  --brand-border: var(--color-accent-200);
+  --brand-border-hover: var(--color-accent-400);
+  /* 白文字とコントラスト比 4.96:1 (WCAG AA 合格) */
+  --brand-solid: var(--color-accent-600);
+  --brand-solid-hover: var(--color-accent-700);
+  --brand-on-solid: #ffffff;
+  /* ブランド原色 (#0fbe94) 上の暗色文字 (コントラスト比 6.12:1) */
+  --brand-on-primary: #042f26;
+  --brand-text: var(--color-accent-700);
+  --brand-text-strong: var(--color-accent-800);
+  --brand-focus: var(--color-accent-600);
+}
+
+[data-theme='dark'] {
+  --brand-soft: #063f34;
+  --brand-soft-strong: #075041;
+  --brand-border: #086651;
+  --brand-border-hover: var(--color-accent-400);
+  --brand-solid: var(--color-accent-500);
+  --brand-solid-hover: var(--color-accent-400);
+  --brand-on-solid: #042f26;
+  --brand-text: var(--color-accent-300);
+  --brand-text-strong: var(--color-accent-200);
+  --brand-focus: var(--color-accent-400);
 }
 
 @layer base {
@@ -23,27 +55,36 @@
   body {
     @apply bg-stone-50 text-stone-800 antialiased;
   }
+  a {
+    @apply text-accent-700 underline decoration-accent-300 underline-offset-2 transition-colors hover:text-accent-900;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--brand-solid);
+  }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-accent-600;
+    outline: 2px solid var(--brand-focus);
+    outline-offset: 2px;
   }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-accent-600 bg-accent-600 px-4 py-2 text-sm font-medium text-white no-underline transition hover:bg-accent-700 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-accent-600 bg-accent-600 px-4 py-2 text-sm font-medium text-white no-underline transition hover:border-accent-700 hover:bg-accent-700 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 no-underline transition hover:border-accent-400 hover:bg-accent-50 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 no-underline transition hover:border-accent-400 hover:bg-accent-50 hover:text-accent-800 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .field {
-    @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800 placeholder:text-stone-400;
+    @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800 placeholder:text-stone-400 transition focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-200;
   }
   .chip {
-    @apply inline-flex items-center rounded-full border border-stone-300 bg-white px-3 py-1 text-xs text-stone-600 no-underline transition hover:border-accent-400;
+    @apply inline-flex items-center rounded-full border border-stone-300 bg-white px-3 py-1 text-xs text-stone-600 no-underline transition hover:border-accent-400 hover:bg-accent-50 hover:text-accent-800;
   }
   .chip[aria-pressed='true'],
-  .chip[aria-current='true'] {
-    @apply border-accent-600 bg-accent-600 text-white;
+  .chip[aria-current='true'],
+  .chip[aria-current='page'] {
+    @apply border-accent-600 bg-accent-600 font-medium text-white hover:border-accent-700 hover:bg-accent-700 hover:text-white;
   }
   .card {
     @apply rounded-xl border border-stone-200 bg-white shadow-sm;
