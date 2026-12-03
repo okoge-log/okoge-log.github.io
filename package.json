@@ -36,6 +36,8 @@
     "images:cards:sample": "node scripts/import-notion-cards.mjs --images sample --images-only",
     "import:stories": "node scripts/import-notion-stories.mjs",
     "thumbnails": "node scripts/apply-thumbnails.mjs",
+    "check:data": "node scripts/check-data.mjs",
+    "sheets:export-seed": "node scripts/export-sheets-seed.mjs",
     "verify:private": "node scripts/verify-no-private-images.mjs"
   },
   "dependencies": {
