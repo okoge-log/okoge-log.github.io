@@ -114,4 +114,68 @@
   & details[open] > summary {
     @apply mb-2 border-b border-stone-300 pb-2;
   }
+
+  /* 動画埋め込み (16:9 レスポンシブ) */
+  & .video-embed {
+    @apply relative my-6 w-full overflow-hidden rounded-xl border border-stone-200 bg-stone-900;
+    aspect-ratio: 16 / 9;
+  }
+  & .video-embed iframe {
+    @apply absolute inset-0 h-full w-full border-0;
+  }
+
+  /* 2カラム・複数カラムレイアウト (モバイルでは縦積み) */
+  & .notion-columns {
+    @apply my-6 grid gap-4 md:grid-cols-2;
+  }
+  & .notion-col {
+    @apply min-w-0;
+  }
+  & .notion-col > :first-child {
+    @apply mt-0;
+  }
+  & .notion-col > :last-child {
+    @apply mb-0;
+  }
+
+  /* ブックマークカード */
+  & .bookmark-card {
+    @apply my-4 rounded-xl border border-stone-200 bg-white px-4 py-3 shadow-xs transition hover:border-accent-300;
+  }
+  & .bookmark-card a {
+    @apply block font-medium text-accent-700 no-underline hover:underline;
+    overflow-wrap: anywhere;
+  }
+  & .bookmark-card .bookmark-desc {
+    @apply mt-1 block text-xs leading-relaxed text-stone-500;
+  }
+
+  /* 文字色強調 (Notion 文字色互換) */
+  & .notion-color-red {
+    @apply text-red-700;
+  }
+  & .notion-color-pink {
+    @apply text-pink-700;
+  }
+  & .notion-color-brown {
+    @apply text-amber-800;
+  }
+  & .notion-color-orange {
+    @apply text-orange-700;
+  }
+  & .notion-color-yellow {
+    @apply text-amber-700;
+  }
+  & .notion-color-green {
+    @apply text-emerald-700;
+  }
+  & .notion-color-blue {
+    @apply text-sky-700;
+  }
+  & .notion-color-purple {
+    @apply text-purple-700;
+  }
+  & .notion-color-gray {
+    @apply text-stone-500;
+  }
 }
