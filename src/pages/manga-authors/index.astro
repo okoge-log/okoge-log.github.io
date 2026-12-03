@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import { loadMangaAtBuild, loadMangaAuthorsAtBuild } from '../../lib/manga-bundled';
+import { thumbnailByName } from '../../lib/thumbnail';
+import { withBase } from '../../lib/url';
+
+const [authors, manga] = await Promise.all([loadMangaAuthorsAtBuild(), loadMangaAtBuild()]);
+const count = new Map<string, number>();
+for (const m of manga) for (const id of m.authorIds) count.set(id, (count.get(id) ?? 0) + 1);
+const sorted = [...authors].sort((a, b) => (count.get(b.id) ?? 0) - (count.get(a.id) ?? 0) || a.reading.localeCompare(b.reading, 'ja'));
+---
+
+<BaseLayout title="漫画作者" description="SideM の漫画を描いた作者の一覧です。担当ユニット・キャラクターと、作品数を確認できます。">
+  <SectionHeading title="漫画作者" lead="漫画を担当した作者のまとめです。作者名から、その作者の漫画一覧に移動できます。" />
+  <p class="-mt-4 mb-6 text-sm"><a href={withBase('/manga/')}>&larr; 漫画一覧へ</a></p>
+
+  <ul class="grid gap-3 sm:grid-cols-2">
+    {
+      sorted.map((a) => (
+        <li>
+          <a href={withBase(`/manga-authors/${encodeURIComponent(a.id)}/`)} class="card block h-full p-4 no-underline transition hover:border-accent-300 hover:shadow">
+            <span class="flex items-baseline justify-between gap-2">
+              <span class="text-base font-bold text-stone-900">{a.name}</span>
+              <span class="shrink-0 text-xs text-stone-500">{count.get(a.id) ?? 0} 作品</span>
+            </span>
+            {a.reading && <span class="block text-[11px] text-stone-500">{a.reading}</span>}
+            {a.units.length > 0 && <span class="mt-1 block text-xs text-stone-600">担当: {a.units.join(' / ')}</span>}
+            {a.characters.length > 0 && (
+              <span class="mt-2 flex flex-wrap gap-1">
+                {a.characters.slice(0, 8).map((n) =>
+                  thumbnailByName(n) ? (
+                    <img src={thumbnailByName(n)} alt={n} title={n} width="24" height="24" loading="lazy" class="h-6 w-6 rounded-full bg-white object-cover" />
+                  ) : (
+                    <span class="rounded-full bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600">{n}</span>
+                  ),
+                )}
+                {a.characters.length > 8 && <span class="self-center text-[11px] text-stone-500">ほか {a.characters.length - 8} 名</span>}
+              </span>
+            )}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="mt-10 text-xs leading-relaxed text-stone-500">非公式の個人まとめです。作者名・作品の権利は各権利者に帰属します。</p>
+</BaseLayout>

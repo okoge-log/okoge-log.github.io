@@ -1,0 +1,394 @@
+{
+  "source": {
+    "url": "https://okoge-p.notion.site/4b0d995af9f24b8bb35ad5e2f72a82ad?v=b2b2cb88e47a4aed832b3e5a0f367d57",
+    "pageId": "4b0d995a-f9f2-4b8b-b35a-d5e2f72a82ad",
+    "viewId": "b2b2cb88-e47a-4aed-832b-3e5a0f367d57",
+    "collectionId": "03fd927c-8b84-4b10-ad84-e6d10ab6a8bc"
+  },
+  "fetchedAt": "2026-12-02T20:04:51.805Z",
+  "counts": {
+    "manga": 2458,
+    "fromPublicView": 2411,
+    "blankRowsIgnored": 144,
+    "withAuthor": 2260,
+    "withSeries": 2362,
+    "withArchiveUrl": 2408,
+    "withImages": 0
+  },
+  "csv": {
+    "used": true,
+    "file": "SideM 漫画DB 51de3f7699b246f082a5856f295ed8aa_all.csv",
+    "rows": 2456,
+    "enriched": 780,
+    "added": 47,
+    "addedNames": [
+      "～山に魅せられた者たち～",
+      "ポプマスまんが 第3話『おそろいの髪型で』",
+      "ポプマスまんが 第6話『ところで・・・』",
+      "ポプマスまんが 第11話『キラキラでいこー☆』",
+      "ポプマスまんが 第14話『夜空の下』",
+      "ポプマスまんが 第18話『私たちもね！』",
+      "ポプマスまんが 第22話『ヒーロー集結！』",
+      "ポプマスまんが 第23話 ロックバンド結成",
+      "ポプマスまんが 第28話『17歳とは』",
+      "ポプマスまんが 第31話『憧れのお店』",
+      "ポプマスまんが 第36話『今夜はゴシックライブ』",
+      "ポプマスまんが 第41話『最高のPCライフ』",
+      "ポプマスまんが 第43話『三つ子ユニット！』",
+      "ポプマスまんが 第49話『ラブ・トレーニング！』",
+      "ポプマスまんが『第50話 癒やしの空間』",
+      "ポプマスまんが 第53話『おいしい特技』",
+      "ポプマスまんが 第57話『ホワイトクリスマス』",
+      "ポプマスまんが 第59話『酔いどれ姉さん』",
+      "ポプマスまんが 第61話『パーティー料理』",
+      "ポプマスまんが 第62話『かわいいおまけ』",
+      "ポプマスまんが 第63話『入り口』",
+      "ポプマスまんが 第64話『興味』",
+      "第1話『会いに行くよ』",
+      "第2話『高まる期待』",
+      "第3話『サポートメンバー』",
+      "第4話『いよいよ当日』",
+      "第5話『次に集まる時は』",
+      "第1話『夏だもの！』",
+      "第2話『誰か…！』",
+      "第3話『新トレーニング法？』",
+      "第4話『真夏の太陽よりも』",
+      "第5話『思い出の一枚』",
+      "第1話『素敵な任務』",
+      "第3話『手をつないで』",
+      "第4話『思い思いに…』",
+      "第5話『大成功に乾杯を』",
+      "第2話『頼れるお兄さん』",
+      "第1話『アイデア』",
+      "第2話『言わずとも』",
+      "第3話『ヒント』",
+      "第4話『イメージ』",
+      "第5話『みんなでハロウィン』",
+      "第1話『緊張』",
+      "第2話『つい癖で』",
+      "第3話『蒸気の世界』",
+      "第4話『伝説の始まり』",
+      "第5話『まわる歯車』"
+    ]
+  },
+  "images": {
+    "mode": "none",
+    "rows": 2411,
+    "images": 0,
+    "public": 0,
+    "private": 0,
+    "fetched": 0,
+    "failed": 0,
+    "origBytes": 0,
+    "savedBytes": 0,
+    "sampledRows": 0,
+    "sampledImages": 0
+  },
+  "manga": {
+    "title": "SideM 漫画DB",
+    "properties": [
+      {
+        "name": "キャラクター詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "characters",
+        "note": "リレーション → キャラクターDB (名前で保持)",
+        "filled": 2410,
+        "total": 2555
+      },
+      {
+        "name": "キャラクター",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ。キャラクター詳細から",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "メインユニット",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "月",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "ユニット",
+        "type": "rollup",
+        "status": "derived",
+        "field": "units",
+        "note": "ロールアップ。キャラクターDBのユニットから算出",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "メインキャラクター",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "担当作家詳細（データ書き出し用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "アーカイブURL",
+        "type": "url",
+        "status": "migrated",
+        "field": "archiveUrl",
+        "note": "外部リンク (ほぼ asobistory.asobistore.jp 等の第三者サイト)",
+        "filled": 2410,
+        "total": 2555
+      },
+      {
+        "name": "担当作家",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ。担当作家詳細から",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "シリーズ詳細（表示用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "メインキャラクター詳細（データ書き出し用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "メディア",
+        "type": "multi_select",
+        "status": "migrated",
+        "field": "media",
+        "note": "multi_select (モバエム / サイスタ / ポプマス)",
+        "filled": 2410,
+        "total": 2555
+      },
+      {
+        "name": "シリーズ名（検索用）",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "初出",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "メインキャラクター詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "mainCharacters",
+        "note": "リレーション → キャラクターDB (名前で保持)",
+        "filled": 2335,
+        "total": 2555
+      },
+      {
+        "name": "order（シリーズ）",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "担当作家詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "authorIds / authorNames",
+        "note": "リレーション → 漫画作者DB (短ID)",
+        "filled": 2260,
+        "total": 2555
+      },
+      {
+        "name": "シリーズ詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "seriesIds / seriesNames",
+        "note": "リレーション → シリーズDB (短ID)。表示用に名前も付与",
+        "filled": 2362,
+        "total": 2555
+      },
+      {
+        "name": "登場キャラクター",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ (キャラクターのアイコン画像)",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "タグ",
+        "type": "multi_select",
+        "status": "migrated",
+        "field": "tags",
+        "note": "multi_select (漫画 / 雑誌P / 親族・関係者 など)",
+        "filled": 858,
+        "total": 2555
+      },
+      {
+        "name": "初出（シリーズ）",
+        "type": "rollup",
+        "status": "derived",
+        "field": "date",
+        "note": "ロールアップ。シリーズDBの日付から再計算",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "order（メディア）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "テキスト",
+        "type": "text",
+        "status": "migrated",
+        "field": "text",
+        "note": "あらすじ",
+        "filled": 14,
+        "total": 2555
+      },
+      {
+        "name": "担当作家名",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "備考",
+        "type": "text",
+        "status": "migrated",
+        "field": "note",
+        "note": "",
+        "filled": 113,
+        "total": 2555
+      },
+      {
+        "name": "初出（手動入力）",
+        "type": "date",
+        "status": "migrated",
+        "field": "date",
+        "note": "手動入力の初出日。無ければシリーズDBの最古の日付から再計算",
+        "filled": 212,
+        "total": 2555
+      },
+      {
+        "name": "シリーズ名",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "メディアNo",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "order",
+        "type": "number",
+        "status": "migrated",
+        "field": "order",
+        "note": "元DBの並び",
+        "filled": 2378,
+        "total": 2555
+      },
+      {
+        "name": "シリーズ詳細（データ書き出し用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "年代",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "キャラクター詳細（データ書き出し用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 2555
+      },
+      {
+        "name": "名前",
+        "type": "title",
+        "status": "migrated",
+        "field": "name",
+        "note": "タイトル列 (例: 「握野 英雄　「こえー!じゃなくてかっけー!がイイ!」」)",
+        "filled": 2411,
+        "total": 2555
+      }
+    ]
+  },
+  "warnings": [
+    "キャラクターDBに無いキャラクター参照: cd98aca75558, 0e910eebfe3a, c918b6eaa7a4, ea4095f4aad0, 9b11564572c2, d101fb73f4d2, fa481ecb0e28, 986724bd04e8",
+    "列の定義にあるが DB に存在しない列: 場面",
+    "列の定義にあるが DB に存在しない列: 関連キャラクター"
+  ]
+}

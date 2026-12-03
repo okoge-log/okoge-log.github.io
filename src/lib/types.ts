@@ -316,3 +316,39 @@ export interface CardEntry {
   order: number;
   imageCount: number;
 }
+
+/** 漫画DB。画像は本文の画像ブロック。常に個人用 (公開用のパスはデータに持たない) */
+export interface MangaEntry {
+  id: string;
+  name: string;
+  media: string[];
+  tags: string[];
+  seriesIds: string[];
+  seriesNames: string[];
+  characters: string[];
+  mainCharacters: string[];
+  units: string[];
+  authorIds: string[];
+  authorNames: string[];
+  /** 場面 (事務所 / 劇中劇 など。公開ビューには無く CSV 補完で入る) */
+  scene: string[];
+  relatedCharacters: string[];
+  text: string;
+  note: string;
+  /** 外部サイト (第三者) のアーカイブへのリンク */
+  archiveUrl: string;
+  date: string;
+  order: number;
+  imageCount: number;
+}
+
+/** 漫画作者DB */
+export interface MangaAuthorEntry {
+  id: string;
+  name: string;
+  reading: string;
+  tags: string[];
+  note: string;
+  characters: string[];
+  units: string[];
+}

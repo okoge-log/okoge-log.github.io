@@ -65,6 +65,7 @@ npm run preview        # ビルド結果を確認
 | `PUBLIC_GAS_STORIES_API_URL` / `PUBLIC_GAS_SERIES_API_URL` | ストーリーDB・シリーズDB用 GAS 公開 Web API の URL。未設定時は `src/data/stories.json` / `series.json`(Notion から取り込んだ静的データ) |
 | `PUBLIC_GAS_COSTUMES_API_URL` / `PUBLIC_GAS_COSTUME_TYPES_API_URL` | 衣装＆立ち絵DB・衣装種類DB用 GAS 公開 Web API の URL。未設定時は `src/data/costumes.json` / `costume-types.json`。**GAS/API に個人用画像のURL・パスを含めないでください**(公開APIです。`private/` から始まるパスは読み込み時に破棄し、`publicImages` 以外の画像情報は使いません) |
 | `PUBLIC_GAS_DOCUMENTS_API_URL` | 資料関係DB用 GAS 公開 Web API の URL。未設定時は `src/data/documents.json`。個人用画像のパスは含めないでください(`private/` 始まりは破棄) |
+| `PUBLIC_GAS_MANGA_API_URL` / `PUBLIC_GAS_MANGA_AUTHORS_API_URL` | 漫画DB・漫画作者DB用 GAS 公開 Web API の URL。未設定時は `src/data/manga.json` / `manga-authors.json`。画像パスは含めないでください |
 | `PUBLIC_GAS_CARDS_API_URL` | フォト&カードDB用 GAS 公開 Web API の URL。未設定時は `src/data/cards.json`。画像パスは含めないでください |
 | `PUBLIC_R2_PRIVATE_BASE_URL` | 個人用画像のバケット(Cloudflare Access で保護)のURL。**公開サイトのビルドでは必ず未設定にしてください**(`PUBLIC_` の値は配信物に埋め込まれます)。未設定だと個人用画像は表示されず、プレースホルダーになります。設定は自分専用の閲覧環境のビルドだけ。詳細は「個人用画像の置き場所とアクセス保護」 |
 | `PUBLIC_SITE_TITLE` / `PUBLIC_SITE_DESCRIPTION` | サイト名・説明文(未設定時は `src/config/site.ts` の既定値) |
@@ -175,6 +176,18 @@ Notion のフォト&カードDB(7,944件)を取り込んだページです。列
 npm run import:cards                       # メタデータの再取得(画像枚数の集計込み・十数分)
 npm run import:cards -- --no-page-images   # 画像枚数を前回値のままメタデータだけ更新
 npm run images:cards                       # 画像を取得 → image-out/ (個人用 R2 へアップロード)
+```
+
+### 漫画・漫画作者(`/manga/` `/manga-authors/`)
+
+Notion の漫画DB(2,458件)と漫画作者DB(18名)を取り込んだページです。作者↔漫画の相互リンク、シリーズ詳細の「関連する漫画」があります。漫画本体は外部のアーカイブサイトへのリンクで、列の扱い・CSV補完・壊れたURLは [`docs/databases.md`](docs/databases.md) を参照してください。
+
+**機能**: キーワード検索 / 作者・場面(単一選択)/ 媒体・タグ・キャラクター・ユニット(複数選択)/ 作者あり・リンクありのみ / 並び順 / ページネーション / 条件のURL共有
+
+```bash
+npm run import:manga                          # 公開ビューから再取得(約1分)
+npm run import:manga -- --csv <漫画DB.csv>    # 公開ビューに無い行・列をCSVで補う(任意)
+npm run images:manga                          # 画像を取得 → image-out/ (現状は0枚。常に個人用)
 ```
 
 ### 画像の公開用 / 個人用と R2
