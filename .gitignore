@@ -9,4 +9,5 @@ npm-debug.log*
 
 # 画像・個人用データ (コミットしない)
 /image-out/
+/image-out-src/
 /src/data/private/

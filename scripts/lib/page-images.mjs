@@ -258,3 +258,27 @@ export async function writeImageReport({ db, plan, extra = {} }) {
   await fs.writeFile(path.join(IMAGE_OUT_DIR, `report.${db}.json`), `${JSON.stringify(report, null, 2)}\n`);
   return path.join(IMAGE_OUT_DIR, `report.${db}.json`);
 }
+
+/**
+ * 既存の公開マニフェスト (docs/manifests/<db>.public.json) から
+ * { [rowId]: { [index]: path } } マップを復元する。
+ * メタデータ単独更新時や --no-page-images 実行時に既存の公開画像リンクが消えないよう利用する。
+ * 万一 private/ パスが含まれていても除外する。
+ */
+export async function readPublicImagesMap(db) {
+  const file = path.join(REPO_ROOT, 'docs', 'manifests', `${db}.public.json`);
+  try {
+    const data = JSON.parse(await fs.readFile(file, 'utf8'));
+    const map = {};
+    for (const f of data?.files || []) {
+      if (!f?.rowId || !f?.path) continue;
+      if (String(f.path).startsWith('private/') || String(f.path).includes('/private/')) continue;
+      const idx = String(f.index ?? '');
+      if (!idx) continue;
+      (map[String(f.rowId)] ??= {})[idx] = String(f.path);
+    }
+    return map;
+  } catch {
+    return {};
+  }
+}
