@@ -1,6 +1,7 @@
 import { siteConfig } from '../config/site';
 import { type PreparedUnit, loadCharactersClient, loadUnitsClient, prepareUnits } from '../lib/characters';
 import { resolveImageUrl } from '../lib/image';
+import { characterThumbnail } from '../lib/thumbnail';
 import { INDEX_ROW_ORDER, normalizeText, type IndexRow } from '../lib/kana';
 import { categoryClass } from '../lib/notion-colors';
 import { withBase } from '../lib/url';
@@ -69,8 +70,9 @@ export async function initUnits(): Promise<void> {
     const members = u.members
       .map((n) => {
         const c = charByName.get(n);
-        const icon = c?.icon
-          ? `<img src="${esc(resolveImageUrl(c.icon))}" alt="" width="28" height="28" loading="lazy" class="h-7 w-7 rounded-full bg-stone-100 object-cover" />`
+        const thumb = c ? characterThumbnail(c) : '';
+        const icon = thumb
+          ? `<img src="${esc(thumb)}" alt="" width="28" height="28" loading="lazy" class="h-7 w-7 rounded-full bg-stone-100 object-cover" />`
           : '';
         return `<li class="inline-flex items-center gap-1 text-xs text-stone-600">${icon}${esc(n)}</li>`;
       })

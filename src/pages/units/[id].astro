@@ -21,7 +21,7 @@ const description = [entry.catchCopy, entry.members.join('、')].map(stripLinks)
 
 const memberCard = (c: (typeof characters)[number]) => ({
   href: withBase(`/characters/${encodeURIComponent(c.id)}/`),
-  img: c.icon || c.image,
+  img: c.thumbnail || c.icon || c.image,
   name: c.name,
   sub: [c.attribute, c.cv ? `CV ${stripLinks(c.cv)}` : ''].filter(Boolean).join(' / '),
 });

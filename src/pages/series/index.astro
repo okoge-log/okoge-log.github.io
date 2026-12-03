@@ -1,0 +1,84 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import { siteConfig } from '../../config/site';
+---
+
+<BaseLayout
+  title="シリーズ"
+  description="ストーリーやイベントをまとめたシリーズを、媒体・カテゴリ・キャラクター・年などで絞り込み、キーワード検索できます。"
+>
+  <SectionHeading
+    title="シリーズ"
+    lead="イベント・企画などのシリーズ一覧です。シリーズを開くと、含まれるストーリーを一覧できます。"
+  />
+
+  <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_9rem_12rem]">
+      <div class="sm:col-span-2 lg:col-span-1">
+        <label for="r-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
+        <input id="r-search" type="search" class="field" placeholder="シリーズ名・説明・キャラ名など(ひらがな/カタカナ可)" autocomplete="off" />
+      </div>
+      <div>
+        <label for="r-year" class="mb-1 block text-xs font-medium text-stone-600">開始年</label>
+        <select id="r-year" class="field"><option value="">すべて</option></select>
+      </div>
+      <div>
+        <label for="r-sort" class="mb-1 block text-xs font-medium text-stone-600">並び順</label>
+        <select id="r-sort" class="field">
+          <option value="new">開始が新しい順</option>
+          <option value="old">開始が古い順</option>
+          <option value="name">名前順</option>
+          <option value="count">ストーリー数が多い順</option>
+        </select>
+      </div>
+    </div>
+
+    <label class="flex items-center gap-2 text-sm text-stone-700">
+      <input id="r-with-stories" type="checkbox" class="h-4 w-4 rounded border-stone-300" />
+      ストーリーが登録されているシリーズのみ
+    </label>
+
+    <div>
+      <p class="mb-1 text-xs font-medium text-stone-600">媒体(複数選択可・いずれかに該当)</p>
+      <div id="r-medias" class="flex flex-wrap gap-1.5" role="group" aria-label="媒体で絞り込み"></div>
+    </div>
+
+    <details class="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2" open>
+      <summary class="cursor-pointer select-none text-xs font-medium text-stone-600">キャラクター(複数選択可・選択したキャラが全員登場するもの)</summary>
+      <div id="r-characters" class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="キャラクターで絞り込み"></div>
+    </details>
+
+    <details class="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+      <summary class="cursor-pointer select-none text-xs font-medium text-stone-600">カテゴリ・ユニット</summary>
+      <p class="mt-2 mb-1 text-xs text-stone-500">カテゴリ</p>
+      <div id="r-categories" class="flex flex-wrap gap-1.5" role="group" aria-label="カテゴリで絞り込み"></div>
+      <p class="mt-3 mb-1 text-xs text-stone-500">ユニット</p>
+      <div id="r-units" class="flex flex-wrap gap-1.5" role="group" aria-label="ユニットで絞り込み"></div>
+    </details>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <p id="r-count" class="text-stone-600" role="status" aria-live="polite">読み込み中…</p>
+      <div class="flex items-center gap-2">
+        <button id="r-copy" type="button" class="btn-outline !px-3 !py-1.5">この条件のURLをコピー</button>
+        <button id="r-reset" type="button" class="btn-outline !px-3 !py-1.5">条件をクリア</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="r-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
+
+  <ul id="r-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
+  <p id="r-empty" class="hidden py-12 text-center text-stone-500">条件に一致するシリーズはありません。</p>
+
+  <nav id="r-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+
+  <p class="mt-10 text-xs leading-relaxed text-stone-500" id="r-config" data-page-size={siteConfig.seriesPageSize}>
+    非公式の個人まとめです。名称・内容などの権利は各権利者に帰属します。
+  </p>
+</BaseLayout>
+
+<script>
+  import { initSeries } from '../../scripts/series';
+  initSeries();
+</script>

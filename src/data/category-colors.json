@@ -1,0 +1,93 @@
+{
+ "_comment": "カテゴリ名 -> 色 (#rrggbb)。空欄は無色。Pages CMS (.pages.yml) の「カテゴリの色」から編集できます",
+ "colors": [
+  {
+   "category": "雑誌",
+   "color": ""
+  },
+  {
+   "category": "イベントアルバム",
+   "color": ""
+  },
+  {
+   "category": "SideMemories",
+   "color": ""
+  },
+  {
+   "category": "日常での１コマ",
+   "color": ""
+  },
+  {
+   "category": "モバエム・キャンペーン",
+   "color": ""
+  },
+  {
+   "category": "315 DRAMA ON ST@GE",
+   "color": ""
+  },
+  {
+   "category": "エムステ・イベントストーリー",
+   "color": ""
+  },
+  {
+   "category": "エムステ・キャンペーン",
+   "color": ""
+  },
+  {
+   "category": "サイスタ・メインストーリー",
+   "color": ""
+  },
+  {
+   "category": "サイスタ・イベントストーリー",
+   "color": ""
+  },
+  {
+   "category": "サイスタ・アイドルエピソード",
+   "color": ""
+  },
+  {
+   "category": "サイスタ・エピソードゼロ",
+   "color": ""
+  },
+  {
+   "category": "サイスタ・エクストラストーリー",
+   "color": ""
+  },
+  {
+   "category": "サイスタ・ガシャ＆キャンペーン",
+   "color": ""
+  },
+  {
+   "category": "CONNECT WITH STAGE！",
+   "color": ""
+  },
+  {
+   "category": "CONNECT WITH MUSIC！",
+   "color": ""
+  },
+  {
+   "category": "CONNECT WITH OTHERS！",
+   "color": ""
+  },
+  {
+   "category": "アイドルたちの1コマ",
+   "color": ""
+  },
+  {
+   "category": "Other（その他ストーリー）",
+   "color": ""
+  },
+  {
+   "category": "リアルイベント",
+   "color": ""
+  },
+  {
+   "category": "MV",
+   "color": ""
+  },
+  {
+   "category": "Other",
+   "color": ""
+  }
+ ]
+}

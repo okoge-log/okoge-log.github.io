@@ -2,6 +2,7 @@ import { siteConfig } from '../config/site';
 import charactersJson from '../data/characters.json';
 import charactersMeta from '../data/characters.meta.json';
 import unitsJson from '../data/units.json';
+import { loadClient, loadFromApi } from './data-source';
 import { type IndexRow, indexOf, normalizeText } from './kana';
 import { str, toArray, toTags } from './normalize';
 import { stripLinks } from './rich-text';
@@ -94,6 +95,7 @@ export function normalizeCharacters(raw: unknown): CharacterEntry[] {
         producerCallName: str(r.producerCallName),
         image: str(r.image),
         icon: str(r.icon),
+        thumbnail: str(r.thumbnail),
         ...(notion ? { notionUrl: notion } : {}),
       };
     });
@@ -208,44 +210,12 @@ export function loadCharacterMeta(): CharacterMeta {
   };
 }
 
-async function loadFromApi<T>(url: string, normalize: (raw: unknown) => T[], fallback: T[], label: string): Promise<T[]> {
-  if (!url) return fallback;
-  try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const list = normalize(await res.json());
-    if (list.length > 0) return list;
-  } catch (error) {
-    console.warn(`[okoge-log] ${label}APIの取得に失敗したため同梱データを使用します: ${error}`);
-  }
-  return fallback;
-}
-
 /** ビルド時 (詳細ページ生成用)。API 未設定・取得失敗時は同梱JSONを使いビルドを止めない */
 export const loadCharactersAtBuild = (): Promise<CharacterEntry[]> =>
   loadFromApi(siteConfig.charactersApiUrl, normalizeCharacters, BUNDLED_CHARACTERS, 'キャラクター');
 
 export const loadUnitsAtBuild = (): Promise<UnitEntry[]> =>
   loadFromApi(siteConfig.unitsApiUrl, normalizeUnits, BUNDLED_UNITS, 'ユニット');
-
-async function loadClient<T>(
-  url: string,
-  normalize: (raw: unknown) => T[],
-  fallback: T[],
-): Promise<{ items: T[]; error?: string }> {
-  if (!url) return { items: fallback };
-  try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return { items: normalize(await res.json()) };
-  } catch (e) {
-    console.error(e);
-    return {
-      items: fallback,
-      error: 'データの取得に失敗したため、同梱データを表示しています。時間をおいて再読み込みしてください。',
-    };
-  }
-}
 
 /** ブラウザ側の取得。API 失敗時は同梱JSONとエラーメッセージを返す */
 export const loadCharactersClient = async () => {

@@ -118,6 +118,8 @@ export interface CharacterEntry {
   producerCallName: string;
   image: string;
   icon: string;
+  /** 共通サムネイル (公式アイコン)。パスの解決は lib/thumbnail.ts に集約 */
+  thumbnail: string;
   notionUrl?: string;
 }
 
@@ -140,4 +142,73 @@ export interface CharacterMeta {
   description: string;
   fetchedAt?: string;
   attributes: { name: string; color: string }[];
+}
+
+/** ストーリーDB 1件。`stories.json` / GAS API はこの形(配列)で返す。関連は短いID(Notion ページIDの末尾12桁)で正規化済み */
+export interface StoryEntry {
+  id: string;
+  name: string;
+  /** 初出日 (YYYY-MM-DD) */
+  date: string;
+  media: string;
+  categories: string[];
+  seriesIds: string[];
+  /** キャラクターDBの name が結合キー */
+  characters: string[];
+  pickupCharacters: string[];
+  units: string[];
+  paidTypes: string[];
+  tags: string[];
+  synopsis: string;
+  note: string;
+  altNames: string[];
+  episodeNo: number | null;
+  episodeCount: number | null;
+  episodeLabel: string;
+  stillCount: number | null;
+  hasVoice: boolean;
+  voiceMissing: boolean;
+  isEpisode: boolean;
+  isMulti: boolean;
+  timelineHidden: boolean;
+  timelineOnly: boolean;
+  archiveMissing: boolean;
+  order: number;
+  relatedIds: string[];
+  /** アーカイブサイト側の識別ID (リンク生成用の素の値) */
+  sourceId: string;
+  videoId: string;
+  videoStart: number | null;
+  officialUrl: string;
+  otherUrl: string;
+  magazineId: string;
+}
+
+/** シリーズDB 1件 */
+export interface SeriesEntry {
+  id: string;
+  name: string;
+  date: string;
+  media: string[];
+  categories: string[];
+  characters: string[];
+  units: string[];
+  storyIds: string[];
+  relatedIds: string[];
+  wikiUrl: string;
+  archiveUrl: string;
+  otherUrl: string;
+  text: string;
+  note: string;
+  altNames: string[];
+  portalId: string;
+  isSerial: boolean;
+  order: number;
+  /** 他DB(フォト&カード・衣装&立ち絵・漫画)への関連。短いIDで保持 (それぞれのPRで結合に使う) */
+  refs: { cards: string[]; costumes: string[]; manga: string[] };
+}
+
+export interface StoryMeta {
+  fetchedAt?: string;
+  categories: { name: string; media: string; order: number }[];
 }
