@@ -1,0 +1,37 @@
+/**
+ * サイト全体の設定。サブドメイン分離 (db.example.com / blog.example.com など) へ
+ * 横展開する際も、基本的にこのファイルと .env だけを書き換えれば済むようにしている。
+ */
+const env = import.meta.env;
+
+const clean = (value: string | undefined): string => (value ?? '').trim();
+
+export const siteConfig = {
+  title: clean(env.PUBLIC_SITE_TITLE) || 'おこげログ',
+  description:
+    clean(env.PUBLIC_SITE_DESCRIPTION) ||
+    '二次創作・個人アーカイブのためのクリーンなサイト。データベース、呼称表、作者目線の解説ブログをひとつの入り口から。',
+  language: 'ja',
+
+  /** 外部API・画像の設定 (すべて .env の PUBLIC_* で上書き) */
+  dbApiUrl: clean(env.PUBLIC_GAS_DB_API_URL),
+  callTableApiUrl: clean(env.PUBLIC_GAS_CALLTABLE_API_URL),
+  r2BaseUrl: clean(env.PUBLIC_R2_BASE_URL),
+
+  /** 表示件数など */
+  pageSize: 24,
+  home: {
+    latestItems: 4,
+    latestPosts: 3,
+  },
+
+  /** ナビゲーション (href は base を含まない絶対パス) */
+  nav: [
+    { label: 'トップ', href: '/' },
+    { label: 'データベース', href: '/database/' },
+    { label: '呼称表', href: '/call-table/' },
+    { label: 'ブログ', href: '/blog/' },
+  ],
+} as const;
+
+export type SiteConfig = typeof siteConfig;

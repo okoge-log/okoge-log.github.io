@@ -1,0 +1,53 @@
+# Pages CMS (https://pagescms.org) 設定
+# PC・スマホのブラウザからブログ記事の作成・編集・画像挿入ができます。
+media:
+  - name: blog-images
+    label: ブログ画像
+    input: public/images/blog
+    output: /images/blog
+    extensions: [jpg, jpeg, png, gif, webp, svg, avif]
+
+content:
+  - name: blog
+    label: ブログ記事
+    type: collection
+    path: src/content/blog
+    filename: '{year}{month}{day}-{hour}{minute}{second}.md'
+    extension: md
+    format: yaml-frontmatter
+    exclude: ['*.mdx']
+    view:
+      fields: [title, pubDate, tags]
+      primary: title
+      sort: [pubDate]
+      default:
+        sort: pubDate
+        order: desc
+    fields:
+      - name: title
+        label: タイトル
+        type: string
+        required: true
+      - name: pubDate
+        label: 公開日
+        type: date
+        required: true
+      - name: description
+        label: 概要 (一覧・SEO用)
+        type: text
+        required: true
+      - name: tags
+        label: タグ
+        type: string
+        list: true
+      - name: thumbnail
+        label: サムネイル画像
+        type: image
+        media: blog-images
+      - name: body
+        label: 本文
+        type: rich-text
+        options:
+          format: markdown
+          image:
+            media: blog-images
