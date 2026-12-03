@@ -16,7 +16,7 @@
  *   node scripts/import-notion-costumes.mjs --images sample  代表行だけダウンロード・圧縮して容量を見積もる (--sample 12)
  *   node scripts/import-notion-costumes.mjs --images all     全画像をダウンロード・圧縮 (大容量・長時間)
  *   node scripts/import-notion-costumes.mjs --images-only   データJSONは更新せず画像の取得・変換だけ行う (npm run images:costumes)
- *   node scripts/import-notion-costumes.mjs --no-page-images 本文の画像ブロックを調べない (画像枚数が 0 になるので通常は使わない)
+ *   node scripts/import-notion-costumes.mjs --no-page-images 本文の画像ブロックを調べない (画像の取得ができなくなるので通常は使わない)
  *
  * 方針:
  *   - 数式・ロールアップ列は取り込まず、衣装種類・キャラクター・シリーズ側の値から表示側 (または本スクリプト) で再計算する。
@@ -38,7 +38,7 @@ import {
   propText,
 } from './lib/notion-public.mjs';
 import { DATA_DIR, compact, describeProperties, parseArgs, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
-import { collectPageImages, planAndFetchImages, writeImageOutputs } from './lib/page-images.mjs';
+import { IMAGE_OUT_DIR, collectPageImages, planAndFetchImages, writeImageOutputs, writeImageReport } from './lib/page-images.mjs';
 
 const { option, flag } = parseArgs();
 const OPT = {
@@ -239,9 +239,7 @@ async function main() {
   }
   const attach = (list, db) => {
     const plan = plans[db];
-    const counts = new Map(imageRows[db].map((r) => [r.id, r.images.length]));
     for (const row of list) {
-      row.imageCount = counts.get(row.id) || 0;
       row.publicImages = plan.publicImages[row.id] || undefined;
       delete row._pageId;
     }
@@ -253,9 +251,11 @@ async function main() {
   rowOut.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name, 'ja'));
   typeOut.sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999) || a.name.localeCompare(b.name, 'ja'));
 
+  // 画像の枚数・有無は公開データに載せず、個人用の出力先のレポートにだけ書く
   const imageStats = Object.fromEntries(
-    Object.entries(plans).map(([db, p]) => [db, { ...p.stats, failed: p.stats.failed.length }]),
+    Object.entries(plans).map(([db, p]) => [db, { mode: OPT.images, ...p.stats, failed: p.stats.failed.length }]),
   );
+  for (const [db, st] of Object.entries(imageStats)) await writeImageReport({ db, plan: { stats: st } });
   const meta = {
     source: {
       costumes: { url: OPT.costumesUrl, pageId: costumes.pageId, viewId: costumes.viewId, collectionId: costumes.collectionId },
@@ -263,21 +263,20 @@ async function main() {
     },
     fetchedAt: new Date().toISOString(),
     counts: { costumes: rowOut.length, types: typeOut.length },
-    images: { mode: OPT.images, ...imageStats },
     costumes: { title: plainText(costumes.collection.name), properties: describeProperties(costumes, COSTUME_MAP, warn) },
     types: { title: plainText(types.collection.name), properties: describeProperties(types, TYPE_MAP, warn) },
     warnings,
   };
 
   if (OPT.imagesOnly) {
-    console.log(`\n画像のみ処理しました: ${JSON.stringify(imageStats)}`);
+    console.log(`\n画像のみ処理しました (レポート: ${path.join(IMAGE_OUT_DIR, 'report.costumes.json')} ほか)`);
     return;
   }
   await writeJson(path.join(DATA_DIR, 'costumes.json'), rowOut.map(compact));
   await writeJson(path.join(DATA_DIR, 'costume-types.json'), typeOut.map(compact));
   await writeJson(path.join(DATA_DIR, 'costumes.meta.json'), meta, { pretty: true });
   console.log(`\n衣装＆立ち絵 ${rowOut.length} 件 / 衣装種類 ${typeOut.length} 件`);
-  console.log(`画像: ${JSON.stringify(imageStats)} / 警告 ${warnings.length} 件`);
+  console.log(`画像の集計は ${IMAGE_OUT_DIR}/report.*.json (公開データには含めません) / 警告 ${warnings.length} 件`);
 }
 
 main().catch((e) => {

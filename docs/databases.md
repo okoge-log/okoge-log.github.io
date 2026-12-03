@@ -313,11 +313,11 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
 - 公開ビュー(衣装＆立ち絵): <https://okoge-p.notion.site/117b9ca6362c4629b38c5a74477c603a?v=ae676aa6b29f4c268754b04058dcfed0>
 - 公開ビュー(衣装種類): <https://okoge-p.notion.site/1cbb0b837a5b808f9fd0df74ff49a3fb?v=1cbb0b837a5b81c08799000c166f8eec>
 - スクリプト: `npm run import:costumes` (`scripts/import-notion-costumes.mjs`)。**メタデータだけ**を取り込みます(画像は取得しません)
-  - 出力: `src/data/costumes.json`(1492行) / `costume-types.json`(406行) / `costumes.meta.json`(列の扱い・件数・取得日時・画像の統計・警告)
+  - 出力: `src/data/costumes.json`(1492行) / `costume-types.json`(406行) / `costumes.meta.json`(列の扱い・件数・取得日時・警告。**画像の枚数・統計は含めません**。「個人用画像の出力先と枚数の秘匿」参照)
   - CSV フォールバックは使っていません(公開ビューから全件取得できました)。
 - 画像取得スクリプト: `npm run images:costumes`(全件) / `npm run images:costumes:sample`(12行だけ試す)。画像は**ページ本文のブロック**に入っているため、このスクリプトが Notion のページを走査して画像を取得し、WebP(長辺1400px・品質70)へ変換します
-  - 出力は **`image-out/`(.gitignore 済み)**: `image-out/public/…`(公開用) / `image-out/private/…`(個人用) / `image-out/manifest.<db>.<public|private>.json`(アップロード用の一覧)
-  - **画像本体はリポジトリにコミットしません**(約11,150枚・推定570MB)。リポジトリに入るのはメタデータ(行ごとの画像枚数 `imageCount`)と、公開用画像のキー一覧 `docs/manifests/<db>.public.json` だけです
+  - 出力先は **既定 `image-out/`(.gitignore 済み)で、`--out <dir>` または環境変数 `IMAGE_OUT_DIR` で変更できます**(例 `~/private-images`。リポジトリの外を推奨): `<出力先>/public/…`(公開用) / `<出力先>/private/…`(個人用) / `<出力先>/manifest.<db>.<public|private>.json`(アップロード用の一覧) / `<出力先>/report.<db>.json`(取り込みレポート。画像の枚数・容量など)
+  - **画像本体はリポジトリにコミットしません**(推定で数百MB規模)。リポジトリに入るのは公開用画像のキー一覧 `docs/manifests/<db>.public.json` だけで、**個人用画像の枚数・有無は一切コミットしません**
   - 取得済みファイルは再利用されます(中断しても続きから再開できます)
 
 ### データ構造と結合
@@ -347,9 +347,9 @@ Notion 側に公開/個人を示す列があるか確認しましたが、衣装
 
 - 公開用の画像: `PUBLIC_R2_BASE_URL` + `costumes/<行ID>/<連番>.webp`(`src/lib/image.ts` で解決)。パスは `costumes.json` の `publicImages` に入り、GAS/API 経由のデータにも入ります
 - 個人用の画像: `PUBLIC_R2_PRIVATE_BASE_URL` + `<HMAC由来の24桁>/<連番>.webp`。**パスの索引は `src/data/private/<db>.images.json`(.gitignore 済み)にだけあり、公開用データ・GAS/API・公開ビルドの成果物(`dist`)には入りません**
-  - 個人用のフォルダ名は、`image-out/.private-salt`(初回に自動生成・コミットしない)を鍵にした HMAC です。推測されにくくするための補助で、**本当の保護は Cloudflare Access です**。`.private-salt` を失うとパスが変わるため、バックアップしてください
+  - 個人用のフォルダ名は、`<出力先>/.private-salt`(初回に自動生成・コミットしない)を鍵にした HMAC です。推測されにくくするための補助で、**本当の保護は Cloudflare Access です**。`.private-salt` を失うとパスが変わるため、バックアップしてください
   - `PUBLIC_R2_PRIVATE_BASE_URL` が未設定のビルドでは、索引自体が取り込まれません(コード上の定数分岐。`src/lib/image-visibility.ts`)
-- 取得できない / 未配置の画像: `<img>` のエラー時に `public/images/placeholder.svg` へ差し替え(`src/scripts/image-fallback.ts`)。個人用画像を表示できない環境では最初からプレースホルダーと「画像 N 枚(個人用)」を表示します
+- 取得できない / 未配置の画像: `<img>` のエラー時に `public/images/placeholder.svg` へ差し替え(`src/scripts/image-fallback.ts`)。個人用画像を表示できない環境(公開ビルド)では、個人用画像の枚数・有無が分からないよう何も表示せず、個人用ビルドだけ「画像なし」等を出します
 - 手元の画像を紐づけて表示: `LocalImagePanel` + `src/scripts/local-images.ts`。ブラウザ内だけで `URL.createObjectURL` を使い、**サーバーへ送信しません**。データベースページ・衣装一覧・衣装詳細で共通利用
 
 ### R2 へのアップロード手順
@@ -357,26 +357,64 @@ Notion 側に公開/個人を示す列があるか確認しましたが、衣装
 ```bash
 # 1. 画像を取得して WebP に変換 (Node 22 以上と ffmpeg が必要。数時間かかる場合があります)
 npm run images:costumes:sample   # 先に12行だけ試す (任意)
-npm run images:costumes          # 全件。image-out/ に出力 (中断しても再実行で続きから)
+npm run images:costumes          # 全件。出力先 (既定 image-out/、IMAGE_OUT_DIR / --out で変更可) に出力 (中断しても再実行で続きから)
 
 # 2. 公開用 (公開バケット) と個人用 (個人用バケット) を別々にアップロード
 #    rclone (S3 互換) の例。remote 名 r2 は rclone config で作成
-rclone copy image-out/public/  r2:okoge-public/  --progress
-rclone copy image-out/private/ r2:okoge-private/ --progress
+rclone copy "${IMAGE_OUT_DIR:-image-out}/public/"  r2:okoge-public/  --progress
+rclone copy "${IMAGE_OUT_DIR:-image-out}/private/" r2:okoge-private/ --progress
 #    wrangler の場合は 1 ファイルずつ: wrangler r2 object put okoge-private/<キー> --file <ファイル>
 
 # 3. 公開サイト用: PUBLIC_R2_BASE_URL に公開バケットのURLを設定してビルド (PUBLIC_R2_PRIVATE_BASE_URL は設定しない)
 # 4. 個人用の閲覧環境: README「個人用画像の置き場所とアクセス保護」を参照
 ```
 
-- アップロード対象の一覧は `image-out/manifest.<db>.public.json` / `manifest.<db>.private.json`(`path` = バケット内のキー。`bytes` は変換後サイズ)。公開用のキー一覧は `docs/manifests/` にコミットされています
-- 見積もり: サンプル12行・89枚で元 279MB → 変換後 4.5MB(1枚約51KB)。全 11,150 枚で **約570MB** と推定(未検証。全件取得で確定)
-- 取得できなかった画像: サンプルでは 0 枚。全件の失敗数は `image-out/manifest.*.json` と実行ログに出ます(未検証)
+- アップロード対象の一覧は `<出力先>/manifest.<db>.public.json` / `manifest.<db>.private.json`(`path` = バケット内のキー。`bytes` は変換後サイズ)。公開用のキー一覧は `docs/manifests/` にコミットされています
+- 見積もり: サンプル12行・89枚で元 279MB → 変換後 4.5MB(1枚約51KB)。全件で数百MB規模と推定(未検証。全件取得で確定。枚数は秘匿のため記載しません)
+- 取得できなかった画像: サンプルでは 0 枚。全件の失敗数は `<出力先>/manifest.*.json`・`report.<db>.json` と実行ログに出ます(未検証)
+
+### 個人用画像の出力先と枚数の秘匿(全DB共通)
+
+**個人用画像の出力先を変える(画像の総数を手元に留める)**
+
+- 出力先は `--out <dir>` > 環境変数 `IMAGE_OUT_DIR` > 既定 `image-out/` の順で決まります。`~` は展開され、相対パスは実行ディレクトリ基準です。**衣装・資料・カード・漫画・ライト・アルバムのジャケットの全スクリプトで共通**です(`scripts/lib/page-images.mjs`)。
+- 出力先の下は `public/`(公開用 R2 へ) と `private/`(個人用 R2 へ)に分かれ、`manifest.<db>.<public|private>.json`・`report.<db>.json`(画像の枚数・容量などの取り込みレポート)・`.private-salt` も同じフォルダに出ます。
+
+```bash
+# 例: リポジトリの外 (~/private-images) に退避して取得 → アップロード
+export IMAGE_OUT_DIR=~/private-images
+npm run images:costumes
+npm run images:albums -- --src "<…/SideMアルバムDB>"
+rclone copy "$IMAGE_OUT_DIR/private/" r2:okoge-private/ --progress
+# または毎回指定: npm run images:cards -- --out ~/private-images
+```
+
+- **安全装置**: 出力先がリポジトリ内にあり `.gitignore` されていない場合、またはリポジトリの `public/` `src/` `docs/` `dist/` などの配下の場合は、スクリプトが**中断**します。リポジトリ内の `.gitignore` 済みの場所(既定の `image-out/`)は許可しますが、`npm run verify:private` が警告を出します(リポジトリの外を推奨)。
+- 個人用ビルドが読む `src/data/private/<db>.images.json`(個人用パスの索引)は従来どおりリポジトリ内の `.gitignore` 済みの場所に作られます(公開物には入りません)。出力先とは別の場所です。
+- `.private-salt` は出力先に作られます。出力先を変えると新しい鍵が作られて個人用パスが変わるため、既存の出力先を引き続き使うか、`.private-salt` ごと移してください。
+
+**画像の枚数・有無は公開側から推測できない**
+
+公開JSON・公開HTML・ビルド成果物(`dist`)・コミットされるメタ情報のどこからも、個人用画像の**枚数・有無**が分からないようにしています。
+
+| 以前出ていたもの | 対応 |
+|---|---|
+| 行データの `imageCount`(衣装・衣装種類・資料・カード・漫画) | 削除。データには**公開用画像のパス**(`publicImages`)だけを持つ |
+| `*.meta.json` の `images`(枚数・容量・取得数)と `counts.withImages` | 削除。統計は出力先の `report.<db>.json`(公開しない)にだけ書く |
+| `cards.meta.json` の「画像設定済み」列の入力数 | 入力数を非掲載(「画像の有無」の代理指標になるため) |
+| 詳細ページの「画像 (N枚)」・ギャラリー・手元画像パネル・行ID案内 | **個人用ビルド**(`PUBLIC_R2_PRIVATE_BASE_URL` あり)で、かつ画像のある行だけ表示。公開ビルドでは公開用画像のある行にしか出ません |
+| 一覧のプレースホルダーの「画像 N 枚(個人用)」「画像(個人用)」「画像なし」 | 公開ビルドは何も表示せず、個人用ビルドだけ「画像なし」を表示 |
+| 一覧の「画像ありのみ」(`withImages=1`) | **この環境で実際に表示できる画像が1件でもあるときだけ**チェックボックスを表示(公開ビルドで個人用画像だけの場合は非表示) |
+| 楽曲DBのメタ情報の「アートワーク」列の入力数 | 個人用の列は入力数を非掲載 |
+
+- 画像の枚数は、画像のパス索引(`src/data/private/<db>.images.json`)を取り込む個人用ビルドの中だけで数えられます。公開ビルドでは索引の取り込み自体が定数分岐で除かれます。
+- `npm run verify:private` が次を検査します: 公開JSON・コミット済みデータに `imageCount` / `withImages` / `hasImage` などのキーや `images` 集計が無いこと、`dist` に「画像 N 枚(個人用)」等の枚数表記が無いこと、ギャラリー・手元画像パネル・行ID案内が「公開用画像のある行」以外のページに出ていないこと(`docs/manifests/<db>.public.json` と照合)。
+- 注意: **過去のコミット履歴には以前の `imageCount` や画像統計が残っています**。履歴まで秘匿が必要な場合は、履歴の書き換え(公開前のリポジトリ作り直し等)が別途必要です。`imageCredit`(「画像提供」列の提供者名)は画像の有無を示す文字列ではないため残していますが、気になる場合は列ごと非公開にできます。
 
 ### URL設計
 
 - `/costumes/`(一覧) / `/costumes/<行ID>/`(詳細) / `/costume-types/`(衣装の種類一覧) / `/costume-types/<種類ID>/`(詳細)
-- 一覧のクエリ: `q`(検索) / `kind`(表示種別) / `variant`(通常・アナザー) / `year` / `sort`(new・old・name・chara) / `storyOnly=1` / `withImages=1` / `tag` / `media` / `character` / `unit`(複数指定はカンマ区切り) / `type=<種類ID>`・`series=<シリーズID>`(絞り込みバナー付き) / `page`
+- 一覧のクエリ: `q`(検索) / `kind`(表示種別) / `variant`(通常・アナザー) / `year` / `sort`(new・old・name・chara) / `storyOnly=1` / `withImages=1`(個人用ビルドか公開用画像があるときだけ表示) / `tag` / `media` / `character` / `unit`(複数指定はカンマ区切り) / `type=<種類ID>`・`series=<シリーズID>`(絞り込みバナー付き) / `page`
 - 衣装種類の一覧のクエリ: `q` / `year` / `sort` / `limited=1` / `tag` / `media` / `character`
 
 ### 遅延取得
@@ -473,7 +511,7 @@ rclone copy image-out/private/ r2:okoge-private/ --progress
 - スクリプト: `npm run import:documents`(`scripts/import-notion-documents.mjs`)。メタデータだけを取り込みます。CSV フォールバックは使っていません(公開ビューから全件取得できました)
   - 出力: `src/data/documents.json`(676件・145KB) / `documents.meta.json`(列の扱い・件数・画像統計・警告)
 - 画像取得: `npm run images:documents`(全件) / `npm run images:documents:sample`(20行)。方針・出力先・R2 へのアップロード手順は「衣装＆立ち絵DB」と共通です(`scripts/lib/page-images.mjs`)
-  - 画像は行ページ本文の画像ブロックで、全 1068 枚(676行すべてに1〜4枚)。サンプル20行・33枚で取得失敗 0、元 86MB → 変換後 1.7MB(1枚約53KB)。全件では **約55MB** と推定(未検証。全件取得で確定)
+  - 画像は行ページ本文の画像ブロック。サンプル20行・33枚で取得失敗 0、元 86MB → 変換後 1.7MB(1枚約53KB)。全件でも数十MB規模と推定(未検証。枚数は秘匿のため記載しません)
   - 公開用/個人用の判定は衣装DBと同じ(既定は個人用。`src/data/image-visibility.json` の `publicRows` などで個別に公開)。公開用のパスは `documents/<行ID>/<連番>.webp`
 
 ### データ構造と結合
@@ -487,7 +525,7 @@ rclone copy image-out/private/ r2:okoge-private/ --progress
 ### URL設計
 
 - `/documents/`(一覧) / `/documents/<行ID>/`(詳細)
-- 一覧のクエリ: `q` / `category` / `sort`(order・name・chara) / `withImages=1` / `withText=1` / `tag` / `media` / `character` / `unit`(複数指定はカンマ区切り) / `page`
+- 一覧のクエリ: `q` / `category` / `sort`(order・name・chara) / `withImages=1`(同上) / `withText=1` / `tag` / `media` / `character` / `unit`(複数指定はカンマ区切り) / `page`
 - 遅延取得: `documents.json` は `/data/documents.json` として配信し、一覧を開いたときにだけ取得します。詳細は静的HTML
 
 ### 外部リンク・第三者著作物
@@ -524,10 +562,10 @@ rclone copy image-out/private/ r2:okoge-private/ --progress
 - 公開ビュー: <https://okoge-p.notion.site/70df810a7cb34aae81a26299fa787c84?v=7c3921c1f1d84807acb62adbfbdd102b>
 - スクリプト: `npm run import:cards`(`scripts/import-notion-cards.mjs`)。公開ビューから全件取得できたため CSV フォールバックは使っていません
   - 出力: `src/data/cards.json`(7,944件・約5.9MB。一覧用の配信は約4.7MB・gzip転送で約1.0MB) / `cards.meta.json`
-  - 画像の枚数は行ページ本文を1枚ずつ読んで数えるため、約8,000リクエスト・十数分かかります。画像を触らず構造だけ更新したいときは `npm run import:cards -- --no-page-images`(画像枚数は前回値を引き継ぎます)
+  - 画像は行ページ本文を1枚ずつ読んで集めるため、約8,000リクエスト・十数分かかります。画像を触らず構造だけ更新したいときは `npm run import:cards -- --no-page-images`(画像の収集を省略します)
   - `npm run import:characters` / `import:stories`(シリーズ) / `import:costumes` を**先に**実行してください(キャラクター名・シリーズ名・日付・立ち絵の紐づけを再計算するため)
 - 画像: `npm run images:cards`(全件) / `npm run images:cards:sample`
-  - 実測: 画像のある行は **11件・13枚だけ**(「画像設定済み」チェックボックスが Yes の行数と一致)。全件取得しても取得失敗 []、元 17MB → WebP 変換後 0.8MB でした(サンプル実行が実質全件)
+  - 実測: 画像のある行はごく少数。全件取得しても取得失敗 []、元 17MB → WebP 変換後 0.8MB でした(サンプル実行が実質全件。枚数は秘匿のため記載しません)
   - **カード画像は常に個人用**(`forcePrivate`)。`src/data/image-visibility.json` で公開にはできず、公開サイトのデータ・HTMLにパスも入りません。R2 の個人用バケットへのアップロード手順は「衣装＆立ち絵DB」と共通です
 
 ### データ構造と結合(7,944件)
@@ -540,7 +578,7 @@ rclone copy image-out/private/ r2:okoge-private/ --progress
 ### ページとURL設計
 
 - `/cards/`(一覧) / `/cards/<カードID>/`(詳細)。一覧は一覧ページを開いたときに `/data/cards.json` を遅延取得します(詳細は静的HTML)。`PUBLIC_GAS_CARDS_API_URL` を設定すればAPI優先・失敗時は静的JSONに戻ります(画像パスはデータに含みません)
-- 一覧のクエリ: `q` / `sort`(new・old・series・rarity・chara・name) / `rarity` / `media` / `character` / `unit`(複数指定はカンマ区切り) / `withImages=1` / `withCostume=1` / `withRole=1` / `series=<シリーズID>` / `costume=<立ち絵ID>` / `costumeType=<衣装種類ID>` / `page`
+- 一覧のクエリ: `q` / `sort`(new・old・series・rarity・chara・name) / `rarity` / `media` / `character` / `unit`(複数指定はカンマ区切り) / `withImages=1`(同上) / `withCostume=1` / `withRole=1` / `series=<シリーズID>` / `costume=<立ち絵ID>` / `costumeType=<衣装種類ID>` / `page`
 - イベント・ガシャ単位の表示: シリーズ詳細ページ(`/series/<ID>/`)に「関連するフォト&カード」を追加し、`/cards/?series=<ID>` で絞り込めます。カード詳細からは所属シリーズへ、衣装の種類ページからは `/cards/?costumeType=<ID>` へ辿れます
 
 ### 外部リンク・第三者著作物
@@ -553,7 +591,7 @@ rclone copy image-out/private/ r2:okoge-private/ --progress
 | 列名 | 型 | 扱い | 保存先フィールド | 備考 | 入力率 |
 |---|---|---|---|---|---|
 | 劇中劇 役名 | text | 移植 | `role` | 劇中劇カードの役名 | 392/7944 |
-| 画像設定済み | checkbox | 無視 |  | 運用用チェックボックス (Notion 内の作業管理)。画像の有無は行ページ本文から再計算 | 62/7944 |
+| 画像設定済み | checkbox | 無視 |  | 運用用チェックボックス (Notion 内の作業管理)。画像の有無・件数は公開データに載せないため入力数も記載しない | - |
 | 関連フォト&カードDB詳細 | relation | 移植 | `relatedIds` | 自己リレーション (関連カード。短ID) | 560/7944 |
 | 衣装名（手入力） | text | 移植 | `costumeName` | 手入力の衣装名 (数式「衣装名」は無視) | 2057/7944 |
 | メインキャラクターNo | rollup | 派生(再計算) |  | ロールアップ | 0/7944 |
@@ -612,7 +650,7 @@ rclone copy image-out/private/ r2:okoge-private/ --progress
   - 公開ビューには本文のない空白行が144行あり、取り込まない
   - CSV だけにある行のIDは `x` + 名前のハッシュで作るため、公開ビューに反映された後は ID が変わります(その場合は CSV 補完なしで再取り込みしてください)
 - 画像取得: `npm run images:manga`(全件) / `npm run images:manga:sample`。方針・出力先・R2 へのアップロード手順は「衣装＆立ち絵DB」と共通です
-  - 実測: 行ページを483件(約2割)調べて画像は0枚。現状は**画像なし**で、画像が入った場合のために詳細ページに画像ギャラリーとローカル画像の紐づけを用意してあります
+  - 画像が入った場合のために、個人用ビルドの詳細ページに画像ギャラリーとローカル画像の紐づけを用意してあります(公開ビルドでは枚数・有無とも出しません)
   - **漫画の画像は常に個人用**(`forcePrivate`)。公開サイトのデータ・HTMLにパスは入りません
 
 ### データ構造と結合
@@ -692,7 +730,7 @@ rclone copy image-out/private/ r2:okoge-private/ --progress
 - 公開ビュー: <https://okoge-p.notion.site/190b0b837a5b80e6a748cac943fd5fa9?v=1b1b0b837a5b8025b8e8000ca0f1d6db>
 - スクリプト: `npm run import:lights`(`scripts/import-notion-lights.mjs`)。出力は `src/data/lights.json`(37件) / `lights.meta.json`
 - **CSV は使っていません**(公開ビューだけで完結します)。添付CSV(36件)より公開ビュー(37件)のほうが新しく、CSV にない「IWSF2026 公式マルチカラーライト」を含みます。「一覧表表示対象外」も CSV は10件、公開ビューは12件です
-- 画像取得: `npm run images:lights`。ライトのイラストは**公開用**として扱い、一意の添付ファイル23枚(元386KB → WebP 約145KB)を `image-out/public/lights/<添付ID>.webp` に出力します(リポジトリにはコミットせず、コミットするのは `docs/manifests/lights.public.json` だけ)。R2 公開バケットへのアップロード手順は「衣装＆立ち絵DB」と共通です。`PUBLIC_R2_BASE_URL` 未設定、またはR2に未配置のときはプレースホルダー表示です。行ごとに同じ汎用イラストを共有しているものが多く、行数(37)より画像数(23)が少なくなります
+- 画像取得: `npm run images:lights`。ライトのイラストは**公開用**として扱い、一意の添付ファイル23枚(元386KB → WebP 約145KB)を `<出力先>/public/lights/<添付ID>.webp` に出力します(リポジトリにはコミットせず、コミットするのは `docs/manifests/lights.public.json` だけ)。R2 公開バケットへのアップロード手順は「衣装＆立ち絵DB」と共通です。`PUBLIC_R2_BASE_URL` 未設定、またはR2に未配置のときはプレースホルダー表示です。行ごとに同じ汎用イラストを共有しているものが多く、行数(37)より画像数(23)が少なくなります
 
 ### データ構造
 
@@ -734,6 +772,141 @@ rclone copy image-out/private/ r2:okoge-private/ --progress
 | 画像 | file | 移植 | `image` | ファイル列。ライトのイラスト (公開用として R2 の相対パスを保持) | 37/37 |
 | 名前 | title | 移植 | `name` | タイトル列 (公式名称) | 37/37 |
 
+## 楽曲DB / アルバムDB / 楽曲クリエイターDB
+
+### 入出力
+
+- 取得元は **CSV のみ**です(Notion の公開ビューURLは未提供)。ただし楽曲DBの公開ビュー <https://okoge-p.notion.site/14b55d39f1ec49c6a207e271db76ab81> から行IDを補いました(866行)。アルバムDB・クリエイターDBは非公開のため、楽曲CSVのリレーション列「名前 (Notion URL)」の名前→ID対応からIDを復元しています。復元できなかった行は仮IDを振ります(アルバム6件)。
+- スクリプト: `npm run import:music -- --songs-csv <楽曲DB.csv> --albums-csv <アルバムDB.csv> --creators-csv <クリエイターDB.csv>`(`scripts/import-notion-music.mjs`)。出力は `src/data/songs.json`(868曲) / `albums.json`(206枚) / `music-creators.json`(213名) と各 `*.meta.json`(列の扱い)。
+- CSV に同名のクリエイター行が重複していたものは1件に統合します(警告に出ます)。
+- リリース日: 楽曲CSVのロールアップはアルバムの日付と1日ずれる行が多い(タイムゾーン差)ため、**アルバムの日付(複数アルバムは最古)を採用**し、2日以上ずれる場合だけ警告します。
+- 数式列は無視し、「作詞・作曲・編曲」などの表示用の文字列は、リレーション・テキスト列から表示側で組み立てます。
+
+### データ構造と結合
+
+- 楽曲 → アルバム(`albumIds`) / 作曲・作詞・編曲(クリエイターID: `composerIds` `lyricistIds` `arrangerIds`。表記の補いは `*Text`) / キャラクター名(`characters`)・ユニット名(`units`)・シリーズ名(`seriesNames`)。結合キーは既存のDBと同じく名前です。
+- アルバム → 収録曲(`songIds`)。クリエイター → 担当した曲の件数(`counts`)。詳細ページから関連する楽曲・アルバム・クリエイターへ相互リンクします。
+- キャラクター詳細・ユニット詳細に「楽曲一覧で絞り込む」リンクを追加しました(`/songs/?character=<名前>` `/songs/?unit=<名前>`)。
+- **個人で持っている楽曲まとめDBとの紐づけ**: CSV にその列はありますが中身が空(リレーションが一件もない)で、構造が分からないため取り込んでいません。構造(または公開ビュー・CSV)をいただければ追加します。
+
+### ページとURL設計
+
+- `/songs/`(一覧) / `/songs/<id>/` / `/albums/` / `/albums/<id>/` / `/music-creators/` / `/music-creators/<id>/`。ヘッダーナビに「楽曲」を追加しました。
+- 一覧は `/data/<名前>.json` を開いたときに遅延取得します。`PUBLIC_GAS_SONGS_API_URL` / `PUBLIC_GAS_ALBUMS_API_URL` / `PUBLIC_GAS_MUSIC_CREATORS_API_URL` を設定すればAPI優先・失敗時は同梱JSONにフォールバックします。
+- 楽曲一覧のクエリ: `q` / `series` / `unit` / `character` / `solo=1` / `linked=1`(視聴・購入リンクのあるもの) / `sort`(old・new・track・chara・name) / `album=<アルバムID>` / `creator=<クリエイターID>[:composer|lyricist|arranger]` / `page`
+
+### 歌詞とジャケットは個人用
+
+| 項目 | 公開サイト | 個人用ビルド |
+|---|---|---|
+| 歌詞 | **一切含めない**(JSON・HTML・ビルド成果物とも) | `src/data/private/lyrics.json`(.gitignore)があれば楽曲詳細に表示 |
+| アルバム・楽曲のジャケット | **出力しない**(CSVの「アートワーク」列は個人用として捨てる) | R2 個人用バケットから表示(衣装画像と同じ `forcePrivate` 方式) |
+
+- 歌詞の取り込み: `npm run import:lyrics -- --file <json|csv|フォルダ> [--dry-run] [--replace]`(`scripts/import-lyrics.mjs`)。ID または正規化した曲名で突き合わせ、該当なし・同名で決められないものを報告します(歌詞の本文は表示しません)。出力は `src/data/private/lyrics.json` だけで、git にも公開サイトにも入りません。CSV に歌詞列は無いため、歌詞の元データはユーザー側で用意が必要です。
+- ジャケットの取り込み(ローカル実行 → R2 個人用バケット):
+
+```bash
+# 1. Notion エクスポートのジャケットフォルダを指定して WebP 化 (Node 22 以上と ffmpeg が必要)
+npm run images:albums -- --src "/Users/okoge/Downloads/…/SideMアルバムDB" --dry-run   # まず照合結果だけ確認
+npm run images:albums -- --src "/Users/okoge/Downloads/…/SideMアルバムDB"             # 出力先は IMAGE_OUT_DIR / --out (既定 image-out/)
+# 2. 個人用バケットへアップロード
+rclone copy "${IMAGE_OUT_DIR:-image-out}/private/" r2:okoge-private/ --progress
+# 3. 個人用ビルド (PUBLIC_R2_PRIVATE_BASE_URL あり) でジャケットが表示される
+```
+
+- 想定フォルダ: `<src>/<アルバム名のフォルダ>/<ファイル名>.jpg`。**フォルダ名を主キー**に、NFC/NFD・全角半角・記号・空白を正規化して照合します(優先順: 名前一致 → フォルダ名中のID → 一意な先頭一致 → ルート直置きのファイル名)。画像のファイル名は照合に使いません。複数枚あるフォルダは最大サイズの1枚を採用し(`--all-images` で全部)、突き合わせ不能なフォルダ・ジャケットのないアルバムは `report.albums.json` とコンソールに出ます。
+- 楽曲固有の「アートワーク」(96曲)はアルバムのジャケットフォルダとは別物のため、現状は取り込んでいません。
+
+### 視聴・購入リンクとサムネイル(公開側)
+
+- 公開側はジャケットの代わりに、**視聴動画(YouTube 等)・通販のリンクをサムネイル代わり**にします。リンク元データは CSV に無いため、`src/data/music-links.json`(`{ "<楽曲ID or アルバムID>": { "video": "https://…", "shop": "https://…" } }`、http/https のみ)で与え、`npm run import:music` が `video` / `shop` として取り込みます。アルバムの公式URL(`url`)もリンクとして使います。
+- 優先順位は 視聴動画 → 通販 → アルバムの公式URL。リンクが一つも無いときは既定の音符アイコンです。
+- **YouTube のサムネイル**: 動画IDから `https://i.ytimg.com/vi/<id>/mqdefault.jpg` を `<img referrerpolicy="no-referrer">` で**参照するだけ**です(自サイトへコピー・再配布はしません。iframe 埋め込みもしないので閲覧時に第三者スクリプトは読み込みません)。この画像URLは YouTube の公式に文書化された API ではなく、利用規約上も「動画の紹介・リンク」の範囲で一般に広く使われていますが、将来変更・制限される可能性があります(リスクは低いと判断)。気になる場合は `PUBLIC_MUSIC_VIDEO_THUMBNAILS=false` で画像参照をやめ、再生アイコン付きのリンクカードに切り替えられます。
+- 通販サイトの商品画像は取得・転載せず、リンクカード(ホスト名とアイコン)だけを出します。
+
+### 外部リンク・第三者著作物
+
+- 楽曲名・アルバム名・クレジット(作詞・作曲・編曲)・アーティスト名などは、楽曲・商品に由来する第三者の著作物・商標です(一覧・詳細に注記を表示: `MusicNotice.astro`)。歌詞とジャケットは公開しません。
+- 外部リンクはすべて `target="_blank" rel="noopener noreferrer"` です。
+
+### 公開側への漏えい検査(`npm run verify:private`)
+
+- git 管理下に歌詞ファイル(`lyrics*.json` 等)・`src/data/private/` が無いこと
+- 楽曲・アルバム・クリエイターの公開データ(`src/data/*.json` と `dist/data/*.json`)が**許可したキーだけ**で構成されていること(歌詞・ジャケット系のキー `lyrics` `jacket` `artwork` `cover*` などがあれば不合格)
+- 手元に `src/data/private/lyrics.json` がある環境では、歌詞の断片(各曲の長い行)が `dist` のどこにも無いこと
+- `dist` に Notion の画像ホスト(`prod-files-secure` `file.notion.so` 等)のURLやジャケット画像らしきファイルが無いこと
+- 判定ルール: 「歌詞」「ジャケット」は常に個人用。公開データ(JSON/HTML/dist)に出てよいのは、曲名・クレジット・日付・リンクURL・関連IDだけです。
+
+### 楽曲DBの列 (全 28 列)
+
+| 列名 | 扱い | 保存先フィールド | 備考 | 入力数 |
+|---|---|---|---|---|
+| 名前 | 移植 | `name` | タイトル列 | 868/868 |
+| ID抽出用 | 無視 |  | ID 取り出し用の補助リレーション (中身は固定のページ) | 58/868 |
+| RandomID | 無視 |  | 数式 (ランダム表示用の乱数) | 868/868 |
+| SideMアルバムDB | 移植 | `albumIds / albumNames` | リレーション → アルバムDB (短ID) | 857/868 |
+| trackNo | 移植 | `trackNo` | 収録順 (入力のある曲のみ) | 304/868 |
+| よみがな | 移植 | `reading` |  | 291/868 |
+| アルバムアートワーク | 個人用(出力しない) |  | ロールアップ (アルバムのジャケット)。公開データに含めない。個人用画像は images:albums で別出力 | - (非公開) |
+| アルバムシリーズタグ | 派生 | `seriesNames` | ロールアップ。アルバムの「シリーズ名」から | 821/868 |
+| アルバムシリーズ名 | 派生 | `seriesNames` | ロールアップ。アルバムの「シリーズ名」から | 821/868 |
+| アルバム名 | 派生 | `albumNames` | ロールアップ。リレーション先のアルバム名 | 857/868 |
+| アートワーク | 個人用(出力しない) |  | 楽曲固有の画像 (ジャケット扱い)。公開データに含めない | - (非公開) |
+| キャラクター | 派生 | `characters` | ロールアップ。キャラクター詳細から | 774/868 |
+| キャラクター詳細 | 移植 | `characters` | リレーション → キャラクターDB (名前で保持) | 774/868 |
+| キャラタグテスト | 無視 |  | 数式 (検証用) | 774/868 |
+| ソロ楽曲 | 無視 | `solo` | 数式。キャラクターが1人の曲として再計算 (CSVと一致) | 868/868 |
+| ユニット | 派生 | `units` | ロールアップ。キャラクターのユニットから再計算 | 774/868 |
+| ユニット詳細 | 派生 | `units` | ロールアップ (ユニットのページURL) | 774/868 |
+| ランダム表示 | 無視 |  | 数式 | 868/868 |
+| リリース日 | 派生 | `date` | ロールアップ。アルバムのリリース日の最古から再計算 | 829/868 |
+| 作曲 | 移植 | `composerText` | テキスト。クリエイターDBに紐づかない表記の補い | 316/868 |
+| 作曲家詳細 | 移植 | `composerIds` | リレーション → 楽曲クリエイターDB (短ID) | 798/868 |
+| 作詞 | 移植 | `lyricistText` | テキスト | 316/868 |
+| 作詞・作曲・編曲 | 無視 |  | 数式 (クレジット文字列)。リレーション・テキスト列から表示側で組み立てる | 868/868 |
+| 作詞家詳細 | 移植 | `lyricistIds` | リレーション → 楽曲クリエイターDB (短ID) | 798/868 |
+| 歌手名表記 | 無視 |  | 数式 (キャラ名+CV表記の連結)。キャラクターDBから表示側で組み立てる | 749/868 |
+| 歌手名：ユニット表記 | 移植 | `unitCredit` | checkbox (歌唱表記をユニット名で行う曲) | 868/868 |
+| 編曲 | 移植 | `arrangerText` | テキスト | 316/868 |
+| 編曲家詳細 | 移植 | `arrangerIds` | リレーション → 楽曲クリエイターDB (短ID) | 791/868 |
+
+### アルバムDBの列 (全 19 列)
+
+| 列名 | 扱い | 保存先フィールド | 備考 | 入力数 |
+|---|---|---|---|---|
+| 名前 | 移植 | `name` | タイトル列 | 206/206 |
+| SideM楽曲整理用DB (1)とのリレーション（SideMアルバムDB） | 無視 |  | 個人の楽曲まとめDB (SideM楽曲整理用DB) へのリレーション。全行空のため紐づけ不能 (構成が分かれば対応) | 0/206 |
+| URL | 移植 | `url` | 公式の商品・リリース情報ページ (外部サイト)。公開側ではジャケットの代わりにリンクカードで表示 | 200/206 |
+| order | 移植 | `order` | シリーズ内の並び | 123/206 |
+| よみがな | 移植 | `reading` | 入力のあるアルバムのみ | 19/206 |
+| アルバム名 | 派生 | `name` | 名前と同じ (1件のみ末尾の空白が異なる) | 206/206 |
+| アートワーク | 個人用(出力しない) |  | 添付ファイル (ジャケット)。公開データに含めない | - (非公開) |
+| シリーズタグ | 移植 | `seriesNames` | 音楽シリーズ名 (ストーリーDBのシリーズとは別。カンマ区切り) | 199/206 |
+| シリーズ名 | 派生 | `seriesNames` | シリーズタグと同じ値 | 199/206 |
+| シリーズ！ | 移植 | `subSeries` | 商品ラインのシリーズ名 (6種のみ) | 41/206 |
+| ジャケット | 個人用(出力しない) |  | ジャケット画像の保存パス。公開データに含めない (個人用は images:albums で出力) | - (非公開) |
+| タグ | 無視 |  | 全行空 | 0/206 |
+| テキスト | 移植 | `text` | 商品紹介文 (入力は6件) | 6/206 |
+| リリース日 | 移植 | `date` | リリース日 | 200/206 |
+| ロールアップ | 派生 |  | ロールアップ (収録曲数)。songIds の件数から再計算 | 206/206 |
+| ロールアップ 1 | 派生 |  | ロールアップ (全行空) | 0/206 |
+| 参加キャラクター詳細 | 移植 | `characters` | リレーション → キャラクターDB (名前で保持) | 197/206 |
+| 参加キャラクター詳細 (1) | 派生 | `characters` | 参加キャラクター詳細と同じ値 | 197/206 |
+| 収録楽曲 | 移植 | `songIds` | リレーション → 楽曲DB。楽曲側のアルバム参照と突き合わせて収録順に並べる | 200/206 |
+
+### 楽曲クリエイターDBの列 (全 8 列)
+
+| 列名 | 扱い | 保存先フィールド | 備考 | 入力数 |
+|---|---|---|---|---|
+| 名前 | 移植 | `name` | タイトル列 | 214/214 |
+| よみがな | 移植 | `reading` | 入力のあるクリエイターのみ | 67/214 |
+| クリエーター名 | 派生 | `name` | 名前と同じ値 | 214/214 |
+| 別名義 | 移植 | `aliases` | 別名義 (テキスト) | 4/214 |
+| 担当楽曲（作曲） | 派生 | `counts.composer` | リレーション (逆参照)。楽曲側の作曲家詳細から再計算 | 174/214 |
+| 担当楽曲（作詞） | 派生 | `counts.lyricist` | リレーション (逆参照)。楽曲側の作詞家詳細から再計算 | 14/214 |
+| 日付 | 無視 |  | 全行空 | 0/214 |
+| 🎼 SideM楽曲DB | 派生 | `counts.songs` | リレーション (逆参照)。楽曲側のクリエイター参照から再計算 | 161/214 |
+
 ## 移植対象DB一覧
 
 | DB | 状態 | ページ | データ / スクリプト | 備考 |
@@ -747,9 +920,12 @@ rclone copy image-out/private/ r2:okoge-private/ --progress
 | 衣装種類DB | 移植済み | `/costume-types/` `/costume-types/<id>/` | `costume-types.json` / `import:costumes` | 立ち絵の親。タグ・説明文・着用キャラ |
 | 資料関係DB | 移植済み | `/documents/` `/documents/<id>/` | `documents.json` / `import:documents` `images:documents` | 画像は R2 (衣装DBと同方針・既定は個人用) |
 | フォト&カードDB | 移植済み | `/cards/` `/cards/<id>/` | `cards.json` / `import:cards` `images:cards` | 画像は常に個人用(R2個人用バケット) |
-| 漫画DB | 移植済み | `/manga/` `/manga/<id>/` | `manga.json` / `import:manga` `images:manga` | 作者へのリンク・シリーズ詳細に関連漫画。画像は常に個人用 (現状0枚)。CSV補完は任意 |
+| 漫画DB | 移植済み | `/manga/` `/manga/<id>/` | `manga.json` / `import:manga` `images:manga` | 作者へのリンク・シリーズ詳細に関連漫画。画像は常に個人用 (枚数は非公開)。CSV補完は任意 |
 | 漫画作者DB | 移植済み | `/manga-authors/` `/manga-authors/<id>/` | `manga-authors.json` / `import:manga` | 18名。担当した漫画を逆引き |
-| コンサートライトDB | 移植済み | `/lights/` `/lights/<id>/` | `lights.json` / `import:lights` `images:lights` | 電池は型番・個数で構造化(将来の電池集計用)。画像は公開用 (23枚・約145KB)。CSVは未使用 |
+| コンサートライトDB | 移植済み | `/lights/` `/lights/<id>/` | `lights.json` / `import:lights` `images:lights` | 電池は型番・個数で構造化(将来の電池集計用)。画像は公開用 (自作イラスト・約145KB)。CSVは未使用 |
+| 楽曲DB | 移植済み | `/songs/` `/songs/<id>/` | `songs.json` / `import:music` | 歌詞・ジャケットは個人用(公開データに含めない)。公開側はリンクのサムネイル。CSVのみ |
+| アルバムDB | 移植済み | `/albums/` `/albums/<id>/` | `albums.json` / `import:music` `images:albums` | ジャケットは常に個人用 (R2 個人用バケット)。CSVのみ・一部は仮ID |
+| 楽曲クリエイターDB | 移植済み | `/music-creators/` `/music-creators/<id>/` | `music-creators.json` / `import:music` | 作詞・作曲・編曲の担当曲を逆引き |
 | 呼称表 | 既存 (サンプル/GAS) | `/call-table/` | GAS API (`PUBLIC_GAS_CALLTABLE_API_URL`) | キャラ名で連携。Notion取り込みは未対応 |
 | 今後追加するDB | - | - | - | 上記の手順で追加し、この表へ行を追加 |
 

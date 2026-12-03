@@ -1,0 +1,162 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MusicNotice from '../../components/MusicNotice.astro';
+import { loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
+import { coverOf } from '../../lib/image-visibility';
+import { lyricsOf } from '../../lib/lyrics-private';
+import { creditsOf, dateLabel, hostOf, pickLink, thumbHtml } from '../../lib/music';
+import { loadAlbumsAtBuild, loadMusicCreatorsAtBuild, loadSongsAtBuild } from '../../lib/music-bundled';
+import { thumbnailByName } from '../../lib/thumbnail';
+import { withBase } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const [songs, albums, creators, characters, units] = await Promise.all([
+    loadSongsAtBuild(),
+    loadAlbumsAtBuild(),
+    loadMusicCreatorsAtBuild(),
+    loadCharactersAtBuild(),
+    loadUnitsAtBuild(),
+  ]);
+  const albumById = new Map(albums.map((a) => [a.id, a]));
+  const creatorNames = new Map(creators.map((c) => [c.id, c.name]));
+  const charId = new Map(characters.map((c) => [c.name, c.id]));
+  const unitId = new Map(units.map((u) => [u.name, u.id]));
+  return songs.map((entry) => ({
+    params: { id: entry.id },
+    props: {
+      entry,
+      albums: entry.albumIds.map((id) => albumById.get(id)).filter((a) => !!a),
+      creatorNames,
+      charId,
+      unitId,
+    },
+  }));
+}
+
+const { entry, albums, creatorNames, charId, unitId } = Astro.props;
+const q = (k: string, v: string) => withBase(`/songs/?${k}=${encodeURIComponent(v)}`);
+const credits = creditsOf(entry, creatorNames);
+const official = albums.map((a) => a!.url).find(Boolean) ?? '';
+const link = pickLink(entry, official);
+const lyrics = lyricsOf(entry.id);
+const jackets = albums.map((a) => ({ album: a!, url: coverOf({ db: 'albums', id: a!.id })?.url ?? '' })).filter((j) => j.url);
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+const extraLinks = [
+  entry.video ? { label: '視聴動画', href: entry.video } : null,
+  entry.shop ? { label: '通販', href: entry.shop } : null,
+  ...albums.filter((a) => a!.url).map((a) => ({ label: `公式サイト(${a!.name})`, href: a!.url })),
+].filter((l) => !!l);
+---
+
+<BaseLayout title={entry.name} description={`${entry.name}(${entry.unitCredit || entry.units.join('・') || entry.characters.join('・') || 'SideM'})の収録アルバム・クレジット`}>
+  <article class="mx-auto max-w-4xl">
+    <p class="mb-4 text-sm"><a href={withBase('/songs/')}>&larr; 楽曲一覧へ戻る</a></p>
+
+    <header class="mb-6 flex items-start gap-4">
+      {
+        jackets.length > 0 ? (
+          <img src={jackets[0].url} alt="" width="96" height="96" data-img-fallback class="h-24 w-24 shrink-0 rounded-lg bg-stone-100 object-cover" />
+        ) : (
+          <Fragment set:html={thumbHtml({ link, esc, size: 'h-24 w-24' })} />
+        )
+      }
+      <div class="min-w-0">
+        <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
+          {entry.seriesNames.map((s) => <a href={q('series', s)} class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800 no-underline">{s}</a>)}
+          {entry.date && <span>{dateLabel(entry.date)}</span>}
+          {entry.solo && <span class="rounded bg-stone-100 px-1.5 py-0.5">ソロ</span>}
+        </p>
+        <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+        {entry.reading && <p class="mt-1 text-sm text-stone-500">{entry.reading}</p>}
+      </div>
+    </header>
+
+    <dl class="card mb-8 grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">
+      {
+        (entry.characters.length > 0 || entry.unitCredit) && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">歌唱{entry.unitCredit ? `(${entry.unitCredit})` : ''}</dt>
+            <dd class="flex flex-wrap items-center gap-2">
+              {entry.characters.map((n) => (
+                <span class="inline-flex items-center gap-1.5">
+                  <a href={q('character', n)} class="chip gap-1.5 !pl-1.5 no-underline">
+                    {thumbnailByName(n) && <img src={thumbnailByName(n)} alt="" width="20" height="20" class="h-5 w-5 rounded-full bg-white object-cover" />}
+                    {n}
+                  </a>
+                  {charId.get(n) && <a class="text-[11px]" href={withBase(`/characters/${encodeURIComponent(charId.get(n)!)}/`)}>プロフィール</a>}
+                </span>
+              ))}
+            </dd>
+          </div>
+        )
+      }
+      {
+        entry.units.length > 0 && (
+          <div>
+            <dt class="mb-1 text-xs font-medium text-stone-500">ユニット</dt>
+            <dd class="flex flex-wrap gap-1.5">
+              {entry.units.map((u) => (
+                <span class="inline-flex items-center gap-1.5">
+                  <a href={q('unit', u)} class="chip no-underline">{u}</a>
+                  {unitId.get(u) && <a class="text-[11px]" href={withBase(`/units/${encodeURIComponent(unitId.get(u)!)}/`)}>ユニット詳細</a>}
+                </span>
+              ))}
+            </dd>
+          </div>
+        )
+      }
+      {
+        credits.map((c) => (
+          <div>
+            <dt class="mb-1 text-xs font-medium text-stone-500">{c.label}</dt>
+            <dd class="flex flex-wrap gap-x-3 gap-y-1">
+              {c.people.map((p) => (p.id ? <a href={withBase(`/music-creators/${encodeURIComponent(p.id)}/`)}>{p.name}</a> : <span>{p.name}</span>))}
+            </dd>
+          </div>
+        ))
+      }
+      {
+        albums.length > 0 && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">収録アルバム</dt>
+            <dd class="space-y-1">
+              {albums.map((a) => (
+                <p>
+                  <a href={withBase(`/albums/${encodeURIComponent(a!.id)}/`)}>{a!.name}</a>
+                  {a!.date && <span class="ml-2 text-[11px] text-stone-500">{dateLabel(a!.date)}</span>}
+                </p>
+              ))}
+            </dd>
+          </div>
+        )
+      }
+      {
+        extraLinks.length > 0 && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">外部リンク(視聴・購入・公式情報)</dt>
+            <dd class="space-y-1">
+              {extraLinks.map((l) => (
+                <p>
+                  <a href={l!.href} target="_blank" rel="noopener noreferrer">{l!.label}: {hostOf(l!.href)}<span aria-hidden="true"> ↗</span></a>
+                </p>
+              ))}
+              <p class="text-xs text-stone-500">第三者サイトです。リンク先が閲覧できなくなる場合があります。</p>
+            </dd>
+          </div>
+        )
+      }
+    </dl>
+
+    {
+      lyrics && (
+        <section class="mb-8" aria-labelledby="lyrics-heading" data-private="lyrics">
+          <h2 id="lyrics-heading" class="mb-2 text-lg font-bold text-stone-900">歌詞(個人用)</h2>
+          <pre class="card whitespace-pre-wrap p-4 font-sans text-sm leading-relaxed text-stone-800">{lyrics}</pre>
+          <p class="mt-1 text-xs text-stone-500">個人用ビルドでのみ表示しています。公開サイトには含まれません。</p>
+        </section>
+      )
+    }
+
+    <MusicNotice personal={!!lyrics || jackets.length > 0} />
+  </article>
+</BaseLayout>

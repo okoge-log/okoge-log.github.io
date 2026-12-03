@@ -236,8 +236,6 @@ export interface CostumeEntry {
   wikiUrl: string;
   order: number;
   date: string;
-  /** 画像の総枚数 (公開+個人用) */
-  imageCount: number;
   /** 公開用画像のみ ({ 連番: R2相対パス })。個人用のパスはデータに含めない */
   publicImages: Record<string, string>;
 }
@@ -258,7 +256,6 @@ export interface CostumeTypeEntry {
   wikiUrl: string;
   order: number;
   date: string;
-  imageCount: number;
   publicImages: Record<string, string>;
 }
 
@@ -281,7 +278,6 @@ export interface DocumentEntry {
   imageCredit: string;
   order: number;
   date: string;
-  imageCount: number;
   publicImages: Record<string, string>;
 }
 
@@ -314,7 +310,6 @@ export interface CardEntry {
   wikiUrl: string;
   date: string;
   order: number;
-  imageCount: number;
 }
 
 /** 漫画DB。画像は本文の画像ブロック。常に個人用 (公開用のパスはデータに持たない) */
@@ -339,7 +334,6 @@ export interface MangaEntry {
   archiveUrl: string;
   date: string;
   order: number;
-  imageCount: number;
 }
 
 /** 漫画作者DB */
@@ -373,4 +367,64 @@ export interface LightEntry {
   /** 公開用 R2 の相対パス (resolveImageUrl で解決)。空ならプレースホルダー */
   image: string;
   imageName: string;
+}
+
+/** 楽曲DB。歌詞・ジャケットは持たない (公開データに含めない。個人用の仕組みは docs/databases.md の「楽曲・アルバム・クリエイター」参照) */
+export interface SongEntry {
+  id: string;
+  name: string;
+  /** 収録順 (アルバム内のトラック番号。複数アルバムに収録される場合は先頭のアルバムのもの) */
+  trackNo?: number;
+  albumIds: string[];
+  albumNames: string[];
+  seriesNames: string[];
+  /** 歌唱キャラクター名 / ユニット名 (キャラクターDB・ユニットDBの名前と一致) */
+  characters: string[];
+  units: string[];
+  composerIds: string[];
+  lyricistIds: string[];
+  arrangerIds: string[];
+  /** 元DBのクレジット表記 (クリエイター行に紐づかない名義の保持用) */
+  composerText: string;
+  lyricistText: string;
+  arrangerText: string;
+  /** 初出のリリース日 (YYYY-MM-DD)。収録アルバムの最古日 */
+  date: string;
+  /** 一覧の既定の並び順 (古い順) */
+  order: number;
+  /** 視聴動画 (YouTube 等) / 通販のURL。サムネイル代わりのリンクに使う */
+  video?: string;
+  shop?: string;
+  reading?: string;
+  /** 歌唱キャラクターが1人 (ソロ曲) */
+  solo?: boolean;
+  /** 元DBの「ユニット名義」などの表記 (例: 「DRAMATIC STARS & S.E.M」) */
+  unitCredit?: string;
+}
+
+export interface AlbumEntry {
+  id: string;
+  name: string;
+  seriesNames: string[];
+  subSeries: string;
+  /** 公式の商品情報ページなど */
+  url: string;
+  date: string;
+  order: number;
+  characters: string[];
+  units: string[];
+  songIds: string[];
+  video?: string;
+  shop?: string;
+  reading?: string;
+  /** 元DBの紹介文 (収録内容の説明など) */
+  text?: string;
+}
+
+export interface MusicCreatorEntry {
+  id: string;
+  name: string;
+  reading: string;
+  counts: { composer: number; lyricist: number; arranger: number; songs: number };
+  aliases?: string[];
 }

@@ -2,19 +2,68 @@
  * Notion のデータベース行ページ (本文) に貼られた画像ブロックの収集と、公開範囲つきの画像出力 (R2 アップロード用)。
  * 衣装・資料・カード・漫画など「行ページの本文に画像が並ぶ」DBで共通利用する。
  *
- * 画像そのものはリポジトリにコミットしない。出力先 (image-out/) は .gitignore 済み:
- *   image-out/public/<相対パス>      公開用 R2 バケットへアップロードするファイル
- *   image-out/private/<相対パス>     個人用 R2 バケット (Cloudflare Access で保護) へアップロードするファイル
- *   image-out/manifest.<db>.public.json / manifest.<db>.private.json   アップロード用の一覧
+ * 画像そのものはリポジトリにコミットしない。出力先 (既定 image-out/。.gitignore 済み) は設定で変えられる:
+ *   --out <dir>  または  環境変数 IMAGE_OUT_DIR=<dir>   (例: ~/private-images。リポジトリの外を推奨)
+ *   <out>/public/<相対パス>      公開用 R2 バケットへアップロードするファイル
+ *   <out>/private/<相対パス>     個人用 R2 バケット (Cloudflare Access で保護) へアップロードするファイル
+ *   <out>/manifest.<db>.public.json / manifest.<db>.private.json   アップロード用の一覧
+ *   <out>/.private-salt          個人用パスを推測されにくくする鍵 (失うと個人用パスが変わる。バックアップ推奨)
+ *   <out>/report.<db>.json       取り込みレポート (画像の枚数など。公開しない)
+ * 出力先がリポジトリ内で .gitignore されていない (または public/ src/ docs/ dist/ 配下) の場合は、安全のため中断する。
  */
 
+import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { REPO_ROOT } from './notion-import.mjs';
 import { createImageSaver, getVal, mapLimit } from './notion-public.mjs';
 
-export const IMAGE_OUT_DIR = path.join(REPO_ROOT, 'image-out');
+const expandHome = (p) => (p === '~' ? os.homedir() : p.startsWith('~/') ? path.join(os.homedir(), p.slice(2)) : p);
+
+function argOut(argv) {
+  const a = argv.slice(2);
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] === '--out') return a[i + 1] || '';
+    if (a[i].startsWith('--out=')) return a[i].slice('--out='.length);
+  }
+  return '';
+}
+
+/** 個人用画像の出力先がリポジトリを汚さない場所かを検査する。問題があれば理由を返す (問題なしは '') */
+export function outDirProblem(dir, { repoRoot = REPO_ROOT } = {}) {
+  const rel = path.relative(repoRoot, dir);
+  if (rel === '') return 'リポジトリのルート自体は指定できません';
+  if (rel.startsWith('..') || path.isAbsolute(rel)) return '';
+  const top = rel.split(path.sep)[0];
+  if (['public', 'src', 'docs', 'dist', 'scripts', '.github', 'node_modules'].includes(top)) {
+    return `リポジトリ内の ${top}/ 配下は公開物・ソースに混ざるため指定できません`;
+  }
+  try {
+    execFileSync('git', ['check-ignore', '-q', '--', path.join(rel, '.private-salt')], { cwd: repoRoot, stdio: 'ignore' });
+    return '';
+  } catch {
+    return 'リポジトリ内で .gitignore されていません (git add で個人用画像が入る恐れ)。.gitignore に追加するか、リポジトリ外 (例: ~/private-images) を指定してください';
+  }
+}
+
+/** 出力先: --out > 環境変数 IMAGE_OUT_DIR > 既定 (<repo>/image-out)。~ は展開し、相対パスは実行ディレクトリ基準 */
+export function resolveImageOutDir({ argv = process.argv, env = process.env } = {}) {
+  const given = expandHome((argOut(argv) || env.IMAGE_OUT_DIR || '').trim());
+  const dir = given ? path.resolve(given) : path.join(REPO_ROOT, 'image-out');
+  return { dir, explicit: Boolean(given), problem: outDirProblem(dir) };
+}
+
+export const IMAGE_OUT_DIR = (() => {
+  const { dir, problem } = resolveImageOutDir();
+  if (problem) {
+    console.error(`個人用画像の出力先 (${dir}) は使えません: ${problem}`);
+    process.exit(1);
+  }
+  return dir;
+})();
+
 export const PRIVATE_DATA_DIR = path.join(REPO_ROOT, 'src', 'data', 'private');
 export const VISIBILITY_FILE = path.join(REPO_ROOT, 'src', 'data', 'image-visibility.json');
 const SALT_FILE = path.join(IMAGE_OUT_DIR, '.private-salt');
@@ -96,7 +145,7 @@ export function visibilityOf(vis, { rowId, index, forcePrivate = false }) {
   return vis.default;
 }
 
-/** 個人用画像の保存パスを推測されにくくするための鍵 (image-out/.private-salt。コミットしない) */
+/** 個人用画像の保存パスを推測されにくくするための鍵 (<出力先>/.private-salt。コミットしない) */
 async function privateSalt() {
   try {
     return (await fs.readFile(SALT_FILE, 'utf8')).trim();
@@ -200,4 +249,12 @@ export async function writeImageOutputs({ db, plan, extra = {} }) {
     path.join(pubDir, `${db}.public.json`),
     `${JSON.stringify({ ...header, visibility: 'public', files: plan.manifest.public.map(({ path: p, rowId, index }) => ({ path: p, rowId, index })) }, null, 1)}\n`,
   );
+}
+
+/** 取り込みレポート (画像の枚数・容量など)。個人用の出力先にだけ書き、リポジトリ・公開物には載せない */
+export async function writeImageReport({ db, plan, extra = {} }) {
+  await fs.mkdir(IMAGE_OUT_DIR, { recursive: true });
+  const report = { db, generatedAt: new Date().toISOString(), stats: plan.stats, ...extra };
+  await fs.writeFile(path.join(IMAGE_OUT_DIR, `report.${db}.json`), `${JSON.stringify(report, null, 2)}\n`);
+  return path.join(IMAGE_OUT_DIR, `report.${db}.json`);
 }

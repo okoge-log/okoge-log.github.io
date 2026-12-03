@@ -42,7 +42,6 @@ export function normalizeDocuments(raw: unknown): DocumentEntry[] {
       imageCredit: str(r.imageCredit),
       order: Number.isFinite(Number(r.order)) && r.order !== undefined && str(r.order) !== '' ? Number(r.order) : 9999 + i,
       date: str(r.date),
-      imageCount: int(r.imageCount),
       publicImages: publicPaths(r.publicImages),
     }));
 }

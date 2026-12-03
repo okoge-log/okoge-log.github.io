@@ -2,7 +2,7 @@ import { siteConfig } from '../config/site';
 import { type PreparedCard, loadCardsClient, prepareCards, rarityRank, RARITY_ORDER } from '../lib/cards';
 import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
 import { loadCostumeTypesClient } from '../lib/costumes';
-import { coverOf } from '../lib/image-visibility';
+import { coverOf, placeholderNote, privateImagesEnabled } from '../lib/image-visibility';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { createListPage } from './list-page';
@@ -62,14 +62,14 @@ export async function initCards(): Promise<void> {
   };
 
   const coverUrl = (c: PreparedCard) =>
-    local.get(`${c.id}/1`) || coverOf({ db: 'cards', id: c.id, count: c.imageCount })?.url || '';
+    local.get(`${c.id}/1`) || coverOf({ db: 'cards', id: c.id, })?.url || '';
 
   const cardHtml = (c: PreparedCard): string => {
     const url = coverUrl(c);
     const isLocal = !!local.get(`${c.id}/1`);
     const thumb = url
       ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" data-img-fallback class="h-full w-full object-contain" />`
-      : `<span class="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center text-[11px] text-stone-500"><img src="${esc(placeholder)}" alt="" class="h-8 w-8 opacity-40" /><span>${c.imageCount > 0 ? '画像(個人用)' : '画像なし'}</span></span>`;
+      : `<span class="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center text-[11px] text-stone-500"><img src="${esc(placeholder)}" alt="" class="h-8 w-8 opacity-40" /><span>${placeholderNote()}</span></span>`;
     const who = c.mainCharacters.length ? c.mainCharacters : c.characters;
     const label = who.length === 1 ? who[0] : who.length > 1 ? `${who[0]} ほか ${who.length - 1} 名` : '';
     const face = who.length === 1 ? thumbnailByName(who[0]) : '';
@@ -90,6 +90,12 @@ export async function initCards(): Promise<void> {
   const firstChar = (c: PreparedCard) => charOrder.get((c.mainCharacters[0] ?? c.characters[0]) ?? '') ?? 999;
   const byDate = (dir: 1 | -1) => (a: PreparedCard, b: PreparedCard) =>
     dir * ((a.date || (dir === 1 ? '9999' : '0000')).localeCompare(b.date || (dir === 1 ? '9999' : '0000'))) || a.order - b.order;
+  // 「画像あり」は、この環境で実際に表示できる画像が1件でもあるときだけ出す (公開ビルドで個人用画像の有無を示さないため)
+  const withImagesEl = $<HTMLInputElement>('k-with-images');
+  const hasShownImages = privateImagesEnabled() || cards.some((c) => !!coverUrl(c));
+  if (!hasShownImages) withImagesEl.closest('label')?.classList.add('hidden');
+  const withImagesToggle = hasShownImages ? [{ param: 'withImages', el: withImagesEl, test: (c: PreparedCard) => !!coverUrl(c) }] : [];
+
   const page = createListPage<PreparedCard>({
     items: cards,
     pageSize: Number($('k-config').dataset.pageSize) || siteConfig.cardsPageSize,
@@ -106,7 +112,7 @@ export async function initCards(): Promise<void> {
       { value: 'name', compare: (a, b) => collator.compare(a.name, b.name) },
     ],
     toggles: [
-      { param: 'withImages', el: $<HTMLInputElement>('k-with-images'), test: (c) => !!coverUrl(c) },
+      ...withImagesToggle,
       { param: 'withCostume', el: $<HTMLInputElement>('k-with-costume'), test: (c) => c.costumeIds.length > 0 },
       { param: 'withRole', el: $<HTMLInputElement>('k-with-role'), test: (c) => c.role !== '' },
     ],

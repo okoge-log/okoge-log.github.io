@@ -1,7 +1,7 @@
 import { siteConfig } from '../config/site';
 import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
 import { KIND_ORDER, type PreparedCostume, loadCostumeTypesClient, loadCostumesClient, prepareCostumes } from '../lib/costumes';
-import { coverOf } from '../lib/image-visibility';
+import { coverOf, placeholderNote, privateImagesEnabled } from '../lib/image-visibility';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { $, collator, esc } from './list-ui';
@@ -57,7 +57,7 @@ export async function initCostumes(): Promise<void> {
   const coverOfCostume = (c: PreparedCostume) => {
     const localUrl = local.get(`${c.id}/1`);
     if (localUrl) return { url: localUrl, local: true };
-    const cover = coverOf({ db: 'costumes', id: c.id, count: c.imageCount, publicImages: c.publicImages });
+    const cover = coverOf({ db: 'costumes', id: c.id, publicImages: c.publicImages });
     return { url: cover?.url ?? '', local: false };
   };
 
@@ -65,7 +65,7 @@ export async function initCostumes(): Promise<void> {
     const cover = coverOfCostume(c);
     const thumb = cover.url
       ? `<img src="${esc(cover.url)}" alt="" loading="lazy" decoding="async" data-img-fallback class="h-full w-full object-contain" />`
-      : `<span class="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center text-[11px] text-stone-500"><img src="${esc(placeholder)}" alt="" class="h-10 w-10 opacity-40" /><span>${c.imageCount > 0 ? `画像 ${c.imageCount} 枚(個人用)` : '画像なし'}</span></span>`;
+      : `<span class="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center text-[11px] text-stone-500"><img src="${esc(placeholder)}" alt="" class="h-10 w-10 opacity-40" /><span>${placeholderNote()}</span></span>`;
     const face = thumbnailByName(c.character);
     const badges = [...c.kinds, ...(c.variant === 'アナザー' ? ['アナザー'] : [])]
       .map((k) => `<span class="inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700">${esc(k)}</span>`)
@@ -86,6 +86,12 @@ export async function initCostumes(): Promise<void> {
   const byDate = (dir: 1 | -1) => (a: PreparedCostume, b: PreparedCostume) =>
     dir * (a.date || '0000').localeCompare(b.date || '0000') || (charOrder.get(a.character) ?? 999) - (charOrder.get(b.character) ?? 999);
 
+  // 「画像あり」は、この環境で実際に表示できる画像が1件でもあるときだけ出す (公開ビルドで個人用画像の有無を示さないため)
+  const withImagesEl = $<HTMLInputElement>('c-with-images');
+  const hasShownImages = privateImagesEnabled() || costumes.some((c) => !!coverOfCostume(c).url);
+  if (!hasShownImages) withImagesEl.closest('label')?.classList.add('hidden');
+  const withImagesToggle = hasShownImages ? [{ param: 'withImages', el: withImagesEl, test: (c: PreparedCostume) => !!coverOfCostume(c).url }] : [];
+
   const page = createListPage<PreparedCostume>({
     items: costumes,
     pageSize: Number($('c-config').dataset.pageSize) || siteConfig.costumesPageSize,
@@ -105,8 +111,8 @@ export async function initCostumes(): Promise<void> {
       { param: 'year', el: $<HTMLSelectElement>('c-year'), options: years.map((y) => ({ value: y, label: `${y}年` })), test: (c, v) => c.year === v },
     ],
     toggles: [
+      ...withImagesToggle,
       { param: 'storyOnly', el: $<HTMLInputElement>('c-story-only'), test: (c) => c.storyOnly },
-      { param: 'withImages', el: $<HTMLInputElement>('c-with-images'), test: (c) => !!coverOfCostume(c).url },
     ],
     facets: [
       { param: 'tag', el: $('c-tags'), values: tags, get: (c) => c.tags },

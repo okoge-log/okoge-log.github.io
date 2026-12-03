@@ -68,6 +68,9 @@ npm run preview        # ビルド結果を確認
 | `PUBLIC_GAS_MANGA_API_URL` / `PUBLIC_GAS_MANGA_AUTHORS_API_URL` | 漫画DB・漫画作者DB用 GAS 公開 Web API の URL。未設定時は `src/data/manga.json` / `manga-authors.json`。画像パスは含めないでください |
 | `PUBLIC_GAS_CARDS_API_URL` | フォト&カードDB用 GAS 公開 Web API の URL。未設定時は `src/data/cards.json`。画像パスは含めないでください |
 | `PUBLIC_GAS_LIGHTS_API_URL` | コンサートライトDB用 GAS 公開 Web API の URL。未設定時は `src/data/lights.json` |
+| `PUBLIC_GAS_SONGS_API_URL` / `PUBLIC_GAS_ALBUMS_API_URL` / `PUBLIC_GAS_MUSIC_CREATORS_API_URL` | 楽曲DB・アルバムDB・楽曲クリエイターDB用 GAS 公開 Web API の URL。未設定時は `src/data/songs.json` / `albums.json` / `music-creators.json`。**歌詞・ジャケットのパスは含めないでください** |
+| `PUBLIC_MUSIC_VIDEO_THUMBNAILS` | `false` で YouTube サムネイルの画像参照をやめ、リンクカードにする(既定は参照する) |
+| `IMAGE_OUT_DIR` | (スクリプト用。`PUBLIC_` ではなくブラウザへは出ません)個人用画像の出力先。`--out <dir>` でも指定可。既定 `image-out/`。リポジトリ外 (例: `~/private-images`) を推奨 |
 | `PUBLIC_R2_PRIVATE_BASE_URL` | 個人用画像のバケット(Cloudflare Access で保護)のURL。**公開サイトのビルドでは必ず未設定にしてください**(`PUBLIC_` の値は配信物に埋め込まれます)。未設定だと個人用画像は表示されず、プレースホルダーになります。設定は自分専用の閲覧環境のビルドだけ。詳細は「個人用画像の置き場所とアクセス保護」 |
 | `PUBLIC_SITE_TITLE` / `PUBLIC_SITE_DESCRIPTION` | サイト名・説明文(未設定時は `src/config/site.ts` の既定値) |
 | `SITE_URL` / `BASE_PATH` | ビルド時の `site` / `base`。既定は `https://okoge-log.github.io` と `/` |
@@ -146,12 +149,12 @@ npm run build
 
 Notion の衣装＆立ち絵DB(1,492件)・衣装種類DB(406件)のメタデータを取り込んだ別ページです。列の扱い・公開用/個人用の判定ルール・R2 へのアップロード手順は [`docs/databases.md`](docs/databases.md) を参照してください。
 
-**機能**: キーワード検索 / 表示種別(立ち絵・SDキャラ・表情集)・通常/アナザー・初出の年 / ストーリー専用・画像ありのみ / 衣装タグ・媒体・キャラクター・ユニット(複数選択)/ 並び順 / ページネーション / 条件のURL共有 / 衣装詳細(同じ衣装の立ち絵・シリーズ・キャラ)/ 衣装種類詳細(説明文・着用キャラ・立ち絵一覧)/ シリーズ詳細の「関連する衣装・立ち絵」。
+**機能**: キーワード検索 / 表示種別(立ち絵・SDキャラ・表情集)・通常/アナザー・初出の年 / ストーリー専用 / 画像ありのみ(個人用ビルドか公開用画像があるときだけ表示) / 衣装タグ・媒体・キャラクター・ユニット(複数選択)/ 並び順 / ページネーション / 条件のURL共有 / 衣装詳細(同じ衣装の立ち絵・シリーズ・キャラ)/ 衣装種類詳細(説明文・着用キャラ・立ち絵一覧)/ シリーズ詳細の「関連する衣装・立ち絵」。
 
 ```bash
 npm run import:costumes          # メタデータだけ再取得 (画像は取得しない)
 npm run images:costumes:sample   # 画像を12行だけ取得して試す
-npm run images:costumes          # 画像を全件取得して WebP 化 → image-out/ (gitignore 済み。要 ffmpeg)
+npm run images:costumes          # 画像を全件取得して WebP 化 → 出力先 (既定 image-out/、IMAGE_OUT_DIR / --out で変更可。要 ffmpeg)
 npm run build && npm run verify:private   # ビルドと「個人用画像が混入していないか」の検査
 ```
 
@@ -159,12 +162,12 @@ npm run build && npm run verify:private   # ビルドと「個人用画像が混
 
 Notion の資料関係DB(676件。背景・設定資料・アイテム・称号・LINK画面など)を取り込んだ別ページです。列の扱い・区分(シリーズ列)の扱い・画像の見積もりは [`docs/databases.md`](docs/databases.md) を参照してください。
 
-**機能**: キーワード検索 / 区分 / タグ・媒体・キャラクター・ユニット(複数選択)/ テキストあり・画像ありのみ / 並び順 / ページネーション / 条件のURL共有 / 詳細ページ(画像・テキスト・キャラクターへのリンク)。画像は衣装と同じ公開用/個人用の仕組みです。
+**機能**: キーワード検索 / 区分 / タグ・媒体・キャラクター・ユニット(複数選択)/ テキストあり・画像ありのみ(個人用ビルドか公開用画像があるときだけ表示) / 並び順 / ページネーション / 条件のURL共有 / 詳細ページ(画像・テキスト・キャラクターへのリンク)。画像は衣装と同じ公開用/個人用の仕組みです。
 
 ```bash
 npm run import:documents          # メタデータの再取得
 npm run images:documents:sample   # 画像を20行だけ取得して試す
-npm run images:documents          # 画像を全件取得 → image-out/ (R2 へアップロード)
+npm run images:documents          # 画像を全件取得 → 出力先 (R2 へアップロード)
 ```
 
 ### フォト&カード(`/cards/`)
@@ -174,9 +177,9 @@ Notion のフォト&カードDB(7,944件)を取り込んだページです。列
 **機能**: キーワード検索 / レアリティ・媒体・キャラクター・ユニット(複数選択)/ 立ち絵と紐づくものだけ・劇中劇の役名ありだけ / 並び順 / ページネーション / 条件のURL共有 / シリーズ(イベント・ガシャ)・衣装種類からの絞り込み(`?series=` `?costumeType=`)/ 詳細ページ。カード画像は常に個人用です(公開サイトには出ません)。
 
 ```bash
-npm run import:cards                       # メタデータの再取得(画像枚数の集計込み・十数分)
-npm run import:cards -- --no-page-images   # 画像枚数を前回値のままメタデータだけ更新
-npm run images:cards                       # 画像を取得 → image-out/ (個人用 R2 へアップロード)
+npm run import:cards                       # メタデータの再取得(画像の収集込み・十数分)
+npm run import:cards -- --no-page-images   # 画像の収集を省略してメタデータだけ更新
+npm run images:cards                       # 画像を取得 → 出力先 (個人用 R2 へアップロード)
 ```
 
 ### 漫画・漫画作者(`/manga/` `/manga-authors/`)
@@ -188,7 +191,7 @@ Notion の漫画DB(2,458件)と漫画作者DB(18名)を取り込んだページ�
 ```bash
 npm run import:manga                          # 公開ビューから再取得(約1分)
 npm run import:manga -- --csv <漫画DB.csv>    # 公開ビューに無い行・列をCSVで補う(任意)
-npm run images:manga                          # 画像を取得 → image-out/ (現状は0枚。常に個人用)
+npm run images:manga                          # 画像を取得 → 出力先 (常に個人用)
 ```
 
 ### ライト(`/lights/`)
@@ -199,12 +202,12 @@ Notion の「SideM公式ライト・必要電池リスト」(37件)を取り込�
 
 ```bash
 npm run import:lights    # 公開ビューから再取得
-npm run images:lights    # イラスト23枚を取得 → image-out/ (公開用。R2 公開バケットへ)
+npm run images:lights    # イラストを取得 → 出力先/public (公開用。R2 公開バケットへ)
 ```
 
 ### 画像の公開用 / 個人用と R2
 
-立ち絵などの画像は容量が大きい(衣装だけで約570MBの見込み)うえ、公式ゲームのスクリーンショットなので、**リポジトリにはコミットしません**。画像は Cloudflare R2 に置き、リポジトリにはメタデータ(行ごとの画像枚数・公開用のキー一覧)と、取得・WebP変換・アップロード用ファイルの出力スクリプトだけを入れます。
+立ち絵などの画像は容量が大きい(衣装だけで数百MB規模)うえ、公式ゲームのスクリーンショットなので、**リポジトリにはコミットしません**。画像は Cloudflare R2 に置き、リポジトリには公開用画像のキー一覧と、取得・WebP変換・アップロード用ファイルの出力スクリプトだけを入れます。
 
 | 区分 | 置き場所 | サイトでの解決 | 表示される人 |
 |---|---|---|---|
@@ -224,14 +227,14 @@ npm run images:lights    # イラスト23枚を取得 → image-out/ (公開用�
 5. 個人用画像を表示したい**自分専用の閲覧環境**だけで、`PUBLIC_R2_PRIVATE_BASE_URL=https://img.example.com` を設定してビルドします。この環境(サイト本体)も Access で保護してください(同じ親ドメイン配下に置くと、ログインのCookieが画像リクエストにも送られて確実です。別サイトのドメインから読み込む構成では、ブラウザのサードパーティCookie制限で表示されないことがあります)。
 6. **公開サイト(GitHub Pages)のビルドには `PUBLIC_R2_PRIVATE_BASE_URL` を設定しません。** 未設定のビルドには、個人用画像のパス索引そのものが取り込まれません。
 
-> フォルダ名(個人用画像のパス)は `image-out/.private-salt` から作る HMAC で推測しにくくしていますが、**秘匿の本体は Access です**。パスを知られても Access をすり抜けられなければ画像は取得できません。`.private-salt` はコミットせず、バックアップしてください(失うとパスが変わります)。
+> フォルダ名(個人用画像のパス)は `<出力先>/.private-salt` から作る HMAC で推測しにくくしていますが、**秘匿の本体は Access です**。パスを知られても Access をすり抜けられなければ画像は取得できません。`.private-salt` はコミットせず、バックアップしてください(失うとパスが変わります)。
 
 **アップロードして確認する手順**
 
 ```bash
-npm run images:costumes                         # image-out/public と image-out/private に出力
-rclone copy image-out/public/  r2:okoge-public/  --progress
-rclone copy image-out/private/ r2:okoge-private/ --progress
+npm run images:costumes                         # 出力先の public/ と private/ に出力 (既定 image-out/)
+rclone copy "${IMAGE_OUT_DIR:-image-out}/public/"  r2:okoge-public/  --progress
+rclone copy "${IMAGE_OUT_DIR:-image-out}/private/" r2:okoge-private/ --progress
 ```
 
 - 公開サイト用ビルド: `PUBLIC_R2_BASE_URL` だけ設定 → `npm run build && npm run verify:private` が全項目「OK」になること。
@@ -244,10 +247,46 @@ rclone copy image-out/private/ r2:okoge-private/ --progress
 
 `npm run build` のあとに実行すると、次を検査します(1件でも不合格なら終了コード1)。
 
-- `src/data/private/`・`image-out/`・`*.private.json` が git に入っていない / git 管理下の画像が `public/` 以外に無く、300KB を超えるものも無い
+- `src/data/private/`・個人用の出力先・`*.private.json`・歌詞ファイルが git に入っていない / git 管理下の画像が `public/` 以外に無く、300KB を超えるものも無い
 - `dist` に個人用画像の実体(同一ハッシュ)が無い
 - `dist` のテキスト(HTML/JS/JSON)に、個人用パスの索引(全件)や `PUBLIC_R2_PRIVATE_BASE_URL` の値が無い
 - 公開JSON(`dist/data/*.json`)に `private/` 始まりのパスや個人用のキーが無い
+- **画像の枚数・有無が推測できない**: 公開JSON・コミット済みデータに `imageCount` / `withImages` などのキーや画像の集計が無い / `dist` に「画像 N 枚(個人用)」等の表記が無い / ギャラリー・手元画像パネルが「公開用画像のある行」以外に出ていない
+- **歌詞・ジャケット**: 楽曲・アルバム・クリエイターの公開データが許可したキーだけで構成されている / 手元の歌詞ファイル(`src/data/private/lyrics.json`)の断片が `dist` に無い / Notion の画像ホストのURLが無い
+- 個人用の出力先(`IMAGE_OUT_DIR` / `--out`)がリポジトリ内なら警告(`.gitignore` されていない・`public/` `src/` 配下なら不合格)
+
+#### 個人用画像の出力先を変える(`IMAGE_OUT_DIR` / `--out`)
+
+画像の取得スクリプト(衣装・資料・カード・漫画・ライト・アルバムのジャケット)は共通で、出力先を `--out <dir>` または環境変数 `IMAGE_OUT_DIR` で変えられます(既定は `image-out/`)。**リポジトリの外**(例: `~/private-images`)に置くと、画像の総数や中身が git の作業ツリーに一切現れません。
+
+```bash
+export IMAGE_OUT_DIR=~/private-images          # public/ private/ manifest.*.json report.*.json .private-salt がここに出る
+npm run images:costumes
+npm run images:albums -- --src "<…/SideMアルバムDB>"
+npm run images:cards -- --out ~/private-images # 環境変数の代わりに毎回指定してもよい
+rclone copy "$IMAGE_OUT_DIR/private/" r2:okoge-private/ --progress
+IMAGE_OUT_DIR=~/private-images npm run verify:private
+```
+
+- 出力先がリポジトリ内で `.gitignore` されていない場合や、`public/` `src/` `docs/` `dist/` 配下の場合はスクリプトが中断します。
+- 画像の枚数・容量は出力先の `report.<db>.json` にだけ書かれ、リポジトリ・公開サイトには出ません。個人用ビルド(`PUBLIC_R2_PRIVATE_BASE_URL` あり)だけが、ギャラリー・枚数・手元画像パネルを表示します。詳細は [`docs/databases.md`](docs/databases.md#個人用画像の出力先と枚数の秘匿全db共通)。
+
+### 楽曲(`/songs/`)・アルバム(`/albums/`)・楽曲クリエイター(`/music-creators/`)
+
+Notion の楽曲DB(868曲)・アルバムDB(206枚)・楽曲クリエイターDB(213名)を CSV から取り込んだページです。キャラクター・ユニット・シリーズ名と結合し、作詞・作曲・編曲のクレジットから相互に辿れます。**歌詞とジャケットは著作権のため個人用**で、公開サイトには出しません(歌詞は公開JSON・HTML・ビルド成果物に含めず、ジャケットは R2 個人用バケット)。公開側は視聴動画・通販のリンクをサムネイル代わりに表示します。列の扱い・ID復元・判定ルール・YouTube サムネイルの扱いは [`docs/databases.md`](docs/databases.md) を参照してください。
+
+**機能**: キーワード検索 / シリーズ・ユニット・キャラクターの絞り込み / ソロ曲のみ・リンクありのみ / 並び順 / ページネーション / 条件のURL共有 / アルバム・クリエイター(担当別)からの絞り込み(`?album=` `?creator=`) / キャラクター・ユニット詳細からのリンク。
+
+```bash
+npm run import:music -- --songs-csv <楽曲DB.csv> --albums-csv <アルバムDB.csv> --creators-csv <クリエイターDB.csv>
+npm run images:albums -- --src "<…/SideMアルバムDB>" --dry-run   # ジャケットの照合結果だけ確認 (外した --dry-run で WebP 化 → 出力先/private)
+rclone copy "${IMAGE_OUT_DIR:-image-out}/private/" r2:okoge-private/ --progress   # 個人用バケットへ
+npm run import:lyrics -- --file <歌詞のjson|csv|フォルダ> --dry-run   # 個人用の歌詞 (src/data/private/lyrics.json)
+```
+
+**ジャケット**: フォルダ名(アルバム名)を主キーに、NFC/NFD・全角半角・記号・空白を正規化して照合します(画像のファイル名は使いません)。複数枚あれば最大サイズを採用し、照合できないフォルダ・ジャケットのないアルバムはレポートに出ます。個人用ビルド(`PUBLIC_R2_PRIVATE_BASE_URL` あり)だけがジャケットと歌詞を表示します。
+
+**視聴・購入リンク**: `src/data/music-links.json` に曲ID/アルバムID → `{ "video": "https://…", "shop": "https://…" }` を書いて `npm run import:music` を再実行すると、YouTube の場合は動画IDのサムネイルを参照表示(コピーはしません。`PUBLIC_MUSIC_VIDEO_THUMBNAILS=false` でリンクカードに切替)、その他はリンクカードになります。
 
 ### 語録まとめ(`/quotes/`)
 

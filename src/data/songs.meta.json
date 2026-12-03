@@ -1,0 +1,250 @@
+{
+  "source": {
+    "csv": "SideM楽曲DB 14b55d39f1ec49c6a207e271db76ab81_all.csv",
+    "publicView": {
+      "used": true,
+      "url": "https://okoge-p.notion.site/14b55d39f1ec49c6a207e271db76ab81",
+      "title": "SideM楽曲DB",
+      "rows": 866,
+      "matched": 866
+    }
+  },
+  "fetchedAt": "2026-12-03T02:31:46.164Z",
+  "counts": {
+    "songs": 868,
+    "idFromPublicView": 866,
+    "idFromRelations": 0,
+    "idTemporary": 2,
+    "withAlbum": 857,
+    "withCharacters": 774,
+    "solo": 391,
+    "withCredit": 831,
+    "withVideo": 0,
+    "withShop": 0
+  },
+  "columns": [
+    {
+      "name": "名前",
+      "status": "migrated",
+      "field": "name",
+      "note": "タイトル列",
+      "filled": 868,
+      "total": 868
+    },
+    {
+      "name": "ID抽出用",
+      "status": "ignored",
+      "field": "-",
+      "note": "ID 取り出し用の補助リレーション (中身は固定のページ)",
+      "filled": 58,
+      "total": 868
+    },
+    {
+      "name": "RandomID",
+      "status": "ignored",
+      "field": "-",
+      "note": "数式 (ランダム表示用の乱数)",
+      "filled": 868,
+      "total": 868
+    },
+    {
+      "name": "SideMアルバムDB",
+      "status": "migrated",
+      "field": "albumIds / albumNames",
+      "note": "リレーション → アルバムDB (短ID)",
+      "filled": 857,
+      "total": 868
+    },
+    {
+      "name": "trackNo",
+      "status": "migrated",
+      "field": "trackNo",
+      "note": "収録順 (入力のある曲のみ)",
+      "filled": 304,
+      "total": 868
+    },
+    {
+      "name": "よみがな",
+      "status": "migrated",
+      "field": "reading",
+      "note": "",
+      "filled": 291,
+      "total": 868
+    },
+    {
+      "name": "アルバムアートワーク",
+      "status": "private",
+      "field": "-",
+      "note": "ロールアップ (アルバムのジャケット)。公開データに含めない。個人用画像は images:albums で別出力"
+    },
+    {
+      "name": "アルバムシリーズタグ",
+      "status": "derived",
+      "field": "seriesNames",
+      "note": "ロールアップ。アルバムの「シリーズ名」から",
+      "filled": 821,
+      "total": 868
+    },
+    {
+      "name": "アルバムシリーズ名",
+      "status": "derived",
+      "field": "seriesNames",
+      "note": "ロールアップ。アルバムの「シリーズ名」から",
+      "filled": 821,
+      "total": 868
+    },
+    {
+      "name": "アルバム名",
+      "status": "derived",
+      "field": "albumNames",
+      "note": "ロールアップ。リレーション先のアルバム名",
+      "filled": 857,
+      "total": 868
+    },
+    {
+      "name": "アートワーク",
+      "status": "private",
+      "field": "-",
+      "note": "楽曲固有の画像 (ジャケット扱い)。公開データに含めない"
+    },
+    {
+      "name": "キャラクター",
+      "status": "derived",
+      "field": "characters",
+      "note": "ロールアップ。キャラクター詳細から",
+      "filled": 774,
+      "total": 868
+    },
+    {
+      "name": "キャラクター詳細",
+      "status": "migrated",
+      "field": "characters",
+      "note": "リレーション → キャラクターDB (名前で保持)",
+      "filled": 774,
+      "total": 868
+    },
+    {
+      "name": "キャラタグテスト",
+      "status": "ignored",
+      "field": "-",
+      "note": "数式 (検証用)",
+      "filled": 774,
+      "total": 868
+    },
+    {
+      "name": "ソロ楽曲",
+      "status": "ignored",
+      "field": "solo",
+      "note": "数式。キャラクターが1人の曲として再計算 (CSVと一致)",
+      "filled": 868,
+      "total": 868
+    },
+    {
+      "name": "ユニット",
+      "status": "derived",
+      "field": "units",
+      "note": "ロールアップ。キャラクターのユニットから再計算",
+      "filled": 774,
+      "total": 868
+    },
+    {
+      "name": "ユニット詳細",
+      "status": "derived",
+      "field": "units",
+      "note": "ロールアップ (ユニットのページURL)",
+      "filled": 774,
+      "total": 868
+    },
+    {
+      "name": "ランダム表示",
+      "status": "ignored",
+      "field": "-",
+      "note": "数式",
+      "filled": 868,
+      "total": 868
+    },
+    {
+      "name": "リリース日",
+      "status": "derived",
+      "field": "date",
+      "note": "ロールアップ。アルバムのリリース日の最古から再計算",
+      "filled": 829,
+      "total": 868
+    },
+    {
+      "name": "作曲",
+      "status": "migrated",
+      "field": "composerText",
+      "note": "テキスト。クリエイターDBに紐づかない表記の補い",
+      "filled": 316,
+      "total": 868
+    },
+    {
+      "name": "作曲家詳細",
+      "status": "migrated",
+      "field": "composerIds",
+      "note": "リレーション → 楽曲クリエイターDB (短ID)",
+      "filled": 798,
+      "total": 868
+    },
+    {
+      "name": "作詞",
+      "status": "migrated",
+      "field": "lyricistText",
+      "note": "テキスト",
+      "filled": 316,
+      "total": 868
+    },
+    {
+      "name": "作詞・作曲・編曲",
+      "status": "ignored",
+      "field": "-",
+      "note": "数式 (クレジット文字列)。リレーション・テキスト列から表示側で組み立てる",
+      "filled": 868,
+      "total": 868
+    },
+    {
+      "name": "作詞家詳細",
+      "status": "migrated",
+      "field": "lyricistIds",
+      "note": "リレーション → 楽曲クリエイターDB (短ID)",
+      "filled": 798,
+      "total": 868
+    },
+    {
+      "name": "歌手名表記",
+      "status": "ignored",
+      "field": "-",
+      "note": "数式 (キャラ名+CV表記の連結)。キャラクターDBから表示側で組み立てる",
+      "filled": 749,
+      "total": 868
+    },
+    {
+      "name": "歌手名：ユニット表記",
+      "status": "migrated",
+      "field": "unitCredit",
+      "note": "checkbox (歌唱表記をユニット名で行う曲)",
+      "filled": 868,
+      "total": 868
+    },
+    {
+      "name": "編曲",
+      "status": "migrated",
+      "field": "arrangerText",
+      "note": "テキスト",
+      "filled": 316,
+      "total": 868
+    },
+    {
+      "name": "編曲家詳細",
+      "status": "migrated",
+      "field": "arrangerIds",
+      "note": "リレーション → 楽曲クリエイターDB (短ID)",
+      "filled": 791,
+      "total": 868
+    }
+  ],
+  "warnings": [
+    "同名で重複していたクリエイター行を統合: 1 件"
+  ]
+}

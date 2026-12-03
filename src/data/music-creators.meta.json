@@ -1,0 +1,78 @@
+{
+  "source": {
+    "csv": "SideM 楽曲クリエイターDB 2a59ada93e8f801eb7abcf81769c14a2_all.csv"
+  },
+  "fetchedAt": "2026-12-03T02:31:46.164Z",
+  "counts": {
+    "creators": 213,
+    "idTemporary": 0,
+    "idTemporaryNames": [],
+    "withAlias": 4
+  },
+  "columns": [
+    {
+      "name": "名前",
+      "status": "migrated",
+      "field": "name",
+      "note": "タイトル列",
+      "filled": 214,
+      "total": 214
+    },
+    {
+      "name": "よみがな",
+      "status": "migrated",
+      "field": "reading",
+      "note": "入力のあるクリエイターのみ",
+      "filled": 67,
+      "total": 214
+    },
+    {
+      "name": "クリエーター名",
+      "status": "derived",
+      "field": "name",
+      "note": "名前と同じ値",
+      "filled": 214,
+      "total": 214
+    },
+    {
+      "name": "別名義",
+      "status": "migrated",
+      "field": "aliases",
+      "note": "別名義 (テキスト)",
+      "filled": 4,
+      "total": 214
+    },
+    {
+      "name": "担当楽曲（作曲）",
+      "status": "derived",
+      "field": "counts.composer",
+      "note": "リレーション (逆参照)。楽曲側の作曲家詳細から再計算",
+      "filled": 174,
+      "total": 214
+    },
+    {
+      "name": "担当楽曲（作詞）",
+      "status": "derived",
+      "field": "counts.lyricist",
+      "note": "リレーション (逆参照)。楽曲側の作詞家詳細から再計算",
+      "filled": 14,
+      "total": 214
+    },
+    {
+      "name": "日付",
+      "status": "ignored",
+      "field": "-",
+      "note": "全行空",
+      "filled": 0,
+      "total": 214
+    },
+    {
+      "name": "🎼 SideM楽曲DB",
+      "status": "derived",
+      "field": "counts.songs",
+      "note": "リレーション (逆参照)。楽曲側のクリエイター参照から再計算",
+      "filled": 161,
+      "total": 214
+    }
+  ]
+}
