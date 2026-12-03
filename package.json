@@ -43,6 +43,7 @@
     "sync:sheets": "node scripts/sync-sheets.mjs",
     "images:sync": "node scripts/sync-local-images.mjs",
     "images:sync:costumes": "node scripts/sync-local-images.mjs --db costumes,costume-types",
+    "img": "node scripts/upload-images.mjs",
     "thumbs:prepare": "node scripts/prepare-thumbs.mjs",
     "thumbs:check": "node scripts/prepare-thumbs.mjs --check",
     "thumbs:deploy": "node scripts/prepare-thumbs.mjs --deploy",
