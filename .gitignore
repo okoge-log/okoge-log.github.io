@@ -10,6 +10,8 @@ npm-debug.log*
 # 画像・個人用データ (コミットしない)
 /image-out/
 /image-out-src/
+# Notion API で取得した画像資料 (npm run notion:assets の既定の出力先)
+/.notion-assets/
 /src/data/private/
 /gas/call-table-admin/.clasp.json
 /thumb-host/public/thumbs/*
