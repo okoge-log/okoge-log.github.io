@@ -95,8 +95,18 @@ JSON 配列、または `{ "items": [...] }` / `{ "data": [...] }` を受け付�
 { "id": "item_001", "title": "…", "category": "イラスト", "tags": ["春"], "publicImageUrl": "db/item_001.jpg",
   "summary": "…", "updatedAt": "2026-11-28", "relatedBlogSlug": "welcome" }   // relatedBlogSlug は任意
 
-// 呼称表
-{ "caller": "ユウ", "target": "ミオ", "callName": "ミオ", "firstPerson": "俺", "note": "幼なじみ" } // firstPerson, note は任意
+// 呼称表 (4シート構成 GAS: scripts/gas/call-table.gs が返すオブジェクト形式、または従来の配列形式の両方に対応)
+// targetGroup は表示、priority は内部ソート専用で UI 非表示。詳細は docs/databases.md を参照。
+{
+  "brands": [{ "id": "B01", "name": "…", "shortName": "…", "color": "#0fbe94", "no": 1 }],
+  "units": [{ "id": "U01", "name": "…", "yomi": "…", "brandId": "B01", "color": "#0fbe94", "no": 1 }],
+  "characters": [{ "id": "C0001", "name": "ユウ", "no": 1, "brandIds": ["B01"], "unitIds": ["U01"], "thumb": "" }],
+  "items": [
+    { "id": "R00001", "callerId": "C0001", "caller": "ユウ", "targetId": "C0002", "target": "ミオ",
+      "targetGroup": "", "targetIds": ["C0002"], "targetMembers": ["ミオ"],
+      "callName": "ミオ", "firstPerson": "俺", "priority": 1, "note": "幼なじみ" }
+  ]
+}
 ```
 
 ## 各ページの機能
@@ -105,7 +115,7 @@ JSON 配列、または `{ "items": [...] }` / `{ "data": [...] }` を受け付�
 
 - **データベース**: キーワード検索(タイトル・説明文)、カテゴリ・タグ絞り込み、並び替え、24件ごとのページネーション、画像の遅延読み込み、詳細モーダル(Esc・背景クリックで閉じる、フォーカストラップ付き)、関連ブログ記事へのリンク。検索条件は URL に反映されます。
 - **ローカル画像の紐づけ**: 閲覧者自身のフォルダ(PC)または複数選択した画像(iPhone / Android)の**ファイル名(拡張子なし)がアイテムの `id` と一致**したとき、その画像を一時的に差し替えて表示します(例: `item_001.jpg` → `id: item_001`)。画像はサーバーへ送信されず、`URL.createObjectURL` によるブラウザのメモリ上だけで完結します。「紐づけ解除」で `revokeObjectURL` により破棄します。
-- **呼称表**: 「呼ぶキャラ」「呼ばれるキャラ」フィルタ、キーワード検索、マトリクス(縦軸 = 呼ぶ側 / 横軸 = 呼ばれる側)とリストの切り替え。
+- **呼称表**: ブランド（マスタあり時）・「呼ぶキャラ」・「呼ばれるキャラ / グループ」フィルタ、キーワード検索、マトリクス(縦軸 = 呼ぶ側 / 横軸 = 呼ばれる側・グループ)とリストの切り替え。4 シート構成のスプレッドシート + 読み取り専用 GAS (`scripts/gas/call-table.gs`) から `targetGroup`（対象グループ名・対象メンバー）を表示し、`priority`（優先度）は同一ペア内の並び順制御にのみ使用します（画面非表示）。
 - **ブログ**: `src/content/blog/` の Markdown / MDX。フロントマターは `title`, `pubDate`, `description`, `tags`, `thumbnail`(任意)。タグ別一覧、前後の記事ナビゲーションあり。
 - **トップ**: データベース新着・ブログ最新記事のプレビュー。データベース新着は**ビルド時**に API(未設定ならサンプル)から取得するため、GitHub Actions は毎日再ビルドする設定にしています。
 
