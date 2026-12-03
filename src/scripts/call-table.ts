@@ -1,7 +1,7 @@
 import { siteConfig } from '../config/site';
 import sampleCallTable from '../data/call-table.sample.json';
-import { normalizeCallTableDataset } from '../lib/normalize';
-import type { CallEntry, CallTableCharacter, CallTableDataset } from '../lib/types';
+import { formatCallAgeDiff, normalizeCallTableDataset } from '../lib/normalize';
+import type { CallEntry, CallTableCharacter, CallTableDataset, CallTableUnit } from '../lib/types';
 
 type View = 'matrix' | 'list';
 
@@ -10,9 +10,11 @@ interface MatrixColumn {
   label: string;
   isGroup: boolean;
   members?: string[];
+  ageHint?: string;
 }
 
 const GROUP_PREFIX = 'group:';
+const SAFE_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
 
 const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -41,9 +43,14 @@ async function loadDataset(): Promise<{ dataset: CallTableDataset; error?: strin
 export async function initCallTable(): Promise<void> {
   const brandWrapEl = document.getElementById('ct-brand-wrap');
   const brandEl = document.getElementById('ct-brand') as HTMLSelectElement | null;
+  const unitsWrapEl = document.getElementById('ct-units-wrap');
+  const unitsEl = document.getElementById('ct-units');
+  const unitsCountEl = document.getElementById('ct-units-count');
+  const unitsClearEl = document.getElementById('ct-units-clear');
   const callerEl = $<HTMLSelectElement>('ct-caller');
   const targetEl = $<HTMLSelectElement>('ct-target');
   const searchEl = $<HTMLInputElement>('ct-search');
+  const toggleCopyEl = document.getElementById('ct-toggle-copy') as HTMLInputElement | null;
   const countEl = $('ct-count');
   const matrixBtn = $('ct-view-matrix');
   const listBtn = $('ct-view-list');
@@ -52,9 +59,14 @@ export async function initCallTable(): Promise<void> {
   const listEl = $('ct-list');
   const emptyEl = $('ct-empty');
   const errorEl = $('ct-error');
+  const notePopEl = document.getElementById('ct-note-pop');
+  const notePopTitleEl = document.getElementById('ct-note-pop-title');
+  const notePopBodyEl = document.getElementById('ct-note-pop-body');
+  const notePopCloseEl = document.getElementById('ct-note-pop-close');
+  const toastEl = document.getElementById('ct-toast');
 
   const { dataset, error } = await loadDataset();
-  const { entries, brands, characters: charMaster } = dataset;
+  const { entries, brands, units, characters: charMaster } = dataset;
   if (error) {
     errorEl.textContent = error;
     errorEl.classList.remove('hidden');
@@ -65,6 +77,20 @@ export async function initCallTable(): Promise<void> {
   for (const c of charMaster) {
     if (!charByName.has(c.name)) charByName.set(c.name, c);
   }
+
+  const resolveChar = (id?: string, name?: string): CallTableCharacter | undefined => {
+    if (id && charById.has(id)) return charById.get(id);
+    if (name && charByName.has(name)) return charByName.get(name);
+    return undefined;
+  };
+
+  const charAgeHint = (name: string): string => {
+    const c = charByName.get(name);
+    if (!c) return '';
+    if (c.age !== null && c.age !== undefined) return `${c.age}歳`;
+    if (c.ageLabel) return c.ageLabel;
+    return '';
+  };
 
   // 一人称マップ (A → A のレコードや firstPerson 列から補完)
   const firstPersonsByCaller = new Map<string, string[]>();
@@ -127,11 +153,24 @@ export async function initCallTable(): Promise<void> {
   }
 
   const validBrandIds = new Set(brands.map((b) => b.id));
+  const validUnitIds = new Set(units.map((u) => u.id));
   const validTargets = new Set<string>([...targetChars, ...targetGroups.map((g) => `${GROUP_PREFIX}${g}`)]);
-  const state = { brand: '', caller: '', target: '', q: '', view: 'matrix' as View };
+  const state = {
+    brand: '',
+    units: [] as string[],
+    caller: '',
+    target: '',
+    q: '',
+    view: 'matrix' as View,
+    showCopy: false, // HANDOFF.md 4.3 準拠: 初期 OFF
+  };
 
   const p = new URLSearchParams(location.search);
   state.brand = validBrandIds.has(p.get('brand') ?? '') ? (p.get('brand') as string) : '';
+  state.units = (p.get('units') ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((id) => validUnitIds.has(id));
   state.caller = callers.includes(p.get('caller') ?? '') ? (p.get('caller') as string) : '';
   const rawTarget = p.get('target') ?? '';
   if (validTargets.has(rawTarget)) {
@@ -145,10 +184,109 @@ export async function initCallTable(): Promise<void> {
   callerEl.value = state.caller;
   targetEl.value = state.target;
   searchEl.value = state.q;
+  if (toggleCopyEl) toggleCopyEl.checked = state.showCopy;
+
+  // --- トースト通知 & クリップボードコピー ---
+  let toastTimer: number | null = null;
+  function showToast(msg: string): void {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.remove('hidden');
+    if (toastTimer !== null) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toastEl.classList.add('hidden');
+      toastTimer = null;
+    }, 2200);
+  }
+
+  function fallbackCopy(text: string): void {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+    } catch {
+      /* noop */
+    }
+    ta.remove();
+  }
+
+  function copyCallName(text: string, btnEl: HTMLButtonElement): void {
+    const onDone = () => {
+      showToast(`コピーしました: ${text}`);
+      const prev = btnEl.nextElementSibling;
+      if (prev && prev.getAttribute('data-copy-feedback') === '1') prev.remove();
+      const badge = document.createElement('span');
+      badge.setAttribute('data-copy-feedback', '1');
+      badge.className = 'ml-1 text-[11px] font-semibold text-accent-700';
+      badge.textContent = 'コピー済';
+      btnEl.insertAdjacentElement('afterend', badge);
+      window.setTimeout(() => badge.remove(), 1800);
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(onDone, () => {
+        fallbackCopy(text);
+        onDone();
+      });
+    } else {
+      fallbackCopy(text);
+      onDone();
+    }
+  }
+
+  // --- 備考ポップアップ (デスクトップ: ホバー表示＆マウス外しても閉じない / モバイル: タップ開閉 / Esc・外側クリックで閉じる) ---
+  let activeNoteTrigger: HTMLElement | null = null;
+
+  function closeNotePop(): void {
+    if (!notePopEl) return;
+    notePopEl.classList.add('hidden');
+    if (activeNoteTrigger) {
+      activeNoteTrigger.setAttribute('aria-expanded', 'false');
+      activeNoteTrigger = null;
+    }
+  }
+
+  function openNotePop(trigger: HTMLElement, title: string, body: string): void {
+    if (!notePopEl || !notePopTitleEl || !notePopBodyEl) return;
+    if (activeNoteTrigger && activeNoteTrigger !== trigger) {
+      activeNoteTrigger.setAttribute('aria-expanded', 'false');
+    }
+    activeNoteTrigger = trigger;
+    trigger.setAttribute('aria-expanded', 'true');
+    notePopTitleEl.textContent = title ? `備考・ソース（${title}）` : '備考・ソース';
+    notePopBodyEl.textContent = body;
+    notePopEl.classList.remove('hidden');
+
+    const rect = trigger.getBoundingClientRect();
+    const popW = notePopEl.offsetWidth || 280;
+    const popH = notePopEl.offsetHeight || 88;
+    const left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - popW - 8));
+    let top = rect.bottom + 6;
+    if (top + popH > window.innerHeight - 8) {
+      top = Math.max(8, rect.top - popH - 6);
+    }
+    notePopEl.style.left = `${left}px`;
+    notePopEl.style.top = `${top}px`;
+  }
+
+  notePopCloseEl?.addEventListener('click', closeNotePop);
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') closeNotePop();
+  });
+  document.addEventListener('click', (ev) => {
+    if (!notePopEl || notePopEl.classList.contains('hidden')) return;
+    const target = ev.target as HTMLElement | null;
+    if (target && (notePopEl.contains(target) || target.closest('[data-note-trigger="1"]'))) return;
+    closeNotePop();
+  });
 
   function writeUrl(): void {
     const params = new URLSearchParams();
     if (state.brand) params.set('brand', state.brand);
+    if (state.units.length > 0) params.set('units', state.units.join(','));
     if (state.caller) params.set('caller', state.caller);
     if (state.target) params.set('target', state.target);
     if (state.q) params.set('q', state.q);
@@ -157,12 +295,59 @@ export async function initCallTable(): Promise<void> {
     history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}`);
   }
 
+  function visibleUnits(): CallTableUnit[] {
+    if (!state.brand) return units;
+    return units.filter((u) => u.brandIds.includes(state.brand));
+  }
+
+  function renderUnitFilter(): void {
+    if (!unitsWrapEl || !unitsEl) return;
+    const list = visibleUnits();
+    if (list.length === 0) {
+      unitsWrapEl.classList.add('hidden');
+      return;
+    }
+    unitsWrapEl.classList.remove('hidden');
+
+    const visibleIds = new Set(list.map((u) => u.id));
+    state.units = state.units.filter((id) => visibleIds.has(id));
+
+    unitsEl.innerHTML = list
+      .map((u) => {
+        const active = state.units.includes(u.id);
+        const dotStyle = SAFE_COLOR_RE.test(u.color) ? ` style="background:${esc(u.color)}"` : '';
+        return `<button type="button" data-unit-id="${esc(u.id)}" aria-pressed="${active ? 'true' : 'false'}" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+          active
+            ? 'border-accent-600 bg-accent-50 text-accent-800'
+            : 'border-stone-300 bg-white text-stone-700 hover:border-accent-400'
+        }"><span class="h-2 w-2 rounded-full bg-stone-400"${dotStyle} aria-hidden="true"></span>${esc(u.name)}</button>`;
+      })
+      .join('');
+
+    if (unitsCountEl) {
+      unitsCountEl.textContent = state.units.length > 0 ? `(${state.units.length} 件選択中)` : '';
+    }
+    unitsClearEl?.classList.toggle('hidden', state.units.length === 0);
+  }
+
   function matchesBrand(e: CallEntry, brandId: string): boolean {
-    const callerMeta = (e.callerId && charById.get(e.callerId)) || charByName.get(e.caller);
+    const callerMeta = resolveChar(e.callerId, e.caller);
     if (callerMeta?.brandIds.includes(brandId)) return true;
-    const targetMeta = (e.targetId && charById.get(e.targetId)) || charByName.get(e.target);
+    const targetMeta = resolveChar(e.targetId, e.target);
     if (targetMeta?.brandIds.includes(brandId)) return true;
     if (e.targetIds?.some((cid) => charById.get(cid)?.brandIds.includes(brandId))) return true;
+    return false;
+  }
+
+  function matchesUnits(e: CallEntry, unitIds: string[]): boolean {
+    if (unitIds.length === 0) return true;
+    const hasAny = (c?: CallTableCharacter) => Boolean(c && c.unitIds.some((uid) => unitIds.includes(uid)));
+    if (hasAny(resolveChar(e.callerId, e.caller))) return true;
+    if (!e.targetGroup && hasAny(resolveChar(e.targetId, e.target))) return true;
+    if (e.targetGroup) {
+      if (e.targetIds?.some((cid) => hasAny(charById.get(cid)))) return true;
+      if (e.targetMembers?.some((name) => hasAny(charByName.get(name)))) return true;
+    }
     return false;
   }
 
@@ -174,6 +359,7 @@ export async function initCallTable(): Promise<void> {
 
     return entries.filter((e) => {
       if (state.brand && !matchesBrand(e, state.brand)) return false;
+      if (state.units.length > 0 && !matchesUnits(e, state.units)) return false;
       if (state.caller && e.caller !== state.caller) return false;
       if (state.target) {
         if (isGroupTarget) {
@@ -206,6 +392,35 @@ export async function initCallTable(): Promise<void> {
     });
   }
 
+  function entryAgeDiff(e: CallEntry): string {
+    const callerMeta = resolveChar(e.callerId, e.caller);
+    const targetMeta = e.targetGroup ? undefined : resolveChar(e.targetId, e.target);
+    return formatCallAgeDiff(callerMeta?.age, targetMeta?.age, {
+      isGroup: Boolean(e.targetGroup),
+      isSelf: Boolean(e.isSelf || (!e.targetGroup && e.caller === e.target)),
+    });
+  }
+
+  function renderCallTokenHtml(h: CallEntry): string {
+    const hasNote = Boolean(h.note);
+    const noteAttrs = hasNote
+      ? ` data-note-trigger="1" data-note-title="${esc(h.callName)}" data-note-body="${esc(h.note ?? '')}" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false"`
+      : '';
+    const textCls = hasNote
+      ? 'font-medium text-stone-900 border-b border-dotted border-accent-600 cursor-pointer hover:text-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-500 rounded-sm'
+      : 'font-medium text-stone-900';
+
+    const noteBtn = hasNote
+      ? `<button type="button" class="rounded border border-stone-300 bg-stone-50 px-1.5 py-0.5 text-[10px] font-medium text-stone-600 hover:border-accent-500 hover:text-accent-800"${noteAttrs}>備考</button>`
+      : '';
+
+    const copyBtn = state.showCopy
+      ? `<button type="button" data-copy-text="${esc(h.callName)}" class="rounded border border-stone-300 bg-white px-1.5 py-0.5 text-[10px] font-medium text-stone-600 hover:border-accent-500 hover:text-accent-800" aria-label="${esc(h.callName)} をコピー">コピー</button>`
+      : '';
+
+    return `<span class="inline-flex flex-wrap items-center gap-1"><span class="${textCls}"${noteAttrs}>${esc(h.callName)}</span>${noteBtn}${copyBtn}</span>`;
+  }
+
   function columnKeyOf(e: CallEntry): string {
     return e.targetGroup ? `${GROUP_PREFIX}${e.targetGroup}` : e.target;
   }
@@ -214,7 +429,7 @@ export async function initCallTable(): Promise<void> {
     const rows = characters.filter((c) => list.some((e) => e.caller === c));
     const charCols: MatrixColumn[] = characters
       .filter((c) => list.some((e) => !e.targetGroup && e.target === c))
-      .map((c) => ({ key: c, label: c, isGroup: false }));
+      .map((c) => ({ key: c, label: c, isGroup: false, ageHint: charAgeHint(c) }));
     const groupCols: MatrixColumn[] = targetGroups
       .filter((g) => list.some((e) => e.targetGroup === g))
       .map((g) => ({ key: `${GROUP_PREFIX}${g}`, label: g, isGroup: true, members: groupMembersMap.get(g) }));
@@ -228,7 +443,9 @@ export async function initCallTable(): Promise<void> {
                 ? `<span class="mt-0.5 block max-w-52 truncate text-[11px] font-normal text-stone-500" title="${esc(c.members.join('・'))}">${esc(c.members.join('・'))}</span>`
                 : '<span class="block text-xs font-normal text-stone-500">に対して</span>'
             }</th>`
-          : `<th scope="col" class="whitespace-nowrap bg-accent-50 px-4 py-3 text-left font-bold text-accent-800">${esc(c.label)}<span class="block text-xs font-normal text-stone-500">に対して</span></th>`,
+          : `<th scope="col" class="whitespace-nowrap bg-accent-50 px-4 py-3 text-left font-bold text-accent-800"${
+              c.ageHint ? ` title="${esc(`${c.label} (${c.ageHint})`)}"` : ''
+            }>${esc(c.label)}<span class="block text-xs font-normal text-stone-500">に対して${c.ageHint ? ` (${esc(c.ageHint)})` : ''}</span></th>`,
       )
       .join('');
 
@@ -236,21 +453,24 @@ export async function initCallTable(): Promise<void> {
       .map((row) => {
         const mine = list.filter((e) => e.caller === row);
         const fps = firstPersonsByCaller.get(row) ?? [];
+        const rowAgeHint = charAgeHint(row);
         const cells = cols
           .map((col) => {
             const hits = mine.filter((e) => columnKeyOf(e) === col.key);
             if (hits.length === 0) return '<td class="px-4 py-3 text-stone-300">—</td>';
-            return `<td class="px-4 py-3 align-top"><div class="space-y-2">${hits
-              .map(
-                (h) =>
-                  `<div><span class="block font-medium text-stone-900">${esc(h.callName)}</span>${
-                    h.note ? `<span class="block text-xs text-stone-500">${esc(h.note)}</span>` : ''
-                  }</div>`,
-              )
-              .join('')}</div></td>`;
+            const ageDiff = entryAgeDiff(hits[0]);
+            return `<td class="px-4 py-3 align-top"><div class="space-y-1.5">${hits
+              .map((h) => `<div>${renderCallTokenHtml(h)}</div>`)
+              .join('')}${
+              ageDiff !== '—'
+                ? `<div class="pt-0.5 text-[11px] text-stone-500" data-age-diff="1">${esc(ageDiff)}</div>`
+                : ''
+            }</div></td>`;
           })
           .join('');
-        return `<tr class="border-t border-stone-200"><th scope="row" class="sticky left-0 whitespace-nowrap bg-accent-50 px-4 py-3 text-left font-bold text-accent-800">${esc(row)}${
+        return `<tr class="border-t border-stone-200"><th scope="row" class="sticky left-0 whitespace-nowrap bg-accent-50 px-4 py-3 text-left font-bold text-accent-800"${
+          rowAgeHint ? ` title="${esc(`${row} (${rowAgeHint})`)}"` : ''
+        }>${esc(row)}${rowAgeHint ? `<span class="ml-1 text-xs font-normal text-stone-500">(${esc(rowAgeHint)})</span>` : ''}${
           fps.length ? `<span class="block text-xs font-normal text-stone-500">一人称: ${esc(fps.join(' / '))}</span>` : ''
         }</th>${cells}</tr>`;
       })
@@ -271,18 +491,62 @@ export async function initCallTable(): Promise<void> {
           ? `<span class="inline-block rounded bg-accent-100 px-1.5 py-0.5 text-[11px] font-semibold text-accent-800">グループ</span> <span class="font-bold text-accent-800">${esc(e.targetGroup)}</span>`
           : `<span class="font-bold text-accent-800">${esc(e.target)}</span>`;
         const fps = e.firstPerson || (firstPersonsByCaller.get(e.caller) ?? []).join(' / ');
+        const ageDiff = entryAgeDiff(e);
         return `<li class="card p-4">
   <p class="flex flex-wrap items-center gap-1.5 text-sm text-stone-600"><span class="font-bold text-accent-800">${esc(e.caller)}</span><span aria-hidden="true">→</span>${targetHtml}</p>
-  <p class="mt-1 text-lg font-bold text-stone-900">${esc(e.callName)}</p>
-  ${e.targetGroup && e.targetMembers?.length ? `<p class="mt-1 text-xs text-stone-600">対象メンバー: ${esc(e.targetMembers.join('・'))}</p>` : ''}
+  <p class="mt-1.5 text-lg">${renderCallTokenHtml(e)}</p>
+  ${e.targetGroup && e.targetMembers?.length ? `<p class="mt-1.5 text-xs text-stone-600">対象メンバー: ${esc(e.targetMembers.join('・'))}</p>` : ''}
   ${fps && !e.isSelf ? `<p class="mt-1 text-xs text-stone-600">一人称: ${esc(fps)}</p>` : ''}
-  ${e.note ? `<p class="mt-1 text-xs text-stone-500">${esc(e.note)}</p>` : ''}
+  <p class="mt-1 text-xs text-stone-500" data-age-diff="1">年齢差: ${esc(ageDiff)}</p>
 </li>`;
       })
       .join('')}</ul>`;
   }
 
+  function bindResultDelegation(container: HTMLElement): void {
+    // デスクトップホバー: マウスオーバーで備考ポップアップを開き、マウスを外しても閉じない
+    container.addEventListener('mouseover', (ev) => {
+      if (window.matchMedia && !window.matchMedia('(hover: hover)').matches) return;
+      const target = (ev.target as HTMLElement | null)?.closest('[data-note-trigger="1"]') as HTMLElement | null;
+      if (!target || target === activeNoteTrigger) return;
+      openNotePop(target, target.dataset.noteTitle ?? '', target.dataset.noteBody ?? '');
+    });
+
+    container.addEventListener('click', (ev) => {
+      const copyBtn = (ev.target as HTMLElement | null)?.closest('[data-copy-text]') as HTMLButtonElement | null;
+      if (copyBtn) {
+        copyCallName(copyBtn.dataset.copyText ?? '', copyBtn);
+        return;
+      }
+      const noteTrigger = (ev.target as HTMLElement | null)?.closest('[data-note-trigger="1"]') as HTMLElement | null;
+      if (noteTrigger) {
+        if (activeNoteTrigger === noteTrigger && notePopEl && !notePopEl.classList.contains('hidden')) {
+          closeNotePop();
+        } else {
+          openNotePop(noteTrigger, noteTrigger.dataset.noteTitle ?? '', noteTrigger.dataset.noteBody ?? '');
+        }
+      }
+    });
+
+    container.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      const noteTrigger = (ev.target as HTMLElement | null)?.closest('[data-note-trigger="1"]') as HTMLElement | null;
+      if (!noteTrigger || noteTrigger.tagName === 'BUTTON') return;
+      ev.preventDefault();
+      if (activeNoteTrigger === noteTrigger && notePopEl && !notePopEl.classList.contains('hidden')) {
+        closeNotePop();
+      } else {
+        openNotePop(noteTrigger, noteTrigger.dataset.noteTitle ?? '', noteTrigger.dataset.noteBody ?? '');
+      }
+    });
+  }
+
+  bindResultDelegation(matrixEl);
+  bindResultDelegation(listEl);
+
   function render(): void {
+    closeNotePop();
+    renderUnitFilter();
     const list = filtered();
     countEl.textContent = `${list.length} 件(全 ${entries.length} 件)`;
     emptyEl.classList.toggle('hidden', list.length > 0);
@@ -300,6 +564,22 @@ export async function initCallTable(): Promise<void> {
     state.brand = brandEl.value;
     render();
   });
+  unitsEl?.addEventListener('click', (ev) => {
+    const btn = (ev.target as HTMLElement | null)?.closest('[data-unit-id]') as HTMLButtonElement | null;
+    if (!btn) return;
+    const uid = btn.dataset.unitId ?? '';
+    if (!uid) return;
+    if (state.units.includes(uid)) {
+      state.units = state.units.filter((x) => x !== uid);
+    } else {
+      state.units = [...state.units, uid];
+    }
+    render();
+  });
+  unitsClearEl?.addEventListener('click', () => {
+    state.units = [];
+    render();
+  });
   callerEl.addEventListener('change', () => {
     state.caller = callerEl.value;
     render();
@@ -312,6 +592,10 @@ export async function initCallTable(): Promise<void> {
     state.q = searchEl.value.trim();
     render();
   });
+  toggleCopyEl?.addEventListener('change', () => {
+    state.showCopy = toggleCopyEl.checked;
+    render();
+  });
   matrixBtn.addEventListener('click', () => {
     state.view = 'matrix';
     render();
@@ -322,6 +606,7 @@ export async function initCallTable(): Promise<void> {
   });
   resetEl.addEventListener('click', () => {
     state.brand = state.caller = state.target = state.q = '';
+    state.units = [];
     if (brandEl) brandEl.value = '';
     callerEl.value = targetEl.value = searchEl.value = '';
     render();

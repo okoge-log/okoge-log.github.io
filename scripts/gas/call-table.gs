@@ -230,11 +230,12 @@ function buildCallTablePayload_() {
       const thumb = thumbBase && thumbFile ? thumbBase + '/' + thumbFile.replace(/^\/+/, '') : '';
       const ageLabel = ctStr_(r[CALLTABLE_CHAR_COLS.AGE_LABEL]);
       const type = ctStr_(r[CALLTABLE_CHAR_COLS.TYPE]);
+      const rawAge = ctNum_(r[CALLTABLE_CHAR_COLS.AGE]);
       const item = {
         id: ctStr_(r[CALLTABLE_CHAR_COLS.ID]),
         name: ctStr_(r[CALLTABLE_CHAR_COLS.NAME]),
         no: ctNum_(r[CALLTABLE_CHAR_COLS.NO]),
-        age: ctNum_(r[CALLTABLE_CHAR_COLS.AGE]),
+        age: rawAge !== null && rawAge > 0 ? rawAge : null,
         thumb: thumb,
         brandIds: ctSplitIds_(r[CALLTABLE_CHAR_COLS.BRAND_IDS]),
         unitIds: ctSplitIds_(r[CALLTABLE_CHAR_COLS.UNIT_IDS]),

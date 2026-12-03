@@ -1,11 +1,30 @@
-[
-  { "caller": "ユウ", "target": "ミオ", "callName": "ミオっち", "firstPerson": "俺", "priority": 2, "note": "からかうときの愛称" },
-  { "caller": "ユウ", "target": "ミオ", "callName": "ミオ", "firstPerson": "俺", "priority": 1, "note": "幼なじみなので呼び捨て" },
-  { "caller": "ユウ", "target": "ソラ", "callName": "ソラ先輩", "firstPerson": "俺", "priority": 1, "note": "部活の先輩" },
-  { "caller": "ユウ", "target": "", "targetGroup": "部活メンバー", "targetMembers": ["ミオ", "ソラ"], "callName": "みんな", "firstPerson": "俺", "priority": 1, "note": "部活の集まりでまとめて呼ぶとき" },
-  { "caller": "ミオ", "target": "ユウ", "callName": "ユウくん", "firstPerson": "私", "priority": 1 },
-  { "caller": "ミオ", "target": "ソラ", "callName": "ソラさん", "firstPerson": "私", "priority": 1, "note": "丁寧に呼ぶ" },
-  { "caller": "ソラ", "target": "ユウ", "callName": "ユウ", "firstPerson": "僕", "priority": 1 },
-  { "caller": "ソラ", "target": "ミオ", "callName": "ミオちゃん", "firstPerson": "僕", "priority": 1, "note": "妹のように思っている" },
-  { "caller": "ソラ", "target": "", "targetGroup": "部活メンバー", "targetMembers": ["ユウ", "ミオ"], "callName": "君たち", "firstPerson": "僕", "priority": 1, "note": "部長として全体へ呼びかけるとき" }
-]
+{
+  "version": 2,
+  "brands": [
+    { "id": "B01", "name": "サンプル学園", "shortName": "学園", "color": "#0fbe94", "no": 1 },
+    { "id": "B02", "name": "サンプル劇場", "shortName": "劇場", "color": "#2681c8", "no": 2 }
+  ],
+  "units": [
+    { "id": "U01", "name": "朝焼けトリオ", "color": "#0fbe94", "no": 1, "brandIds": ["B01"] },
+    { "id": "U02", "name": "放課後部", "color": "#f39800", "no": 2, "brandIds": ["B01"] },
+    { "id": "U03", "name": "星屑デュオ", "color": "#2681c8", "no": 1, "brandIds": ["B02"] }
+  ],
+  "characters": [
+    { "id": "C0001", "name": "ユウ", "no": 1, "age": 17, "type": "アイドル", "brandIds": ["B01"], "unitIds": ["U01", "U02"] },
+    { "id": "C0002", "name": "ミオ", "no": 2, "age": 17, "type": "アイドル", "brandIds": ["B01"], "unitIds": ["U01", "U02"] },
+    { "id": "C0003", "name": "ソラ", "no": 3, "age": 19, "type": "アイドル", "brandIds": ["B01"], "unitIds": ["U02"] },
+    { "id": "C0004", "name": "ハル", "no": 4, "age": null, "ageLabel": "ひみつ", "type": "アイドル", "brandIds": ["B02"], "unitIds": ["U03"] }
+  ],
+  "items": [
+    { "id": "R00001", "callerId": "C0001", "caller": "ユウ", "targetId": "C0002", "target": "ミオ", "callName": "ミオっち", "firstPerson": "俺", "priority": 2, "note": "からかうときの愛称（サンプルイベント第2話）" },
+    { "id": "R00002", "callerId": "C0001", "caller": "ユウ", "targetId": "C0002", "target": "ミオ", "callName": "ミオ", "firstPerson": "俺", "priority": 1, "note": "幼なじみなので普段は呼び捨て" },
+    { "id": "R00003", "callerId": "C0001", "caller": "ユウ", "targetId": "C0003", "target": "ソラ", "callName": "ソラ先輩", "firstPerson": "俺", "priority": 1, "note": "部活の先輩" },
+    { "id": "R00004", "callerId": "C0001", "caller": "ユウ", "target": "", "targetGroup": "部活メンバー", "targetIds": ["C0002", "C0003"], "targetMembers": ["ミオ", "ソラ"], "callName": "みんな", "firstPerson": "俺", "priority": 1, "note": "部活の集まりでまとめて呼ぶとき" },
+    { "id": "R00005", "callerId": "C0002", "caller": "ミオ", "targetId": "C0001", "target": "ユウ", "callName": "ユウくん", "firstPerson": "私", "priority": 1 },
+    { "id": "R00006", "callerId": "C0002", "caller": "ミオ", "targetId": "C0003", "target": "ソラ", "callName": "ソラさん", "firstPerson": "私", "priority": 1, "note": "丁寧に呼ぶ" },
+    { "id": "R00007", "callerId": "C0003", "caller": "ソラ", "targetId": "C0001", "target": "ユウ", "callName": "ユウ", "firstPerson": "僕", "priority": 1 },
+    { "id": "R00008", "callerId": "C0003", "caller": "ソラ", "targetId": "C0002", "target": "ミオ", "callName": "ミオちゃん", "firstPerson": "僕", "priority": 1, "note": "妹のように思っている" },
+    { "id": "R00009", "callerId": "C0003", "caller": "ソラ", "target": "", "targetGroup": "部活メンバー", "targetIds": ["C0001", "C0002"], "targetMembers": ["ユウ", "ミオ"], "callName": "君たち", "firstPerson": "僕", "priority": 1, "note": "部長として全体へ呼びかけるとき" },
+    { "id": "R00010", "callerId": "C0004", "caller": "ハル", "targetId": "C0001", "target": "ユウ", "callName": "ユウさん", "firstPerson": "ボク", "priority": 1, "note": "合同ライブでの呼び方" }
+  ]
+}

@@ -7,7 +7,7 @@ import SectionHeading from '../components/SectionHeading.astro';
   <SectionHeading title="呼称表" lead="キャラクター同士の呼び方を、マトリクスまたはリストで確認できます。" />
 
   <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
-    <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <div id="ct-brand-wrap" class="hidden">
         <label for="ct-brand" class="mb-1 block text-xs font-medium text-stone-600">ブランド</label>
         <select id="ct-brand" class="field"><option value="">すべて</option></select>
@@ -26,9 +26,23 @@ import SectionHeading from '../components/SectionHeading.astro';
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+    <div id="ct-units-wrap" class="hidden border-t border-stone-200 pt-3">
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-medium text-stone-600">
+          ユニット（複数選択可）<span id="ct-units-count" class="ml-1.5 text-stone-400"></span>
+        </span>
+        <button id="ct-units-clear" type="button" class="hidden text-xs font-medium text-accent-700 hover:underline">ユニット選択を解除</button>
+      </div>
+      <div id="ct-units" class="flex flex-wrap gap-1.5" role="group" aria-label="ユニット複数選択フィルタ"></div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-3 text-sm">
       <p id="ct-count" class="text-stone-600" role="status" aria-live="polite">読み込み中…</p>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="inline-flex cursor-pointer select-none items-center gap-1.5 text-xs font-medium text-stone-700">
+          <input id="ct-toggle-copy" type="checkbox" class="h-4 w-4 rounded border-stone-300 text-accent-600 focus:ring-accent-500" />
+          コピーボタンを表示
+        </label>
         <div role="group" aria-label="表示切り替え" class="inline-flex overflow-hidden rounded-lg border border-stone-300">
           <button id="ct-view-matrix" type="button" class="bg-white px-3 py-1.5 text-sm aria-pressed:bg-accent-600 aria-pressed:text-white" aria-pressed="true">マトリクス</button>
           <button id="ct-view-list" type="button" class="border-l border-stone-300 bg-white px-3 py-1.5 text-sm aria-pressed:bg-accent-600 aria-pressed:text-white" aria-pressed="false">リスト</button>
@@ -43,7 +57,29 @@ import SectionHeading from '../components/SectionHeading.astro';
   <section id="ct-matrix" aria-label="呼称マトリクス" class="overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-sm"></section>
   <section id="ct-list" aria-label="呼称リスト" class="hidden"></section>
   <p id="ct-empty" class="hidden py-12 text-center text-stone-500">条件に一致する呼称はありません。</p>
-  <p class="mt-3 text-xs text-stone-500">マトリクスは「縦軸 = 呼ぶキャラ」「横軸 = 呼ばれるキャラ / グループ」です。</p>
+  <p class="mt-3 text-xs text-stone-500">
+    マトリクスは「縦軸 = 呼ぶキャラ」「横軸 = 呼ばれるキャラ / グループ」です。備考のある呼称はホバー（スマホではタップ）で詳細を表示します（外側クリックまたは Esc で閉じます）。年齢差のかっこ内は呼ばれる側から見た関係です。
+  </p>
+
+  <div
+    id="ct-note-pop"
+    role="dialog"
+    aria-label="備考・ソース"
+    class="fixed z-50 hidden max-w-xs rounded-xl border border-stone-700 bg-stone-900 p-3 text-xs text-white shadow-xl"
+  >
+    <div class="mb-1 flex items-start justify-between gap-3">
+      <strong id="ct-note-pop-title" class="font-semibold text-accent-300">備考・ソース</strong>
+      <button id="ct-note-pop-close" type="button" class="-mr-1 -mt-0.5 rounded px-1.5 py-0.5 text-stone-300 hover:bg-stone-800 hover:text-white" aria-label="備考ポップアップを閉じる">×</button>
+    </div>
+    <p id="ct-note-pop-body" class="whitespace-pre-wrap break-words leading-relaxed text-stone-100"></p>
+  </div>
+
+  <div
+    id="ct-toast"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed bottom-5 left-1/2 z-50 hidden -translate-x-1/2 rounded-full bg-stone-900 px-4 py-2 text-xs font-medium text-white shadow-lg"
+  ></div>
 </BaseLayout>
 
 <script>

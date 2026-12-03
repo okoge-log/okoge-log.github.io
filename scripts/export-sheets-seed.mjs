@@ -257,7 +257,8 @@ const EXPORTERS = {
     // HANDOFF.md 3.5「呼称」シートの正式列構成に準拠 (正式移行時は migration_workbook.xlsx を使用)
     headers: ['ID', '名前', 'メインキャラID', '対象キャラID', '対象グループ名', '呼び方', '優先度', '備考・ソース'],
     async build() {
-      const rows = await readJson(path.join(DATA_DIR, 'call-table.sample.json'), []);
+      const raw = await readJson(path.join(DATA_DIR, 'call-table.sample.json'), []);
+      const rows = Array.isArray(raw) ? raw : Array.isArray(raw?.items) ? raw.items : [];
       return rows.map((r, i) => ({
         ID: r.id || `R${String(i + 1).padStart(5, '0')}`,
         名前: `${r.caller ?? ''} → ${r.targetGroup || r.target || ''}`,
