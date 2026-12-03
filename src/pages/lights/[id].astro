@@ -100,6 +100,9 @@ const variantSummary = [...new Set(children.map((c) => c.variantType))];
           個別ライト一覧
           {children.length > 0 && <span class="ml-2 text-sm font-normal text-stone-500">({children.length}種{variantSummary.length ? ` / ${variantSummary.join('・')}` : ''})</span>}
         </h2>
+        <a href={withBase(`/lights/?mode=calc&series=${encodeURIComponent(entry.id)}`)} class="btn !px-3 !py-1.5 !text-xs">
+          このシリーズを選んで電池を集計 &rarr;
+        </a>
       </div>
 
       {children.length > 0 ? (

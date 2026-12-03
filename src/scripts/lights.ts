@@ -1,5 +1,7 @@
 import { siteConfig } from '../config/site';
 import {
+  BATTERY_ORDER,
+  KIND_ORDER,
   type PreparedLight,
   batteryText,
   batteryTypes,
@@ -10,16 +12,16 @@ import {
 } from '../lib/lights';
 import { resolveImageUrl } from '../lib/image';
 import { withBase } from '../lib/url';
+import { initLightsCalc } from './lights-calc';
 import { createListPage } from './list-page';
 import { $, collator, esc } from './list-ui';
-
-const KIND_ORDER = ['コンサートライト', 'リングライト', 'バングルライト', 'マルチカラーライト'];
-const BATTERY_ORDER = ['LR44', 'CR2032', 'CR2016', 'CR1632', 'CR1616', 'CR1220'];
 
 export async function initLights(): Promise<void> {
   const cfg = $('l-config');
   const version = cfg.dataset.version ?? '';
   const itemsVersion = cfg.dataset.itemsVersion ?? '';
+  const initialParams = new URLSearchParams(location.search);
+
   const [seriesRes, itemsRes] = await Promise.all([
     loadLightsClient(version),
     loadLightItemsClient(itemsVersion),
@@ -109,4 +111,49 @@ export async function initLights(): Promise<void> {
     copyEl: $<HTMLButtonElement>('l-copy'),
     resetEl: $<HTMLButtonElement>('l-reset'),
   });
+
+  // モード2: ライト選択・電池集計
+  const calc = initLightsCalc({
+    seriesList: seriesRes.lights,
+    rawItems: itemsRes.items,
+    initialParams,
+  });
+
+  const tabList = $<HTMLButtonElement>('l-tab-list');
+  const tabCalc = $<HTMLButtonElement>('l-tab-calc');
+  const panelList = $('l-panel-list');
+  const panelCalc = $('l-panel-calc');
+
+  function setMode(mode: 'list' | 'calc', syncUrl: boolean): void {
+    const isCalc = mode === 'calc';
+    tabList.setAttribute('aria-selected', String(!isCalc));
+    tabCalc.setAttribute('aria-selected', String(isCalc));
+    panelList.classList.toggle('hidden', isCalc);
+    panelCalc.classList.toggle('hidden', !isCalc);
+    calc.setActive(isCalc);
+
+    if (syncUrl) {
+      const p = new URLSearchParams(location.search);
+      if (isCalc) p.set('mode', 'calc');
+      else {
+        p.delete('mode');
+        p.delete('series');
+      }
+      const qs = p.toString();
+      history.replaceState(null, '', qs ? `${location.pathname}?${qs}` : location.pathname);
+    }
+  }
+
+  tabList.addEventListener('click', () => setMode('list', true));
+  tabCalc.addEventListener('click', () => setMode('calc', true));
+
+  // createListPage が初期URLを書き換える後に初期モードを反映
+  const initMode = initialParams.get('mode') === 'calc' ? 'calc' : 'list';
+  const initSeries = initialParams.get('series') ?? '';
+  setMode(initMode, initMode === 'calc');
+  if (initMode === 'calc' && initSeries) {
+    const p = new URLSearchParams(location.search);
+    p.set('series', initSeries);
+    history.replaceState(null, '', `${location.pathname}?${p.toString()}`);
+  }
 }

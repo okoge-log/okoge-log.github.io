@@ -258,6 +258,96 @@ export function resolveLightItems(seriesList: LightEntry[], items: LightItemEntr
 /** CSS の背景色として安全に使えるカラー値 (#rgb / #rrggbb) のみ許可 */
 export const safeHexColor = (c: string): string => (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(c.trim()) ? c.trim() : '');
 
+export const KIND_ORDER = ['コンサートライト', 'リングライト', 'バングルライト', 'マルチカラーライト'];
+export const BATTERY_ORDER = ['LR44', 'CR2032', 'CR2016', 'CR1632', 'CR1616', 'CR1220'];
+export const VARIANT_ORDER: LightVariantType[] = ['ユニット', 'アイドル', '属性', 'その他'];
+export const ATTRIBUTE_ORDER = ['フィジカル', 'インテリ', 'メンタル'];
+
+export interface SelectedLightRow {
+  item: ResolvedLightItem;
+  qty: number;
+}
+
+export interface BatteryBreakdownRow {
+  item: ResolvedLightItem;
+  qty: number;
+  perUnit: number;
+  subtotal: number;
+}
+
+export interface BatteryTotal {
+  type: string;
+  total: number;
+  breakdown: BatteryBreakdownRow[];
+}
+
+export interface BatterySummary {
+  /** 選択されたライトの種類数 */
+  itemKinds: number;
+  /** 選択されたライトの合計本数 */
+  totalLights: number;
+  /** 選択一覧 (シリーズ順・アイテム順) */
+  selected: SelectedLightRow[];
+  /** 電池型番ごとの純粋な合計必要個数と内訳 */
+  batteries: BatteryTotal[];
+  /** 電池情報が未登録の選択ライト */
+  unknownBatteryItems: SelectedLightRow[];
+  /** ドライバーが必要な選択ライト一覧 */
+  driverItems: SelectedLightRow[];
+}
+
+/** 選択中ライト (id -> 本数) から純粋な必要電池数とドライバー要否を集計する */
+export function aggregateBatteries(
+  selection: ReadonlyMap<string, number>,
+  items: readonly ResolvedLightItem[],
+): BatterySummary {
+  const selected: SelectedLightRow[] = [];
+  const byType = new Map<string, BatteryTotal>();
+  const unknownBatteryItems: SelectedLightRow[] = [];
+  const driverItems: SelectedLightRow[] = [];
+  let totalLights = 0;
+
+  for (const item of items) {
+    const qty = Math.max(0, Math.min(99, Math.floor(selection.get(item.id) ?? 0)));
+    if (qty <= 0) continue;
+    const row: SelectedLightRow = { item, qty };
+    selected.push(row);
+    totalLights += qty;
+    if (item.needsDriver) driverItems.push(row);
+
+    const validBats = item.batteries.filter((b) => b.type && b.count > 0);
+    if (validBats.length === 0) {
+      unknownBatteryItems.push(row);
+      continue;
+    }
+    for (const b of validBats) {
+      const subtotal = b.count * qty;
+      let bucket = byType.get(b.type);
+      if (!bucket) {
+        bucket = { type: b.type, total: 0, breakdown: [] };
+        byType.set(b.type, bucket);
+      }
+      bucket.total += subtotal;
+      bucket.breakdown.push({ item, qty, perUnit: b.count, subtotal });
+    }
+  }
+
+  const rank = (t: string) => {
+    const i = BATTERY_ORDER.indexOf(t);
+    return i < 0 ? 999 : i;
+  };
+  const batteries = [...byType.values()].sort((a, b) => rank(a.type) - rank(b.type) || a.type.localeCompare(b.type, 'ja'));
+
+  return {
+    itemKinds: selected.length,
+    totalLights,
+    selected,
+    batteries,
+    unknownBatteryItems,
+    driverItems,
+  };
+}
+
 /** 「LR44 × 3個」の形に組み立てる (元DBの数式「必要電池」を素の列から再現) */
 export const batteryLabel = (b: { type: string; count: number }): string => `${b.type}${b.count ? ` × ${b.count}個` : ''}`;
 export const batteryText = (l: Pick<LightEntry, 'batteries'>): string => l.batteries.map(batteryLabel).join(' + ');
