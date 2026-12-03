@@ -352,3 +352,25 @@ export interface MangaAuthorEntry {
   characters: string[];
   units: string[];
 }
+
+/** コンサートライトDB (公式ライト・必要電池リスト)。画像はライトのイラスト (公開用) */
+export interface LightEntry {
+  id: string;
+  name: string;
+  shortName: string;
+  /** ライト種別 (コンサートライト / リングライト / バングルライト / マルチカラーライト) */
+  kinds: string[];
+  colorType: string;
+  /** タイプ (ユニット / 個人 / その他) */
+  type: string;
+  /** 必要な電池。電池の型番と個数に分けて保持する (表示用の文字列は組み立てる) */
+  batteries: { type: string; count: number }[];
+  needsDriver: boolean;
+  /** 元DBの「一覧表表示対象外」。元の「電池別」「ライト別」ビューでは除外されている */
+  hiddenInTable: boolean;
+  event: string;
+  date: string;
+  /** 公開用 R2 の相対パス (resolveImageUrl で解決)。空ならプレースホルダー */
+  image: string;
+  imageName: string;
+}

@@ -24,6 +24,8 @@
     "import:manga": "node scripts/import-notion-manga.mjs",
     "images:manga": "node scripts/import-notion-manga.mjs --images all --images-only",
     "images:manga:sample": "node scripts/import-notion-manga.mjs --images sample --images-only",
+    "import:lights": "node scripts/import-notion-lights.mjs",
+    "images:lights": "node scripts/import-notion-lights.mjs --images all --images-only",
     "import:cards": "node scripts/import-notion-cards.mjs",
     "images:cards": "node scripts/import-notion-cards.mjs --images all --images-only",
     "images:cards:sample": "node scripts/import-notion-cards.mjs --images sample --images-only",

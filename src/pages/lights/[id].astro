@@ -1,0 +1,83 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { resolveImageUrl } from '../../lib/image';
+import { batteryLabel, dateLabel } from '../../lib/lights';
+import { loadLightsAtBuild } from '../../lib/lights-bundled';
+import { withBase } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const lights = await loadLightsAtBuild();
+  return lights.map((entry) => ({
+    params: { id: entry.id },
+    props: {
+      entry,
+      sameEvent: entry.event ? lights.filter((l) => l.event === entry.event && l.id !== entry.id) : [],
+    },
+  }));
+}
+
+const { entry, sameEvent } = Astro.props;
+const q = (k: string, v: string) => withBase(`/lights/?${k}=${encodeURIComponent(v)}`);
+const placeholder = withBase('/images/placeholder.svg');
+const image = entry.image ? resolveImageUrl(entry.image) : '';
+const batteryText = entry.batteries.map(batteryLabel).join(' + ');
+---
+
+<BaseLayout title={entry.name} description={`${entry.name}の必要電池: ${batteryText || '不明'}`}>
+  <article class="mx-auto max-w-4xl">
+    <p class="mb-4 text-sm"><a href={withBase('/lights/')}>&larr; ライト一覧へ戻る</a></p>
+
+    <header class="mb-6">
+      <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        {entry.kinds.map((k) => <a href={q('kind', k)} class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800 no-underline">{k}</a>)}
+        {entry.colorType && <a href={q('color', entry.colorType)} class="text-stone-500">{entry.colorType}</a>}
+      </p>
+      <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+      {entry.shortName && <p class="mt-1 whitespace-pre-line text-sm text-stone-500">略称: {entry.shortName}</p>}
+    </header>
+
+    <div class="mb-8 grid gap-4 sm:grid-cols-[14rem_1fr]">
+      <div class="card flex aspect-square items-center justify-center bg-stone-50 p-3">
+        <img src={image || placeholder} alt={image ? `${entry.name}のイラスト` : ''} data-img-fallback class={`max-h-full max-w-full object-contain ${image ? '' : 'h-16 w-16 opacity-40'}`} />
+      </div>
+      <dl class="card grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <dt class="mb-1 text-xs font-medium text-stone-500">必要な電池</dt>
+          <dd class="text-base font-bold text-stone-900">
+            {entry.batteries.length > 0 ? entry.batteries.map((b, i) => (
+              <>
+                {i > 0 && <span class="mx-1 text-stone-400">+</span>}
+                <a href={q('battery', b.type)} class="no-underline">{b.type}</a>{b.count > 0 && <span> × {b.count}個</span>}
+              </>
+            )) : '-'}
+            {entry.needsDriver && <span class="ml-2 text-xs font-normal text-amber-700">※電池交換にドライバーが必要です</span>}
+          </dd>
+        </div>
+        {entry.type && <div><dt class="mb-1 text-xs font-medium text-stone-500">タイプ</dt><dd><a href={q('type', entry.type)} class="chip no-underline">{entry.type}</a></dd></div>}
+        {entry.date && <div><dt class="mb-1 text-xs font-medium text-stone-500">初出</dt><dd>{dateLabel(entry.date)}</dd></div>}
+        {entry.event && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">関連イベント</dt><dd>{entry.event}</dd></div>}
+        {entry.hiddenInTable && <div class="sm:col-span-2 text-xs text-stone-500">元のデータベースでは「一覧表表示対象外」に設定されています(一覧の「一覧表の対象だけ」では除外されます)。</div>}
+      </dl>
+    </div>
+
+    {
+      sameEvent.length > 0 && (
+        <section class="mb-8" aria-labelledby="same-event-heading">
+          <h2 id="same-event-heading" class="mb-2 text-lg font-bold text-stone-900">同じイベントのライト</h2>
+          <ul class="grid gap-2 sm:grid-cols-2">
+            {sameEvent.map((l) => (
+              <li>
+                <a href={withBase(`/lights/${encodeURIComponent(l.id)}/`)} class="card block px-3 py-2 no-underline hover:border-accent-300">
+                  <span class="block truncate text-sm font-medium text-stone-900">{l.name}</span>
+                  <span class="block text-[11px] text-stone-500">{l.batteries.map(batteryLabel).join(' + ')}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <p class="text-xs leading-relaxed text-stone-500">ライトのイラストはサイト運営者の自作です。非公式の個人まとめで、ライトの名称・イベント名・商品名などの権利は各権利者に帰属します。電池の型番・個数は参考情報です。</p>
+  </article>
+</BaseLayout>

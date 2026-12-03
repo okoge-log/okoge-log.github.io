@@ -46,6 +46,8 @@ export interface ListPageOptions<T> {
   pageSize: number;
   haystack: (item: T) => string;
   renderItem: (item: T) => string;
+  /** 並び順ごとの見出し (電池別・種別ごとなど)。返した値が前の項目と変わるところに見出し行を入れる。undefined なら見出しなし */
+  groupOf?: (item: T, sort: string) => string | undefined;
   searchEl: HTMLInputElement;
   sortEl?: HTMLSelectElement;
   sorts: SortDef<T>[];
@@ -183,7 +185,19 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     const start = (state.page - 1) * o.pageSize;
     const pageInfo = totalPages > 1 ? `(${state.page} / ${totalPages} ページ)` : '';
     o.countEl.textContent = o.countLabel(list.length, o.items.length, pageInfo);
-    o.gridEl.innerHTML = list.slice(start, start + o.pageSize).map(o.renderItem).join('');
+    let prevGroup: string | undefined;
+    o.gridEl.innerHTML = list
+      .slice(start, start + o.pageSize)
+      .map((item) => {
+        const group = o.groupOf?.(item, sort.value);
+        const heading =
+          group !== undefined && group !== prevGroup
+            ? `<li class="col-span-full mt-2 border-b border-stone-200 pb-1 text-sm font-bold text-stone-700 first:mt-0" role="presentation">${esc(group)}</li>`
+            : '';
+        prevGroup = group;
+        return heading + o.renderItem(item);
+      })
+      .join('');
     o.emptyEl.classList.toggle('hidden', list.length > 0);
     renderFacets();
     renderPager(o.pagerEl, state.page, totalPages);
