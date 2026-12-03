@@ -420,9 +420,10 @@ export function initLightsCalc(opts: {
   }
 
   function renderSummary(): void {
-    notifySummary();
+    currentSummary = aggregateBatteries(selection, items);
     summaryDesktopEl.innerHTML = renderSummaryHtml(currentSummary, 'desktop');
     mobileDrawerBodyEl.innerHTML = renderSummaryHtml(currentSummary, 'drawer');
+    notifySummary();
 
     if (currentSummary.totalLights === 0) {
       mobileBarSummaryEl.innerHTML = '<span class="text-xs text-stone-500">ライトを選ぶと必要電池を集計します</span>';

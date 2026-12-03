@@ -744,6 +744,9 @@ rclone copy "$IMAGE_OUT_DIR/private/" r2:okoge-private/ --progress
 - `/lights/`(一覧) / `/lights/<ID>/`(詳細)。既存URLとの互換性を維持しています
 - 一覧は `/data/lights.json` と `/data/light-items.json` を一覧ページを開いたときに遅延取得します。`PUBLIC_GAS_LIGHTS_API_URL` / `PUBLIC_GAS_LIGHT_ITEMS_API_URL` を設定すれば API 優先・失敗時は静的 JSON に戻ります
 - 一覧のクエリ: `q` / `sort`(battery・kind・new・old・name) / `kind` / `battery` / `color` / `type` / `driver=1`(ドライバー必須のみ) / `listed=1`(一覧表の対象のみ) / `character=<キャラ名>` / `unit=<ユニット名>` / `attribute=<属性>` / `page`
+- 選択・電池集計モード (`/lights/?mode=calc`, 任意で `&series=<親ID>`):
+  - 振り分け種別・ユニット(複数)・アイドル(複数、ユニット連動)・属性・ライト種別・電池型番・キーワードで絞り込み、各ライトの本数 (`0〜99`) を選択して電池型番ごとの**純粋な必要個数**・内訳・ドライバー要否をリアルタイム集計します(ステートレス設計・`localStorage` 不使用)
+  - 持ち物リスト出力モーダルから、**CSV ダウンロード**(UTF-8 BOM付き、将来のCSV復元用に `ライトID` 列を含む)・**印刷用 PNG 画像生成**(純 Canvas API、A4縦 `1240×1754px`・白背景・チェック枠付き表形式・複数枚自動分割)・**ブラウザ印刷 (`window.print()` + `@media print`)** に対応しています。ライト以外の追記は任意の自由メモ欄1つのみです
 - 元Notionのビューとの対応: 「電池別」= 並び順「電池別」+「一覧表の対象だけ」、「ライト別」= 並び順「ライト別」+「一覧表の対象だけ」、「All（画像）」「All（詳細）」= 既定表示(全件・カード)。電池の型番・ライト種別ごとに見出しを挿入します
 - 詳細ページ (`/lights/<ID>/`): 親ライトの仕様、紐づく個別ライト一覧(色ドット・振り分け種別・キャラクター/ユニット詳細へのリンク・個別電池上書き注記・参考商品URL)、電池の型番から `/lights/?battery=<型番>`、同じ関連イベントのライト一覧
 - 相互リンク: キャラクター詳細 (`/characters/<ID>/`) から `/lights/?character=<名前>`、ユニット詳細 (`/units/<ID>/`) から `/lights/?unit=<名前>` へ遷移できます

@@ -13,6 +13,7 @@ import {
 import { resolveImageUrl } from '../lib/image';
 import { withBase } from '../lib/url';
 import { initLightsCalc } from './lights-calc';
+import { initLightsExport } from './lights-export';
 import { createListPage } from './list-page';
 import { $, collator, esc } from './list-ui';
 
@@ -112,12 +113,13 @@ export async function initLights(): Promise<void> {
     resetEl: $<HTMLButtonElement>('l-reset'),
   });
 
-  // モード2: ライト選択・電池集計
+  // モード2: ライト選択・電池集計 + 持ち物リスト出力 (CSV / PNG / 印刷)
   const calc = initLightsCalc({
     seriesList: seriesRes.lights,
     rawItems: itemsRes.items,
     initialParams,
   });
+  initLightsExport(calc);
 
   const tabList = $<HTMLButtonElement>('l-tab-list');
   const tabCalc = $<HTMLButtonElement>('l-tab-calc');
