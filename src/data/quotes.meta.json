@@ -1,0 +1,489 @@
+{
+  "source": {
+    "url": "https://okoge-p.notion.site/181b0b837a5b80cf8226d12b8755bec2?v=339b0b837a5b80e09ab3000c03e94f41",
+    "origin": "https://okoge-p.notion.site",
+    "pageId": "181b0b83-7a5b-80cf-8226-d12b8755bec2",
+    "viewId": "339b0b83-7a5b-80e0-9ab3-000c03e94f41",
+    "collectionId": "abd90bb8-d0b6-4857-bed3-914909b58047"
+  },
+  "title": "明日に使えるSideMパッション語録",
+  "description": "SideMの古今東西のワードまとめ。\n個人メモを兼ねて、少しずつ追加していきます。\n\n・非公式の個人まとめとなります。\n・キャスト名など基本的に敬称略で記載しています。\n・関連の発言などを文字起こししている場合がありますが、\n　可読性などを考えて作者の方で多少発言を簡素化したり意訳している場合があります。",
+  "fetchedAt": "2026-12-02T18:36:13.699Z",
+  "counts": {
+    "queried": 51,
+    "published": 50,
+    "withBody": 50
+  },
+  "categories": [
+    {
+      "name": "パッション語録",
+      "color": "default"
+    },
+    {
+      "name": "パッション称号",
+      "color": "blue"
+    },
+    {
+      "name": "パッションスポット",
+      "color": "purple"
+    },
+    {
+      "name": "パッションアイテム",
+      "color": "yellow"
+    },
+    {
+      "name": "パッショングループ",
+      "color": "green"
+    },
+    {
+      "name": "キャスト発言",
+      "color": "green"
+    },
+    {
+      "name": "パッション記念日",
+      "color": "brown"
+    },
+    {
+      "name": "コール&レスポンス",
+      "color": "green"
+    },
+    {
+      "name": "非公式ミーム",
+      "color": "red"
+    },
+    {
+      "name": "マスコット・キャラクター",
+      "color": "orange"
+    },
+    {
+      "name": "パッションソング",
+      "color": "pink"
+    },
+    {
+      "name": "パッションパフォーマンス",
+      "color": "gray"
+    }
+  ],
+  "characters": [
+    {
+      "name": "紅井 朱雀",
+      "icon": "/images/quotes/characters/c-25.webp"
+    },
+    {
+      "name": "秋月 涼",
+      "icon": "/images/quotes/characters/c-41.webp"
+    },
+    {
+      "name": "秋山 隼人",
+      "icon": "/images/quotes/characters/c-20.webp"
+    },
+    {
+      "name": "握野 英雄",
+      "icon": "/images/quotes/characters/c-14.webp"
+    },
+    {
+      "name": "アスラン=BBII世",
+      "icon": "/images/quotes/characters/c-29.webp"
+    },
+    {
+      "name": "天ヶ瀬 冬馬",
+      "icon": "/images/quotes/characters/c-01.webp"
+    },
+    {
+      "name": "天峰 秀",
+      "icon": "/images/quotes/characters/c-47.webp"
+    },
+    {
+      "name": "伊集院 北斗",
+      "icon": "/images/quotes/characters/c-03.webp"
+    },
+    {
+      "name": "伊瀬谷 四季",
+      "icon": "/images/quotes/characters/c-24.webp"
+    },
+    {
+      "name": "卯月 巻緒",
+      "icon": "/images/quotes/characters/c-30.webp"
+    },
+    {
+      "name": "円城寺 道流",
+      "icon": "/images/quotes/characters/c-39.webp"
+    },
+    {
+      "name": "柏木 翼",
+      "icon": "/images/quotes/characters/c-06.webp"
+    },
+    {
+      "name": "神谷 幸広",
+      "icon": "/images/quotes/characters/c-27.webp"
+    },
+    {
+      "name": "牙崎 漣",
+      "icon": "/images/quotes/characters/c-40.webp"
+    },
+    {
+      "name": "木村 龍",
+      "icon": "/images/quotes/characters/c-15.webp"
+    },
+    {
+      "name": "清澄 九郎",
+      "icon": "/images/quotes/characters/c-19.webp"
+    },
+    {
+      "name": "葛之葉 雨彦",
+      "icon": "/images/quotes/characters/c-44.webp"
+    },
+    {
+      "name": "齋藤 孝司",
+      "icon": "/images/quotes/characters/c-51.webp"
+    },
+    {
+      "name": "桜庭 薫",
+      "icon": "/images/quotes/characters/c-05.webp"
+    },
+    {
+      "name": "東雲 荘一郎",
+      "icon": "/images/quotes/characters/c-28.webp"
+    },
+    {
+      "name": "信玄 誠司",
+      "icon": "/images/quotes/characters/c-16.webp"
+    },
+    {
+      "name": "大河 タケル",
+      "icon": "/images/quotes/characters/c-38.webp"
+    },
+    {
+      "name": "鷹城 恭二",
+      "icon": "/images/quotes/characters/c-09.webp"
+    },
+    {
+      "name": "九十九 一希",
+      "icon": "/images/quotes/characters/c-43.webp"
+    },
+    {
+      "name": "都築 圭",
+      "icon": "/images/quotes/characters/c-07.webp"
+    },
+    {
+      "name": "天道 輝",
+      "icon": "/images/quotes/characters/c-04.webp"
+    },
+    {
+      "name": "硲 道夫",
+      "icon": "/images/quotes/characters/c-35.webp"
+    },
+    {
+      "name": "花園 百々人",
+      "icon": "/images/quotes/characters/c-48.webp"
+    },
+    {
+      "name": "ピエール",
+      "icon": "/images/quotes/characters/c-10.webp"
+    },
+    {
+      "name": "冬美 旬",
+      "icon": "/images/quotes/characters/c-21.webp"
+    },
+    {
+      "name": "舞田 類",
+      "icon": "/images/quotes/characters/c-36.webp"
+    },
+    {
+      "name": "眉見 鋭心",
+      "icon": "/images/quotes/characters/c-49.webp"
+    },
+    {
+      "name": "水嶋 咲",
+      "icon": "/images/quotes/characters/c-31.webp"
+    },
+    {
+      "name": "山下 次郎",
+      "icon": "/images/quotes/characters/c-37.webp"
+    },
+    {
+      "name": "若里 春名",
+      "icon": "/images/quotes/characters/c-23.webp"
+    },
+    {
+      "name": "渡辺 みのり",
+      "icon": "/images/quotes/characters/c-11.webp"
+    }
+  ],
+  "defaultSort": [
+    "VfaZ:descending",
+    "}>M::ascending",
+    "SB]T:ascending"
+  ],
+  "properties": [
+    {
+      "name": "最終更新日",
+      "type": "date",
+      "usedAs": "updatedAt"
+    },
+    {
+      "name": "関連ワード",
+      "type": "relation",
+      "usedAs": "related"
+    },
+    {
+      "name": "表示用",
+      "type": "formula",
+      "usedAs": null
+    },
+    {
+      "name": "初出（月）",
+      "type": "formula",
+      "usedAs": null
+    },
+    {
+      "name": "関連キャラクター",
+      "type": "rollup",
+      "usedAs": null
+    },
+    {
+      "name": "カテゴリ",
+      "type": "multi_select",
+      "options": [
+        "パッション語録",
+        "パッション称号",
+        "パッションスポット",
+        "パッションアイテム",
+        "パッショングループ",
+        "キャスト発言",
+        "パッション記念日",
+        "コール&レスポンス",
+        "非公式ミーム",
+        "マスコット・キャラクター",
+        "パッションソング",
+        "パッションパフォーマンス"
+      ],
+      "usedAs": "categories"
+    },
+    {
+      "name": "関連リンク",
+      "type": "relation",
+      "usedAs": "links"
+    },
+    {
+      "name": "初出",
+      "type": "formula",
+      "usedAs": null
+    },
+    {
+      "name": "関連キャラクター詳細",
+      "type": "relation",
+      "usedAs": "characters"
+    },
+    {
+      "name": "追加日",
+      "type": "date",
+      "usedAs": "addedAt"
+    },
+    {
+      "name": "初出（年）",
+      "type": "formula",
+      "usedAs": null
+    },
+    {
+      "name": "編集中",
+      "type": "checkbox",
+      "usedAs": "(フィルタ用・出力なし)"
+    },
+    {
+      "name": "初出（手入力）",
+      "type": "date",
+      "usedAs": "firstAppearance"
+    },
+    {
+      "name": "概要",
+      "type": "text",
+      "usedAs": "summary"
+    },
+    {
+      "name": "ソース概要",
+      "type": "text",
+      "usedAs": "source"
+    },
+    {
+      "name": "読み",
+      "type": "text",
+      "usedAs": "reading"
+    },
+    {
+      "name": "別称、略称等",
+      "type": "text",
+      "usedAs": "aliases"
+    },
+    {
+      "name": "初出（日）",
+      "type": "formula",
+      "usedAs": null
+    },
+    {
+      "name": "表示用2",
+      "type": "formula",
+      "usedAs": null
+    },
+    {
+      "name": "場所",
+      "type": "place",
+      "usedAs": null
+    },
+    {
+      "name": "関連キャラクターアイコン",
+      "type": "rollup",
+      "usedAs": null
+    },
+    {
+      "name": "カテゴリ（分類用）",
+      "type": "formula",
+      "usedAs": null
+    },
+    {
+      "name": "Index",
+      "type": "text",
+      "usedAs": "index"
+    },
+    {
+      "name": "名前",
+      "type": "title",
+      "usedAs": "title"
+    }
+  ],
+  "views": [
+    {
+      "id": "339b0b83-7a5b-80e0-9ab3-000c03e94f41",
+      "name": "新着順",
+      "type": "gallery",
+      "sort": [
+        {
+          "property": "追加日",
+          "direction": "descending"
+        },
+        {
+          "property": "Index",
+          "direction": "ascending"
+        },
+        {
+          "property": "初出",
+          "direction": "ascending"
+        }
+      ],
+      "filter": {
+        "operator": "and",
+        "conditions": [
+          {
+            "property": "編集中",
+            "operator": "checkbox_is",
+            "value": false
+          },
+          {
+            "property": "追加日",
+            "operator": "is_not_empty",
+            "value": null
+          }
+        ]
+      },
+      "groupBy": null,
+      "visibleProperties": [
+        "名前",
+        "読み",
+        "カテゴリ",
+        "概要",
+        "関連キャラクターアイコン"
+      ]
+    },
+    {
+      "id": "345b0b83-7a5b-8044-9971-000c1c7aa709",
+      "name": "新着順（フィード表示）",
+      "type": "feed",
+      "sort": [
+        {
+          "property": "追加日",
+          "direction": "descending"
+        },
+        {
+          "property": "Index",
+          "direction": "ascending"
+        },
+        {
+          "property": "初出",
+          "direction": "ascending"
+        }
+      ],
+      "filter": {
+        "operator": "and",
+        "conditions": [
+          {
+            "property": "編集中",
+            "operator": "checkbox_is",
+            "value": false
+          },
+          {
+            "property": "追加日",
+            "operator": "is_not_empty",
+            "value": null
+          }
+        ]
+      },
+      "groupBy": {
+        "property": "Index",
+        "sort": "ascending",
+        "hideEmptyGroups": true
+      },
+      "visibleProperties": [
+        "名前",
+        "読み",
+        "概要",
+        "初出",
+        "関連キャラクターアイコン"
+      ]
+    },
+    {
+      "id": "31db0b83-7a5b-805f-9c1e-000c372a8286",
+      "name": "ワード一覧",
+      "type": "gallery",
+      "sort": [
+        {
+          "property": "Index",
+          "direction": "ascending"
+        },
+        {
+          "property": "初出",
+          "direction": "ascending"
+        }
+      ],
+      "filter": {
+        "operator": "and",
+        "conditions": [
+          {
+            "property": "編集中",
+            "operator": "checkbox_is",
+            "value": false
+          },
+          {
+            "property": "追加日",
+            "operator": "is_not_empty",
+            "value": null
+          }
+        ]
+      },
+      "groupBy": {
+        "property": "Index",
+        "sort": "ascending",
+        "hideEmptyGroups": true
+      },
+      "visibleProperties": [
+        "名前",
+        "読み",
+        "概要",
+        "初出",
+        "関連キャラクターアイコン"
+      ]
+    }
+  ],
+  "excludedByViewFilter": [
+    "さいこうの夜"
+  ]
+}

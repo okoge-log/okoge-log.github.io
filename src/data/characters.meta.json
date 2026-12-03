@@ -1,0 +1,675 @@
+{
+  "source": {
+    "characters": {
+      "url": "https://okoge-p.notion.site/d3036b62419e4e7fbca2381a0409eaa1?v=18cb0b837a5b802dae1d000cd1611cb1",
+      "pageId": "d3036b62-419e-4e7f-bca2-381a0409eaa1",
+      "viewId": "18cb0b83-7a5b-802d-ae1d-000cd1611cb1",
+      "collectionId": "48a83036-4235-4999-8fd4-3555311a38e8"
+    },
+    "units": {
+      "url": "https://okoge-p.notion.site/88449f59539443748a357556344db20d?v=38ef26bb457842a694c49fda8c6ee1d2",
+      "pageId": "88449f59-5394-4374-8a35-7556344db20d",
+      "viewId": "38ef26bb-4578-42a6-94c4-9fda8c6ee1d2",
+      "collectionId": "eb74a02e-0b25-4fe9-8925-c3fcc404c6a3"
+    }
+  },
+  "characters": {
+    "title": "SideM キャラクターDB",
+    "description": "SideMに登場するキャラクター情報の一覧データベースです。\n\n主に公式からの公開情報を記載していますが、\n好き or 嫌いカテゴリの内容は個人の調べを元にまとめた非公式情報となります。\n（参照情報：SideM キャラクター好き苦手情報ソース・参照情報DB）",
+    "properties": [
+      {
+        "name": "日本語・標準語以外の使用可能言語",
+        "type": "text",
+        "status": "migrated",
+        "field": "languages",
+        "note": "",
+        "filled": 26,
+        "total": 56
+      },
+      {
+        "name": "キャラクター名",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (名前を整形)",
+        "filled": null,
+        "total": 56
+      },
+      {
+        "name": "敬語基本パターン",
+        "type": "text",
+        "status": "migrated",
+        "field": "honorificPattern",
+        "note": "",
+        "filled": 3,
+        "total": 56
+      },
+      {
+        "name": "趣味",
+        "type": "text",
+        "status": "migrated",
+        "field": "hobby",
+        "note": "",
+        "filled": 50,
+        "total": 56
+      },
+      {
+        "name": "誕生日（月）",
+        "type": "number",
+        "status": "migrated",
+        "field": "birthMonth",
+        "note": "",
+        "filled": 50,
+        "total": 56
+      },
+      {
+        "name": "呼称表データ（一人称）",
+        "type": "relation",
+        "status": "migrated",
+        "field": "callTable.firstPersonRecordId",
+        "note": "呼称表DBへのリレーション。Notion レコードIDのみ保持",
+        "filled": 51,
+        "total": 56
+      },
+      {
+        "name": "苦手な食べ物",
+        "type": "text",
+        "status": "migrated",
+        "field": "dislikesFood",
+        "note": "",
+        "filled": 15,
+        "total": 56
+      },
+      {
+        "name": "基本プロフィール（表示用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形したテキスト。素のプロパティから表示側で整形する方針)",
+        "filled": null,
+        "total": 56
+      },
+      {
+        "name": "一人称",
+        "type": "rollup",
+        "status": "derived",
+        "field": "firstPerson",
+        "note": "ロールアップ (呼称表の「呼び方」)。リレーション先から再計算して文字列で保持",
+        "filled": 51,
+        "total": 56
+      },
+      {
+        "name": "No",
+        "type": "number",
+        "status": "migrated",
+        "field": "id / no",
+        "note": "キャラクターの通し番号。詳細ページURL (/characters/<No>/) と並び順に使用",
+        "filled": 56,
+        "total": 56
+      },
+      {
+        "name": "苦手なこと・もの",
+        "type": "text",
+        "status": "migrated",
+        "field": "dislikes",
+        "note": "",
+        "filled": 31,
+        "total": 56
+      },
+      {
+        "name": "サムネイル",
+        "type": "file",
+        "status": "migrated",
+        "field": "image / icon",
+        "note": "ファイル。圧縮して public/images/characters/ に保存 (署名付きURLは保存しない)",
+        "filled": 56,
+        "total": 56
+      },
+      {
+        "name": "特技",
+        "type": "text",
+        "status": "migrated",
+        "field": "skill",
+        "note": "",
+        "filled": 50,
+        "total": 56
+      },
+      {
+        "name": "ユニットリーダー",
+        "type": "checkbox",
+        "status": "migrated",
+        "field": "isUnitLeader",
+        "note": "",
+        "filled": 17,
+        "total": 56
+      },
+      {
+        "name": "ユニットリーダー（表示用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (ユニットリーダー チェックボックスから整形)",
+        "filled": null,
+        "total": 56
+      },
+      {
+        "name": "315プロ以外の所属先",
+        "type": "text",
+        "status": "migrated",
+        "field": "otherAffiliation",
+        "note": "",
+        "filled": 13,
+        "total": 56
+      },
+      {
+        "name": "その他パーソナル情報",
+        "type": "text",
+        "status": "migrated",
+        "field": "otherPersonal",
+        "note": "",
+        "filled": 14,
+        "total": 56
+      },
+      {
+        "name": "ユニットロゴ",
+        "type": "file",
+        "status": "ignored",
+        "field": "-",
+        "note": "ファイル。ユニットDBのサムネイルと同内容のため保持しない (units.json の image を参照)",
+        "filled": 49,
+        "total": 56
+      },
+      {
+        "name": "血液型",
+        "type": "text",
+        "status": "migrated",
+        "field": "bloodType",
+        "note": "",
+        "filled": 50,
+        "total": 56
+      },
+      {
+        "name": "CV",
+        "type": "text",
+        "status": "migrated",
+        "field": "cv",
+        "note": "",
+        "filled": 51,
+        "total": 56
+      },
+      {
+        "name": "属性",
+        "type": "select",
+        "status": "migrated",
+        "field": "attribute",
+        "note": "",
+        "filled": 49,
+        "total": 56
+      },
+      {
+        "name": "誕生月",
+        "type": "select",
+        "status": "ignored",
+        "field": "-",
+        "note": "セレクト。誕生日（月）から算出できるため保持しない",
+        "filled": 50,
+        "total": 56
+      },
+      {
+        "name": "誕生日（日付）",
+        "type": "number",
+        "status": "migrated",
+        "field": "birthDay",
+        "note": "",
+        "filled": 50,
+        "total": 56
+      },
+      {
+        "name": "備考",
+        "type": "text",
+        "status": "migrated",
+        "field": "note",
+        "note": "",
+        "filled": 6,
+        "total": 56
+      },
+      {
+        "name": "靴のサイズ(cm)",
+        "type": "number",
+        "status": "migrated",
+        "field": "shoeSize",
+        "note": "",
+        "filled": 47,
+        "total": 56
+      },
+      {
+        "name": "星座",
+        "type": "text",
+        "status": "migrated",
+        "field": "zodiac",
+        "note": "",
+        "filled": 50,
+        "total": 56
+      },
+      {
+        "name": "好きなこと・もの",
+        "type": "text",
+        "status": "migrated",
+        "field": "likes",
+        "note": "",
+        "filled": 33,
+        "total": 56
+      },
+      {
+        "name": "誕生日",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (月・日付から整形)。誕生日（月）/（日付）から表示側で生成",
+        "filled": null,
+        "total": 56
+      },
+      {
+        "name": "体重(kg)",
+        "type": "number",
+        "status": "migrated",
+        "field": "weight",
+        "note": "",
+        "filled": 50,
+        "total": 56
+      },
+      {
+        "name": "学歴メモ",
+        "type": "text",
+        "status": "migrated",
+        "field": "education",
+        "note": "",
+        "filled": 51,
+        "total": 56
+      },
+      {
+        "name": "所持免許・資格等",
+        "type": "text",
+        "status": "migrated",
+        "field": "licenses",
+        "note": "",
+        "filled": 22,
+        "total": 56
+      },
+      {
+        "name": "BWH（スリーサイズ）",
+        "type": "text",
+        "status": "migrated",
+        "field": "bwh",
+        "note": "",
+        "filled": 4,
+        "total": 56
+      },
+      {
+        "name": "ユニット詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "units",
+        "note": "ユニットDBへのリレーション。ユニット名の配列に正規化 (結合キー=ユニット名)",
+        "filled": 52,
+        "total": 56
+      },
+      {
+        "name": "Pの呼び方",
+        "type": "rollup",
+        "status": "derived",
+        "field": "producerCallName",
+        "note": "ロールアップ (呼称表の「呼び方」)。リレーション先から再計算して文字列で保持",
+        "filled": 51,
+        "total": 56
+      },
+      {
+        "name": "誕生日（ソート用）",
+        "type": "text",
+        "status": "ignored",
+        "field": "-",
+        "note": "月・日付から算出できるため保持しない (並び替えは month*100+day)",
+        "filled": 50,
+        "total": 56
+      },
+      {
+        "name": "年齢",
+        "type": "number",
+        "status": "migrated",
+        "field": "age",
+        "note": "",
+        "filled": 48,
+        "total": 56
+      },
+      {
+        "name": "好きな食べ物",
+        "type": "text",
+        "status": "migrated",
+        "field": "likesFood",
+        "note": "",
+        "filled": 31,
+        "total": 56
+      },
+      {
+        "name": "身長(cm)",
+        "type": "number",
+        "status": "migrated",
+        "field": "height",
+        "note": "",
+        "filled": 50,
+        "total": 56
+      },
+      {
+        "name": "出身地",
+        "type": "text",
+        "status": "migrated",
+        "field": "birthplace",
+        "note": "",
+        "filled": 50,
+        "total": 56
+      },
+      {
+        "name": "コピー",
+        "type": "text",
+        "status": "migrated",
+        "field": "copy",
+        "note": "",
+        "filled": 49,
+        "total": 56
+      },
+      {
+        "name": "アイドルNo付き",
+        "type": "checkbox",
+        "status": "migrated",
+        "field": "hasIdolNo",
+        "note": "",
+        "filled": 49,
+        "total": 56
+      },
+      {
+        "name": "自己紹介台詞",
+        "type": "text",
+        "status": "migrated",
+        "field": "selfIntro",
+        "note": "",
+        "filled": 49,
+        "total": 56
+      },
+      {
+        "name": "呼称表データ（P）",
+        "type": "relation",
+        "status": "migrated",
+        "field": "callTable.producerRecordId",
+        "note": "呼称表DBへのリレーション。Notion レコードIDのみ保持 (呼称表DB取り込み時の結合キー)",
+        "filled": 51,
+        "total": 56
+      },
+      {
+        "name": "CV2",
+        "type": "text",
+        "status": "migrated",
+        "field": "cv2",
+        "note": "",
+        "filled": 1,
+        "total": 56
+      },
+      {
+        "name": "ローマ字表記",
+        "type": "text",
+        "status": "migrated",
+        "field": "romaji",
+        "note": "",
+        "filled": 55,
+        "total": 56
+      },
+      {
+        "name": "呼称基本パターン",
+        "type": "text",
+        "status": "migrated",
+        "field": "callPattern",
+        "note": "",
+        "filled": 3,
+        "total": 56
+      },
+      {
+        "name": "ユニットNo",
+        "type": "rollup",
+        "status": "derived",
+        "field": "(units から算出)",
+        "note": "ロールアップ。ユニットDBの No は units.json 側が持つため保持しない",
+        "filled": 55,
+        "total": 56
+      },
+      {
+        "name": "よみがな",
+        "type": "text",
+        "status": "migrated",
+        "field": "reading",
+        "note": "",
+        "filled": 55,
+        "total": 56
+      },
+      {
+        "name": "利き手",
+        "type": "select",
+        "status": "migrated",
+        "field": "handedness",
+        "note": "",
+        "filled": 50,
+        "total": 56
+      },
+      {
+        "name": "座右の銘",
+        "type": "text",
+        "status": "migrated",
+        "field": "motto",
+        "note": "",
+        "filled": 46,
+        "total": 56
+      },
+      {
+        "name": "名前",
+        "type": "title",
+        "status": "migrated",
+        "field": "name",
+        "note": "タイトル列",
+        "filled": 56,
+        "total": 56
+      },
+      {
+        "name": "キャラクター",
+        "type": "multi_select",
+        "status": "ignored",
+        "field": "-",
+        "note": "マルチセレクト。他DB (語録・呼称表) のキャラ選択肢用の補助列。名前と同一",
+        "filled": 56,
+        "total": 56
+      },
+      {
+        "name": "ユニット",
+        "type": "multi_select",
+        "status": "ignored",
+        "field": "-",
+        "note": "マルチセレクト。ユニット名の重複 (ユニット詳細リレーションを正とし、不一致のみ警告)",
+        "filled": 55,
+        "total": 56
+      }
+    ]
+  },
+  "units": {
+    "title": "SideM ユニットDB",
+    "description": "ユニット別の一覧ページです。\n各種データベースと連携しています。",
+    "properties": [
+      {
+        "name": "キャッチコピー",
+        "type": "text",
+        "status": "migrated",
+        "field": "catchCopy",
+        "note": "",
+        "filled": 16,
+        "total": 17
+      },
+      {
+        "name": "よみがな",
+        "type": "text",
+        "status": "migrated",
+        "field": "reading",
+        "note": "",
+        "filled": 17,
+        "total": 17
+      },
+      {
+        "name": "サムネイル",
+        "type": "file",
+        "status": "migrated",
+        "field": "image",
+        "note": "ファイル (ユニットロゴ)。圧縮して public/images/units/ に保存",
+        "filled": 17,
+        "total": 17
+      },
+      {
+        "name": "所属メンバー",
+        "type": "relation",
+        "status": "migrated",
+        "field": "members",
+        "note": "キャラクターDBへのリレーション。キャラクター名の配列に正規化 (結合キー=キャラクター名)。キャラNo順",
+        "filled": 17,
+        "total": 17
+      },
+      {
+        "name": "名前",
+        "type": "title",
+        "status": "migrated",
+        "field": "name",
+        "note": "タイトル列",
+        "filled": 17,
+        "total": 17
+      },
+      {
+        "name": "No",
+        "type": "number",
+        "status": "migrated",
+        "field": "id / no",
+        "note": "ユニットの通し番号。詳細ページURL (/units/<No>/) と並び順に使用",
+        "filled": 17,
+        "total": 17
+      },
+      {
+        "name": "タグ",
+        "type": "multi_select",
+        "status": "derived",
+        "field": "color",
+        "note": "マルチセレクト (ユニット名と同一)。選択肢の色のみユニットのバッジ色として使用",
+        "filled": 17,
+        "total": 17
+      }
+    ]
+  },
+  "fetchedAt": "2026-12-02T18:58:41.861Z",
+  "counts": {
+    "characters": 55,
+    "units": 17,
+    "queriedCharacters": 56,
+    "queriedUnits": 17
+  },
+  "skippedRows": [
+    "100 Other"
+  ],
+  "unitAssociates": [
+    "Beit: カエール",
+    "神速一魂: にゃん喜威（にゃこ）",
+    "Café Parade: サタン"
+  ],
+  "attributes": [
+    {
+      "name": "フィジカル",
+      "color": "red"
+    },
+    {
+      "name": "インテリ",
+      "color": "blue"
+    },
+    {
+      "name": "メンタル",
+      "color": "yellow"
+    }
+  ],
+  "imageSources": {
+    "characters": {
+      "1": "2c975b21-116a-47e4-868f-20decfc547e5",
+      "2": "dc701e36-9922-4b88-9ee6-787d57342de7",
+      "3": "2da16d80-feed-4566-89d7-3b1660b0875a",
+      "4": "5cb27271-adf2-4271-8ca7-446099d82a98",
+      "5": "74335787-b851-4231-b72f-3703dd0e3b1a",
+      "6": "0240e82d-59bd-4c04-af1a-adfbcd31dfa5",
+      "7": "50a103a6-5764-49a7-965b-b573b7126be6",
+      "8": "69a44b9b-bb14-4847-9441-44c6bfd60994",
+      "9": "dada1fb1-7c60-4e37-8e31-16f2328d50fc",
+      "10": "5a84cd26-3c8b-4c26-97f9-6a252ebb5c95",
+      "11": "15935c4f-cee9-4fb7-a303-e8d8bcfe9bf6",
+      "12": "a39675bb-0776-4e5e-b8ab-b362f169344b",
+      "13": "8d5cff13-f456-451e-9d84-ad2688265195",
+      "14": "33f7cbef-240e-498e-83cb-afad1609825e",
+      "15": "47f565c0-8b11-41a9-895b-9fb5f1dc1bf6",
+      "16": "00143dc0-6432-4e9f-83d1-1ec331e621bb",
+      "17": "c52d6ffa-8793-4602-8582-70fc257f9710",
+      "18": "b5c5ce1e-dac3-4f2e-b136-85412dde0480",
+      "19": "c68506f3-5723-41c0-83d8-1d567ad2c7a6",
+      "20": "7e5c1b33-9279-48ca-b107-4a7b41cde869",
+      "21": "b406c0e4-5b10-4bc6-9487-77c7abb61e61",
+      "22": "f1455bae-61e1-4840-a633-9098e637094d",
+      "23": "a5ba6271-5fa4-4708-ba93-67fd25cf6ad1",
+      "24": "e37c9d9c-dcb3-4240-ac82-6b84128f70f4",
+      "25": "f54e45ee-6d4b-479a-a1a6-84b3ef5b4c0e",
+      "26": "550853ae-ac4a-4800-aad4-b2c5c2ded4f4",
+      "27": "388f29d5-b9cc-4d46-b512-23ab516fad96",
+      "28": "d7f70a8c-5ae2-492b-8e73-f2b5e224a64c",
+      "29": "cfd23984-eec2-45f1-9e59-04d7341e7b7b",
+      "30": "51d2f4ae-3e84-4fce-9541-7e43320c26fb",
+      "31": "6eba50af-8133-4212-8937-8c69f11fbd8f",
+      "32": "fdd4a3c4-62d8-42f9-9594-136bba26d0d5",
+      "33": "d73d9eb3-68c0-48d6-9d2a-402a18ea04ec",
+      "34": "ad9b6a0c-38ae-4909-aa22-48c474ef4b6d",
+      "35": "96d3ad44-850d-4246-b60b-dbd9bd19776b",
+      "36": "b3c02460-876f-4999-b403-44b999a177a2",
+      "37": "ba22ecc7-0ad7-45d3-90c8-571f9409b636",
+      "38": "991bff14-39a7-4711-974c-7b52e150ded7",
+      "39": "50c4917f-ed60-4c47-8662-d4abaca00f8b",
+      "40": "d66660a5-1a06-4530-b8c7-f0234d4dd689",
+      "41": "31b053f8-02b4-4b46-965d-cf0e718a4ca1",
+      "42": "03d515cc-16f3-416f-bcaf-796452a1cb50",
+      "43": "1ce0f078-223e-41f7-93be-40c11fc63b55",
+      "44": "732998c7-283b-4c93-846c-ae7eb38b94cc",
+      "45": "a28cc38f-6d3b-456b-8c9a-efd40c3e4a76",
+      "46": "eabdab73-2723-462c-9b95-aebfec6abf87",
+      "47": "1d973d5a-8846-4ee9-8ac9-242a907345b2",
+      "48": "6849d7fe-f4cc-4e2b-8798-a7ef7622282c",
+      "49": "933c4719-fdca-40a3-8a1e-03978ec322ac",
+      "50": "02cdb641-ca76-4321-87d5-bd2b822413d0",
+      "51": "02cdb641-ca76-4321-87d5-bd2b822413d0",
+      "52": "02cdb641-ca76-4321-87d5-bd2b822413d0",
+      "53": "02cdb641-ca76-4321-87d5-bd2b822413d0",
+      "54": "02cdb641-ca76-4321-87d5-bd2b822413d0",
+      "99": "02cdb641-ca76-4321-87d5-bd2b822413d0"
+    },
+    "units": {
+      "1": "c32895cb-4ed9-46ed-80a3-d40d6549918b",
+      "2": "14d0fae6-df4b-47a6-a483-60fe62a842a7",
+      "3": "ed5dcd2f-9048-482a-8efd-a8bd7a3eabc8",
+      "4": "050b8bf6-72ec-45d5-9230-c454c5ce63fb",
+      "5": "2085c6fd-92c4-4b91-a0b0-e832073d7675",
+      "6": "48a3cd88-5fb2-4616-a38a-322213432eb7",
+      "7": "4bf516e3-1a15-4eaa-88cd-817fcb77d450",
+      "8": "97548f63-c8a4-4fec-8787-cd476f4368bb",
+      "9": "81d2e46d-d47a-4c7c-9db1-eb7df1b06cf5",
+      "10": "ce9e750c-8f78-45f7-928f-fc16a5401272",
+      "11": "d1f52266-7311-4773-ba50-c423c0d56bab",
+      "12": "dff18867-32f9-487a-a603-694fa75c22bf",
+      "13": "d5b1a718-f8e9-4bf9-9116-390f25d97ccf",
+      "14": "5596aca3-aa05-49e2-8ddc-517f741760af",
+      "15": "f8233bac-fe88-417f-93de-5408d22e6437",
+      "16": "7b6b368f-04f8-47c7-b096-0c737d5973b8",
+      "17": "3c09085d-afd7-4e4d-8f2e-b37bb1231eee"
+    }
+  }
+}

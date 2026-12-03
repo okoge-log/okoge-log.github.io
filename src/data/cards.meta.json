@@ -1,0 +1,435 @@
+{
+  "source": {
+    "url": "https://okoge-p.notion.site/70df810a7cb34aae81a26299fa787c84?v=7c3921c1f1d84807acb62adbfbdd102b",
+    "pageId": "70df810a-7cb3-4aae-81a2-6299fa787c84",
+    "viewId": "7c3921c1-f1d8-4807-acb6-2adbfbdd102b",
+    "collectionId": "f07f34ac-c59a-4cd1-89cc-0852cc90ece4"
+  },
+  "fetchedAt": "2026-12-02T19:56:35.368Z",
+  "counts": {
+    "cards": 7944,
+    "withSeries": 7139,
+    "withCostumeType": 7944,
+    "withCostume": 560
+  },
+  "cards": {
+    "title": "SideM フォト&カードDB",
+    "properties": [
+      {
+        "name": "劇中劇 役名",
+        "type": "text",
+        "status": "migrated",
+        "field": "role",
+        "note": "劇中劇カードの役名",
+        "filled": 392,
+        "total": 7944
+      },
+      {
+        "name": "画像設定済み",
+        "type": "checkbox",
+        "status": "ignored",
+        "field": "-",
+        "note": "運用用チェックボックス (Notion 内の作業管理)。画像の有無・件数は公開データに載せないため入力数も記載しない"
+      },
+      {
+        "name": "関連フォト&カードDB詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "relatedIds",
+        "note": "自己リレーション (関連カード。短ID)",
+        "filled": 560,
+        "total": 7944
+      },
+      {
+        "name": "衣装名（手入力）",
+        "type": "text",
+        "status": "migrated",
+        "field": "costumeName",
+        "note": "手入力の衣装名 (数式「衣装名」は無視)",
+        "filled": 2057,
+        "total": 7944
+      },
+      {
+        "name": "メインキャラクターNo",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "初出（手動入力）",
+        "type": "date",
+        "status": "migrated",
+        "field": "date",
+        "note": "手動入力の初出日。無ければシリーズDBの最古の日付から再計算",
+        "filled": 1513,
+        "total": 7944
+      },
+      {
+        "name": "劇中劇場面",
+        "type": "checkbox",
+        "status": "migrated",
+        "field": "playScene",
+        "note": "checkbox (劇中劇の場面カードか)",
+        "filled": 904,
+        "total": 7944
+      },
+      {
+        "name": "ツアマスカード種別",
+        "type": "select",
+        "status": "migrated",
+        "field": "tourType",
+        "note": "select (コスチューム / アクセサリー / サポート / SPアピール)",
+        "filled": 29,
+        "total": 7944
+      },
+      {
+        "name": "キャラクター詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "characters",
+        "note": "リレーション → キャラクターDB。キャラクター名で保持",
+        "filled": 7939,
+        "total": 7944
+      },
+      {
+        "name": "衣装タグ",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "ツアマスカード識別番号2",
+        "type": "text",
+        "status": "migrated",
+        "field": "tourNo2",
+        "note": "ツアマスのカード識別番号の素の値",
+        "filled": 28,
+        "total": 7944
+      },
+      {
+        "name": "order（レアリティ）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "アイドル衣装",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "キャラクターNo",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "月",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "初出（シリーズ）",
+        "type": "rollup",
+        "status": "derived",
+        "field": "date",
+        "note": "ロールアップ。シリーズDBの日付から再計算",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "ツアマスカード識別番号1",
+        "type": "text",
+        "status": "migrated",
+        "field": "tourNo1",
+        "note": "ツアマスのカード識別番号の素の値",
+        "filled": 28,
+        "total": 7944
+      },
+      {
+        "name": "ユニット",
+        "type": "rollup",
+        "status": "derived",
+        "field": "units",
+        "note": "ロールアップ。キャラクターDBのユニットから算出",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "衣装名",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "メインキャラクター",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "シリーズ詳細（表示用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "衣装名（表示用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "テキスト",
+        "type": "text",
+        "status": "migrated",
+        "field": "text",
+        "note": "カードのテキスト (台詞・説明)",
+        "filled": 7924,
+        "total": 7944
+      },
+      {
+        "name": "フォト＆カード名",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "レアリティ",
+        "type": "select",
+        "status": "migrated",
+        "field": "rarity",
+        "note": "select (N / N+ / R / R+ / SR / SR+ / SSR / SSR+ / EX / CP)",
+        "filled": 7944,
+        "total": 7944
+      },
+      {
+        "name": "データ更新済み",
+        "type": "checkbox",
+        "status": "ignored",
+        "field": "-",
+        "note": "運用用チェックボックス (Notion 内の作業管理)",
+        "filled": 7943,
+        "total": 7944
+      },
+      {
+        "name": "衣装詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "costumeTypeIds",
+        "note": "リレーション → 衣装種類DB (短ID)。衣装＆立ち絵DBではなく衣装種類DBを指す",
+        "filled": 7944,
+        "total": 7944
+      },
+      {
+        "name": "Wiki URL",
+        "type": "url",
+        "status": "migrated",
+        "field": "wikiUrl",
+        "note": "外部リンク (非公式Wiki)。第三者サイト",
+        "filled": 7915,
+        "total": 7944
+      },
+      {
+        "name": "初出",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "シリーズ名（検索用）",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "関連キャラクター",
+        "type": "multi_select",
+        "status": "migrated",
+        "field": "relatedCharacters",
+        "note": "multi_select",
+        "filled": 519,
+        "total": 7944
+      },
+      {
+        "name": "メディア",
+        "type": "select",
+        "status": "migrated",
+        "field": "media",
+        "note": "select (モバエム / エムステ / サイスタ / ツアマス)",
+        "filled": 7944,
+        "total": 7944
+      },
+      {
+        "name": "ツアマスカード識別番号（並び替え用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "メインユニット",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "チェンジ済み",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "シリーズ詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "seriesIds / seriesNames",
+        "note": "リレーション → シリーズDB (イベント・ガシャ単位)。短IDで保持し、表示用に名前も付与",
+        "filled": 7139,
+        "total": 7944
+      },
+      {
+        "name": "登場キャラクター",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "ツアマスカード識別番号",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "衣装詳細（表示用）",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "チェンジ状態",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "メインキャラクター詳細",
+        "type": "relation",
+        "status": "migrated",
+        "field": "mainCharacters",
+        "note": "リレーション → キャラクターDB。キャラクター名で保持",
+        "filled": 7933,
+        "total": 7944
+      },
+      {
+        "name": "年代",
+        "type": "formula",
+        "status": "ignored",
+        "field": "-",
+        "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "キャラクター",
+        "type": "rollup",
+        "status": "derived",
+        "field": "-",
+        "note": "ロールアップ。キャラクター詳細から",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "シリーズ名",
+        "type": "formula",
+        "status": "derived",
+        "field": "seriesNames",
+        "note": "数式。シリーズDBから再計算",
+        "filled": 0,
+        "total": 7944
+      },
+      {
+        "name": "名前",
+        "type": "title",
+        "status": "migrated",
+        "field": "name",
+        "note": "タイトル列 (例: 【企む狐の眼差し】蒼井 享介)",
+        "filled": 7944,
+        "total": 7944
+      },
+      {
+        "name": "備考",
+        "type": "text",
+        "status": "migrated",
+        "field": "note",
+        "note": "",
+        "filled": 145,
+        "total": 7944
+      }
+    ]
+  },
+  "warnings": [
+    "キャラクターDBに無いキャラクター参照: 0e910eebfe3a"
+  ]
+}

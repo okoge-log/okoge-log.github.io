@@ -1,0 +1,131 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MusicNotice from '../../components/MusicNotice.astro';
+import { loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
+import { coverOf } from '../../lib/image-visibility';
+import { dateLabel, hostOf, pickLink, thumbHtml } from '../../lib/music';
+import { loadAlbumsAtBuild, loadMusicCreatorsAtBuild, loadSongsAtBuild } from '../../lib/music-bundled';
+import { thumbnailByName } from '../../lib/thumbnail';
+import { withBase } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const [songs, albums, characters, units] = await Promise.all([loadSongsAtBuild(), loadAlbumsAtBuild(), loadCharactersAtBuild(), loadUnitsAtBuild()]);
+  const songById = new Map(songs.map((s) => [s.id, s]));
+  const charId = new Map(characters.map((c) => [c.name, c.id]));
+  const unitId = new Map(units.map((u) => [u.name, u.id]));
+  return albums.map((entry) => ({
+    params: { id: entry.id },
+    props: { entry, songs: entry.songIds.map((id) => songById.get(id)).filter((s) => !!s), charId, unitId },
+  }));
+}
+
+const { entry, songs, charId, unitId } = Astro.props;
+const q = (k: string, v: string) => withBase(`/albums/?${k}=${encodeURIComponent(v)}`);
+const link = pickLink(entry, entry.url);
+const jacket = coverOf({ db: 'albums', id: entry.id })?.url ?? '';
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+const links = [
+  entry.video ? { label: '視聴動画', href: entry.video } : null,
+  entry.shop ? { label: '通販', href: entry.shop } : null,
+  entry.url ? { label: '公式サイト', href: entry.url } : null,
+].filter((l) => !!l);
+---
+
+<BaseLayout title={entry.name} description={`${entry.name}の収録曲(${entry.songIds.length}曲)・リリース日・シリーズ`}>
+  <article class="mx-auto max-w-4xl">
+    <p class="mb-4 text-sm"><a href={withBase('/albums/')}>&larr; アルバム一覧へ戻る</a></p>
+
+    <header class="mb-6 flex items-start gap-4">
+      {
+        jacket ? (
+          <img src={jacket} alt="" width="128" height="128" data-img-fallback class="h-32 w-32 shrink-0 rounded-lg bg-stone-100 object-cover" />
+        ) : (
+          <Fragment set:html={thumbHtml({ link, esc, size: 'h-32 w-32' })} />
+        )
+      }
+      <div class="min-w-0">
+        <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
+          {entry.seriesNames.map((s) => <a href={q('series', s)} class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800 no-underline">{s}</a>)}
+          {entry.subSeries && !entry.seriesNames.includes(entry.subSeries) && <span>{entry.subSeries}</span>}
+          {entry.date && <span>{dateLabel(entry.date)}</span>}
+        </p>
+        <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+        {entry.reading && <p class="mt-1 text-sm text-stone-500">{entry.reading}</p>}
+      </div>
+    </header>
+
+    <dl class="card mb-8 grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">
+      {
+        entry.units.length > 0 && (
+          <div>
+            <dt class="mb-1 text-xs font-medium text-stone-500">ユニット</dt>
+            <dd class="flex flex-wrap gap-1.5">
+              {entry.units.map((u) => (
+                <span class="inline-flex items-center gap-1.5">
+                  <a href={q('unit', u)} class="chip no-underline">{u}</a>
+                  {unitId.get(u) && <a class="text-[11px]" href={withBase(`/units/${encodeURIComponent(unitId.get(u)!)}/`)}>ユニット詳細</a>}
+                </span>
+              ))}
+            </dd>
+          </div>
+        )
+      }
+      {
+        entry.characters.length > 0 && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">参加キャラクター</dt>
+            <dd class="flex flex-wrap items-center gap-2">
+              {entry.characters.map((n) => (
+                <span class="inline-flex items-center gap-1.5">
+                  <a href={q('character', n)} class="chip gap-1.5 !pl-1.5 no-underline">
+                    {thumbnailByName(n) && <img src={thumbnailByName(n)} alt="" width="20" height="20" class="h-5 w-5 rounded-full bg-white object-cover" />}
+                    {n}
+                  </a>
+                  {charId.get(n) && <a class="text-[11px]" href={withBase(`/characters/${encodeURIComponent(charId.get(n)!)}/`)}>プロフィール</a>}
+                </span>
+              ))}
+            </dd>
+          </div>
+        )
+      }
+      {entry.text && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">紹介文(元DBのメモ)</dt><dd class="whitespace-pre-line rounded-lg bg-stone-50 p-3 leading-relaxed">{entry.text}</dd></div>}
+      {
+        links.length > 0 && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">外部リンク(視聴・購入・公式情報)</dt>
+            <dd class="space-y-1">
+              {links.map((l) => (
+                <p>
+                  <a href={l!.href} target="_blank" rel="noopener noreferrer">{l!.label}: {hostOf(l!.href)}<span aria-hidden="true"> ↗</span></a>
+                </p>
+              ))}
+              <p class="text-xs text-stone-500">第三者サイトです。リンク先が閲覧できなくなる場合があります。</p>
+            </dd>
+          </div>
+        )
+      }
+    </dl>
+
+    {
+      songs.length > 0 && (
+        <section class="mb-8" aria-labelledby="tracks-heading">
+          <h2 id="tracks-heading" class="mb-2 text-lg font-bold text-stone-900">収録曲 <span class="text-sm font-normal text-stone-500">({songs.length}曲)</span></h2>
+          <ol class="card divide-y divide-stone-100 text-sm">
+            {songs.map((s, i) => (
+              <li>
+                <a href={withBase(`/songs/${encodeURIComponent(s!.id)}/`)} class="flex items-baseline gap-3 px-3 py-2 no-underline hover:bg-stone-50">
+                  <span class="w-6 shrink-0 text-right text-xs text-stone-400">{i + 1}</span>
+                  <span class="min-w-0 flex-1 truncate font-medium text-stone-900">{s!.name}</span>
+                  <span class="hidden shrink-0 truncate text-[11px] text-stone-500 sm:block sm:max-w-[16rem]">{s!.unitCredit || s!.characters.join('・')}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+          <p class="mt-2 text-sm"><a href={withBase(`/songs/?album=${encodeURIComponent(entry.id)}&sort=track`)}>楽曲一覧で見る &rarr;</a></p>
+        </section>
+      )
+    }
+
+    <MusicNotice personal={!!jacket} />
+  </article>
+</BaseLayout>

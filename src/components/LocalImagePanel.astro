@@ -1,0 +1,31 @@
+---
+/**
+ * ローカル画像の紐づけパネル (閲覧者のブラウザ内だけで完結)。scripts/local-images.ts の createLocalImages と対で使う。
+ */
+interface Props {
+  prefix: string;
+  /** 画像ファイル名の付け方の説明 (HTML不可) */
+  rule?: string;
+  /** 個人用画像を R2 に置かずローカルだけで見る用途の補足を出す */
+  privateNote?: boolean;
+}
+const { prefix, rule = 'ファイル名(拡張子なし)とアイテムIDの一致で自動的に紐づけます。', privateNote = false } = Astro.props;
+---
+
+<section aria-label="ローカル画像の紐づけ" class="card mb-6 border-accent-200 bg-accent-50 p-4">
+  <h2 class="text-sm font-bold text-accent-800">手元の画像を紐づけて表示</h2>
+  <p class="mt-1 text-xs leading-relaxed text-stone-600">
+    お使いの端末(またはGoogleドライブ等で同期したフォルダ)の画像を、{rule}
+    画像はサーバーへ一切送信されず、このブラウザのメモリ上だけで表示されます。ページを閉じる・再読み込みすると解除されます。
+    {privateNote && ' 個人用画像を R2 に置かず、手元のファイルだけで見る方法としても使えます。'}
+  </p>
+  <div class="mt-3 flex flex-wrap items-center gap-2">
+    <button id={`${prefix}-folder-btn`} type="button" class="btn">フォルダを選択して紐づけ</button>
+    <button id={`${prefix}-files-btn`} type="button" class="btn-outline">画像を一括選択して紐づけ</button>
+    <button id={`${prefix}-clear-btn`} type="button" class="btn-outline" disabled>紐づけ解除</button>
+    <input id={`${prefix}-folder-input`} type="file" webkitdirectory multiple class="hidden" tabindex="-1" aria-label="フォルダを選択" />
+    <input id={`${prefix}-files-input`} type="file" multiple accept="image/*" class="hidden" tabindex="-1" aria-label="画像を選択" />
+  </div>
+  <p id={`${prefix}-status`} class="mt-2 text-sm text-stone-700" role="status" aria-live="polite">ローカル画像は紐づけられていません。</p>
+  <p class="mt-1 text-xs text-stone-500">※ iPhone / Android ではフォルダ選択に対応しないことがあります。その場合は「画像を一括選択して紐づけ」をお使いください。</p>
+</section>

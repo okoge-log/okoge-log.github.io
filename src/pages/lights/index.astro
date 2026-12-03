@@ -1,0 +1,250 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import { siteConfig } from '../../config/site';
+import { lightItemsVersion, lightsVersion } from '../../lib/lights-bundled';
+---
+
+<BaseLayout
+  title="公式ライト・必要電池"
+  description="SideM のライブで使われた公式ライト(コンサートライト・リングライト・バングルライト・マルチカラーライト)の必要電池一覧と、持ち出すライトからの電池集計ツールです。"
+>
+  <div class="no-print">
+  <SectionHeading
+    title="公式ライト・必要電池"
+    lead="公式ライトの必要電池(型番・個数)の確認と、ライブに持ち出すライトを選んで必要な電池の集計・持ち物リスト出力(CSV / 印刷用PNG / 印刷)ができます。"
+  />
+
+  <div role="tablist" aria-label="表示モード" class="mb-6 inline-flex flex-wrap gap-1.5 rounded-xl border border-stone-200 bg-white p-1.5 shadow-sm">
+    <button
+      id="l-tab-list"
+      type="button"
+      role="tab"
+      aria-selected="true"
+      aria-controls="l-panel-list"
+      class="rounded-lg px-4 py-2 text-sm font-bold transition aria-selected:bg-accent-600 aria-selected:text-white text-stone-600 hover:bg-accent-50 hover:text-accent-800"
+    >
+      ライト一覧・電池早見表
+    </button>
+    <button
+      id="l-tab-calc"
+      type="button"
+      role="tab"
+      aria-selected="false"
+      aria-controls="l-panel-calc"
+      class="rounded-lg px-4 py-2 text-sm font-bold transition aria-selected:bg-accent-600 aria-selected:text-white text-stone-600 hover:bg-accent-50 hover:text-accent-800"
+    >
+      ライト選択・電池集計
+    </button>
+  </div>
+
+  <div id="l-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
+
+  <!-- モード1: 既存のライト一覧・電池早見表 -->
+  <div id="l-panel-list" role="tabpanel" aria-labelledby="l-tab-list">
+    <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_11rem_11rem_13rem]">
+        <div class="sm:col-span-2 lg:col-span-1">
+          <label for="l-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
+          <input id="l-search" type="search" class="field" placeholder="ライト名・イベント名・キャラ名・電池の型番など" autocomplete="off" />
+        </div>
+        <div>
+          <label for="l-kind" class="mb-1 block text-xs font-medium text-stone-600">ライト種別</label>
+          <select id="l-kind" class="field"><option value="">すべて</option></select>
+        </div>
+        <div>
+          <label for="l-battery" class="mb-1 block text-xs font-medium text-stone-600">電池の型番</label>
+          <select id="l-battery" class="field"><option value="">すべて</option></select>
+        </div>
+        <div>
+          <label for="l-sort" class="mb-1 block text-xs font-medium text-stone-600">並び順</label>
+          <select id="l-sort" class="field">
+            <option value="battery">電池別(型番ごと・新しい順)</option>
+            <option value="kind">ライト別(種別ごと・新しい順)</option>
+            <option value="new">新しい順(初出日)</option>
+            <option value="old">古い順(初出日)</option>
+            <option value="name">名前順</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[11rem_11rem_1fr]">
+        <div>
+          <label for="l-color" class="mb-1 block text-xs font-medium text-stone-600">カラータイプ</label>
+          <select id="l-color" class="field"><option value="">すべて</option></select>
+        </div>
+        <div>
+          <label for="l-type" class="mb-1 block text-xs font-medium text-stone-600">タイプ</label>
+          <select id="l-type" class="field"><option value="">すべて</option></select>
+        </div>
+        <div class="flex flex-wrap items-end gap-x-6 gap-y-2 pb-2 text-sm text-stone-700">
+          <label class="flex items-center gap-2"><input id="l-driver" type="checkbox" class="h-4 w-4 rounded border-stone-300" />電池交換にドライバーが必要なものだけ</label>
+          <label class="flex items-center gap-2"><input id="l-listed" type="checkbox" class="h-4 w-4 rounded border-stone-300" />一覧表の対象だけ(元DBの「電池別」「ライト別」ビュー相当)</label>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p id="l-count" class="text-stone-600" role="status" aria-live="polite">読み込み中…</p>
+        <div class="flex items-center gap-2">
+          <button id="l-copy" type="button" class="btn-outline !px-3 !py-1.5">この条件のURLをコピー</button>
+          <button id="l-reset" type="button" class="btn-outline !px-3 !py-1.5">条件をクリア</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="l-banner" class="mb-4 hidden flex-wrap items-center gap-2 rounded-lg border border-accent-200 bg-accent-50 px-4 py-2.5 text-sm text-accent-900"></div>
+    <ul id="l-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
+    <p id="l-empty" class="hidden py-12 text-center text-stone-500">条件に一致するライトはありません。</p>
+    <nav id="l-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+  </div>
+
+  <!-- モード2: ライト選択・電池集計 -->
+  <div id="l-panel-calc" role="tabpanel" aria-labelledby="l-tab-calc" class="hidden pb-24 lg:pb-0">
+    <div class="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
+      <div class="min-w-0 space-y-4">
+        <section aria-label="ライト選択の絞り込み" class="card space-y-4 p-4">
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_11rem_10rem]">
+            <div class="sm:col-span-2 lg:col-span-1">
+              <label for="lc-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
+              <input id="lc-search" type="search" class="field" placeholder="ライト名・ユニット・アイドル名・電池型番など" autocomplete="off" />
+            </div>
+            <div>
+              <label for="lc-kind" class="mb-1 block text-xs font-medium text-stone-600">ライト種別</label>
+              <select id="lc-kind" class="field"><option value="">すべて</option></select>
+            </div>
+            <div>
+              <label for="lc-battery" class="mb-1 block text-xs font-medium text-stone-600">電池の型番</label>
+              <select id="lc-battery" class="field"><option value="">すべて</option></select>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <p class="mb-1.5 text-xs font-medium text-stone-600">振り分け種別</p>
+              <div id="lc-variants" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div>
+              <p class="mb-1.5 text-xs font-medium text-stone-600">属性</p>
+              <div id="lc-attrs" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div>
+              <p class="mb-1.5 text-xs font-medium text-stone-600">ユニット (複数選択可)</p>
+              <div id="lc-units" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <details id="lc-chars-wrap" class="rounded-lg border border-stone-200 bg-stone-50/70 px-3 py-2">
+              <summary class="cursor-pointer text-xs font-medium text-stone-700 select-none">
+                アイドルで絞り込む <span id="lc-chars-count" class="ml-1 text-accent-700"></span>
+              </summary>
+              <div id="lc-chars" class="mt-2 flex flex-wrap gap-1.5"></div>
+            </details>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-stone-100 pt-3 text-sm text-stone-700">
+            <label class="flex items-center gap-2"><input id="lc-selected-only" type="checkbox" class="h-4 w-4 rounded border-stone-300" />選択済みのみ表示</label>
+            <label class="flex items-center gap-2"><input id="lc-registered-only" type="checkbox" class="h-4 w-4 rounded border-stone-300" />個別ライト登録済みのみ</label>
+            <label class="flex items-center gap-2"><input id="lc-listed-only" type="checkbox" class="h-4 w-4 rounded border-stone-300" />一覧表の対象のみ</label>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3 text-sm">
+            <p id="lc-count" class="text-stone-600" role="status" aria-live="polite">読み込み中…</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="lc-add-visible" type="button" class="btn-outline !px-3 !py-1.5">表示中をすべて +1本</button>
+              <button id="lc-clear-selection" type="button" class="btn-outline !px-3 !py-1.5">選択をクリア</button>
+              <button id="lc-reset-filters" type="button" class="btn-outline !px-3 !py-1.5">絞り込みをクリア</button>
+            </div>
+          </div>
+        </section>
+
+        <div id="lc-series-banner" class="hidden flex-wrap items-center gap-2 rounded-lg border border-accent-200 bg-accent-50 px-4 py-2.5 text-sm text-accent-900"></div>
+        <div id="lc-series-list" class="space-y-3"></div>
+        <p id="lc-empty" class="hidden py-12 text-center text-stone-500">条件に一致するライトはありません。</p>
+      </div>
+
+      <!-- PC サイド固定の電池集計パネル -->
+      <aside aria-label="必要な電池の集計" class="card hidden p-4 lg:sticky lg:top-20 lg:block">
+        <div id="lc-summary-desktop"></div>
+      </aside>
+    </div>
+
+    <!-- モバイル下部固定サマリーバー -->
+    <div id="lc-mobile-bar" class="fixed inset-x-0 bottom-0 z-30 hidden border-t border-accent-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur lg:hidden">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-3">
+        <div id="lc-mobile-bar-summary" class="min-w-0 flex-1"></div>
+        <button id="lc-mobile-drawer-open" type="button" class="btn shrink-0 !px-3.5 !py-2 !text-xs" aria-expanded="false" aria-controls="lc-mobile-drawer">
+          集計・内訳
+        </button>
+      </div>
+    </div>
+
+    <!-- モバイル電池集計ドロワー -->
+    <div id="lc-mobile-drawer" class="fixed inset-0 z-40 hidden lg:hidden" role="dialog" aria-modal="true" aria-label="必要な電池の集計">
+      <div id="lc-mobile-drawer-backdrop" class="absolute inset-0 bg-stone-900/40"></div>
+      <div class="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-2xl border-t border-stone-200 bg-white p-4 shadow-2xl">
+        <div class="mb-2 flex justify-end">
+          <button id="lc-mobile-drawer-close" type="button" class="btn-outline !px-3 !py-1 !text-xs">閉じる</button>
+        </div>
+        <div id="lc-mobile-drawer-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="mt-10 text-xs leading-relaxed text-stone-500" id="l-config" data-page-size={siteConfig.lightsPageSize} data-version={lightsVersion()} data-items-version={lightItemsVersion()}>
+    ライトのイラストはサイト運営者の自作です。非公式の個人まとめで、ライトの名称・イベント名・商品名などの権利は各権利者に帰属します。電池の型番・個数は参考情報です。購入・使用の際は商品パッケージや公式の案内を確認してください。
+  </p>
+  </div>
+
+  <!-- 持ち物リスト出力モーダル (CSV / 印刷用PNG / 印刷) -->
+  <div id="lc-export-modal" class="no-print fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="le-modal-title">
+    <div id="lc-export-backdrop" class="absolute inset-0 bg-stone-900/50"></div>
+    <div class="relative z-10 mx-auto my-6 max-h-[calc(100vh-3rem)] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-3 border-b border-stone-200 pb-3">
+        <div>
+          <h2 id="le-modal-title" class="text-lg font-bold text-stone-900">持ち物リストを出力</h2>
+          <p id="le-summary-info" class="mt-0.5 text-xs text-stone-600"></p>
+        </div>
+        <button id="lc-export-close" type="button" class="btn-outline !px-3 !py-1 !text-xs">閉じる</button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <div>
+          <label for="le-title" class="mb-1 block text-xs font-medium text-stone-600">タイトル (任意)</label>
+          <input id="le-title" type="text" class="field" placeholder="例: 11th STAGE Day1 持ち物リスト（空欄時は既定タイトル）" />
+        </div>
+        <div>
+          <label for="le-memo" class="mb-1 block text-xs font-medium text-stone-600">自由メモ (任意・ライト以外の持ち物など)</label>
+          <textarea
+            id="le-memo"
+            rows="3"
+            class="field resize-y"
+            placeholder="チケット・双眼鏡・タオル・モバイルバッテリーなど自由に記入できます（空欄なら出力に含めません）"
+          ></textarea>
+        </div>
+
+        <div class="grid gap-2 sm:grid-cols-3">
+          <button id="le-download-csv" type="button" class="btn-outline w-full">CSVをダウンロード</button>
+          <button id="le-render-png" type="button" class="btn w-full">印刷用PNGをプレビュー</button>
+          <button id="le-print" type="button" class="btn-outline w-full">このまま印刷する</button>
+        </div>
+        <p class="text-[11px] leading-relaxed text-stone-500">
+          CSV は Excel / Google スプレッドシートで文字化けしにくい UTF-8 (BOM付き) 形式で、ライトIDを含みます。印刷用PNGは A4縦・白背景の表形式で生成し、点数が多い場合は自動で複数枚に分割します。
+        </p>
+
+        <div id="le-preview-wrap" class="hidden space-y-3 border-t border-stone-200 pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-sm font-bold text-stone-800">印刷用PNG プレビュー (A4縦・白背景)</p>
+            <button id="le-download-png" type="button" class="btn !px-3.5 !py-1.5 !text-xs" disabled>PNG画像を保存</button>
+          </div>
+          <div id="le-preview-list" class="space-y-4"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ブラウザ印刷専用シート (@media print 時のみ表示) -->
+  <section id="lc-print-sheet" class="hidden print:block" aria-label="印刷用持ち物リスト"></section>
+</BaseLayout>
+
+<script>
+  import { initLights } from '../../scripts/lights';
+  initLights();
+</script>

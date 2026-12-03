@@ -1,0 +1,123 @@
+{
+ "db": "lights",
+ "generatedAt": "2026-12-02T20:11:34.080Z",
+ "note": "path は R2 バケット内のキー。bytes が null のものは未取得",
+ "visibility": "public",
+ "files": [
+  {
+   "path": "lights/95c90250-e6d5-4f84-b4bb-808284fbfd50.webp",
+   "rowId": "cf9ecb227aa5",
+   "index": 1
+  },
+  {
+   "path": "lights/fcec02c7-daea-40b6-8fe6-558787b8e7e4.webp",
+   "rowId": "ce8398e77124",
+   "index": 1
+  },
+  {
+   "path": "lights/615d122d-72d4-4dde-a294-3310c4a3f089.webp",
+   "rowId": "ce9ddfc10dca",
+   "index": 1
+  },
+  {
+   "path": "lights/6d9bd94a-5336-44d4-ac56-23ff9a2ae139.webp",
+   "rowId": "f20b709fe646",
+   "index": 1
+  },
+  {
+   "path": "lights/69b764dc-8761-463b-bdd8-abb82923605c.webp",
+   "rowId": "dadabe9a64c7",
+   "index": 1
+  },
+  {
+   "path": "lights/2c509ad2-43fb-42f6-8ff7-9db921e3fd91.webp",
+   "rowId": "f1716b71b459",
+   "index": 1
+  },
+  {
+   "path": "lights/895114df-1121-4826-810a-cd87dab56a41.webp",
+   "rowId": "f4dda39f4269",
+   "index": 1
+  },
+  {
+   "path": "lights/ff84b4c8-6842-44e5-aef3-86888ac50d2a.webp",
+   "rowId": "d4721475c7e7",
+   "index": 1
+  },
+  {
+   "path": "lights/089d6d64-3c40-4ef5-ae44-647444d1bde8.webp",
+   "rowId": "f8e92d794b27",
+   "index": 1
+  },
+  {
+   "path": "lights/5c3a9d00-784d-4ec0-a301-88bf442772c4.webp",
+   "rowId": "cc56c593f010",
+   "index": 1
+  },
+  {
+   "path": "lights/dad898a3-84b3-4934-9805-3b42f7da5764.webp",
+   "rowId": "edd4f02c9717",
+   "index": 1
+  },
+  {
+   "path": "lights/e3d38d3d-2d08-4913-8db1-7ab249963606.webp",
+   "rowId": "d8f807d546ff",
+   "index": 1
+  },
+  {
+   "path": "lights/18bc2564-4f53-4bdd-aa25-4bacb694c7a5.webp",
+   "rowId": "ee36b109fbbc",
+   "index": 1
+  },
+  {
+   "path": "lights/6bc1c926-16fc-4d1f-ba20-705e5fb00b18.webp",
+   "rowId": "c7cc773f6c1b",
+   "index": 1
+  },
+  {
+   "path": "lights/f7537e6f-b8f5-4601-ab2e-64884dce453d.webp",
+   "rowId": "db01ec70fc45",
+   "index": 1
+  },
+  {
+   "path": "lights/fd628570-5172-4f22-ac92-627354af0cf9.webp",
+   "rowId": "ec3e5f493058",
+   "index": 1
+  },
+  {
+   "path": "lights/8bc8e872-72fe-437f-976f-8b5373a89fe8.webp",
+   "rowId": "ff4f0af8509f",
+   "index": 1
+  },
+  {
+   "path": "lights/82341553-3951-4f4e-88c7-f5f04984c296.webp",
+   "rowId": "d24750373e1a",
+   "index": 1
+  },
+  {
+   "path": "lights/529a9eb1-580b-434b-b194-d695239e1334.webp",
+   "rowId": "f527a6773528",
+   "index": 1
+  },
+  {
+   "path": "lights/81d630f0-9002-44b3-85bb-02ff63cd2eff.webp",
+   "rowId": "cde717aa9003",
+   "index": 1
+  },
+  {
+   "path": "lights/f3c9966f-37ea-49c1-bd2c-db2c6bb981e6.webp",
+   "rowId": "f760160389a5",
+   "index": 1
+  },
+  {
+   "path": "lights/6ef45973-f508-4110-8944-901677058602.webp",
+   "rowId": "f3714fc46d97",
+   "index": 1
+  },
+  {
+   "path": "lights/8c548af8-6135-4437-a008-4825e6b94482.webp",
+   "rowId": "ecd73fd01167",
+   "index": 1
+  }
+ ]
+}

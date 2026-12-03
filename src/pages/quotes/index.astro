@@ -1,0 +1,105 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import { siteConfig } from '../../config/site';
+import { loadQuotesMeta } from '../../lib/quotes';
+
+const meta = loadQuotesMeta();
+---
+
+<BaseLayout
+  title="語録まとめ"
+  description={`${meta.title}。語録・称号・名場面などを五十音・キャラクター・カテゴリで絞り込み、キーワード検索できる個人まとめです。`}
+>
+  <SectionHeading
+    title="語録まとめ"
+    lead="語録・称号・アイテム・名場面などを、五十音・キャラクター・カテゴリ・キーワードで探せます。カードを開くと詳しい解説を読めます。"
+  />
+
+  {
+    meta.description && (
+      <aside class="card mb-6 border-accent-200 bg-accent-50 px-4 py-3 text-sm leading-relaxed text-stone-700">
+        <p class="mb-1 font-bold text-stone-800">{meta.title}</p>
+        <p class="whitespace-pre-line">{meta.description.replace(/\n{2,}/g, '\n').replace(/^[　\s]+/gm, '')}</p>
+      </aside>
+    )
+  }
+
+  <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
+    <div class="grid gap-3 sm:grid-cols-[1fr_9rem_11rem]">
+      <div>
+        <label for="q-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
+        <input
+          id="q-search"
+          type="search"
+          class="field"
+          placeholder="語録・読み・キャラ名・解説の言葉など(ひらがな/カタカナ可)"
+          autocomplete="off"
+        />
+      </div>
+      <div>
+        <label for="q-year" class="mb-1 block text-xs font-medium text-stone-600">初出年</label>
+        <select id="q-year" class="field"><option value="">すべて</option></select>
+      </div>
+      <div>
+        <label for="q-sort" class="mb-1 block text-xs font-medium text-stone-600">並び順</label>
+        <select id="q-sort" class="field">
+          <option value="new">新着順(追加日)</option>
+          <option value="kana">五十音順</option>
+          <option value="first-asc">初出が古い順</option>
+          <option value="first-desc">初出が新しい順</option>
+        </select>
+      </div>
+    </div>
+
+    <label class="flex items-center gap-2 text-xs text-stone-600">
+      <input id="q-body" type="checkbox" class="h-4 w-4 accent-accent-600" checked />
+      解説ページの本文も検索対象にする
+    </label>
+
+    <div>
+      <p class="mb-1 text-xs font-medium text-stone-600">頭文字(五十音・英数字)</p>
+      <div id="q-index" class="flex flex-wrap gap-1.5" role="group" aria-label="頭文字で絞り込み"></div>
+      <div id="q-kana" class="mt-1.5 hidden flex-wrap gap-1.5" role="group" aria-label="行内の頭文字で絞り込み"></div>
+      <p class="mt-1 text-[11px] leading-relaxed text-stone-400">
+        「読み」の先頭文字で分類します(濁点・半濁点・カタカナ・全角半角は区別しません)。「英数」はタイトルが英数字で始まるものです。
+      </p>
+    </div>
+
+    <div>
+      <p class="mb-1 text-xs font-medium text-stone-600">カテゴリ(複数選択可・いずれかに該当)</p>
+      <div id="q-categories" class="flex flex-wrap gap-1.5" role="group" aria-label="カテゴリで絞り込み"></div>
+    </div>
+
+    <details id="q-chars-details" class="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+      <summary class="cursor-pointer select-none text-xs font-medium text-stone-600">
+        関連キャラクターで絞り込み <span id="q-chars-selected" class="ml-1 text-accent-700"></span>
+      </summary>
+      <div id="q-characters" class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="関連キャラクターで絞り込み"></div>
+    </details>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <p id="q-count" class="text-stone-600" role="status" aria-live="polite">読み込み中…</p>
+      <div class="flex items-center gap-2">
+        <button id="q-copy" type="button" class="btn-outline !px-3 !py-1.5">この条件のURLをコピー</button>
+        <button id="q-reset" type="button" class="btn-outline !px-3 !py-1.5">条件をクリア</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="q-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
+
+  <ul id="q-grid" class="grid gap-4 md:grid-cols-2 lg:grid-cols-3"></ul>
+  <p id="q-empty" class="hidden py-12 text-center text-stone-500">条件に一致する語録はありません。</p>
+
+  <nav id="q-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+
+  <p class="mt-10 text-xs leading-relaxed text-stone-500" id="q-config" data-page-size={siteConfig.quotesPageSize}>
+    非公式の個人まとめです。本文中の画像・動画・ツイート等の権利は各権利者に帰属します。
+  </p>
+</BaseLayout>
+
+<script>
+  import { initQuotes } from '../../scripts/quotes';
+  initQuotes();
+</script>

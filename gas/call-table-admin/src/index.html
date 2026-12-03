@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>呼称表 管理メニュー</title>
+  <style>
+    :root { --accent: #0fbe94; --accent-dark: #098f6f; --bg: #f6f7f8; --card: #ffffff; --border: #e2e5e9; --text: #1f2937; --muted: #6b7280; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 22px; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    .nav-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-bottom: 24px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .nav-card { display: block; text-decoration: none; color: inherit; transition: border-color 0.15s, transform 0.15s; }
+    .nav-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .nav-card h2 { margin: 0 0 6px; font-size: 17px; color: var(--accent-dark); }
+    .nav-card p { margin: 0; font-size: 13px; color: var(--muted); }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .btn { cursor: pointer; border: 1px solid var(--border); background: #fff; color: var(--text); border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; }
+    .btn:hover { border-color: var(--accent); color: var(--accent-dark); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .status { font-size: 13px; color: var(--muted); }
+    .brand-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); margin-top: 12px; }
+    .brand-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+    .brand-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; background: #9ca3af; }
+    .brand-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .brand-count { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .err { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; font-size: 13px; display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>呼称表 管理アプリ (Googleスプレッドシート版)</h1>
+        <span class="badge">自分専用 (access: MYSELF)</span>
+      </div>
+      <button id="refreshBtn" class="btn" type="button">キャッシュ更新して再読込</button>
+    </header>
+
+    <section class="nav-grid" aria-label="機能メニュー">
+      <a id="linkSearch" class="card nav-card" href="?page=search">
+        <h2>呼称表を検索する</h2>
+        <p>呼ぶ側・呼ばれる側（ブランド・ユニット・個別キャラ・全員）で絞り込み、呼び方・呼ばれ方・年齢差を確認します。</p>
+      </a>
+      <a id="linkSeed" class="card nav-card" href="?page=seed">
+        <h2>呼称レコードを作成する</h2>
+        <p>一括またはピンポイントで、重複を避けながら「呼称」シートへ新しい行を追加します。</p>
+      </a>
+    </section>
+
+    <section class="card" aria-label="データ状況">
+      <div class="toolbar">
+        <strong style="font-size:15px;">マスタ読み込み状況</strong>
+        <span id="summaryStatus" class="status">読み込み中…</span>
+      </div>
+      <div id="errBox" class="err" role="alert"></div>
+      <div id="brandList" class="brand-list"></div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      var APP_URL = <?= JSON.stringify(appUrl) ?>;
+      if (APP_URL) {
+        document.getElementById('linkSearch').setAttribute('href', APP_URL + '?page=search');
+        document.getElementById('linkSeed').setAttribute('href', APP_URL + '?page=seed');
+      }
+
+      var statusEl = document.getElementById('summaryStatus');
+      var errEl = document.getElementById('errBox');
+      var brandListEl = document.getElementById('brandList');
+      var refreshBtn = document.getElementById('refreshBtn');
+
+      function showError_(msg) {
+        errEl.textContent = msg;
+        errEl.style.display = msg ? 'block' : 'none';
+      }
+
+      function buildBrandItems_(brands, chars) {
+        brandListEl.textContent = '';
+        var counts = {};
+        for (var i = 0; i < chars.length; i++) {
+          var bIds = chars[i].brandIds || [];
+          for (var j = 0; j < bIds.length; j++) {
+            counts[bIds[j]] = (counts[bIds[j]] || 0) + 1;
+          }
+        }
+        for (var k = 0; k < brands.length; k++) {
+          var b = brands[k];
+          var item = document.createElement('div');
+          item.className = 'brand-item';
+
+          var left = document.createElement('div');
+          left.className = 'brand-left';
+
+          var dot = document.createElement('span');
+          dot.className = 'dot';
+          if (b.color && /^#[0-9a-fA-F]{3,8}$/.test(b.color)) dot.style.background = b.color;
+
+          var nameSpan = document.createElement('span');
+          nameSpan.className = 'brand-name';
+          nameSpan.textContent = b.name;
+
+          var countSpan = document.createElement('span');
+          countSpan.className = 'brand-count';
+          countSpan.textContent = (counts[b.id] || 0) + ' 人';
+
+          left.appendChild(dot);
+          left.appendChild(nameSpan);
+          item.appendChild(left);
+          item.appendChild(countSpan);
+          brandListEl.appendChild(item);
+        }
+      }
+
+      function loadSummary_(force) {
+        showError_('');
+        statusEl.textContent = 'スプレッドシートを読み込み中…';
+        refreshBtn.disabled = true;
+
+        var doneChars = null;
+        var doneMasters = null;
+        function finishIfReady_() {
+          if (!doneChars || !doneMasters) return;
+          refreshBtn.disabled = false;
+          statusEl.textContent =
+            'キャラクター ' + doneChars.length + ' 件 / ブランド ' + doneMasters.brands.length + ' 件 / ユニット ' + doneMasters.units.length + ' 件';
+          buildBrandItems_(doneMasters.brands, doneChars);
+        }
+        function onFail_(err) {
+          refreshBtn.disabled = false;
+          statusEl.textContent = '読み込みに失敗しました';
+          showError_((err && err.message) ? err.message : String(err));
+        }
+
+        google.script.run
+          .withSuccessHandler(function (chars) { doneChars = chars || []; finishIfReady_(); })
+          .withFailureHandler(onFail_)
+          .getCharacters(Boolean(force));
+
+        google.script.run
+          .withSuccessHandler(function (masters) { doneMasters = masters || { brands: [], units: [] }; finishIfReady_(); })
+          .withFailureHandler(onFail_)
+          .getMasters(Boolean(force));
+      }
+
+      refreshBtn.addEventListener('click', function () {
+        refreshBtn.disabled = true;
+        statusEl.textContent = 'キャッシュをクリアしています…';
+        google.script.run
+          .withSuccessHandler(function () { loadSummary_(true); })
+          .withFailureHandler(function (err) {
+            refreshBtn.disabled = false;
+            showError_((err && err.message) ? err.message : String(err));
+          })
+          .clearAdminCaches();
+      });
+
+      loadSummary_(false);
+    })();
+  </script>
+</body>
+</html>

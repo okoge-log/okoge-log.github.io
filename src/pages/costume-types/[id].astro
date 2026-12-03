@@ -1,0 +1,120 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CostumeList from '../../components/CostumeList.astro';
+import { loadCostumeTypesAtBuild, loadCostumesAtBuild } from '../../lib/costumes-bundled';
+import { loadCardsAtBuild } from '../../lib/cards-bundled';
+import { loadSeriesAtBuild } from '../../lib/stories-bundled';
+import { formatDate } from '../../lib/stories';
+import { thumbnailByName } from '../../lib/thumbnail';
+import { withBase } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const [types, costumes, series, cards] = await Promise.all([loadCostumeTypesAtBuild(), loadCostumesAtBuild(), loadSeriesAtBuild(), loadCardsAtBuild()]);
+  const cardCount = new Map<string, number>();
+  for (const c of cards) for (const id of c.costumeTypeIds) cardCount.set(id, (cardCount.get(id) ?? 0) + 1);
+  const typeById = new Map(types.map((t) => [t.id, t]));
+  const seriesById = new Map(series.map((s) => [s.id, s]));
+  return types.map((entry) => ({
+    params: { id: entry.id },
+    props: {
+      entry,
+      cardCount: cardCount.get(entry.id) ?? 0,
+      rows: costumes.filter((c) => c.typeId === entry.id),
+      related: entry.relatedTypeIds.map((id) => typeById.get(id)).filter((t) => !!t),
+      seriesList: entry.seriesIds.map((id) => seriesById.get(id)).filter((s) => !!s),
+    },
+  }));
+}
+
+const { entry, rows, related, seriesList, cardCount } = Astro.props;
+const q = (k: string, v: string) => withBase(`/costume-types/?${k}=${encodeURIComponent(v)}`);
+---
+
+<BaseLayout title={entry.name} description={entry.summary || entry.description.replace(/\s+/g, ' ').slice(0, 120) || `${entry.name}の衣装情報`}>
+  <article class="mx-auto max-w-4xl">
+    <p class="mb-4 text-sm"><a href={withBase('/costume-types/')}>&larr; 衣装の種類一覧へ戻る</a></p>
+    <header class="mb-6">
+      <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
+        <span>{entry.date ? `初出 ${formatDate(entry.date)}` : '初出不明'}</span>
+        {entry.media.map((m) => <a href={q('media', m)}>{m}</a>)}
+        {entry.gameLimited && <span class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800">ゲーム限定衣装</span>}
+      </p>
+      <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+      {entry.tags.length > 0 && <ul class="mt-3 flex flex-wrap gap-1.5">{entry.tags.map((t) => <li><a href={q('tag', t)} class="chip no-underline">{t}</a></li>)}</ul>}
+      {entry.summary && <p class="mt-3 text-sm text-stone-700">{entry.summary}</p>}
+      {entry.description && <p class="mt-3 whitespace-pre-line rounded-lg bg-stone-50 p-3 text-sm leading-relaxed text-stone-700">{entry.description}</p>}
+      {entry.note && <p class="mt-3 whitespace-pre-line text-sm text-stone-600">{entry.note}</p>}
+    </header>
+
+    {
+      (entry.characters.length > 0 || seriesList.length > 0 || /^https?:\/\//.test(entry.wikiUrl)) && (
+        <dl class="card mb-8 grid gap-4 p-4 text-sm">
+          {entry.characters.length > 0 && (
+            <div>
+              <dt class="mb-1 text-xs font-medium text-stone-500">着用キャラクター ({entry.characters.length}人)</dt>
+              <dd>
+                <ul class="flex flex-wrap gap-1.5">
+                  {entry.characters.map((n) => (
+                    <li>
+                      <a href={withBase(`/costumes/?type=${entry.id}&character=${encodeURIComponent(n)}`)} class="chip gap-1.5 !pl-1.5 no-underline">
+                        {thumbnailByName(n) && <img src={thumbnailByName(n)} alt="" width="20" height="20" loading="lazy" class="h-5 w-5 rounded-full bg-white object-cover" />}
+                        {n}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+          {seriesList.length > 0 && (
+            <div>
+              <dt class="mb-1 text-xs font-medium text-stone-500">関連シリーズ</dt>
+              <dd class="flex flex-wrap gap-1.5">{seriesList.map((s) => <a href={withBase(`/series/${encodeURIComponent(s!.id)}/`)} class="chip no-underline">{s!.name}</a>)}</dd>
+            </div>
+          )}
+          {/^https?:\/\//.test(entry.wikiUrl) && (
+            <div>
+              <dt class="mb-1 text-xs font-medium text-stone-500">外部リンク</dt>
+              <dd>
+                <a href={entry.wikiUrl} target="_blank" rel="noopener noreferrer">非公式まとめ(Wiki)<span aria-hidden="true"> ↗</span></a>
+                <span class="ml-2 text-xs text-stone-500">第三者サイトです。内容の変更・終了によりリンク先が閲覧できなくなる場合があります。</span>
+              </dd>
+            </div>
+          )}
+        </dl>
+      )
+    }
+
+    {
+      cardCount > 0 && (
+        <p class="mb-6 text-sm">
+          この衣装が登場するフォト&amp;カード: <a href={withBase(`/cards/?costumeType=${entry.id}`)}>{cardCount}件を一覧で見る &rarr;</a>
+        </p>
+      )
+    }
+
+    <section class="mb-8" aria-labelledby="rows-heading">
+      <h2 id="rows-heading" class="mb-2 text-lg font-bold text-stone-900">この衣装の立ち絵・SDキャラ <span class="text-sm font-normal text-stone-500">({rows.length}件)</span></h2>
+      {
+        rows.length > 0 ? (
+          <>
+            <CostumeList costumes={rows} limit={60} byCharacter />
+            <p class="mt-2 text-sm"><a href={withBase(`/costumes/?type=${entry.id}`)}>一覧で絞り込む(画像の有無・表示種別など) &rarr;</a></p>
+          </>
+        ) : (
+          <p class="text-sm text-stone-500">この衣装の立ち絵はまだ登録されていません。</p>
+        )
+      }
+    </section>
+
+    {
+      related.length > 0 && (
+        <section class="mb-8" aria-labelledby="rel-heading">
+          <h2 id="rel-heading" class="mb-2 text-lg font-bold text-stone-900">関連する衣装</h2>
+          <ul class="flex flex-wrap gap-1.5">{related.map((t) => <li><a href={withBase(`/costume-types/${encodeURIComponent(t!.id)}/`)} class="chip no-underline">{t!.name}</a></li>)}</ul>
+        </section>
+      )
+    }
+    <p class="text-xs leading-relaxed text-stone-500">非公式の個人まとめです。衣装名・説明文などの権利は各権利者に帰属します。</p>
+  </article>
+</BaseLayout>

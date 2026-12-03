@@ -1,0 +1,170 @@
+{
+  "source": {
+    "csv": "SideMアルバムDB d6a20787504f473b983f51e5431089d3_all.csv"
+  },
+  "fetchedAt": "2026-12-03T02:31:46.164Z",
+  "counts": {
+    "albums": 206,
+    "withUrl": 200,
+    "withSongs": 200,
+    "idTemporary": 6,
+    "idTemporaryNames": [
+      "THE IDOLM@STER SideM F＠NTASTIC COMBINATION ～HEARTMAKER!!!!～ -SPIRIT'S WAY- Beit",
+      "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION SOLO COLLECTION 01",
+      "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION SOLO COLLECTION 04",
+      "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION SOLO COLLECTION 03",
+      "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION SOLO COLLECTION 02",
+      "THE IDOLM@STER SideM JUMBLED SOLO COLLECTION 01"
+    ]
+  },
+  "columns": [
+    {
+      "name": "名前",
+      "status": "migrated",
+      "field": "name",
+      "note": "タイトル列",
+      "filled": 206,
+      "total": 206
+    },
+    {
+      "name": "SideM楽曲整理用DB (1)とのリレーション（SideMアルバムDB）",
+      "status": "ignored",
+      "field": "-",
+      "note": "個人の楽曲まとめDB (SideM楽曲整理用DB) へのリレーション。全行空のため紐づけ不能 (構成が分かれば対応)",
+      "filled": 0,
+      "total": 206
+    },
+    {
+      "name": "URL",
+      "status": "migrated",
+      "field": "url",
+      "note": "公式の商品・リリース情報ページ (外部サイト)。公開側ではジャケットの代わりにリンクカードで表示",
+      "filled": 200,
+      "total": 206
+    },
+    {
+      "name": "order",
+      "status": "migrated",
+      "field": "order",
+      "note": "シリーズ内の並び",
+      "filled": 123,
+      "total": 206
+    },
+    {
+      "name": "よみがな",
+      "status": "migrated",
+      "field": "reading",
+      "note": "入力のあるアルバムのみ",
+      "filled": 19,
+      "total": 206
+    },
+    {
+      "name": "アルバム名",
+      "status": "derived",
+      "field": "name",
+      "note": "名前と同じ (1件のみ末尾の空白が異なる)",
+      "filled": 206,
+      "total": 206
+    },
+    {
+      "name": "アートワーク",
+      "status": "private",
+      "field": "-",
+      "note": "添付ファイル (ジャケット)。公開データに含めない"
+    },
+    {
+      "name": "シリーズタグ",
+      "status": "migrated",
+      "field": "seriesNames",
+      "note": "音楽シリーズ名 (ストーリーDBのシリーズとは別。カンマ区切り)",
+      "filled": 199,
+      "total": 206
+    },
+    {
+      "name": "シリーズ名",
+      "status": "derived",
+      "field": "seriesNames",
+      "note": "シリーズタグと同じ値",
+      "filled": 199,
+      "total": 206
+    },
+    {
+      "name": "シリーズ！",
+      "status": "migrated",
+      "field": "subSeries",
+      "note": "商品ラインのシリーズ名 (6種のみ)",
+      "filled": 41,
+      "total": 206
+    },
+    {
+      "name": "ジャケット",
+      "status": "private",
+      "field": "-",
+      "note": "ジャケット画像の保存パス。公開データに含めない (個人用は images:albums で出力)"
+    },
+    {
+      "name": "タグ",
+      "status": "ignored",
+      "field": "-",
+      "note": "全行空",
+      "filled": 0,
+      "total": 206
+    },
+    {
+      "name": "テキスト",
+      "status": "migrated",
+      "field": "text",
+      "note": "商品紹介文 (入力は6件)",
+      "filled": 6,
+      "total": 206
+    },
+    {
+      "name": "リリース日",
+      "status": "migrated",
+      "field": "date",
+      "note": "リリース日",
+      "filled": 200,
+      "total": 206
+    },
+    {
+      "name": "ロールアップ",
+      "status": "derived",
+      "field": "-",
+      "note": "ロールアップ (収録曲数)。songIds の件数から再計算",
+      "filled": 206,
+      "total": 206
+    },
+    {
+      "name": "ロールアップ 1",
+      "status": "derived",
+      "field": "-",
+      "note": "ロールアップ (全行空)",
+      "filled": 0,
+      "total": 206
+    },
+    {
+      "name": "参加キャラクター詳細",
+      "status": "migrated",
+      "field": "characters",
+      "note": "リレーション → キャラクターDB (名前で保持)",
+      "filled": 197,
+      "total": 206
+    },
+    {
+      "name": "参加キャラクター詳細 (1)",
+      "status": "derived",
+      "field": "characters",
+      "note": "参加キャラクター詳細と同じ値",
+      "filled": 197,
+      "total": 206
+    },
+    {
+      "name": "収録楽曲",
+      "status": "migrated",
+      "field": "songIds",
+      "note": "リレーション → 楽曲DB。楽曲側のアルバム参照と突き合わせて収録順に並べる",
+      "filled": 200,
+      "total": 206
+    }
+  ]
+}

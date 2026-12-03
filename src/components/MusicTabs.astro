@@ -1,0 +1,27 @@
+---
+import { withBase } from '../lib/url';
+
+interface Props {
+  current: 'songs' | 'albums' | 'creators';
+}
+const { current } = Astro.props;
+const tabs = [
+  { id: 'songs', label: '楽曲', href: '/songs/' },
+  { id: 'albums', label: 'アルバム', href: '/albums/' },
+  { id: 'creators', label: '作詞・作曲・編曲', href: '/music-creators/' },
+] as const;
+---
+
+<nav aria-label="楽曲データベース" class="mb-4 flex flex-wrap gap-1.5 text-sm">
+  {
+    tabs.map((t) => (
+      <a
+        href={withBase(t.href)}
+        aria-current={t.id === current ? 'page' : undefined}
+        class={`rounded-full border px-3 py-1 no-underline ${t.id === current ? 'border-accent-600 bg-accent-600 text-white' : 'border-stone-300 bg-white text-stone-700 hover:border-accent-300'}`}
+      >
+        {t.label}
+      </a>
+    ))
+  }
+</nav>

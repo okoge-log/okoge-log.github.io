@@ -1,0 +1,288 @@
+import { normalizeText } from '../lib/kana';
+import { $, chip, copyCurrentUrl, esc, renderPager, toggleSet } from './list-ui';
+
+/**
+ * 一覧ページの共通実装 (キーワード検索・単一選択・チップ(複数選択)・トグル・並び順・ページネーション・URLクエリ同期)。
+ * DB ごとのページは、項目の取り出し方と1件分のHTMLだけを渡す。
+ */
+
+export interface SelectFilter<T> {
+  param: string;
+  el: HTMLSelectElement;
+  options: { value: string; label: string }[];
+  test: (item: T, value: string) => boolean;
+  /** URL に無いときの値 (この値のときは URL に書き出さない) */
+  defaultValue?: string;
+}
+export interface ToggleFilter<T> {
+  param: string;
+  el: HTMLInputElement;
+  test: (item: T) => boolean;
+}
+export interface ChipFacet<T> {
+  param: string;
+  el: HTMLElement;
+  values: string[];
+  /** 項目が持つ値 */
+  get: (item: T) => string[];
+  /** 'any': いずれかに該当 / 'all': 選択をすべて含む */
+  mode?: 'any' | 'all';
+  /** チップの中身 (HTML)。既定は値のエスケープ */
+  label?: (value: string) => string;
+}
+export interface HiddenFilter<T> {
+  param: string;
+  test: (item: T, value: string) => boolean;
+  /** 条件の説明 (バナーに表示するHTML) */
+  describe: (value: string) => string;
+}
+export interface SortDef<T> {
+  value: string;
+  compare: (a: T, b: T) => number;
+}
+
+export interface ListPageOptions<T> {
+  items: T[];
+  pageSize: number;
+  haystack: (item: T) => string;
+  renderItem: (item: T) => string;
+  /** 並び順ごとの見出し (電池別・種別ごとなど)。返した値が前の項目と変わるところに見出し行を入れる。undefined なら見出しなし */
+  groupOf?: (item: T, sort: string) => string | undefined;
+  searchEl: HTMLInputElement;
+  sortEl?: HTMLSelectElement;
+  sorts: SortDef<T>[];
+  selects?: SelectFilter<T>[];
+  toggles?: ToggleFilter<T>[];
+  facets?: ChipFacet<T>[];
+  hidden?: HiddenFilter<T>[];
+  bannerEl?: HTMLElement;
+  countEl: HTMLElement;
+  countLabel: (matched: number, total: number, pageInfo: string) => string;
+  gridEl: HTMLElement;
+  emptyEl: HTMLElement;
+  pagerEl: HTMLElement;
+  copyEl: HTMLButtonElement;
+  resetEl: HTMLElement;
+}
+
+export function createListPage<T>(o: ListPageOptions<T>): { render: () => void } {
+  const selects = o.selects ?? [];
+  const toggles = o.toggles ?? [];
+  const facets = o.facets ?? [];
+  const hidden = o.hidden ?? [];
+  const defaultSort = o.sorts[0].value;
+
+  const state = {
+    q: '',
+    sort: defaultSort,
+    page: 1,
+    selects: new Map<string, string>(),
+    toggles: new Set<string>(),
+    facets: new Map<string, Set<string>>(facets.map((f) => [f.param, new Set<string>()])),
+    hidden: new Map<string, string>(),
+  };
+
+  for (const s of selects) {
+    s.el.insertAdjacentHTML('beforeend', s.options.map((op) => `<option value="${esc(op.value)}">${esc(op.label)}</option>`).join(''));
+  }
+  const prepared = o.items.map((item) => ({ item, hay: normalizeText(o.haystack(item)) }));
+
+  function readUrl(): void {
+    const p = new URLSearchParams(location.search);
+    state.q = p.get('q') ?? '';
+    o.searchEl.value = state.q;
+    const sort = p.get('sort') ?? '';
+    state.sort = o.sorts.some((s) => s.value === sort) ? sort : defaultSort;
+    if (o.sortEl) o.sortEl.value = state.sort;
+    state.page = Math.max(1, Number.parseInt(p.get('page') ?? '1', 10) || 1);
+    for (const s of selects) {
+      const v = p.get(s.param) ?? s.defaultValue ?? '';
+      const ok = s.options.some((op) => op.value === v);
+      const value = ok ? v : (s.defaultValue ?? '');
+      state.selects.set(s.param, value);
+      s.el.value = value;
+    }
+    state.toggles = new Set(toggles.filter((t) => p.get(t.param) === '1').map((t) => t.param));
+    for (const t of toggles) t.el.checked = state.toggles.has(t.param);
+    for (const f of facets) {
+      const wanted = (p.get(f.param) ?? '').split(',').filter((v) => f.values.includes(v));
+      state.facets.set(f.param, new Set(wanted));
+    }
+    for (const h of hidden) {
+      const v = p.get(h.param);
+      if (v) state.hidden.set(h.param, v);
+      else state.hidden.delete(h.param);
+    }
+  }
+
+  function buildQuery(): string {
+    const p = new URLSearchParams();
+    if (state.q) p.set('q', state.q);
+    for (const s of selects) {
+      const v = state.selects.get(s.param);
+      if (v && v !== (s.defaultValue ?? '')) p.set(s.param, v);
+    }
+    for (const k of state.toggles) p.set(k, '1');
+    for (const [k, set] of state.facets) if (set.size) p.set(k, [...set].join(','));
+    for (const [k, v] of state.hidden) p.set(k, v);
+    if (state.sort !== defaultSort) p.set('sort', state.sort);
+    if (state.page > 1) p.set('page', String(state.page));
+    return p.toString();
+  }
+
+  type Row = (typeof prepared)[number];
+  function matches(row: Row, skipFacet = ''): boolean {
+    for (const s of selects) {
+      const v = state.selects.get(s.param);
+      if (v && !s.test(row.item, v)) return false;
+    }
+    for (const t of toggles) if (state.toggles.has(t.param) && !t.test(row.item)) return false;
+    for (const h of hidden) {
+      const v = state.hidden.get(h.param);
+      if (v && !h.test(row.item, v)) return false;
+    }
+    for (const f of facets) {
+      if (f.param === skipFacet) continue;
+      const sel = state.facets.get(f.param) as Set<string>;
+      if (sel.size === 0) continue;
+      const have = f.get(row.item);
+      const ok = f.mode === 'all' ? [...sel].every((v) => have.includes(v)) : have.some((v) => sel.has(v));
+      if (!ok) return false;
+    }
+    const words = normalizeText(state.q).split(/\s+/).filter(Boolean);
+    return words.every((w) => row.hay.includes(w));
+  }
+
+  function renderFacets(): void {
+    for (const f of facets) {
+      const sel = state.facets.get(f.param) as Set<string>;
+      const counts = new Map<string, number>();
+      for (const row of prepared) {
+        if (!matches(row, f.param)) continue;
+        for (const v of f.get(row.item)) counts.set(v, (counts.get(v) ?? 0) + 1);
+      }
+      f.el.innerHTML = f.values
+        .map((v) => {
+          const n = counts.get(v) ?? 0;
+          const disabled = n === 0 && !sel.has(v);
+          const label = f.label ? f.label(v) : esc(v);
+          return chip(
+            `data-facet="${esc(f.param)}" data-value="${esc(v)}" ${disabled ? 'disabled' : ''}`,
+            `${label}<span class="ml-1 text-[10px] opacity-60">${n}</span>`,
+            sel.has(v),
+            disabled ? 'pointer-events-none opacity-35' : '',
+          );
+        })
+        .join('');
+    }
+  }
+
+  function render(scrollToTop = false): void {
+    const sort = o.sorts.find((s) => s.value === state.sort) ?? o.sorts[0];
+    const list = prepared.filter((r) => matches(r)).map((r) => r.item).sort(sort.compare);
+    const totalPages = Math.max(1, Math.ceil(list.length / o.pageSize));
+    state.page = Math.min(state.page, totalPages);
+    const start = (state.page - 1) * o.pageSize;
+    const pageInfo = totalPages > 1 ? `(${state.page} / ${totalPages} ページ)` : '';
+    o.countEl.textContent = o.countLabel(list.length, o.items.length, pageInfo);
+    let prevGroup: string | undefined;
+    o.gridEl.innerHTML = list
+      .slice(start, start + o.pageSize)
+      .map((item) => {
+        const group = o.groupOf?.(item, sort.value);
+        const heading =
+          group !== undefined && group !== prevGroup
+            ? `<li class="col-span-full mt-2 border-b border-stone-200 pb-1 text-sm font-bold text-stone-700 first:mt-0" role="presentation">${esc(group)}</li>`
+            : '';
+        prevGroup = group;
+        return heading + o.renderItem(item);
+      })
+      .join('');
+    o.emptyEl.classList.toggle('hidden', list.length > 0);
+    renderFacets();
+    renderPager(o.pagerEl, state.page, totalPages);
+    if (o.bannerEl) {
+      o.bannerEl.innerHTML = hidden
+        .filter((h) => state.hidden.get(h.param))
+        .map(
+          (h) =>
+            `<span class="chip" aria-pressed="true">${h.describe(state.hidden.get(h.param) as string)}<button type="button" class="ml-1.5 opacity-70 hover:opacity-100" data-clear="${esc(h.param)}" aria-label="この条件を解除">×</button></span>`,
+        )
+        .join('');
+      o.bannerEl.classList.toggle('hidden', state.hidden.size === 0);
+    }
+    const qs = buildQuery();
+    history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}`);
+    if (scrollToTop) o.searchEl.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  o.searchEl.addEventListener('input', () => {
+    state.q = o.searchEl.value.trim();
+    state.page = 1;
+    render();
+  });
+  o.sortEl?.addEventListener('change', () => {
+    state.sort = (o.sortEl as HTMLSelectElement).value;
+    state.page = 1;
+    render();
+  });
+  for (const s of selects) {
+    s.el.addEventListener('change', () => {
+      state.selects.set(s.param, s.el.value);
+      state.page = 1;
+      render();
+    });
+  }
+  for (const t of toggles) {
+    t.el.addEventListener('change', () => {
+      if (t.el.checked) state.toggles.add(t.param);
+      else state.toggles.delete(t.param);
+      state.page = 1;
+      render();
+    });
+  }
+  for (const f of facets) {
+    f.el.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-value]');
+      if (!btn?.dataset.value || (btn as HTMLButtonElement).disabled) return;
+      toggleSet(state.facets.get(f.param) as Set<string>, btn.dataset.value);
+      state.page = 1;
+      render();
+    });
+  }
+  o.bannerEl?.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-clear]');
+    if (!btn?.dataset.clear) return;
+    state.hidden.delete(btn.dataset.clear);
+    state.page = 1;
+    render();
+  });
+  o.pagerEl.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-page]');
+    if (!btn || btn.disabled) return;
+    state.page = Number(btn.dataset.page) || 1;
+    render(true);
+  });
+  o.resetEl.addEventListener('click', () => {
+    state.q = '';
+    state.sort = defaultSort;
+    state.page = 1;
+    state.toggles.clear();
+    state.hidden.clear();
+    for (const s of selects) state.selects.set(s.param, s.defaultValue ?? '');
+    for (const set of state.facets.values()) set.clear();
+    o.searchEl.value = '';
+    if (o.sortEl) o.sortEl.value = defaultSort;
+    for (const s of selects) s.el.value = s.defaultValue ?? '';
+    for (const t of toggles) t.el.checked = false;
+    render();
+  });
+  o.copyEl.addEventListener('click', () => {
+    const qs = buildQuery();
+    void copyCurrentUrl(o.copyEl, `${location.origin}${location.pathname}${qs ? `?${qs}` : ''}`, 'この条件のURLをコピー');
+  });
+
+  readUrl();
+  render();
+  return { render: () => render() };
+}

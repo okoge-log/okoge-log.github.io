@@ -1,0 +1,68 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionHeading from '../../components/SectionHeading.astro';
+import { siteConfig } from '../../config/site';
+import { costumesVersion } from '../../lib/costumes-bundled';
+import { withBase } from '../../lib/url';
+---
+
+<BaseLayout title="衣装の種類" description="ユニット衣装・イベント衣装・個人衣装などの衣装の種類を、タグ・媒体・キャラクターなどで絞り込み、キーワード検索できます。">
+  <SectionHeading title="衣装の種類" lead="衣装そのもの(ユニット衣装・イベント衣装など)の一覧です。開くと、その衣装の立ち絵・SDキャラを一覧できます。" />
+  <p class="-mt-4 mb-4 text-sm"><a href={withBase('/costumes/')}>&larr; 衣装・立ち絵の一覧へ</a></p>
+
+  <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_9rem_11rem]">
+      <div class="sm:col-span-2 lg:col-span-1">
+        <label for="t-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
+        <input id="t-search" type="search" class="field" placeholder="衣装名・説明・キャラ名・シリーズ名など" autocomplete="off" />
+      </div>
+      <div>
+        <label for="t-year" class="mb-1 block text-xs font-medium text-stone-600">初出の年</label>
+        <select id="t-year" class="field"><option value="">すべて</option></select>
+      </div>
+      <div>
+        <label for="t-sort" class="mb-1 block text-xs font-medium text-stone-600">並び順</label>
+        <select id="t-sort" class="field">
+          <option value="new">初出が新しい順</option>
+          <option value="old">初出が古い順</option>
+          <option value="name">名前順</option>
+          <option value="order">元DBの並び(order)</option>
+        </select>
+      </div>
+    </div>
+    <label class="flex items-center gap-2 text-sm text-stone-700"><input id="t-limited" type="checkbox" class="h-4 w-4 rounded border-stone-300" />ゲーム限定衣装のみ</label>
+    <div>
+      <p class="mb-1 text-xs font-medium text-stone-600">タグ(複数選択可・いずれかに該当)</p>
+      <div id="t-tags" class="flex flex-wrap gap-1.5" role="group" aria-label="タグで絞り込み"></div>
+    </div>
+    <div>
+      <p class="mb-1 text-xs font-medium text-stone-600">媒体(複数選択可・いずれかに該当)</p>
+      <div id="t-medias" class="flex flex-wrap gap-1.5" role="group" aria-label="媒体で絞り込み"></div>
+    </div>
+    <details class="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+      <summary class="cursor-pointer select-none text-xs font-medium text-stone-600">キャラクター(複数選択可・選択したキャラが全員着用するもの)</summary>
+      <div id="t-characters" class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="キャラクターで絞り込み"></div>
+    </details>
+    <div id="t-banner" class="hidden flex-wrap gap-1.5" aria-live="polite"></div>
+    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <p id="t-count" class="text-stone-600" role="status" aria-live="polite">読み込み中…</p>
+      <div class="flex items-center gap-2">
+        <button id="t-copy" type="button" class="btn-outline !px-3 !py-1.5">この条件のURLをコピー</button>
+        <button id="t-reset" type="button" class="btn-outline !px-3 !py-1.5">条件をクリア</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="t-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
+  <ul id="t-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
+  <p id="t-empty" class="hidden py-12 text-center text-stone-500">条件に一致する衣装はありません。</p>
+  <nav id="t-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+  <p class="mt-10 text-xs leading-relaxed text-stone-500" id="t-config" data-page-size={siteConfig.costumeTypesPageSize} data-version={costumesVersion()}>
+    非公式の個人まとめです。衣装名・説明文などの権利は各権利者に帰属します。
+  </p>
+</BaseLayout>
+
+<script>
+  import { initCostumeTypes } from '../../scripts/costume-types';
+  initCostumeTypes();
+</script>

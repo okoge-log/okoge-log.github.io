@@ -1,0 +1,70 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MangaList from '../../components/MangaList.astro';
+import { loadCharactersAtBuild } from '../../lib/characters';
+import { loadMangaAtBuild, loadMangaAuthorsAtBuild } from '../../lib/manga-bundled';
+import { thumbnailByName } from '../../lib/thumbnail';
+import { withBase } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const [authors, manga, characters] = await Promise.all([loadMangaAuthorsAtBuild(), loadMangaAtBuild(), loadCharactersAtBuild()]);
+  const charId = new Map(characters.map((c) => [c.name, c.id]));
+  return authors.map((entry) => ({
+    params: { id: entry.id },
+    props: {
+      entry,
+      charId,
+      works: manga.filter((m) => m.authorIds.includes(entry.id)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.order - b.order),
+    },
+  }));
+}
+
+const { entry, charId, works } = Astro.props;
+const limit = 60;
+---
+
+<BaseLayout title={`${entry.name}(漫画作者)`} description={`${entry.name}の担当ユニット・キャラクターと漫画一覧(${works.length}作品)`}>
+  <article class="mx-auto max-w-4xl">
+    <p class="mb-4 text-sm"><a href={withBase('/manga-authors/')}>&larr; 漫画作者一覧へ戻る</a></p>
+    <header class="mb-6">
+      <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+      {entry.reading && <p class="text-sm text-stone-500">{entry.reading}</p>}
+    </header>
+
+    <dl class="card mb-8 grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">
+      {entry.units.length > 0 && <div><dt class="mb-1 text-xs font-medium text-stone-500">担当ユニット</dt><dd class="flex flex-wrap gap-1.5">{entry.units.map((u) => <a href={withBase(`/manga/?unit=${encodeURIComponent(u)}`)} class="chip no-underline">{u}</a>)}</dd></div>}
+      {entry.tags.length > 0 && <div><dt class="mb-1 text-xs font-medium text-stone-500">タグ</dt><dd class="flex flex-wrap gap-1.5">{entry.tags.map((t) => <span class="chip">{t}</span>)}</dd></div>}
+      {
+        entry.characters.length > 0 && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">担当ユニットのキャラクター</dt>
+            <dd class="flex flex-wrap items-center gap-2">
+              {entry.characters.map((n) => (
+                <a href={charId.get(n) ? withBase(`/characters/${encodeURIComponent(charId.get(n)!)}/`) : withBase(`/manga/?character=${encodeURIComponent(n)}`)} class="chip gap-1.5 !pl-1.5 no-underline">
+                  {thumbnailByName(n) && <img src={thumbnailByName(n)} alt="" width="20" height="20" class="h-5 w-5 rounded-full bg-white object-cover" />}
+                  {n}
+                </a>
+              ))}
+            </dd>
+          </div>
+        )
+      }
+      {entry.note && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">備考</dt><dd class="whitespace-pre-line">{entry.note}</dd></div>}
+    </dl>
+
+    <section class="mb-8" aria-labelledby="works-heading">
+      <h2 id="works-heading" class="mb-2 text-lg font-bold text-stone-900">担当した漫画 <span class="text-sm font-normal text-stone-500">({works.length}件)</span></h2>
+      {
+        works.length > 0 ? (
+          <>
+            <MangaList manga={works} limit={limit} />
+            <p class="mt-2 text-sm"><a href={withBase(`/manga/?author=${entry.id}`)}>漫画一覧で絞り込む{works.length > limit ? `(全${works.length}件)` : ''} &rarr;</a></p>
+          </>
+        ) : (
+          <p class="text-sm text-stone-500">この作者に紐づく漫画はまだありません。</p>
+        )
+      }
+    </section>
+    <p class="text-xs leading-relaxed text-stone-500">非公式の個人まとめです。作者名・作品の権利は各権利者に帰属します。</p>
+  </article>
+</BaseLayout>

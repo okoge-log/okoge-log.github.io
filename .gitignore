@@ -6,4 +6,12 @@ dist/
 !.env.example
 .DS_Store
 npm-debug.log*
+
+# 画像・個人用データ (コミットしない)
+/image-out/
+/image-out-src/
+/src/data/private/
+/gas/call-table-admin/.clasp.json
+/thumb-host/public/thumbs/*
+!/thumb-host/public/thumbs/README.md
 gas/.clasp.json

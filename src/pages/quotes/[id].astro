@@ -1,0 +1,203 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { loadQuotesAtBuild, loadQuotesMeta, categoryClass } from '../../lib/quotes';
+import { bundledCharacters } from '../../lib/characters';
+import { thumbnailByName } from '../../lib/thumbnail';
+import { withBase } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const entries = await loadQuotesAtBuild();
+  return entries.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const meta = loadQuotesMeta();
+const colorOf = new Map(meta.categories.map((c) => [c.name, c.color]));
+const profileOf = new Map(bundledCharacters().map((c) => [c.name, c.id]));
+const iconOf = new Map(meta.characters.map((c) => [c.name, c.icon]));
+
+const bodies = import.meta.glob('../../data/quotes-body/*.html', { query: '?raw', import: 'default', eager: true }) as Record<
+  string,
+  string
+>;
+const rawBody = bodies[`../../data/quotes-body/${entry.id}.html`] ?? '';
+const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
+const bodyHtml = rawBody.replaceAll(/(src|href)="\/images\//g, `$1="${base}/images/`);
+
+const firstAppearance = entry.firstAppearance
+  ? entry.firstAppearanceEnd
+    ? `${entry.firstAppearance} 〜 ${entry.firstAppearanceEnd}`
+    : entry.firstAppearance
+  : '';
+const description = entry.summary || `${entry.title} - ${meta.title}`;
+---
+
+<BaseLayout title={entry.title} description={description}>
+  <article class="mx-auto max-w-3xl">
+    <p class="mb-4 text-sm"><a href={withBase('/quotes/')} id="quote-back">&larr; 語録まとめ一覧へ戻る</a></p>
+
+    <header class="mb-6">
+      {
+        entry.categories.length > 0 && (
+          <ul class="mb-2 flex flex-wrap gap-1.5">
+            {entry.categories.map((c) => (
+              <li>
+                <a
+                  href={withBase(`/quotes/?category=${encodeURIComponent(c)}`)}
+                  class={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs no-underline hover:opacity-80 ${categoryClass(colorOf.get(c))}`}
+                >
+                  {c}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      {entry.reading && <p class="text-xs text-stone-500">{entry.reading}</p>}
+      <h1 class="mt-0.5 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.title}</h1>
+      {entry.summary && <p class="mt-3 whitespace-pre-line leading-relaxed text-stone-700">{entry.summary}</p>}
+    </header>
+
+    <dl class="card mb-8 grid gap-x-6 gap-y-3 p-4 text-sm sm:grid-cols-2">
+      {
+        entry.characters.length > 0 && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">関連キャラクター</dt>
+            <dd>
+              <ul class="flex flex-wrap gap-1.5">
+                {entry.characters.map((name) => (
+                  <li>
+                    <a
+                      href={withBase(`/quotes/?character=${encodeURIComponent(name)}`)}
+                      class="chip gap-1.5 !pl-1.5"
+                    >
+                      {thumbnailByName(name, iconOf.get(name)) && (
+                        <img
+                          src={thumbnailByName(name, iconOf.get(name))}
+                          alt=""
+                          width="20"
+                          height="20"
+                          loading="lazy"
+                          class="h-5 w-5 rounded-full bg-white object-cover"
+                        />
+                      )}
+                      {name}
+                    </a>
+                    {profileOf.has(name) && (
+                      <a href={withBase(`/characters/${encodeURIComponent(profileOf.get(name)!)}/`)} class="ml-1 text-xs">
+                        プロフィール
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )
+      }
+      {
+        entry.aliases && (
+          <div>
+            <dt class="text-xs font-medium text-stone-500">別名・表記ゆれ</dt>
+            <dd class="whitespace-pre-line">{entry.aliases}</dd>
+          </div>
+        )
+      }
+      {
+        entry.source && (
+          <div>
+            <dt class="text-xs font-medium text-stone-500">出典・初出媒体</dt>
+            <dd class="whitespace-pre-line">{entry.source}</dd>
+          </div>
+        )
+      }
+      {
+        firstAppearance && (
+          <div>
+            <dt class="text-xs font-medium text-stone-500">初出</dt>
+            <dd>{firstAppearance}</dd>
+          </div>
+        )
+      }
+      {
+        entry.updatedAt && (
+          <div>
+            <dt class="text-xs font-medium text-stone-500">最終更新</dt>
+            <dd>{entry.updatedAt}</dd>
+          </div>
+        )
+      }
+    </dl>
+
+    {
+      bodyHtml ? (
+        <div class="quote-body" set:html={bodyHtml} />
+      ) : (
+        <p class="rounded-lg border border-dashed border-stone-300 bg-white px-4 py-6 text-center text-sm text-stone-500">
+          詳しい解説はまだありません。
+        </p>
+      )
+    }
+
+    {
+      entry.links.length > 0 && (
+        <section class="mt-10" aria-labelledby="quote-links">
+          <h2 id="quote-links" class="mb-2 text-base font-bold text-stone-900">関連リンク</h2>
+          <ul class="space-y-1.5 text-sm">
+            {entry.links.map((l) => (
+              <li>
+                <a href={l.url} target="_blank" rel="noopener noreferrer">
+                  {l.title || l.url}
+                </a>
+                {l.date && <span class="ml-2 text-xs text-stone-400">{l.date}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      entry.related.length > 0 && (
+        <section class="mt-8" aria-labelledby="quote-related">
+          <h2 id="quote-related" class="mb-2 text-base font-bold text-stone-900">関連する語録</h2>
+          <ul class="flex flex-wrap gap-1.5">
+            {entry.related.map((r) => (
+              <li>
+                <a href={withBase(`/quotes/${encodeURIComponent(r.id)}/`)} class="chip">
+                  {r.title || r.id}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <p class="mt-10 border-t border-stone-200 pt-4 text-xs leading-relaxed text-stone-500">
+      非公式の個人まとめです。画像・動画・投稿等の権利は各権利者に帰属します。
+      {
+        entry.notionUrl && (
+          <>
+            {' '}
+            <a href={entry.notionUrl} target="_blank" rel="noopener noreferrer">
+              元のNotionページ
+            </a>
+          </>
+        )
+      }
+    </p>
+  </article>
+</BaseLayout>
+
+<script>
+  // 一覧(絞り込み状態つき)から来た場合は履歴で戻り、状態を保つ
+  const back = document.getElementById('quote-back');
+  back?.addEventListener('click', (e) => {
+    const ref = document.referrer;
+    if (ref && new URL(ref).origin === location.origin && new URL(ref).pathname === (back as HTMLAnchorElement).pathname) {
+      e.preventDefault();
+      history.back();
+    }
+  });
+</script>

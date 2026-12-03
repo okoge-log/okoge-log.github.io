@@ -1,0 +1,168 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import StoryList from '../../components/StoryList.astro';
+import CostumeList from '../../components/CostumeList.astro';
+import CardList from '../../components/CardList.astro';
+import MangaList from '../../components/MangaList.astro';
+import { loadMangaAtBuild } from '../../lib/manga-bundled';
+import { loadCardsAtBuild } from '../../lib/cards-bundled';
+import { loadCostumesAtBuild } from '../../lib/costumes-bundled';
+import { LINK_LABELS, formatDate, hostOf, mediaLabel } from '../../lib/stories';
+import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
+import { richText, stripLinks } from '../../lib/rich-text';
+import { thumbnailByName } from '../../lib/thumbnail';
+import { withBase } from '../../lib/url';
+import { categoryStyle } from '../../lib/category-color';
+
+export async function getStaticPaths() {
+  const [stories, series, costumes, cards, manga] = await Promise.all([loadStoriesAtBuild(), loadSeriesAtBuild(), loadCostumesAtBuild(), loadCardsAtBuild(), loadMangaAtBuild()]);
+  const mangaBySeries = new Map<string, typeof manga>();
+  for (const m of manga) for (const id of m.seriesIds) mangaBySeries.set(id, [...(mangaBySeries.get(id) ?? []), m]);
+  const cardsBySeries = new Map<string, typeof cards>();
+  for (const c of cards) for (const id of c.seriesIds) cardsBySeries.set(id, [...(cardsBySeries.get(id) ?? []), c]);
+  const costumesBySeries = new Map<string, typeof costumes>();
+  for (const c of costumes) for (const id of c.seriesIds) costumesBySeries.set(id, [...(costumesBySeries.get(id) ?? []), c]);
+  const storyById = new Map(stories.map((s) => [s.id, s]));
+  const seriesById = new Map(series.map((s) => [s.id, s]));
+  return series.map((entry) => ({ params: { id: entry.id }, props: { entry, storyById, seriesById, costumes: costumesBySeries.get(entry.id) ?? [], cards: cardsBySeries.get(entry.id) ?? [], manga: mangaBySeries.get(entry.id) ?? [] } }));
+}
+
+const { entry, storyById, seriesById, costumes, cards, manga } = Astro.props;
+const stories = entry.storyIds
+  .map((id) => storyById.get(id))
+  .filter((s) => !!s)
+  .sort((a, b) => (a!.date || '9999').localeCompare(b!.date || '9999') || a!.order - b!.order);
+const related = entry.relatedIds.map((id) => seriesById.get(id)).filter((s) => !!s);
+const description = stripLinks(entry.text).replace(/\s+/g, ' ').slice(0, 120) || `${entry.name}のシリーズ`;
+const external = [
+  { kind: 'wiki' as const, url: entry.wikiUrl },
+  { kind: 'detail' as const, url: entry.archiveUrl },
+  { kind: 'other' as const, url: entry.otherUrl },
+].filter((l) => /^https?:\/\//.test(l.url));
+const LABEL = { wiki: '非公式まとめ(Wiki)', detail: 'アーカイブ', other: 'その他ページ' } as const;
+---
+
+<BaseLayout title={entry.name} description={description}>
+  <article class="mx-auto max-w-4xl">
+    <p class="mb-4 text-sm"><a href={withBase('/series/')} id="r-back">&larr; シリーズ一覧へ戻る</a></p>
+
+    <header class="mb-8">
+      <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
+        <span>{entry.date ? `${formatDate(entry.date)} 〜` : '日付不明'}</span>
+        {entry.media.map((m) => <span>{mediaLabel(m)}</span>)}
+        {entry.isSerial && <span class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800">連載・継続</span>}
+      </p>
+      <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+      {entry.altNames.length > 0 && <p class="mt-1 text-xs text-stone-500">別名: {entry.altNames.join(' / ')}</p>}
+      {entry.categories.length > 0 && <ul class="mt-3 flex flex-wrap gap-1.5">{entry.categories.map((c) => <li class="chip" style={categoryStyle(c)}>{c}</li>)}</ul>}
+      {entry.text && <p class="mt-4 whitespace-pre-line leading-relaxed text-stone-700" set:html={richText(entry.text)} />}
+      {entry.note && <p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-stone-600" set:html={richText(entry.note)} />}
+    </header>
+
+    {
+      (entry.characters.length > 0 || entry.units.length > 0) && (
+        <dl class="card mb-8 grid gap-4 p-4 text-sm">
+          {entry.characters.length > 0 && (
+            <div>
+              <dt class="mb-1 text-xs font-medium text-stone-500">登場キャラクター</dt>
+              <dd>
+                <ul class="flex flex-wrap gap-1.5">
+                  {entry.characters.map((name) => (
+                    <li>
+                      <a href={withBase(`/stories/?series=${entry.id}&character=${encodeURIComponent(name)}&kind=all`)} class="chip gap-1.5 !pl-1.5 no-underline">
+                        {thumbnailByName(name) && <img src={thumbnailByName(name)} alt="" width="20" height="20" loading="lazy" class="h-5 w-5 rounded-full bg-white object-cover" />}
+                        {name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+          {entry.units.length > 0 && (
+            <div>
+              <dt class="mb-1 text-xs font-medium text-stone-500">ユニット</dt>
+              <dd class="flex flex-wrap gap-1.5">{entry.units.map((u) => <span class="chip">{u}</span>)}</dd>
+            </div>
+          )}
+        </dl>
+      )
+    }
+
+    {
+      external.length > 0 && (
+        <section class="mb-8" aria-labelledby="links-heading">
+          <h2 id="links-heading" class="mb-2 text-lg font-bold text-stone-900">外部リンク</h2>
+          <ul class="card divide-y divide-stone-200">
+            {external.map((l) => (
+              <li class="px-4 py-2.5 text-sm">
+                <a href={l.url} target="_blank" rel="noopener noreferrer" class="font-medium">{LABEL[l.kind]}<span aria-hidden="true"> ↗</span></a>
+                <span class="ml-2 text-xs text-stone-500">{hostOf(l.url)}({LINK_LABELS[l.kind].note})</span>
+              </li>
+            ))}
+          </ul>
+          <p class="mt-2 text-xs leading-relaxed text-stone-500">
+            外部サイトへ移動します。リンク先は第三者が運営しており、内容の変更・終了により閲覧できなくなる場合があります。
+          </p>
+        </section>
+      )
+    }
+
+    <section class="mb-8" aria-labelledby="stories-heading">
+      <h2 id="stories-heading" class="mb-2 text-lg font-bold text-stone-900">含まれるストーリー <span class="text-sm font-normal text-stone-500">({stories.length}件)</span></h2>
+      {
+        stories.length > 0 ? (
+          <>
+            <StoryList stories={stories as any} limit={60} />
+            <p class="mt-2 text-sm"><a href={withBase(`/stories/?series=${entry.id}&kind=all`)}>ストーリー一覧で絞り込む &rarr;</a></p>
+          </>
+        ) : (
+          <p class="text-sm text-stone-500">このシリーズに登録されているストーリーはまだありません。</p>
+        )
+      }
+    </section>
+
+    {
+      manga.length > 0 && (
+        <section class="mb-8" aria-labelledby="manga-heading">
+          <h2 id="manga-heading" class="mb-2 text-lg font-bold text-stone-900">関連する漫画 <span class="text-sm font-normal text-stone-500">({manga.length}件)</span></h2>
+          <MangaList manga={manga} limit={24} />
+          <p class="mt-2 text-sm"><a href={withBase(`/manga/?series=${entry.id}`)}>漫画一覧で絞り込む{manga.length > 24 ? `(全${manga.length}件)` : ''} &rarr;</a></p>
+        </section>
+      )
+    }
+
+    {
+      cards.length > 0 && (
+        <section class="mb-8" aria-labelledby="cards-heading">
+          <h2 id="cards-heading" class="mb-2 text-lg font-bold text-stone-900">関連するフォト&amp;カード <span class="text-sm font-normal text-stone-500">({cards.length}件)</span></h2>
+          <CardList cards={cards} limit={24} />
+          <p class="mt-2 text-sm"><a href={withBase(`/cards/?series=${entry.id}`)}>カード一覧で絞り込む{cards.length > 24 ? `(全${cards.length}件)` : ''} &rarr;</a></p>
+        </section>
+      )
+    }
+
+    {
+      costumes.length > 0 && (
+        <section class="mb-8" aria-labelledby="costumes-heading">
+          <h2 id="costumes-heading" class="mb-2 text-lg font-bold text-stone-900">関連する衣装・立ち絵 <span class="text-sm font-normal text-stone-500">({costumes.length}件)</span></h2>
+          <CostumeList costumes={costumes} limit={24} />
+          <p class="mt-2 text-sm"><a href={withBase(`/costumes/?series=${entry.id}`)}>衣装・立ち絵一覧で絞り込む &rarr;</a></p>
+        </section>
+      )
+    }
+
+    {
+      related.length > 0 && (
+        <section class="mb-8" aria-labelledby="rel-heading">
+          <h2 id="rel-heading" class="mb-2 text-lg font-bold text-stone-900">関連シリーズ</h2>
+          <ul class="flex flex-wrap gap-1.5">
+            {related.map((s) => (
+              <li><a href={withBase(`/series/${encodeURIComponent(s!.id)}/`)} class="chip no-underline">{s!.name}</a></li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </article>
+</BaseLayout>
