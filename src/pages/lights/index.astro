@@ -9,9 +9,10 @@ import { lightItemsVersion, lightsVersion } from '../../lib/lights-bundled';
   title="公式ライト・必要電池"
   description="SideM のライブで使われた公式ライト(コンサートライト・リングライト・バングルライト・マルチカラーライト)の必要電池一覧と、持ち出すライトからの電池集計ツールです。"
 >
+  <div class="no-print">
   <SectionHeading
     title="公式ライト・必要電池"
-    lead="公式ライトの必要電池(型番・個数)の確認と、ライブに持ち出すライトを選んで必要な電池を自動集計できます。"
+    lead="公式ライトの必要電池(型番・個数)の確認と、ライブに持ち出すライトを選んで必要な電池の集計・持ち物リスト出力(CSV / 印刷用PNG / 印刷)ができます。"
   />
 
   <div role="tablist" aria-label="表示モード" class="mb-6 inline-flex flex-wrap gap-1.5 rounded-xl border border-stone-200 bg-white p-1.5 shadow-sm">
@@ -190,6 +191,57 @@ import { lightItemsVersion, lightsVersion } from '../../lib/lights-bundled';
   <p class="mt-10 text-xs leading-relaxed text-stone-500" id="l-config" data-page-size={siteConfig.lightsPageSize} data-version={lightsVersion()} data-items-version={lightItemsVersion()}>
     ライトのイラストはサイト運営者の自作です。非公式の個人まとめで、ライトの名称・イベント名・商品名などの権利は各権利者に帰属します。電池の型番・個数は参考情報です。購入・使用の際は商品パッケージや公式の案内を確認してください。
   </p>
+  </div>
+
+  <!-- 持ち物リスト出力モーダル (CSV / 印刷用PNG / 印刷) -->
+  <div id="lc-export-modal" class="no-print fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="le-modal-title">
+    <div id="lc-export-backdrop" class="absolute inset-0 bg-stone-900/50"></div>
+    <div class="relative z-10 mx-auto my-6 max-h-[calc(100vh-3rem)] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-3 border-b border-stone-200 pb-3">
+        <div>
+          <h2 id="le-modal-title" class="text-lg font-bold text-stone-900">持ち物リストを出力</h2>
+          <p id="le-summary-info" class="mt-0.5 text-xs text-stone-600"></p>
+        </div>
+        <button id="lc-export-close" type="button" class="btn-outline !px-3 !py-1 !text-xs">閉じる</button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <div>
+          <label for="le-title" class="mb-1 block text-xs font-medium text-stone-600">タイトル (任意)</label>
+          <input id="le-title" type="text" class="field" placeholder="例: 11th STAGE Day1 持ち物リスト（空欄時は既定タイトル）" />
+        </div>
+        <div>
+          <label for="le-memo" class="mb-1 block text-xs font-medium text-stone-600">自由メモ (任意・ライト以外の持ち物など)</label>
+          <textarea
+            id="le-memo"
+            rows="3"
+            class="field resize-y"
+            placeholder="チケット・双眼鏡・タオル・モバイルバッテリーなど自由に記入できます（空欄なら出力に含めません）"
+          ></textarea>
+        </div>
+
+        <div class="grid gap-2 sm:grid-cols-3">
+          <button id="le-download-csv" type="button" class="btn-outline w-full">CSVをダウンロード</button>
+          <button id="le-render-png" type="button" class="btn w-full">印刷用PNGをプレビュー</button>
+          <button id="le-print" type="button" class="btn-outline w-full">このまま印刷する</button>
+        </div>
+        <p class="text-[11px] leading-relaxed text-stone-500">
+          CSV は Excel / Google スプレッドシートで文字化けしにくい UTF-8 (BOM付き) 形式で、ライトIDを含みます。印刷用PNGは A4縦・白背景の表形式で生成し、点数が多い場合は自動で複数枚に分割します。
+        </p>
+
+        <div id="le-preview-wrap" class="hidden space-y-3 border-t border-stone-200 pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-sm font-bold text-stone-800">印刷用PNG プレビュー (A4縦・白背景)</p>
+            <button id="le-download-png" type="button" class="btn !px-3.5 !py-1.5 !text-xs" disabled>PNG画像を保存</button>
+          </div>
+          <div id="le-preview-list" class="space-y-4"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ブラウザ印刷専用シート (@media print 時のみ表示) -->
+  <section id="lc-print-sheet" class="hidden print:block" aria-label="印刷用持ち物リスト"></section>
 </BaseLayout>
 
 <script>

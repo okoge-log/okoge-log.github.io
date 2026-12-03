@@ -374,3 +374,31 @@
     background-color: #fdebec;
   }
 }
+
+/* 持ち物リスト印刷用 (@media print) */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  #lc-print-sheet {
+    display: block !important;
+  }
+  #lc-print-sheet tr {
+    break-inside: avoid;
+  }
+}
