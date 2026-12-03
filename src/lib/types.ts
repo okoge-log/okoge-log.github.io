@@ -9,12 +9,61 @@ export interface DatabaseItem {
   relatedBlogSlug?: string;
 }
 
+export interface CallTableBrand {
+  id: string;
+  name: string;
+  shortName?: string;
+  color: string;
+  no: number | null;
+}
+
+export interface CallTableUnit {
+  id: string;
+  name: string;
+  color: string;
+  no: number | null;
+  brandIds: string[];
+}
+
+export interface CallTableCharacter {
+  id: string;
+  name: string;
+  no: number | null;
+  age: number | null;
+  ageLabel?: string;
+  type?: string;
+  thumb?: string;
+  brandIds: string[];
+  unitIds: string[];
+}
+
 export interface CallEntry {
+  id?: string;
+  callerId?: string;
   caller: string;
+  targetId?: string;
   target: string;
+  /** 対象グループ名 (ユニット・複数人・特定グループへの呼称。一覧・マトリクスに表示) */
+  targetGroup?: string;
+  /** グループ呼称の対象メンバーのキャラクターID一覧 */
+  targetIds?: string[];
+  /** グループ呼称の対象メンバー名一覧 (グループ表示・個別キャラ絞り込みに使用) */
+  targetMembers?: string[];
   callName: string;
   firstPerson?: string;
+  /** 同一ペア内の表示順制御用 (小さいほど先頭。UI には表示しない) */
+  priority?: number;
   note?: string;
+  /** 一人称レコード (caller === target / callerId === targetId) */
+  isSelf?: boolean;
+}
+
+export interface CallTableDataset {
+  entries: CallEntry[];
+  brands: CallTableBrand[];
+  units: CallTableUnit[];
+  characters: CallTableCharacter[];
+  updatedAt?: string;
 }
 
 export interface QuoteLink {

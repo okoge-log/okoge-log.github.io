@@ -1,8 +1,11 @@
 [
-  { "caller": "ユウ", "target": "ミオ", "callName": "ミオ", "firstPerson": "俺", "note": "幼なじみなので呼び捨て" },
-  { "caller": "ユウ", "target": "ソラ", "callName": "ソラ先輩", "firstPerson": "俺", "note": "部活の先輩" },
-  { "caller": "ミオ", "target": "ユウ", "callName": "ユウくん", "firstPerson": "私" },
-  { "caller": "ミオ", "target": "ソラ", "callName": "ソラさん", "firstPerson": "私", "note": "丁寧に呼ぶ" },
-  { "caller": "ソラ", "target": "ユウ", "callName": "ユウ", "firstPerson": "僕" },
-  { "caller": "ソラ", "target": "ミオ", "callName": "ミオちゃん", "firstPerson": "僕", "note": "妹のように思っている" }
+  { "caller": "ユウ", "target": "ミオ", "callName": "ミオっち", "firstPerson": "俺", "priority": 2, "note": "からかうときの愛称" },
+  { "caller": "ユウ", "target": "ミオ", "callName": "ミオ", "firstPerson": "俺", "priority": 1, "note": "幼なじみなので呼び捨て" },
+  { "caller": "ユウ", "target": "ソラ", "callName": "ソラ先輩", "firstPerson": "俺", "priority": 1, "note": "部活の先輩" },
+  { "caller": "ユウ", "target": "", "targetGroup": "部活メンバー", "targetMembers": ["ミオ", "ソラ"], "callName": "みんな", "firstPerson": "俺", "priority": 1, "note": "部活の集まりでまとめて呼ぶとき" },
+  { "caller": "ミオ", "target": "ユウ", "callName": "ユウくん", "firstPerson": "私", "priority": 1 },
+  { "caller": "ミオ", "target": "ソラ", "callName": "ソラさん", "firstPerson": "私", "priority": 1, "note": "丁寧に呼ぶ" },
+  { "caller": "ソラ", "target": "ユウ", "callName": "ユウ", "firstPerson": "僕", "priority": 1 },
+  { "caller": "ソラ", "target": "ミオ", "callName": "ミオちゃん", "firstPerson": "僕", "priority": 1, "note": "妹のように思っている" },
+  { "caller": "ソラ", "target": "", "targetGroup": "部活メンバー", "targetMembers": ["ユウ", "ミオ"], "callName": "君たち", "firstPerson": "僕", "priority": 1, "note": "部長として全体へ呼びかけるとき" }
 ]

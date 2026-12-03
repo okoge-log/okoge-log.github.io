@@ -7,18 +7,22 @@ import SectionHeading from '../components/SectionHeading.astro';
   <SectionHeading title="呼称表" lead="キャラクター同士の呼び方を、マトリクスまたはリストで確認できます。" />
 
   <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
-    <div class="grid gap-3 sm:grid-cols-3">
+    <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <div id="ct-brand-wrap" class="hidden">
+        <label for="ct-brand" class="mb-1 block text-xs font-medium text-stone-600">ブランド</label>
+        <select id="ct-brand" class="field"><option value="">すべて</option></select>
+      </div>
       <div>
         <label for="ct-caller" class="mb-1 block text-xs font-medium text-stone-600">呼ぶキャラ</label>
         <select id="ct-caller" class="field"><option value="">すべて</option></select>
       </div>
       <div>
-        <label for="ct-target" class="mb-1 block text-xs font-medium text-stone-600">呼ばれるキャラ</label>
+        <label for="ct-target" class="mb-1 block text-xs font-medium text-stone-600">呼ばれるキャラ / グループ</label>
         <select id="ct-target" class="field"><option value="">すべて</option></select>
       </div>
       <div>
         <label for="ct-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
-        <input id="ct-search" type="search" class="field" placeholder="呼び方・一人称・備考など" autocomplete="off" />
+        <input id="ct-search" type="search" class="field" placeholder="呼び方・一人称・グループ名・備考など" autocomplete="off" />
       </div>
     </div>
 
@@ -39,7 +43,7 @@ import SectionHeading from '../components/SectionHeading.astro';
   <section id="ct-matrix" aria-label="呼称マトリクス" class="overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-sm"></section>
   <section id="ct-list" aria-label="呼称リスト" class="hidden"></section>
   <p id="ct-empty" class="hidden py-12 text-center text-stone-500">条件に一致する呼称はありません。</p>
-  <p class="mt-3 text-xs text-stone-500">マトリクスは「縦軸 = 呼ぶキャラ」「横軸 = 呼ばれるキャラ」です。</p>
+  <p class="mt-3 text-xs text-stone-500">マトリクスは「縦軸 = 呼ぶキャラ」「横軸 = 呼ばれるキャラ / グループ」です。</p>
 </BaseLayout>
 
 <script>

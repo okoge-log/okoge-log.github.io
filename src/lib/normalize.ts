@@ -1,4 +1,11 @@
-import type { CallEntry, DatabaseItem } from './types';
+import type {
+  CallEntry,
+  CallTableBrand,
+  CallTableCharacter,
+  CallTableDataset,
+  CallTableUnit,
+  DatabaseItem,
+} from './types';
 
 export const str = (v: unknown): string => (v === undefined || v === null ? '' : String(v).trim());
 
@@ -42,21 +49,221 @@ export function normalizeDatabase(raw: unknown): DatabaseItem[] {
     });
 }
 
-export function normalizeCallTable(raw: unknown): CallEntry[] {
-  return toArray(raw)
+const pickField = (r: Record<string, unknown>, keys: string[]): unknown => {
+  for (const k of keys) {
+    if (r[k] !== undefined && r[k] !== null && String(r[k]).trim() !== '') return r[k];
+  }
+  return undefined;
+};
+
+const isExplicitlyHidden = (v: unknown): boolean => {
+  if (v === false) return true;
+  const s = str(v).toLowerCase();
+  return s === 'false' || s === '0' || s === 'no' || s === '非公開' || s === '×';
+};
+
+const toFiniteNum = (v: unknown): number | null => {
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  const s = str(v);
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+};
+
+const toPriority = (v: unknown): number | undefined => {
+  const n = toFiniteNum(v);
+  return n === null ? undefined : n;
+};
+
+const toStringArray = (v: unknown): string[] => {
+  if (Array.isArray(v)) return [...new Set(v.map(str).filter(Boolean))];
+  return [...new Set(str(v).split(/[,、，\n]/).map((s) => s.trim()).filter(Boolean))];
+};
+
+/** 公開 API に含まれても安全なサムネイル URL のみ許可 (private/ や一時署名付きホストは破棄) */
+const sanitizePublicThumbUrl = (v: unknown): string => {
+  const s = str(v);
+  if (!s) return '';
+  if (s.startsWith('private/') || s.includes('/private/')) return '';
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+    const host = u.hostname.toLowerCase();
+    if (
+      host === 'notion.so' ||
+      host.endsWith('.notion.so') ||
+      host.endsWith('.notion-static.com') ||
+      host.endsWith('.amazonaws.com')
+    ) {
+      return '';
+    }
+    return u.toString();
+  } catch {
+    return '';
+  }
+};
+
+function normalizeBrands(raw: unknown): CallTableBrand[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
     .map((r) => r as Record<string, unknown>)
-    .filter((r) => r && str(r.caller) && str(r.target) && str(r.callName))
-    .map((r) => {
-      const firstPerson = str(r.firstPerson);
-      const note = str(r.note);
-      return {
-        caller: str(r.caller),
-        target: str(r.target),
-        callName: str(r.callName),
-        ...(firstPerson ? { firstPerson } : {}),
-        ...(note ? { note } : {}),
-      };
+    .filter((r) => r && typeof r === 'object' && str(r.id) && str(r.name))
+    .map((r) => ({
+      id: str(r.id),
+      name: str(r.name),
+      ...(str(r.shortName) ? { shortName: str(r.shortName) } : {}),
+      color: str(r.color),
+      no: toFiniteNum(r.no),
+    }))
+    .sort((a, b) => (a.no ?? Number.POSITIVE_INFINITY) - (b.no ?? Number.POSITIVE_INFINITY) || a.name.localeCompare(b.name, 'ja'));
+}
+
+function normalizeUnits(raw: unknown, brands: CallTableBrand[]): CallTableUnit[] {
+  if (!Array.isArray(raw)) return [];
+  const brandOrder = new Map(brands.map((b, i) => [b.id, b.no ?? 1000 + i]));
+  return raw
+    .map((r) => r as Record<string, unknown>)
+    .filter((r) => r && typeof r === 'object' && str(r.id) && str(r.name))
+    .map((r) => ({
+      id: str(r.id),
+      name: str(r.name),
+      color: str(r.color),
+      no: toFiniteNum(r.no),
+      brandIds: toStringArray(r.brandIds ?? r.brandId),
+    }))
+    .sort((a, b) => {
+      const ba = a.brandIds.length ? (brandOrder.get(a.brandIds[0]) ?? Number.POSITIVE_INFINITY) : Number.POSITIVE_INFINITY;
+      const bb = b.brandIds.length ? (brandOrder.get(b.brandIds[0]) ?? Number.POSITIVE_INFINITY) : Number.POSITIVE_INFINITY;
+      if (ba !== bb) return ba - bb;
+      const na = a.no ?? Number.POSITIVE_INFINITY;
+      const nb = b.no ?? Number.POSITIVE_INFINITY;
+      if (na !== nb) return na - nb;
+      return a.name.localeCompare(b.name, 'ja');
     });
+}
+
+function normalizeCharacters(raw: unknown): CallTableCharacter[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((r) => r as Record<string, unknown>)
+    .filter((r) => r && typeof r === 'object' && str(r.id) && str(r.name))
+    .map((r) => {
+      const thumb = sanitizePublicThumbUrl(r.thumb);
+      const ageLabel = str(r.ageLabel);
+      const type = str(r.type);
+      return {
+        id: str(r.id),
+        name: str(r.name),
+        no: toFiniteNum(r.no),
+        age: toFiniteNum(r.age),
+        ...(ageLabel ? { ageLabel } : {}),
+        ...(type ? { type } : {}),
+        ...(thumb ? { thumb } : {}),
+        brandIds: toStringArray(r.brandIds ?? r.brandId),
+        unitIds: toStringArray(r.unitIds ?? r.unitId),
+      };
+    })
+    .sort((a, b) => (a.no ?? Number.POSITIVE_INFINITY) - (b.no ?? Number.POSITIVE_INFINITY) || a.name.localeCompare(b.name, 'ja'));
+}
+
+export function normalizeCallTable(raw: unknown, charById?: Map<string, CallTableCharacter>): CallEntry[] {
+  const mapped = toArray(raw)
+    .map((r, index) => ({ r: r as Record<string, unknown>, index }))
+    .filter(({ r }) => r && typeof r === 'object' && !isExplicitlyHidden(pickField(r, ['public', '公開', '公開可否'])))
+    .map(({ r, index }) => {
+      const id = str(pickField(r, ['id', 'ID']));
+      const callerId = str(pickField(r, ['callerId', 'メインキャラID']));
+      const rawCaller = str(pickField(r, ['caller', '呼ぶキャラ', '呼ぶ側']));
+      const caller = rawCaller || (callerId && charById?.get(callerId)?.name) || callerId;
+
+      const targetGroup = str(pickField(r, ['targetGroup', '対象グループ名', '対象グループ', 'グループ名']));
+      const rawTargetIds = toStringArray(pickField(r, ['targetIds', '対象キャラID']));
+      const targetId = targetGroup ? '' : str(pickField(r, ['targetId'])) || rawTargetIds[0] || '';
+      const rawTarget = str(pickField(r, ['target', '呼ばれるキャラ', '呼ばれる側', '対象キャラ']));
+      const target = targetGroup ? '' : rawTarget || (targetId && charById?.get(targetId)?.name) || targetId;
+
+      const rawTargetMembers = toStringArray(pickField(r, ['targetMembers']));
+      const targetIds = targetGroup ? rawTargetIds : [];
+      const targetMembers = targetGroup
+        ? rawTargetMembers.length > 0
+          ? rawTargetMembers
+          : targetIds.map((cid) => charById?.get(cid)?.name || cid).filter(Boolean)
+        : [];
+
+      const callName = str(pickField(r, ['callName', '呼び方', '呼称']));
+      const firstPerson = str(pickField(r, ['firstPerson', '一人称']));
+      const priority = toPriority(pickField(r, ['priority', '優先度']));
+      const note = str(pickField(r, ['note', '備考・ソース', '備考']));
+      const isSelf =
+        Boolean(r.isSelf) ||
+        (!targetGroup && ((Boolean(callerId && targetId) && callerId === targetId) || (Boolean(caller && target) && caller === target)));
+
+      const entry: CallEntry = {
+        ...(id ? { id } : {}),
+        ...(callerId ? { callerId } : {}),
+        caller,
+        ...(targetId ? { targetId } : {}),
+        target,
+        ...(targetGroup ? { targetGroup } : {}),
+        ...(targetIds.length > 0 ? { targetIds } : {}),
+        ...(targetMembers.length > 0 ? { targetMembers } : {}),
+        callName,
+        ...(firstPerson ? { firstPerson } : {}),
+        ...(priority !== undefined ? { priority } : {}),
+        ...(note ? { note } : {}),
+        ...(isSelf ? { isSelf: true } : {}),
+      };
+      return { entry, index };
+    })
+    .filter(({ entry }) => entry.caller && entry.callName && (entry.target || entry.targetGroup))
+    .sort((a, b) => {
+      const pa = a.entry.priority ?? Number.POSITIVE_INFINITY;
+      const pb = b.entry.priority ?? Number.POSITIVE_INFINITY;
+      if (pa !== pb) return pa - pb;
+      return a.index - b.index;
+    });
+
+  // 同一 (caller, target/targetGroup, callName) の重複レコードは1つにまとめ備考を統合する (HANDOFF.md 4.3準拠)
+  const deduped: CallEntry[] = [];
+  const seen = new Map<string, CallEntry>();
+  for (const { entry } of mapped) {
+    const callerKey = entry.callerId || entry.caller;
+    const targetKey = entry.targetGroup ? `group:${entry.targetGroup}` : entry.targetId || entry.target;
+    const key = `${callerKey}|${targetKey}|${entry.callName}`;
+    const existing = seen.get(key);
+    if (existing) {
+      if (entry.note && (!existing.note || !existing.note.includes(entry.note))) {
+        existing.note = existing.note ? `${existing.note} / ${entry.note}` : entry.note;
+      }
+      if (entry.targetMembers?.length) {
+        const merged = [...new Set([...(existing.targetMembers || []), ...entry.targetMembers])];
+        existing.targetMembers = merged;
+      }
+      if (entry.targetIds?.length) {
+        const merged = [...new Set([...(existing.targetIds || []), ...entry.targetIds])];
+        existing.targetIds = merged;
+      }
+      continue;
+    }
+    seen.set(key, entry);
+    deduped.push(entry);
+  }
+  return deduped;
+}
+
+/** 配列のみ(旧API/サンプル) と マスタ同梱オブジェクト({brands, units, characters, items}) の両方を正規化する */
+export function normalizeCallTableDataset(raw: unknown): CallTableDataset {
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    const obj = raw as Record<string, unknown>;
+    const brands = normalizeBrands(obj.brands);
+    const units = normalizeUnits(obj.units, brands);
+    const characters = normalizeCharacters(obj.characters);
+    const charById = new Map(characters.map((c) => [c.id, c]));
+    const entries = normalizeCallTable(obj, charById);
+    const updatedAt = str(obj.updatedAt);
+    return { entries, brands, units, characters, ...(updatedAt ? { updatedAt } : {}) };
+  }
+  return { entries: normalizeCallTable(raw), brands: [], units: [], characters: [] };
 }
 
 export function sortByUpdatedDesc(items: DatabaseItem[]): DatabaseItem[] {

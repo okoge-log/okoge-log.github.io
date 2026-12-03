@@ -254,18 +254,19 @@ const EXPORTERS = {
 
   'call-table': {
     file: 'call-table.csv',
-    headers: ['public', 'caller', 'target', 'targetGroup', 'callName', 'firstPerson', 'priority', 'note'],
+    // HANDOFF.md 3.5「呼称」シートの正式列構成に準拠 (正式移行時は migration_workbook.xlsx を使用)
+    headers: ['ID', '名前', 'メインキャラID', '対象キャラID', '対象グループ名', '呼び方', '優先度', '備考・ソース'],
     async build() {
       const rows = await readJson(path.join(DATA_DIR, 'call-table.sample.json'), []);
       return rows.map((r, i) => ({
-        public: 'TRUE',
-        caller: r.caller ?? '',
-        target: r.target ?? '',
-        targetGroup: r.targetGroup ?? '',
-        callName: r.callName ?? '',
-        firstPerson: r.firstPerson ?? '',
-        priority: numCell(r.priority ?? (i + 1) * 10),
-        note: r.note ?? '',
+        ID: r.id || `R${String(i + 1).padStart(5, '0')}`,
+        名前: `${r.caller ?? ''} → ${r.targetGroup || r.target || ''}`,
+        メインキャラID: r.callerId || r.caller || '',
+        対象キャラID: Array.isArray(r.targetIds) && r.targetIds.length ? r.targetIds.join(',') : r.targetId || r.target || '',
+        対象グループ名: r.targetGroup ?? '',
+        呼び方: r.callName ?? '',
+        優先度: numCell(r.priority ?? ''),
+        '備考・ソース': r.note ?? '',
       }));
     },
   },
