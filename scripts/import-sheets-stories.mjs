@@ -45,6 +45,7 @@ const OPT = {
   allowShrink: flag('--allow-shrink'),
   summaryMd: option('--summary-md', ''),
   dryRun: flag('--dry-run'),
+  forceWrite: flag('--force-write'),
 };
 const hasSeriesInput = Boolean(OPT.seriesCsv || OPT.seriesUrl);
 const hasStoriesInput = Boolean(OPT.storiesCsv || OPT.storiesUrl);
@@ -472,6 +473,12 @@ async function main() {
 
   if (OPT.dryRun) {
     console.log('\n--dry-run のためファイルは書き換えずに終了しました。');
+    return;
+  }
+
+  const hasDataChange = summaries.some((s) => s.hasChanges);
+  if (!hasDataChange && !OPT.forceWrite) {
+    console.log('\nデータ差分なし: 既存 JSON / meta ファイルは変更せず終了しました。');
     return;
   }
 

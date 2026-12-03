@@ -40,6 +40,7 @@
     "sheets:export-seed": "node scripts/export-sheets-seed.mjs",
     "import:sheets:stories": "node scripts/import-sheets-stories.mjs",
     "import:sheets:costumes": "node scripts/import-sheets-costumes.mjs",
+    "sync:sheets": "node scripts/sync-sheets.mjs",
     "images:sync": "node scripts/sync-local-images.mjs",
     "images:sync:costumes": "node scripts/sync-local-images.mjs --db costumes,costume-types",
     "verify:private": "node scripts/verify-no-private-images.mjs"

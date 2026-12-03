@@ -1078,3 +1078,48 @@ npm run images:sync:costumes -- --upload
 
 - `<IMAGE_OUT_DIR>/state.<db>.json` に `mtime / size / sha256` を記録するため、変更のない画像は即座にスキップされます。
 - 公開対象にした画像がある場合のみ `docs/manifests/<db>.public.json` と `src/data/<db>.json` の `publicImages` が更新されます。個人用画像・枚数は `src/data/private/` と `<IMAGE_OUT_DIR>/` にのみ保存され、git や公開物には入りません。
+
+### 4. GitHub Actions による自動同期（PR 自動作成 → 手動マージ → 自動デプロイ）
+
+`.github/workflows/sync-data.yml` を使うと、PC でコマンドを叩かずに Google スプレッドシートの変更を取り込めます。
+
+#### 事前設定（初回のみ）
+
+1. **Google スプレッドシートの CSV 公開 URL を取得する**
+   - スプレッドシート右上の「共有」から「リンクを知っている全員 → 閲覧者」にする（または「ファイル → 共有 → ウェブに公開」で対象シートを CSV 形式で公開）。
+   - 対象タブを開いたときのブラウザ URL `https://docs.google.com/spreadsheets/d/<SHEET_ID>/edit#gid=<GID>` から `<SHEET_ID>` と `<GID>` を控える。
+   - 公開 CSV エクスポート URL は次の形式:
+     ```text
+     https://docs.google.com/spreadsheets/d/<SHEET_ID>/export?format=csv&gid=<GID>
+     ```
+   - シークレットウィンドウでこの URL を開き、ログイン画面 (HTML) ではなく `.csv` がダウンロードされることを確認する。
+   - **重要**: 個人用画像のパス・枚数・歌詞など公開してはいけない列はシートに含めないでください（禁止列は取り込み時にエラー停止します）。
+
+2. **GitHub Repository Variables に CSV URL を登録する**
+   - リポジトリの **Settings → Secrets and variables → Actions → Variables** タブを開く（公開 CSV URL は機密値ではないため Secrets ではなく **Variables** に登録）。
+   - 同期したいシートの変数を追加（未登録の DB は自動スキップされます）:
+     | Variable 名 | 対象シート |
+     | --- | --- |
+     | `SHEET_CSV_SERIES_URL` | シリーズDB シートの公開 CSV URL |
+     | `SHEET_CSV_STORIES_URL` | ストーリーDB シートの公開 CSV URL |
+     | `SHEET_CSV_COSTUME_TYPES_URL` | 衣装種類DB シートの公開 CSV URL |
+     | `SHEET_CSV_COSTUMES_URL` | 衣装＆立ち絵DB シートの公開 CSV URL |
+   - **注意**: `PUBLIC_R2_PRIVATE_BASE_URL` や個人用 R2 認証情報などの秘密値は GitHub Actions の公開ワークフローには絶対に登録しないでください。
+
+3. **GitHub Actions の PR 作成権限を有効にする**
+   - リポジトリの **Settings → Actions → General → Workflow permissions** で
+     - **Read and write permissions** を選択
+     - **Allow GitHub Actions to create and approve pull requests** にチェックを入れて保存。
+
+4. **GitHub Pages の設定を確認する**
+   - **Settings → Pages → Build and deployment → Source** が **GitHub Actions** になっていることを確認。
+
+#### 日常の更新フロー
+
+1. Google スプレッドシート（PC またはスマホのシートアプリ）を編集する。
+2. 次のいずれかで同期が実行される:
+   - **日次自動チェック**: 毎日 03:00 JST に自動実行。
+   - **手動実行（すぐ反映したいとき）**: GitHub の **Actions → Sync Data from Google Sheets → Run workflow** から対象 (`all` / `stories` / `costumes`) を選んで実行（大規模整理で 10% 超の削除を行うときだけ `allow_shrink` をオン）。
+3. **データに差分がある時だけ**、`npm run check:data`・`npm run build`・`npm run verify:private` を通過したうえで、差分サマリ付きの PR（`bot/sync-sheets-data` ブランチ）が自動作成・更新されます（差分がない日は PR を作成しません）。
+4. PR の差分サマリを確認して **Merge pull request** すると、`.github/workflows/deploy.yml` が自動実行され、GitHub Pages へ反映されます。
+5. **同期が失敗した場合**: ラベル `data-sync-failed` の GitHub Issue が自動起票（既存のオープン Issue がある場合はコメント追記）され、GitHub の標準通知で気付けます。
