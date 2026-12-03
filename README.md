@@ -288,6 +288,43 @@ IMAGE_OUT_DIR=~/private-images npm run verify:private
 - 出力先がリポジトリ内で `.gitignore` されていない場合や、`public/` `src/` `docs/` `dist/` 配下の場合はスクリプトが中断します。
 - 画像の枚数・容量は出力先の `report.<db>.json` にだけ書かれ、リポジトリ・公開サイトには出ません。個人用ビルド(`PUBLIC_R2_PRIVATE_BASE_URL` あり)だけが、ギャラリー・枚数・手元画像パネルを表示します。詳細は [`docs/databases.md`](docs/databases.md#個人用画像の出力先と枚数の秘匿全db共通)。
 
+### Notion 画像資料の一括ダウンロード(`npm run notion:assets`)
+
+Notion に貼られた画像資料を、Notion 公式 API で一括ダウンロードして移行用に整理します(`scripts/download-notion-assets.mjs`)。指定した page / database を子ページ・子データベースまで再帰的に辿り、image ブロック(Notion にアップロードしたファイルも外部 URL も)とページの cover / icon を保存します。保存先(Cloudflare Workers / R2)へのアップロードは含みません。
+
+**1. インテグレーションを作る**: <https://www.notion.so/profile/integrations> で「新しいインテグレーション」(種類は内部)を作成し、機能は「コンテンツを読み取る」だけにします。「インストールトークン」(`ntn_…` / `secret_…`)を控えます。
+
+**2. 対象ページに接続する**: 対象のページ(またはデータベース)を開き、右上の「…」→「接続」→ 作ったインテグレーションを追加します。子ページ・データベースの行には引き継がれます。接続していないページは API から 404 になり、ログに出て次へ進みます。
+
+**3. トークンを渡す**: 環境変数 `NOTION_TOKEN` だけで渡します(引数では受け付けません)。シェル履歴に残らないよう、次のように入力するのがおすすめです。
+
+```bash
+read -rs NOTION_TOKEN && export NOTION_TOKEN        # 貼り付けて Enter (画面には表示されません)
+npm run notion:assets:dry -- --page <ページのURL または ID>           # まず件数・合計サイズ見込みだけ確認
+npm run notion:assets -- --page <ページのURL または ID> --database <DBのURL または ID>
+npm run notion:assets -- --page <ID> --limit 5                        # お試しで 5 件だけ
+```
+
+| オプション | 内容 |
+| --- | --- |
+| `--page <id\|url>` / `--database <id\|url>` | 対象(複数指定・カンマ区切り可) |
+| `--out <dir>` | 出力先(既定 `.notion-assets/`、`.gitignore` 済み。リポジトリ内なら `.gitignore` 済みの場所のみ) |
+| `--dry-run` | 件数と合計サイズ見込みだけ表示(Range 付き GET で先頭 1 バイトだけ取り、大きさを問い合わせます。保存しません) |
+| `--webp` / `--copy-webp` | WebP も `webp/<sha256>.webp` に作る(`--max-dim` 既定 1600、`--quality` 既定 82)。変換手段は **ffmpeg(libwebp あり)→ `cwebp` コマンド → `sharp`** の順で、使えるものを自動で選びます。`--copy-webp` は元から webp のものを再エンコードせずコピー。どれも無いときは止まらず、原本のみ保存し(webp 済みはコピー)、導入手順を警告に出して理由を manifest の `webpNote` に残します |
+| `--webp-only` | 保存済みの `manifest.json` だけを使い、WebP が未作成の画像を変換(Notion API・`NOTION_TOKEN`・`--page` 不要)。`--dry-run` で対象件数だけ確認できます |
+| `--timeout <秒>` | API・画像ダウンロード 1 回ごとのタイムアウト(既定 30)。応答が止まったら中断して再試行します |
+| `--concurrency` / `--api-concurrency` | 同時ダウンロード数(既定 4)/ Notion API の同時リクエスト数(既定 3) |
+| `--limit <n>` | 先頭から n 件だけ処理 |
+
+- **進捗表示**: 走査中は数秒ごとに 1 行、標準エラーへ出します(例: `[進捗 2:10] ・ 走査: ページ 120 / ブロック 3400 / DB行 800 / 画像 95 ・ ダウンロード 40/95 ・ API 実行中 3 件 (最長 GET /blocks/…/children 4 秒)`)。dry-run でも本取得でも同じです。タイムアウト・429 の待ち時間・再試行回数(例: `GET /blocks/… : 応答なし(30 秒でタイムアウト)。2 秒待って再試行します (2/6)`)も標準エラーに出ます。走査が終わると、件数と合計サイズの要約を必ず標準出力に出します(標準出力だけ保存したいときは `2>/dev/null` で進捗を捨てられます)。トークンと署名付き URL は伏せて出します。
+- **速度の目安**: DB の行・子ブロックは同時リクエスト数(`--api-concurrency`、既定 3)の範囲で並列に辿ります(DB のクエリは `start_cursor` で最後まで、行は 1 ページ取れるたびに処理開始)。ただし Notion API は平均 3 リクエスト/秒前後が上限なので、行数が数千あると走査だけで数十分かかります。進捗が動いていれば止まっていません。
+- **WebP が作れなかったとき**: Mac なら `brew install webp`(`cwebp`)を入れるのが簡単です(`npm install --no-save sharp` でも可)。そのあと `npm run notion:assets -- --webp-only`(または元のコマンドに `--webp` を付けて再実行)で、保存済みの画像を再ダウンロードせずに変換します。
+- **出力**: `files/<sha256 先頭2桁>/<sha256>.<拡張子>`(原本。内容が同じ画像は 1 ファイルにまとまります)と、`manifest.json`(画像ごとの元ページID・ページタイトル・ブロックID・元ファイル名・保存パス・サイズ・sha256 など)。manifest に署名付き URL は残りません。
+- **再実行・途中再開**: 同じ出典で保存済みの画像は再ダウンロードしません。止まった(Ctrl+C を含む)あとは、同じコマンドをもう一度実行すれば続きから処理します。
+- **URL の失効**: Notion の file URL は約 1 時間で失効するため、ブロックを見つけたらすぐダウンロードします。失効(403 など)した場合は API から URL を取り直して 1 回だけ再試行します。レート制限(429 / `Retry-After`)は待って再試行します。
+- トークンの権限は読み取りのみで足ります。**トークンをコミット・共有しないでください**(スクリプトはログ・エラー文・manifest にトークンや署名付き URL を出しません)。取得した画像は第三者の著作物を含み得るので、リポジトリには入れません。
+- テスト(Notion API はモック): `npm run test:notion-assets`
+
 ### 楽曲(`/songs/`)・アルバム(`/albums/`)・楽曲クリエイター(`/music-creators/`)
 
 Notion の楽曲DB(868曲)・アルバムDB(206枚)・楽曲クリエイターDB(213名)を CSV から取り込んだページです。キャラクター・ユニット・シリーズ名と結合し、作詞・作曲・編曲のクレジットから相互に辿れます。**歌詞とジャケットは著作権のため個人用**で、公開サイトには出しません(歌詞は公開JSON・HTML・ビルド成果物に含めず、ジャケットは R2 個人用バケット)。公開側は視聴動画・通販のリンクをサムネイル代わりに表示します。列の扱い・ID復元・判定ルール・YouTube サムネイルの扱いは [`docs/databases.md`](docs/databases.md) を参照してください。

@@ -44,12 +44,15 @@
     "images:sync": "node scripts/sync-local-images.mjs",
     "images:sync:costumes": "node scripts/sync-local-images.mjs --db costumes,costume-types",
     "img": "node scripts/upload-images.mjs",
+    "notion:assets": "node scripts/download-notion-assets.mjs",
+    "notion:assets:dry": "node scripts/download-notion-assets.mjs --dry-run",
     "thumbs:prepare": "node scripts/prepare-thumbs.mjs",
     "thumbs:check": "node scripts/prepare-thumbs.mjs --check",
     "thumbs:deploy": "node scripts/prepare-thumbs.mjs --deploy",
     "verify:private": "node scripts/verify-no-private-images.mjs",
     "test:gas": "node --test tests/gas.test.mjs",
     "test:thumbs": "node --test tests/thumbs.test.mjs",
+    "test:notion-assets": "node --test tests/notion-assets.test.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {

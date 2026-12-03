@@ -31,7 +31,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createR2Client, r2ConfigFromEnv } from './lib/r2-client.mjs';
-import { optimizeToWebp, readImageSize } from './lib/webp.mjs';
+import { METHOD_LABELS, WEBP_INSTALL_HINT, canConvert, createWebpConverter, detectWebpSupport, parseImageSize } from './lib/webp.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -42,6 +42,27 @@ const CACHE_CONTROL = 'public, max-age=31536000, immutable';
 const DEFAULTS = { maxDim: 1600, quality: 82, maxInputMb: 20 };
 
 export class UsageError extends Error {}
+
+/**
+ * 利用できる最良の手段 (ffmpeg → cwebp → sharp) で webp へ変換する。support は最初の 1 回だけ検出する。
+ * 戻り値: { backend, bytes }
+ */
+export function createOptimizer({ detect = detectWebpSupport, createConverter = createWebpConverter } = {}) {
+  let support = null;
+  return async (src, dest, { maxDim, quality }) => {
+    support ??= await detect();
+    const method = support.method;
+    if (!method) {
+      throw new Error(`WebP 変換に使える手段がありません (ffmpeg の libwebp / cwebp / sharp)。次のいずれかを導入してください:\n${WEBP_INSTALL_HINT.split('\n').slice(0, 3).join('\n')}`);
+    }
+    if (!canConvert(method, path.extname(src).toLowerCase())) {
+      throw new Error(`${METHOD_LABELS[method]} では ${path.extname(src)} を再変換できません: ${path.basename(src)} (ffmpeg か sharp を使える環境で実行してください)`);
+    }
+    await fs.mkdir(path.dirname(dest), { recursive: true });
+    await createConverter(method)(src, dest, { maxDim, quality });
+    return { backend: METHOD_LABELS[method], bytes: (await fs.stat(dest)).size };
+  };
+}
 
 export function parseArgs(argv) {
   const opts = { files: [], dir: '', alt: '', dryRun: false, force: false, clipboard: true, date: '', help: false, ...DEFAULTS };
@@ -146,7 +167,7 @@ export async function inspectFile(file, opts) {
   if (errors.length) return { ok: false, errors };
 
   const convert = ext === '.jpg' || ext === '.jpeg' || ext === '.png' || ext === '.webp';
-  const size = convert ? readImageSize(buf) : null;
+  const size = convert ? parseImageSize(buf) : null;
   const needsResize = Boolean(size && Math.max(size.width, size.height) > opts.maxDim);
   const passthrough = ext === '.webp' && !needsResize;
   const outExt = convert ? 'webp' : ext.slice(1);
@@ -261,7 +282,7 @@ export async function run(argv, deps = {}) {
   }
 
   const client = deps.client ?? createR2Client(r2ConfigFromEnv(env));
-  const optimize = deps.optimize ?? ((src, dest, o) => optimizeToWebp(src, dest, o));
+  const optimize = deps.optimize ?? createOptimizer();
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'okoge-img-'));
   try {
     for (const p of plans) {

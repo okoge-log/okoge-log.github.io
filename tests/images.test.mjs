@@ -6,8 +6,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createR2Client, encodeKey, r2ConfigFromEnv, signV4 } from '../scripts/lib/r2-client.mjs';
-import { fitWithin, optimizeToWebp, readImageSize } from '../scripts/lib/webp.mjs';
-import { UsageError, buildKey, escapeAlt, inspectFile, parseArgs, publicUrl, run, slugify, sniffType, unsafePathReason } from '../scripts/upload-images.mjs';
+import { createWebpConverter, parseImageSize } from '../scripts/lib/webp.mjs';
+import { UsageError, buildKey, createOptimizer, escapeAlt, inspectFile, parseArgs, publicUrl, run, slugify, sniffType, unsafePathReason } from '../scripts/upload-images.mjs';
 
 const script = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), 'scripts', 'upload-images.mjs');
 
@@ -115,11 +115,14 @@ test('保存キー規則・スラッグ・危険なパス', () => {
 });
 
 test('画像ヘッダの読み取りと縮小サイズの計算', () => {
-  assert.deepEqual(readImageSize(png(3000, 2000)), { width: 3000, height: 2000 });
+  assert.deepEqual(parseImageSize(png(3000, 2000)), { width: 3000, height: 2000 });
+  assert.deepEqual(parseImageSize(Buffer.concat([Buffer.from('GIF89a'), Buffer.from([0x20, 0x03, 0x58, 0x02])])), { width: 800, height: 600 });
+  const bits = Buffer.alloc(4);
+  bits.writeUInt32LE(799 | (599 << 14));
+  const vp8l = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8L'), Buffer.alloc(4), Buffer.from([0x2f]), bits, Buffer.alloc(8)]);
+  assert.deepEqual(parseImageSize(vp8l), { width: 800, height: 600 });
   assert.equal(sniffType(png(1, 1)), 'png');
   assert.equal(sniffType(Buffer.from('MZ\u0090\u0000')), '');
-  assert.deepEqual(fitWithin({ width: 3000, height: 2000 }, 1600), { width: 1600, height: 1067 });
-  assert.deepEqual(fitWithin({ width: 800, height: 600 }, 1600), { width: 800, height: 600 });
 });
 
 test('検証: 拡張子・サイズ・偽装・SVG のスクリプト・シンボリックリンクを拒否する', async () => {
@@ -237,13 +240,30 @@ test('CLI: --dry-run を実プロセスで実行すると Markdown だけが標�
   assert.equal(bad.status, 1);
 });
 
+test('optimizer: 変換手段が無ければ導入手順つきで失敗し、使える手段で変換する', async () => {
+  const none = createOptimizer({ detect: async () => ({ method: null }) });
+  await assert.rejects(none('a.png', '/tmp/x.webp', { maxDim: 1600, quality: 82 }), /導入してください/);
+  const dir = tmpDir({ 'a.png': png(10, 10), 'b.webp': 'x' });
+  const used = [];
+  const opt = createOptimizer({
+    detect: async () => ({ method: 'cwebp' }),
+    createConverter: (m) => async (src, dest) => (used.push(m), fs.writeFileSync(dest, 'webp')),
+  });
+  const out = await opt(path.join(dir, 'a.png'), path.join(dir, 'out', 'a.webp'), { maxDim: 1600, quality: 82 });
+  assert.deepEqual(used, ['cwebp']);
+  assert.equal(out.bytes, 4);
+  await assert.rejects(opt(path.join(dir, 'b.webp'), path.join(dir, 'b2.webp'), { maxDim: 1600, quality: 82 }), /再変換できません/);
+});
+
 const ffmpeg = spawnSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' });
-test('optimizeToWebp: ffmpeg があれば実際に長辺 1600px 以内の webp にする', { skip: !/libwebp/.test(ffmpeg.stdout ?? '') }, async () => {
+test('ffmpeg があれば実際に長辺 1600px 以内の webp にする', { skip: !/libwebp/.test(ffmpeg.stdout ?? '') }, async () => {
   const dir = tmpDir();
   const src = path.join(dir, 'big.png');
   spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=3000x2000', '-frames:v', '1', src]);
-  const out = await optimizeToWebp(src, path.join(dir, 'out.webp'), { maxDim: 1600, quality: 80, backends: ['ffmpeg'] });
-  assert.equal(out.backend, 'ffmpeg');
-  assert.equal(Math.max(out.width, out.height), 1600);
+  const out = await createOptimizer()(src, path.join(dir, 'out.webp'), { maxDim: 1600, quality: 80 });
+  assert.match(out.backend, /ffmpeg|cwebp|sharp/);
+  const size = parseImageSize(fs.readFileSync(path.join(dir, 'out.webp')));
+  assert.equal(Math.max(size.width, size.height), 1600);
   assert.equal(sniffType(fs.readFileSync(path.join(dir, 'out.webp'))), 'webp');
+  assert.equal(typeof createWebpConverter('ffmpeg'), 'function');
 });
