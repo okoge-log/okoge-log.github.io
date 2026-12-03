@@ -10,6 +10,7 @@
  * 【スクリプトプロパティ (GAS エディタ → プロジェクトの設定 → スクリプトプロパティ)】
  *   - SPREADSHEET_ID : データの Google スプレッドシート ID (未設定時はバインド先スプレッドシートを参照)
  *   - THUMB_BASE_URL : サムネイル画像の基準 URL (任意。例: https://idolmaster-thumbs.<subdomain>.workers.dev/thumbs)
+ *                      「サムネイル（ファイル名）」列はブランド別フォルダ込みの相対パス (例: sidem/1.webp) を書く
  *
  * 【デプロイ手順】
  *   1. GAS プロジェクトへこのファイルを配置し、スクリプトプロパティを設定する。
@@ -137,6 +138,23 @@ function getThumbBaseUrl_() {
   return raw.replace(/\/+$/, '');
 }
 
+/**
+ * サムネイルの相対パス (例: "sidem/1.webp") を正規化する。
+ * 先頭スラッシュは除去し、".." セグメント・絶対 URL・// 始まり・バックスラッシュ・クエリ/フラグメントを含む値は空文字にする。
+ */
+function ctNormalizeThumbPath_(value) {
+  const raw = ctStr_(value);
+  if (/^\/\//.test(raw)) return '';
+  const file = raw.replace(/^\/+/, '');
+  if (!file) return '';
+  if (/^[a-z][a-z0-9+.-]*:/i.test(file) || /[\\?#]/.test(file)) return '';
+  const segments = file.split('/');
+  for (let i = 0; i < segments.length; i++) {
+    if (!segments[i] || segments[i] === '.' || segments[i] === '..') return '';
+  }
+  return file;
+}
+
 /** シートを「見出し名 → 値」のオブジェクト配列で読み込む (「（参考）」「変換メモ」列は無視) */
 function readSheetObjects_(ss, sheetName) {
   const sheet = ss.getSheetByName(sheetName);
@@ -226,8 +244,8 @@ function buildCallTablePayload_() {
   // 3) キャラクター (No 順。No が空は最後、同じなら名前順)
   const characters = readSheetObjects_(ss, CALLTABLE_SHEET_NAMES.CHARACTERS)
     .map(function (r) {
-      const thumbFile = ctStr_(r[CALLTABLE_CHAR_COLS.THUMB_FILE]);
-      const thumb = thumbBase && thumbFile ? thumbBase + '/' + thumbFile.replace(/^\/+/, '') : '';
+      const thumbFile = ctNormalizeThumbPath_(r[CALLTABLE_CHAR_COLS.THUMB_FILE]);
+      const thumb = thumbBase && thumbFile ? thumbBase + '/' + thumbFile : '';
       const ageLabel = ctStr_(r[CALLTABLE_CHAR_COLS.AGE_LABEL]);
       const type = ctStr_(r[CALLTABLE_CHAR_COLS.TYPE]);
       const rawAge = ctNum_(r[CALLTABLE_CHAR_COLS.AGE]);

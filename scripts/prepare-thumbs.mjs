@@ -1,36 +1,99 @@
 #!/usr/bin/env node
 /**
- * 呼称表サムネイル (thumb-host/public/thumbs/) の配置・変換・安全性検証・デプロイスクリプト
+ * 呼称表サムネイル (thumb-host/public/thumbs/<brand-slug>/<No>.webp) の配置・変換・安全性検証・デプロイスクリプト
  *
  * 使い方:
- *   # 1) 元画像フォルダから長辺 200px 以下の WebP へ変換して thumb-host/public/thumbs/ へ配置
- *   node scripts/prepare-thumbs.mjs --src ~/downloads/thumbs [--max-dim 200] [--quality 82] [--copy-webp] [--dry-run]
+ *   # 1) 元画像フォルダから長辺 200px 以下の WebP へ変換して thumb-host/public/thumbs/<brand-slug>/ へ配置 (--brand 必須)
+ *   node scripts/prepare-thumbs.mjs --src ~/downloads/thumbs --brand sidem [--max-dim 200] [--quality 82] [--copy-webp] [--dry-run]
  *
  *   # 2) 配置済みサムネイルと設定の公開安全性を検証
- *   node scripts/prepare-thumbs.mjs --check [--expect-max 54] [--max-kb 100]
+ *   node scripts/prepare-thumbs.mjs --check [--brand sidem] [--expect-max 54] [--max-kb 100]
  *
  *   # 3) 検証を通したうえで Cloudflare Workers へデプロイ
- *   node scripts/prepare-thumbs.mjs --deploy [--expect-max 54] [--dry-run]
+ *   node scripts/prepare-thumbs.mjs --deploy [--brand sidem] [--expect-max 54] [--dry-run]
  *
  * 注意:
  *   - 実サムネイル画像は公開リポジトリにコミットしません (.gitignore で除外)。
- *   - 命名規則はキャラクターシートの No に一致する "<自然数>.webp" (例: 1.webp〜54.webp)。
+ *   - 配置は thumbs/<brand-slug>/<No>.webp (brand-slug は英小文字・数字・ハイフンのみの 1 段)。
+ *     ファイル名本体は ^[1-9]\d*\.webp$ (例: sidem/1.webp〜sidem/54.webp)。thumbs 直下への配置は不合格です。
+ *   - --expect-max はブランド単位で数えます (--brand 指定時はそのブランドだけ、未指定時は存在する各ブランドフォルダ)。
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { convertToWebp, ensureFfmpeg } from './lib/local-images.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const THUMB_HOST_DIR = path.join(REPO_ROOT, 'thumb-host');
 const THUMBS_DIR = path.join(THUMB_HOST_DIR, 'public', 'thumbs');
 const SRC_EXTS = new Set(['.webp', '.png', '.jpg', '.jpeg', '.gif']);
-const VALID_NAME_RE = /^[1-9]\d*\.webp$/;
+export const VALID_NAME_RE = /^[1-9]\d*\.webp$/;
+export const BRAND_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
+
+export const isValidBrandSlug = (slug) => typeof slug === 'string' && BRAND_SLUG_RE.test(slug);
+
+/** サムネイル配置ディレクトリを走査し、<brand-slug>/<No>.webp 以外を違反として報告する (純粋なファイル走査・検証) */
+export async function scanThumbsDir(thumbsDir, { maxKb = 100, expectMax = 0, brand = '' } = {}) {
+  const errors = [];
+  const warnings = [];
+  const brands = new Map();
+  let totalBytes = 0;
+  let imageCount = 0;
+  const rel = (...parts) => ['thumb-host/public/thumbs', ...parts].join('/');
+  const byName = (a, b) => a.localeCompare(b, 'en', { numeric: true });
+
+  const entries = await fs.readdir(thumbsDir, { withFileTypes: true }).catch(() => []);
+  for (const e of entries.sort((a, b) => byName(a.name, b.name))) {
+    if (e.name === 'README.md' || e.name.startsWith('.')) continue;
+    if (!e.isDirectory()) {
+      errors.push(`thumbs 直下へのファイル配置は不可です (thumbs/<brand-slug>/<No>.webp に置いてください): ${rel(e.name)}`);
+      continue;
+    }
+    if (!isValidBrandSlug(e.name)) {
+      errors.push(`ブランドフォルダ名が不正です (英小文字・数字・ハイフンのみ): ${rel(e.name)}/`);
+      continue;
+    }
+    const nums = new Set();
+    const children = await fs.readdir(path.join(thumbsDir, e.name), { withFileTypes: true });
+    for (const c of children.sort((a, b) => byName(a.name, b.name))) {
+      if (c.name.startsWith('.')) continue;
+      if (c.isDirectory()) {
+        errors.push(`ブランドフォルダ内のネストは不可です (1 段のみ): ${rel(e.name, c.name)}/`);
+        continue;
+      }
+      if (!VALID_NAME_RE.test(c.name)) {
+        errors.push(`命名規則違反 (<自然数>.webp 以外): ${rel(e.name, c.name)}`);
+        continue;
+      }
+      const st = await fs.stat(path.join(thumbsDir, e.name, c.name));
+      totalBytes += st.size;
+      imageCount++;
+      nums.add(Number(c.name.replace(/\.webp$/, '')));
+      if (st.size > maxKb * 1024) {
+        errors.push(`サイズ上限 (${maxKb}KB) 超過: ${e.name}/${c.name} (${Math.round(st.size / 1024)}KB)`);
+      }
+    }
+    brands.set(e.name, nums);
+  }
+
+  if (expectMax > 0) {
+    for (const [slug, nums] of brands) {
+      if (nums.size === 0 || (brand && slug !== brand)) continue;
+      const missing = [];
+      for (let n = 1; n <= expectMax; n++) if (!nums.has(n)) missing.push(`${slug}/${n}.webp`);
+      if (missing.length > 0) {
+        warnings.push(`${slug}: 1〜${expectMax} のうち未配置 (${missing.length} 件): ${missing.slice(0, 10).join(', ')}${missing.length > 10 ? ' …' : ''}`);
+      }
+    }
+  }
+  return { errors, warnings, brands, imageCount, totalBytes };
+}
 
 function parseArgs(argv) {
   const opts = {
     src: '',
+    brand: '',
     check: false,
     deploy: false,
     dryRun: false,
@@ -43,7 +106,10 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--src' && argv[i + 1]) opts.src = path.resolve(argv[++i]);
-    else if (a === '--check') opts.check = true;
+    else if (a === '--brand') {
+      if (!argv[i + 1]) throw new Error('--brand にはブランド slug (例: sidem) を指定してください');
+      opts.brand = argv[++i];
+    } else if (a === '--check') opts.check = true;
     else if (a === '--deploy') opts.deploy = true;
     else if (a === '--dry-run') opts.dryRun = true;
     else if (a === '--copy-webp') opts.copyWebp = true;
@@ -53,11 +119,21 @@ function parseArgs(argv) {
     else if (a === '--expect-max' && argv[i + 1]) opts.expectMax = Number(argv[++i]);
     else if (a === '-h' || a === '--help') {
       console.log(`使い方:
-  node scripts/prepare-thumbs.mjs --src <元画像フォルダ> [--max-dim 200] [--quality 82] [--copy-webp] [--dry-run]
-  node scripts/prepare-thumbs.mjs --check [--expect-max 54] [--max-kb 100]
-  node scripts/prepare-thumbs.mjs --deploy [--expect-max 54] [--max-kb 100] [--dry-run]`);
+  node scripts/prepare-thumbs.mjs --src <元画像フォルダ> --brand <slug> [--max-dim 200] [--quality 82] [--copy-webp] [--dry-run]
+  node scripts/prepare-thumbs.mjs --check [--brand <slug>] [--expect-max 54] [--max-kb 100]
+  node scripts/prepare-thumbs.mjs --deploy [--brand <slug>] [--expect-max 54] [--max-kb 100] [--dry-run]
+
+  --brand はブランド slug (英小文字・数字・ハイフンのみ・1 段。例: sidem / cinderella / million / shinycolors)。
+  --src では必須です。配置先は thumb-host/public/thumbs/<slug>/<No>.webp です (thumbs 直下は不可)。
+  --expect-max はブランド単位で数えます (--brand 指定時はそのブランドのみ)。`);
       process.exit(0);
     }
+  }
+  if (opts.brand && !isValidBrandSlug(opts.brand)) {
+    throw new Error(`--brand が不正です: "${opts.brand}" (英小文字・数字・ハイフンのみ、1 段。例: sidem)`);
+  }
+  if (opts.src && !opts.brand) {
+    throw new Error('--src には --brand <slug> が必須です (例: --brand sidem)。thumbs 直下への配置は許可されていません。');
   }
   return opts;
 }
@@ -71,7 +147,9 @@ async function prepareFromSource(opts) {
     throw new Error('ffmpeg が見つかりません。ffmpeg をインストールするか、WebP 済み画像なら --copy-webp を付けてください。');
   }
 
-  await fs.mkdir(THUMBS_DIR, { recursive: true });
+  const brandDir = path.join(THUMBS_DIR, opts.brand);
+  const brandRel = `thumb-host/public/thumbs/${opts.brand}`;
+  if (!opts.dryRun) await fs.mkdir(brandDir, { recursive: true });
 
   const files = entries
     .filter((e) => e.isFile() && SRC_EXTS.has(path.extname(e.name).toLowerCase()))
@@ -93,10 +171,10 @@ async function prepareFromSource(opts) {
     }
     const outName = `${m[1]}.webp`;
     const srcPath = path.join(opts.src, name);
-    const destPath = path.join(THUMBS_DIR, outName);
+    const destPath = path.join(brandDir, outName);
 
     if (opts.dryRun) {
-      console.log(`[dry-run] ${name} -> thumb-host/public/thumbs/${outName}`);
+      console.log(`[dry-run] ${name} -> ${brandRel}/${outName}`);
       converted++;
       continue;
     }
@@ -148,7 +226,7 @@ async function checkThumbHost(opts) {
     })
       .split(/\r?\n/)
       .map((s) => s.trim())
-      .filter((s) => s && !s.endsWith('/README.md'));
+      .filter((s) => s && s !== 'thumb-host/public/thumbs/README.md');
     if (tracked.length > 0) {
       errors.push(`thumb-host/public/thumbs/ 配下に git 追跡ファイルがあります: ${tracked.slice(0, 5).join(', ')}`);
     }
@@ -156,43 +234,18 @@ async function checkThumbHost(opts) {
     warnings.push('git ls-files の確認をスキップしました');
   }
 
-  // 3) 配置済みファイルの命名・サイズ検査
-  const entries = await fs.readdir(THUMBS_DIR, { withFileTypes: true }).catch(() => []);
-  const imageFiles = entries
-    .filter((e) => e.isFile() && e.name !== 'README.md' && !e.name.startsWith('.'))
-    .map((e) => e.name)
-    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  // 3) 配置済みファイルの命名・サイズ検査 (thumbs/<brand-slug>/<No>.webp)
+  const scan = await scanThumbsDir(THUMBS_DIR, { maxKb: opts.maxKb, expectMax: opts.expectMax, brand: opts.brand });
+  errors.push(...scan.errors);
+  warnings.push(...scan.warnings);
+  const totalBytes = scan.totalBytes;
+  const imageCount = scan.imageCount;
 
-  const nums = new Set();
-  let totalBytes = 0;
-  for (const name of imageFiles) {
-    if (!VALID_NAME_RE.test(name)) {
-      errors.push(`命名規則違反 (<自然数>.webp 以外): thumb-host/public/thumbs/${name}`);
-      continue;
-    }
-    nums.add(Number(name.replace(/\.webp$/, '')));
-    const st = await fs.stat(path.join(THUMBS_DIR, name));
-    totalBytes += st.size;
-    if (st.size > opts.maxKb * 1024) {
-      errors.push(`サイズ上限 (${opts.maxKb}KB) 超過: ${name} (${Math.round(st.size / 1024)}KB)`);
-    }
+  if (opts.deploy && imageCount === 0 && scan.errors.length === 0) {
+    errors.push('デプロイ対象の画像が thumb-host/public/thumbs/<brand-slug>/ に 1 枚も配置されていません');
   }
 
-  if (opts.expectMax > 0 && imageFiles.length > 0) {
-    const missing = [];
-    for (let n = 1; n <= opts.expectMax; n++) {
-      if (!nums.has(n)) missing.push(`${n}.webp`);
-    }
-    if (missing.length > 0) {
-      warnings.push(`1〜${opts.expectMax} のうち未配置 (${missing.length} 件): ${missing.slice(0, 10).join(', ')}${missing.length > 10 ? ' …' : ''}`);
-    }
-  }
-
-  if (opts.deploy && imageFiles.length === 0) {
-    errors.push('デプロイ対象の画像が thumb-host/public/thumbs/ に 1 枚も配置されていません');
-  }
-
-  console.log(`thumb-host 検査: 画像 ${imageFiles.length} 枚 / 合計 ${(totalBytes / 1024).toFixed(1)} KB`);
+  console.log(`thumb-host 検査: ブランド ${scan.brands.size} 件 / 画像 ${imageCount} 枚 / 合計 ${(totalBytes / 1024).toFixed(1)} KB`);
   for (const w of warnings) console.warn(`WARN: ${w}`);
   for (const e of errors) console.error(`ERROR: ${e}`);
 
@@ -233,7 +286,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(err.message || err);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((err) => {
+    console.error(err.message || err);
+    process.exit(1);
+  });
+}

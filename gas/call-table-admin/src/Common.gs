@@ -80,11 +80,28 @@ function getThumbBaseUrl_() {
   return raw.replace(/\/+$/, '');
 }
 
+/**
+ * サムネイルの相対パス (例: "sidem/1.webp") を正規化する。
+ * 先頭スラッシュは除去し、".." セグメント・絶対 URL・// 始まり・バックスラッシュ・クエリ/フラグメントを含む値は空文字にする。
+ */
+function normalizeThumbPath_(fileName) {
+  const raw = cleanText_(fileName);
+  if (/^\/\//.test(raw)) return '';
+  const file = raw.replace(/^\/+/, '');
+  if (!file) return '';
+  if (/^[a-z][a-z0-9+.-]*:/i.test(file) || /[\\?#]/.test(file)) return '';
+  const segments = file.split('/');
+  for (let i = 0; i < segments.length; i++) {
+    if (!segments[i] || segments[i] === '.' || segments[i] === '..') return '';
+  }
+  return file;
+}
+
 function buildThumbUrl_(fileName) {
   const base = getThumbBaseUrl_();
-  const file = cleanText_(fileName);
+  const file = normalizeThumbPath_(fileName);
   if (!base || !file) return '';
-  return base + '/' + file.replace(/^\/+/, '');
+  return base + '/' + file;
 }
 
 /**

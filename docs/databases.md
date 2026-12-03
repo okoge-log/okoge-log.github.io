@@ -1139,7 +1139,7 @@ npm run images:sync:costumes -- --upload
 `（参考）` で始まる補助列や `変換メモ` 列は API から無視されます。
 
 1. **`キャラクター` シート**
-   - `ID` (`C0001`〜), `名前`, `No`（表示順・SideM 1〜54 等）, `年齢`, `年齢（特殊表記）`, `キャラクタータイプ`, `ブランドID`（カンマ区切り複数可）, `ユニットID`（カンマ区切り複数可）, `サムネイル（ファイル名）`（例: `1.webp` → `THUMB_BASE_URL` と結合）
+   - `ID` (`C0001`〜), `名前`, `No`（表示順・SideM 1〜54 等）, `年齢`, `年齢（特殊表記）`, `キャラクタータイプ`, `ブランドID`（カンマ区切り複数可）, `ユニットID`（カンマ区切り複数可）, `サムネイル（ファイル名）`（フォルダを含む相対パス。例: `sidem/1.webp`、先頭スラッシュなし → `THUMB_BASE_URL` と結合。`..` や絶対 URL は無視）
 2. **`ブランド` シート**
    - `ブランドID` (`B01`〜), `名前`, `略称（タグ）`, `カラーコード` (`#rrggbb`), `No`
 3. **`ユニット` シート**
@@ -1176,4 +1176,4 @@ npm run images:sync:costumes -- --upload
 #### 個人管理用 GAS アプリ・サムネイル配信基盤（`gas/call-table-admin/`・`thumb-host/`）
 
 - **個人管理用 GAS アプリ (`gas/call-table-admin/`)**: 呼称レコード作成 (`Seed.gs`)・管理用検索 UI (`searchui.html`) を持つ `clasp` プロジェクトです。シートへの書き込み権限を持つため、`appsscript.json` は必ず `access: "MYSELF"` を維持します。セットアップ・`clasp push`・スクリプトプロパティ設定の手順は [`gas/call-table-admin/README.md`](../gas/call-table-admin/README.md) を参照してください。
-- **サムネイル配信基盤 (`thumb-host/`)**: Cloudflare Workers 静的アセット (`workers.dev/thumbs`) 用の `wrangler.jsonc`・`public/robots.txt`・`public/_headers` を同梱しています。実サムネイル画像は `.gitignore` で除外し、手元での変換・命名チェック・デプロイには `npm run thumbs:prepare` / `npm run thumbs:check` / `npm run thumbs:deploy` (`scripts/prepare-thumbs.mjs`) を使用します。詳細は [`thumb-host/README.md`](../thumb-host/README.md) を参照してください。
+- **サムネイル配信基盤 (`thumb-host/`)**: Cloudflare Workers 静的アセット (`workers.dev/thumbs`) 用の `wrangler.jsonc`・`public/robots.txt`・`public/_headers` を同梱しています。実サムネイル画像は `.gitignore` で除外し、ブランド別フォルダ（`thumbs/<brand-slug>/<No>.webp`。例: `thumbs/sidem/1.webp`）に配置します。手元での変換・命名チェック・デプロイには `npm run thumbs:prepare -- --src <dir> --brand <slug>` / `npm run thumbs:check` / `npm run thumbs:deploy` (`scripts/prepare-thumbs.mjs`) を使用します（`--brand` 必須・`thumbs/` 直下は不可）。slug 対応表（SideM → `sidem`、シンデレラガールズ → `cinderella`、ミリオンライブ → `million`、シャイニーカラーズ → `shinycolors`。後から追加可）など詳細は [`thumb-host/README.md`](../thumb-host/README.md) を参照してください。`THUMB_BASE_URL`（末尾 `/thumbs`）は従来どおりです。
