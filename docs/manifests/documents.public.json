@@ -1,0 +1,7 @@
+{
+ "db": "documents",
+ "generatedAt": "2026-12-02T19:46:42.016Z",
+ "note": "path は R2 バケット内のキー。bytes が null のものは未取得",
+ "visibility": "public",
+ "files": []
+}

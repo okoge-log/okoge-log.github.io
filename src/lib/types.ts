@@ -261,3 +261,26 @@ export interface CostumeTypeEntry {
   imageCount: number;
   publicImages: Record<string, string>;
 }
+
+/** 資料関係DB (背景・設定資料・アイテム・称号など)。画像は本文の画像ブロック (公開範囲ごとに別管理) */
+export interface DocumentEntry {
+  id: string;
+  name: string;
+  /** 区分 (元DBの「シリーズ」テキスト列。称号 / LINK / ホワイトデー2022 など) */
+  category: string;
+  seriesIds: string[];
+  tags: string[];
+  media: string[];
+  characters: string[];
+  units: string[];
+  relatedCharacters: string[];
+  costumeName: string;
+  text: string;
+  note: string;
+  url: string;
+  imageCredit: string;
+  order: number;
+  date: string;
+  imageCount: number;
+  publicImages: Record<string, string>;
+}

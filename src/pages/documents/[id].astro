@@ -1,0 +1,96 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CostumeGallery from '../../components/CostumeGallery.astro';
+import LocalImagePanel from '../../components/LocalImagePanel.astro';
+import { loadCharactersAtBuild } from '../../lib/characters';
+import { loadDocumentsAtBuild } from '../../lib/documents-bundled';
+import { thumbnailByName } from '../../lib/thumbnail';
+import { withBase } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const [documents, characters] = await Promise.all([loadDocumentsAtBuild(), loadCharactersAtBuild()]);
+  const charId = new Map(characters.map((c) => [c.name, c.id]));
+  return documents.map((entry) => ({
+    params: { id: entry.id },
+    props: {
+      entry,
+      charId,
+      sameCategory: entry.category ? documents.filter((d) => d.category === entry.category && d.id !== entry.id).length : 0,
+    },
+  }));
+}
+
+const { entry, charId, sameCategory } = Astro.props;
+const q = (k: string, v: string) => withBase(`/documents/?${k}=${encodeURIComponent(v)}`);
+---
+
+<BaseLayout title={entry.name} description={entry.text.replace(/\s+/g, ' ').slice(0, 120) || `${entry.name}の資料`}>
+  <article class="mx-auto max-w-4xl">
+    <p class="mb-4 text-sm"><a href={withBase('/documents/')}>&larr; 資料一覧へ戻る</a></p>
+
+    <header class="mb-6">
+      <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
+        {entry.media.map((m) => <a href={q('media', m)}>{m}</a>)}
+        {entry.tags.map((t) => <a href={q('tag', t)} class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800 no-underline">{t}</a>)}
+      </p>
+      <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+    </header>
+
+    <dl class="card mb-8 grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">
+      {
+        entry.category && (
+          <div>
+            <dt class="mb-1 text-xs font-medium text-stone-500">区分</dt>
+            <dd><a href={q('category', entry.category)} class="chip no-underline">{entry.category}</a>{sameCategory > 0 && <span class="ml-2 text-xs text-stone-500">同じ区分 {sameCategory} 件</span>}</dd>
+          </div>
+        )
+      }
+      {
+        entry.characters.length > 0 && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">キャラクター</dt>
+            <dd class="flex flex-wrap items-center gap-2">
+              {entry.characters.map((n) => (
+                <span class="inline-flex items-center gap-1.5">
+                  <a href={q('character', n)} class="chip gap-1.5 !pl-1.5 no-underline">
+                    {thumbnailByName(n) && <img src={thumbnailByName(n)} alt="" width="20" height="20" class="h-5 w-5 rounded-full bg-white object-cover" />}
+                    {n}
+                  </a>
+                  {charId.get(n) && <a class="text-[11px]" href={withBase(`/characters/${encodeURIComponent(charId.get(n)!)}/`)}>プロフィール</a>}
+                </span>
+              ))}
+            </dd>
+          </div>
+        )
+      }
+      {entry.units.length > 0 && <div><dt class="mb-1 text-xs font-medium text-stone-500">ユニット</dt><dd class="flex flex-wrap gap-1.5">{entry.units.map((u) => <a href={q('unit', u)} class="chip no-underline">{u}</a>)}</dd></div>}
+      {entry.costumeName && <div><dt class="mb-1 text-xs font-medium text-stone-500">衣装名</dt><dd>{entry.costumeName}</dd></div>}
+      {entry.relatedCharacters.length > 0 && <div><dt class="mb-1 text-xs font-medium text-stone-500">関連キャラクター</dt><dd class="flex flex-wrap gap-1.5">{entry.relatedCharacters.map((n) => <span class="chip">{n}</span>)}</dd></div>}
+      {entry.text && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">テキスト</dt><dd class="whitespace-pre-line rounded-lg bg-stone-50 p-3 leading-relaxed">{entry.text}</dd></div>}
+      {entry.note && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">備考</dt><dd class="whitespace-pre-line">{entry.note}</dd></div>}
+      {entry.imageCredit && <div><dt class="mb-1 text-xs font-medium text-stone-500">画像提供</dt><dd>{entry.imageCredit}</dd></div>}
+      {
+        /^https?:\/\//.test(entry.url) && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">外部リンク</dt>
+            <dd>
+              <a href={entry.url} target="_blank" rel="noopener noreferrer">{entry.url}<span aria-hidden="true"> ↗</span></a>
+              <span class="ml-2 text-xs text-stone-500">第三者サイトです。リンク先が閲覧できなくなる場合があります。</span>
+            </dd>
+          </div>
+        )
+      }
+    </dl>
+
+    <CostumeGallery db="documents" id={entry.id} count={entry.imageCount} publicImages={entry.publicImages} alt={entry.name} />
+    {entry.imageCount > 0 && <LocalImagePanel prefix="local" privateNote rule="ファイル名とキーの一致(<行ID>_<連番>.webp など。下の行IDを参照)で自動的に紐づけます。" />}
+    {entry.imageCount > 0 && <p class="-mt-4 mb-8 text-xs text-stone-500">行ID: <code>{entry.id}</code>(ファイル名の例: <code>{entry.id}_1.webp</code>、または <code>{entry.id}/1.webp</code>)</p>}
+
+    <p class="text-xs leading-relaxed text-stone-500">非公式の個人まとめです。資料名・テキスト・画像などの権利は各権利者に帰属します。</p>
+  </article>
+</BaseLayout>
+
+<script>
+  import { initGalleryLocal } from '../../scripts/gallery-local';
+  initGalleryLocal();
+</script>

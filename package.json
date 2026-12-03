@@ -18,6 +18,9 @@
     "import:costumes": "node scripts/import-notion-costumes.mjs",
     "images:costumes": "node scripts/import-notion-costumes.mjs --images all --images-only",
     "images:costumes:sample": "node scripts/import-notion-costumes.mjs --images sample --images-only",
+    "import:documents": "node scripts/import-notion-documents.mjs",
+    "images:documents": "node scripts/import-notion-documents.mjs --images all --images-only",
+    "images:documents:sample": "node scripts/import-notion-documents.mjs --images sample --images-only",
     "import:stories": "node scripts/import-notion-stories.mjs",
     "thumbnails": "node scripts/apply-thumbnails.mjs",
     "verify:private": "node scripts/verify-no-private-images.mjs"
