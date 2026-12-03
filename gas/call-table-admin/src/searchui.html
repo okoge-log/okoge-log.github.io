@@ -83,7 +83,7 @@
 <body>
   <div class="sticky-bar">
     <div class="bar-left">
-      <a id="linkIndex" class="link-btn" href="?page=index">メニュー</a>
+      <a id="linkIndex" class="link-btn" target="_top" href="?page=index">メニュー</a>
       <button id="searchBtn" class="btn btn-primary" type="button">検索する</button>
       <button id="clearBtn" class="btn" type="button">条件リセット</button>
     </div>
@@ -141,7 +141,7 @@
 
   <script>
     (function () {
-      var APP_URL = <?= JSON.stringify(appUrl) ?>;
+      var APP_URL = <?!= JSON.stringify(appUrl) ?>;
       if (APP_URL) document.getElementById('linkIndex').setAttribute('href', APP_URL + '?page=index');
 
       var COL_LABELS = ['呼ぶ側', '呼ばれる側', '呼び方', '呼ばれ方', '年齢差'];
