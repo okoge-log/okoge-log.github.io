@@ -58,6 +58,8 @@ clasp push
 | `SPREADSHEET_ID` | 準備した Google スプレッドシートの ID |
 | `THUMB_BASE_URL` | サムネイル画像の基準 URL（例: `https://idolmaster-thumbs.<subdomain>.workers.dev/thumbs`。末尾スラッシュなし） |
 
+> スプレッドシート `キャラクター` シートの `サムネイル（ファイル名）` 列には、ブランド別フォルダを含む相対パス（例: `sidem/1.webp`、先頭スラッシュなし）を記載します。`THUMB_BASE_URL + "/" + 相対パス` で URL を組み立て、`..` を含むパス・絶対 URL は無視されます。配置規則と slug 対応表は [`thumb-host/README.md`](../../thumb-host/README.md) を参照してください。
+
 ※ 移行確認後、旧 Notion 版の `NOTION_TOKEN` や `DATABASE_ID_*` は削除して問題ありません。
 
 ### 4. 動作確認と本番デプロイ
