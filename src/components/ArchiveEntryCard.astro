@@ -18,6 +18,8 @@ const iconSvg = item.icon
     )
   : undefined;
 
+const title = item.officialTitle ?? item.label;
+
 const baseCls = 'group no-underline transition hover:border-slate-500';
 const variantCls = {
   hero: 'flex h-full flex-col justify-between rounded-xl border border-slate-300 bg-white p-6 shadow-sm hover:-translate-y-0.5 hover:shadow sm:p-8',
@@ -34,7 +36,7 @@ const variantCls = {
         {iconSvg && (
           <span aria-hidden="true" class="text-slate-500 transition group-hover:text-slate-800" set:html={iconSvg} />
         )}
-        <span class="text-sm font-bold text-slate-800 group-hover:text-slate-950">{item.label}</span>
+        <span class="text-sm font-bold text-slate-800 group-hover:text-slate-950">{title}</span>
         <span aria-hidden="true" class="ml-auto text-sm text-slate-400 transition group-hover:text-slate-700">
           &rarr;
         </span>
@@ -54,7 +56,7 @@ const variantCls = {
             variant === 'hero' ? 'text-xl sm:text-2xl' : 'text-base',
           ]}
         >
-          <span>{item.label}</span>
+          <span>{title}</span>
           <span
             aria-hidden="true"
             class="text-sm text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-700"

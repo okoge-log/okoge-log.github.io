@@ -61,25 +61,24 @@ const intro =
   {/* 12 DB 入口グリッド */}
   <section class="mt-10" aria-labelledby="archive-dbs-heading">
     <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-      <h2 id="archive-dbs-heading" class="text-lg font-bold text-slate-900">データベース一覧</h2>
+      <h2 id="archive-dbs-heading" class="text-lg font-bold text-slate-900">コンテンツ</h2>
     </div>
 
     <div class="space-y-8">
       {siteConfig.archiveEntrySections.map((section, index) => (
         <div
           class:list={[
-            'grid gap-3.5',
-            section.blocks.some((block) => block.hero) ? 'lg:grid-cols-3' : 'sm:grid-cols-2',
+            'grid gap-3.5 sm:grid-cols-2',
             index > 0 && 'border-t border-slate-200 pt-8',
           ]}
         >
           {section.blocks.map((block) => (
-            <div class:list={['flex flex-col gap-2.5', block.hero && 'lg:col-span-2', block.rightColumn && 'sm:col-start-2']}>
+            <div class:list={['flex min-w-0 flex-col gap-2.5', block.rightColumn && 'sm:col-start-2']}>
               <div class="flex-1">
                 <ArchiveEntryCard item={cardOf(block.main)} variant={block.hero ? 'hero' : 'normal'} />
               </div>
               {block.subs && (
-                <ul class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+                <ul class="grid gap-2.5">
                   {block.subs.map((href) => (
                     <li>
                       <ArchiveEntryCard item={cardOf(href)} variant="sub" />
