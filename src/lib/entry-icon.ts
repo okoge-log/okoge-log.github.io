@@ -25,8 +25,8 @@ export const STORY_SUMMARY_ICON_PATH = '/icons/dictionary.svg';
 export const MAGAZINE_MAJOR = '雑誌';
 export const REAL_EVENT_MAJOR = 'リアルイベント';
 
-/** 漫画アイコンの色 (漫画カードの帯・バッジと同じ紫) */
-export const MANGA_ICON_COLOR = '#7c3aed';
+/** 漫画アイコンの色 (漫画カードの帯・バッジと同じセピア。global.css の --color-manga-600) */
+export const MANGA_ICON_COLOR = '#7a5a38';
 
 /** ストーリーのカテゴリ (元データの名前でも表示名でも可) から、種別アイコンを決める */
 export function storyIconKey(categories: readonly string[]): EntryIconKey {

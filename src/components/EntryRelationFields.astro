@@ -1,0 +1,79 @@
+---
+/**
+ * ストーリー詳細・漫画詳細で共通の「登場キャラクター / 登場ユニット / シリーズ」の項目 (dl の中に置く)。
+ * キャラ・ユニットのチップの行き先はプロフィール(詳細)ページ。ページが無い名前だけ、一覧の絞り込みにする。
+ */
+import { thumbnailByName } from '../lib/thumbnail';
+import { categoryClass } from '../lib/notion-colors';
+import { withBase } from '../lib/url';
+import type { UnitEntry } from '../lib/types';
+
+interface Props {
+  characters: string[];
+  /** キャラクターのチップに「ピックアップ」を添える名前 (ストーリーだけが渡す) */
+  pickupCharacters?: string[];
+  units: string[];
+  series: { id: string; name: string }[];
+  charId: Map<string, string>;
+  unitId: Map<string, string>;
+  unitByName: Map<string, UnitEntry>;
+  /** プロフィールページが無いときの行き先 (一覧の絞り込み) の組み立て */
+  filterHref: (key: string, value: string) => string;
+}
+
+const { characters, pickupCharacters = [], units, series, charId, unitId, unitByName, filterHref } = Astro.props;
+const characterHref = (name: string) => (charId.get(name) ? withBase(`/characters/${encodeURIComponent(charId.get(name)!)}/`) : filterHref('character', name));
+const unitHref = (name: string) => (unitId.get(name) ? withBase(`/units/${encodeURIComponent(unitId.get(name)!)}/`) : filterHref('unit', name));
+---
+
+{
+  characters.length > 0 && (
+    <div class="sm:col-span-2">
+      <dt class="mb-1 text-xs font-medium text-stone-500">登場キャラクター</dt>
+      <dd>
+        <ul class="flex flex-wrap gap-1.5">
+          {characters.map((name) => (
+            <li class="inline-flex items-center gap-1">
+              <a href={characterHref(name)} class="chip gap-1.5 !pl-1.5 no-underline">
+                {thumbnailByName(name) && <img src={thumbnailByName(name)} alt="" width="20" height="20" loading="lazy" class="h-5 w-5 rounded-full bg-white object-cover" />}
+                {name}
+                {pickupCharacters.includes(name) && <span class="text-[10px] text-accent-700">ピックアップ</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </dd>
+    </div>
+  )
+}
+{
+  units.length > 0 && (
+    <div class="sm:col-span-2">
+      <dt class="mb-1 text-xs font-medium text-stone-500">登場ユニット</dt>
+      <dd class="flex flex-wrap gap-1.5">
+        {units.map((u) => (
+          <a href={unitHref(u)} class="chip no-underline">
+            <span class={`mr-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full border ${categoryClass(unitByName.get(u)?.color)}`} aria-hidden="true" />
+            {u}
+          </a>
+        ))}
+      </dd>
+    </div>
+  )
+}
+{
+  series.length > 0 && (
+    <div class="sm:col-span-2">
+      <dt class="mb-1 text-xs font-medium text-stone-500">シリーズ</dt>
+      <dd>
+        <ul class="flex flex-wrap gap-1.5">
+          {series.map((s) => (
+            <li>
+              <a href={withBase(`/series/${encodeURIComponent(s.id)}/`)} class="chip no-underline">{s.name}</a>
+            </li>
+          ))}
+        </ul>
+      </dd>
+    </div>
+  )
+}
