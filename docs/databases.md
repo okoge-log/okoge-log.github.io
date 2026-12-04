@@ -705,6 +705,30 @@ rclone copy "$IMAGE_OUT_DIR/private/" r2:okoge-private/ --progress
 ### 外部リンク・第三者著作物
 
 - 「アーカイブURL」は漫画の閲覧先(第三者サイト)で、詳細ページに「アーカイブ(外部サイト)」として別タブ(`rel="noopener noreferrer"`)で開くリンクを出します。ドメイン内訳: asobistory.asobistore.jp 2,192 / idolmaster-official.jp 150 / x.com 66。リンク切れの死活確認は未実施です(`check:links` の対象には未追加)
+
+
+### 漫画 × X ポストの自動紐づけ (`xPostUrl`)
+
+メディアが「ポプマス」「サイスタ」の漫画 (2026-12-05 時点で 244 件: ポプマス 94 / サイスタ 150) に、公式アカウントの漫画投稿 (X のポスト) へのリンクを設定します。画像・本文は転載せず、**ポストの URL だけ**を持ちます。
+
+| メディア | 公式アカウント | 本文の目印 |
+|---|---|---|
+| ポプマス | [@imas_poplinks](https://x.com/imas_poplinks) | 「ポプマスまんが更新」 |
+| サイスタ | [@SideM_GS](https://x.com/SideM_GS) | 「よんこまさいどえむ」 |
+
+- 現状の把握: ポプマス 66 件は、アーカイブURLに既に `x.com/imas_poplinks/status/...` が入っています (これを X リンクとして扱い、上書きしません)。サイスタ 150 件のアーカイブURLは公式サイト `idolmaster-official.jp/sidem/comic` です。日付 (`date`) は `YYYY-MM-DD` が 219 件、空が 25 件 (第○話『…』だけの名前のポプマス漫画で、日付がないため紐づけ対象外)
+- 保存先: **`src/data/manga-x-links.json`** (コミットされる対応表 `{ "links": { "<漫画ID>": { "url", "postedAt", "account", "method" } } }`)。漫画データ `manga.json` は `import:manga` が毎回作り直し、シート/Notion へ書き戻す権限も前提にしないため、別ファイルにしてビルド時に `xPostUrl` として合成します (`mergeMangaXLinks`。`/data/manga.json` の配信と `loadMangaAtBuild` の両方)。**漫画データ側に `xPostUrl` (手動入力) があればそちらが優先**で、対応表の行を消せば取り消せます
+- 自動化: `npm run sync:manga-x` (`scripts/sync-manga-x-links.mjs`)。環境変数 **`X_BEARER_TOKEN`** (X API v2 のベアラートークン) があるときだけ動き、無ければ何もせず正常終了します。GitHub Actions は `.github/workflows/sync-manga-x-links.yml` (毎週月曜 04:00 JST と手動実行。シークレット `X_BEARER_TOKEN` を登録。差分があるときだけ PR を作成)
+  - `--fixture <file>`: API の代わりに JSON のポストを使う (手元確認・テスト用。`tests/fixtures/manga-x-posts.json`) / `--dry-run`: ファイルを書かない / `--endpoint search`: 全期間検索
+- 取得元 (`scripts/lib/x-posts-source.mjs`): 公式 API だけを使います (スクレイピング・認証回避はしません)。既定の `timeline` (`GET /2/users/:id/tweets`) は**直近 3,200 件までしか遡れない**ため、古い漫画は取れない場合があります。その場合は `--endpoint search` (`GET /2/tweets/search/all`。対応する契約プランが必要) を使います。取得範囲より前の漫画は「範囲外」として記録します
+- 紐づけ規則 (`src/lib/manga-x-links.ts`・純粋関数・`tests/manga-x-links.test.mjs`)
+  1. 対象は「ポプマス」「サイスタ」の漫画で、日付が `YYYY-MM-DD` のもの。既に X のリンクがある漫画は触らない
+  2. 候補は、公式アカウントのポストで、本文に目印を含み、**投稿日 (JST 換算) が漫画の日付と同じ**もの。前後 1 日のポストは話数かタイトルが一致するときだけ
+  3. 本文の「第N話」が漫画と食い違う候補は外す。タイトル (「」『』の中) 一致 2 点 + 話数一致 1 点で、唯一の最高点なら採用 (`method`: `episode+title` / `title` / `episode`)
+  4. 一致の手がかりが無いときは、同じ日・同じ媒体の漫画も候補ポストも 1 件ずつのときだけ採用 (`date-unique`)
+  5. それ以外 (同点の候補が複数・同じポストが複数の漫画に当たる など) は**設定せず**、`src/data/manga-x-links.review.json` に「要確認」として候補 URL つきで出力
+- 表示: 一覧カード下部と詳細ページに「Xの投稿へ」(別タブ・`rel="noopener noreferrer"`)。アーカイブURLが X のポストそのものの漫画は、「Xの投稿へ」に一本化します (アーカイブの枠は出さない)
+- 制約: `PUBLIC_GAS_MANGA_API_URL` を使う場合、一覧 (クライアント側の取得) には対応表が合成されません (ビルド時に生成する詳細ページには合成されます)。API 側に `xPostUrl` 列を持たせるか、静的 JSON を使ってください
 - **壊れたURLが1件**あります(`9029af580a67`: 元の値 `er/r2zmgkdzeo4w38y/520/1`。先頭が欠けた相対パス)。勝手に補正せず、リンクにせず元の値を表示しています
 - 漫画のタイトル・あらすじ・画像は公式コンテンツで、権利は各権利者に帰属します。作品本体はこのサイトに掲載していません
 

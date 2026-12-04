@@ -413,6 +413,8 @@ export interface MangaEntry {
   note: string;
   /** 外部サイト (第三者) のアーカイブへのリンク */
   archiveUrl: string;
+  /** 公式アカウントの漫画投稿 (X のポスト) への URL。手動入力、または src/data/manga-x-links.json の自動紐づけ */
+  xPostUrl: string;
   date: string;
   order: number;
 }

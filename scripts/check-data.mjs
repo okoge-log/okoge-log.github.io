@@ -259,6 +259,24 @@ async function main() {
   summarizeMisses('個別ライト→未登録キャラクター名', lightItemMissingChar);
   summarizeMisses('個別ライト→未登録ユニット名', lightItemMissingUnit);
 
+  // 漫画 × X ポストの対応表 (src/data/manga-x-links.json)
+  const xLinksRes = await readData('manga-x-links.json');
+  if (xLinksRes) {
+    const mangaIds = new Set((loaded.get('manga.json') || []).map((m) => m.id));
+    const mangaById = new Map((loaded.get('manga.json') || []).map((m) => [m.id, m]));
+    const badLinks = [];
+    const missingManga = [];
+    const overridden = [];
+    for (const [id, link] of Object.entries(xLinksRes.data?.links ?? {})) {
+      if (!normalizeXPostUrl(link?.url)) badLinks.push(`${id}:${link?.url}`);
+      if (!mangaIds.has(id)) missingManga.push(id);
+      else if (normalizeXPostUrl(mangaById.get(id).xPostUrl) || normalizeXPostUrl(mangaById.get(id).archiveUrl)) overridden.push(id);
+    }
+    if (badLinks.length) fail(`manga-x-links.json: 不正なポスト URL が ${badLinks.length} 件 (${badLinks.slice(0, 5).join(', ')})`);
+    summarizeMisses('漫画×Xポスト対応表→未登録の漫画ID', missingManga);
+    summarizeMisses('漫画×Xポスト対応表: 漫画側に既に X のリンクがある (対応表は使われない)', overridden);
+  }
+
   // カテゴリの色 (未設定カテゴリの通知)
   const catColorsRes = await readData('category-colors.json');
   if (catColorsRes && Array.isArray(catColorsRes.data?.colors)) {

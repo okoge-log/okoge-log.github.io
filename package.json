@@ -24,6 +24,7 @@
     "images:documents": "node scripts/import-notion-documents.mjs --images all --images-only",
     "images:documents:sample": "node scripts/import-notion-documents.mjs --images sample --images-only",
     "import:manga": "node scripts/import-notion-manga.mjs",
+    "sync:manga-x": "node scripts/sync-manga-x-links.mjs",
     "images:manga": "node scripts/import-notion-manga.mjs --images all --images-only",
     "images:manga:sample": "node scripts/import-notion-manga.mjs --images sample --images-only",
     "import:music": "node scripts/import-notion-music.mjs",
