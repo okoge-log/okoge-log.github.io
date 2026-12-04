@@ -237,7 +237,9 @@ export const siteConfig = {
   mangaApiUrl: clean(env.PUBLIC_GAS_MANGA_API_URL),
   mangaAuthorsApiUrl: clean(env.PUBLIC_GAS_MANGA_AUTHORS_API_URL),
   mangaPageSize: 30,
+  /** 呼称表: 最初の表示件数(カード数)と、1回の追加件数 (広い画面 / 狭い画面) */
   callTablePageSize: 50,
+  callTableMobilePageSize: 30,
   lightsApiUrl: clean(env.PUBLIC_GAS_LIGHTS_API_URL),
   lightItemsApiUrl: clean(env.PUBLIC_GAS_LIGHT_ITEMS_API_URL),
   lightsPageSize: 40,

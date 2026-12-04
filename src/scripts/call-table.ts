@@ -26,6 +26,7 @@ import {
 } from '../lib/call-table-quick';
 import { CHAR_ROLE_LABELS, CHAR_ROLES, DEFAULT_CHAR_ROLE, charChoices, isCharRole, type CharRole } from '../lib/call-table-role';
 import { splitLinks } from '../lib/linkify';
+import { pickCount } from '../lib/progressive-list';
 import { callSortKey, compareCallSortKey, type CallSortKey } from '../lib/call-table-sort';
 import { formatCallAgeDiff, normalizeCallTableDataset } from '../lib/normalize';
 import { thumbnailByName } from '../lib/thumbnail';
@@ -465,9 +466,16 @@ export async function initCallTable(): Promise<void> {
   let prevQuickActive = false;
   const unitsWithBrand = units.map((u) => ({ id: u.id, brandIds: effectiveUnitBrandIds(u, charMaster) }));
 
+  const cfg = $('ct-config').dataset;
+  const loadCount = pickCount(
+    window.matchMedia('(min-width: 640px)').matches,
+    Number(cfg.pageSize) || siteConfig.callTablePageSize,
+    Number(cfg.mobilePageSize) || siteConfig.callTableMobilePageSize,
+  );
+
   const { render, setState } = createListPage<PreparedCall>({
     items: prepared,
-    pageSize: Number($('ct-config').dataset.pageSize) || siteConfig.callTablePageSize,
+    pageSize: loadCount,
     haystack: (p) => p.haystack,
     renderItem: itemHtml,
     searchEl: $<HTMLInputElement>('ct-search'),
@@ -619,10 +627,16 @@ export async function initCallTable(): Promise<void> {
     bannerEl: $('ct-banner'),
     summaryEl: $('ct-summary'),
     countEl: $('ct-count'),
-    countLabel: (m, t) => (m === t ? `全 ${t.toLocaleString()} 組` : `${m.toLocaleString()} 組ヒット(全 ${t.toLocaleString()} 組)`),
+    countLabel: (m, t) => (m === t ? `全 ${t} 件` : `${m} 件ヒット(全 ${t} 件)`),
     gridEl: $('ct-grid'),
     emptyEl: $('ct-empty'),
-    pagerEl: $('ct-pagination'),
+    progressive: {
+      initial: loadCount,
+      step: loadCount,
+      footerEl: $('ct-more'),
+      statusEl: $('ct-more-status'),
+      moreEl: $<HTMLButtonElement>('ct-more-btn'),
+    },
     copyEl: $<HTMLButtonElement>('ct-copy-url'),
     resetEl: $('ct-reset'),
     sync: (changed, api) => {
