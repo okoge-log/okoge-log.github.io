@@ -98,7 +98,7 @@ const memberCard = (c: (typeof characters)[number]) => ({
       }
       <p><a href={withBase(`/characters/?unit=${encodeURIComponent(entry.name)}`)}>キャラクター一覧で「{entry.name}」を絞り込む &rarr;</a></p>
       <p><a href={withBase(`/songs/?unit=${encodeURIComponent(entry.name)}`)}>楽曲一覧で「{entry.name}」の楽曲を見る &rarr;</a></p>
-      <p><a href={withBase(`/lights/?unit=${encodeURIComponent(entry.name)}`)}>公式ライト一覧で「{entry.name}」のライトを見る &rarr;</a></p>
+      <p><a href={withBase(`/lights/?unit=${encodeURIComponent(entry.name)}`)}>公式コンサートライト一覧で「{entry.name}」のライトを見る &rarr;</a></p>
     </div>
 
     <nav class="mt-10 grid grid-cols-2 gap-3 text-sm" aria-label="前後のユニット">
