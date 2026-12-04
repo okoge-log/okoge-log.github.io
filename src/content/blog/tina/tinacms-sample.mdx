@@ -35,5 +35,14 @@ h4 は目次には出ません。h3 の下で話題を細かく分けたいと�
 />
 
 <Details summary="ネタバレを見る">
-  折りたたまれた内容です。
+  折りたたまれた内容です。<Big text="折りたたみ内の大文字" />も使えます。
+
+  <Figure src="/images/blog/blog-sample-1.svg" alt="折りたたみ内のサンプル画像" caption="折りたたみ内のキャプション付き画像" />
+
+  <ImageRow
+    images={[
+      { src: "/images/blog/blog-sample-1.svg", alt: "折りたたみ内の左", caption: "左" },
+      { src: "/images/blog/blog-sample-2.svg", alt: "折りたたみ内の右", caption: "右" }
+    ]}
+  />
 </Details>

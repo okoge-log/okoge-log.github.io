@@ -404,6 +404,8 @@ git add -A && git commit -m "語録まとめを更新" && git push
 3. 「ブログ記事 (Tina 用 / MDX)」から `src/content/blog/tina/*.mdx` を作成・編集します。目次は `toc`、独自ブロックは `Figure` / `ImageRow` / `Details` / `Big` です。
    - 見出しは H1〜H4 を選べます(ツールバーの見出しドロップダウン、`/` のスラッシュメニュー、行頭の `#### ` のどれでも H4 にできます)。設定は `tina/config.ts` の本文フィールド `overrides.headingLevels` です。H4 の見た目は `src/styles/global.css` の `.post-body h4` です。
    - 目次 (`toc`) は H2〜H3 だけから作られ、H4 は載りません。本文の見出しは、記事タイトルが H1 なので H2 から使うのがおすすめです。
+   - 独自ブロック(`Figure` / `ImageRow` / `Details` / `Big`)はスラッシュメニューには出ません。本文ツールバー右端の **Embed** から挿入し、挿入されたカードをクリック(または右端の `…` → **Edit**)して中身を入力します。`Details`(ネタバレ折りたたみ)の「折りたたむ内容」でも、同じく **Embed** から `Figure` / `ImageRow` / `Big` を入れられます(`Details` 自身の入れ子は不可)。
+   - 設定済みの画像(サムネイル・`Figure`・`ImageRow`)を後から差し替える方法は 3 通りあります。① プレビュー画像をクリックして Media Manager から選び直す(**Insert**)、② プレビュー上に新しい画像ファイルを直接ドラッグ＆ドロップしてアップロードする、③ 右横のゴミ箱アイコンで外してから再選択する。
 4. 画像は `/api/s3/*`(`tina/media/s3-route.ts`)経由で R2 にアップロードされます。このルートは `npm run tina:dev` のときだけ有効で、静的ビルドには含まれません(本番は `functions/api/s3/[[media]].ts`)。
 
 「既存ブログ記事 (.md)」は閲覧確認用です。Tina で保存すると `pubDate` の形式と箇条書き記号が書き換わるため、保存しないでください。
