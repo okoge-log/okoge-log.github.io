@@ -6,7 +6,7 @@ import { KIND_ORDER, type PreparedCostume, loadCostumeTypesClient, loadCostumesC
 import { coverOf, placeholderNote, privateImagesEnabled } from '../lib/image-visibility';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
-import { $, collator, esc } from './list-ui';
+import { $, collator, esc, progressiveOptions } from './list-ui';
 import { createListPage } from './list-page';
 
 export async function initCostumes(): Promise<void> {
@@ -89,7 +89,6 @@ export async function initCostumes(): Promise<void> {
 
   const page = createListPage<PreparedCostume>({
     items: costumes,
-    pageSize: Number($('c-config').dataset.pageSize) || siteConfig.costumesPageSize,
     haystack: (c) => c.haystack,
     renderItem: cardHtml,
     searchEl: $<HTMLInputElement>('c-search'),
@@ -122,10 +121,10 @@ export async function initCostumes(): Promise<void> {
     ],
     bannerEl: $('c-banner'),
     countEl: $('c-count'),
-    countLabel: (m, t, info) => (m === t ? `全 ${t} 件${info}` : `${m} 件ヒット(全 ${t} 件)${info}`),
+    countLabel: (m, t) => (m === t ? `全 ${t} 件` : `${m} 件ヒット(全 ${t} 件)`),
     gridEl: $('c-grid'),
     emptyEl: $('c-empty'),
-    pagerEl: $('c-pagination'),
+    progressive: progressiveOptions('c', Number($('c-config').dataset.pageSize) || siteConfig.costumesPageSize),
     copyEl: $<HTMLButtonElement>('c-copy'),
     resetEl: $('c-reset'),
   });

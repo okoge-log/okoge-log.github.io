@@ -1,7 +1,9 @@
 import { siteConfig } from '../config/site';
 import { INDEX_ROW_ORDER, KANA_ROWS, ROW_ALNUM, ROW_OTHER, normalizeText, type IndexRow } from '../lib/kana';
 import { bundledQuotes, categoryClass, loadQuotesMeta, normalizeQuotes, prepareQuotes, type PreparedQuote } from '../lib/quotes';
+import { createProgressiveView } from '../lib/progressive-view';
 import { thumbnailByName } from '../lib/thumbnail';
+import { progressiveOptions, returnToListTop } from './list-ui';
 import { withBase } from '../lib/url';
 
 type SortKey = 'new' | 'kana' | 'first-asc' | 'first-desc';
@@ -15,7 +17,6 @@ interface State {
   characters: Set<string>;
   year: string;
   sort: SortKey;
-  page: number;
 }
 
 const SORTS: SortKey[] = ['new', 'kana', 'first-asc', 'first-desc'];
@@ -65,9 +66,7 @@ export async function initQuotes(): Promise<void> {
   const resetEl = $('q-reset');
   const gridEl = $('q-grid');
   const emptyEl = $('q-empty');
-  const pagerEl = $('q-pagination');
   const errorEl = $('q-error');
-  const pageSize = Number($('q-config').dataset.pageSize) || 20;
 
   const { quotes, error } = await loadQuotes();
   if (error) {
@@ -103,7 +102,6 @@ export async function initQuotes(): Promise<void> {
     characters: new Set(),
     year: '',
     sort: 'new',
-    page: 1,
   };
 
   function readUrl(): void {
@@ -122,7 +120,6 @@ export async function initQuotes(): Promise<void> {
     state.year = years.includes(year) ? year : '';
     const sort = p.get('sort') as SortKey | null;
     state.sort = sort && SORTS.includes(sort) ? sort : 'new';
-    state.page = Math.max(1, Number.parseInt(p.get('page') ?? '1', 10) || 1);
     searchEl.value = state.q;
     bodyEl.checked = state.body;
     yearEl.value = state.year;
@@ -141,7 +138,6 @@ export async function initQuotes(): Promise<void> {
     set('character', [...state.characters].join(','));
     set('year', state.year);
     if (state.sort !== 'new') p.set('sort', state.sort);
-    if (state.page > 1) p.set('page', String(state.page));
     return p.toString();
   }
 
@@ -268,34 +264,6 @@ export async function initQuotes(): Promise<void> {
     charsSelectedEl.textContent = state.characters.size > 0 ? `(${state.characters.size}人選択中)` : '';
   }
 
-  function pageNumbers(current: number, total: number): (number | '…')[] {
-    const set = new Set([1, total, current - 1, current, current + 1].filter((n) => n >= 1 && n <= total));
-    const sorted = [...set].sort((a, b) => a - b);
-    const out: (number | '…')[] = [];
-    sorted.forEach((n, i) => {
-      if (i > 0 && n - sorted[i - 1] > 1) out.push('…');
-      out.push(n);
-    });
-    return out;
-  }
-
-  function renderPager(totalPages: number): void {
-    if (totalPages <= 1) {
-      pagerEl.innerHTML = '';
-      return;
-    }
-    const btn = (label: string, page: number, opts: { current?: boolean; disabled?: boolean; aria?: string } = {}) =>
-      `<button type="button" class="chip !px-3 !py-1.5 ${opts.disabled ? 'pointer-events-none opacity-40' : ''}" data-page="${page}" ${
-        opts.current ? 'aria-current="page" aria-pressed="true"' : ''
-      } ${opts.disabled ? 'disabled' : ''} aria-label="${opts.aria ?? `${page}ページ目`}">${label}</button>`;
-    pagerEl.innerHTML =
-      btn('‹ 前へ', state.page - 1, { disabled: state.page <= 1, aria: '前のページ' }) +
-      pageNumbers(state.page, totalPages)
-        .map((n) => (n === '…' ? '<span class="px-1 text-stone-400">…</span>' : btn(String(n), n, { current: n === state.page })))
-        .join('') +
-      btn('次へ ›', state.page + 1, { disabled: state.page >= totalPages, aria: '次のページ' });
-  }
-
   function cardHtml(item: PreparedQuote): string {
     const badges = item.categories
       .map(
@@ -330,26 +298,31 @@ export async function initQuotes(): Promise<void> {
 </li>`;
   }
 
-  function render(scrollToTop = false): void {
-    const list = sortList(quotes.filter((q) => matches(q)));
-    const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
-    state.page = Math.min(state.page, totalPages);
-    const start = (state.page - 1) * pageSize;
+  let currentList: PreparedQuote[] = [];
+  const view = createProgressiveView(
+    progressiveOptions('q', Number($('q-config').dataset.pageSize) || 20),
+    gridEl,
+    (from, to) => gridEl.insertAdjacentHTML('beforeend', currentList.slice(from, to).map(cardHtml).join('')),
+  );
+  let rendered = false;
 
-    const pageInfo = totalPages > 1 ? `(${state.page} / ${totalPages} ページ)` : '';
+  function render(): void {
+    const list = sortList(quotes.filter((q) => matches(q)));
     countEl.textContent =
       list.length === quotes.length
-        ? `全 ${quotes.length} 件${pageInfo}`
-        : `${list.length} 件ヒット(全 ${quotes.length} 件)${pageInfo}`;
+        ? `全 ${quotes.length} 件`
+        : `${list.length} 件ヒット(全 ${quotes.length} 件)`;
 
-    gridEl.innerHTML = list.slice(start, start + pageSize).map(cardHtml).join('');
+    gridEl.innerHTML = list.slice(0, view.reset(list.length)).map(cardHtml).join('');
+    currentList = list;
+    view.update();
     emptyEl.classList.toggle('hidden', list.length > 0);
     renderIndex();
     renderCategories();
     renderCharacters();
-    renderPager(totalPages);
     writeUrl();
-    if (scrollToTop) searchEl.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (rendered) returnToListTop(searchEl, gridEl);
+    rendered = true;
   }
 
   const reset = () => {
@@ -361,7 +334,6 @@ export async function initQuotes(): Promise<void> {
     state.characters.clear();
     state.year = '';
     state.sort = 'new';
-    state.page = 1;
     searchEl.value = '';
     bodyEl.checked = true;
     yearEl.value = '';
@@ -370,22 +342,18 @@ export async function initQuotes(): Promise<void> {
 
   searchEl.addEventListener('input', () => {
     state.q = searchEl.value.trim();
-    state.page = 1;
     render();
   });
   bodyEl.addEventListener('change', () => {
     state.body = bodyEl.checked;
-    state.page = 1;
     render();
   });
   yearEl.addEventListener('change', () => {
     state.year = yearEl.value;
-    state.page = 1;
     render();
   });
   sortEl.addEventListener('change', () => {
     state.sort = sortEl.value as SortKey;
-    state.page = 1;
     render();
   });
   indexEl.addEventListener('click', (e) => {
@@ -393,14 +361,12 @@ export async function initQuotes(): Promise<void> {
     if (!btn) return;
     state.row = (btn.dataset.row ?? '') as IndexRow | '';
     state.kana = '';
-    state.page = 1;
     render();
   });
   kanaEl.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-kana]');
     if (!btn) return;
     state.kana = btn.dataset.kana ?? '';
-    state.page = 1;
     render();
   });
   const toggle = (set: Set<string>, value: string) => (set.has(value) ? set.delete(value) : set.add(value));
@@ -408,21 +374,13 @@ export async function initQuotes(): Promise<void> {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-category]');
     if (!btn?.dataset.category) return;
     toggle(state.categories, btn.dataset.category);
-    state.page = 1;
     render();
   });
   charsEl.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-character]');
     if (!btn?.dataset.character) return;
     toggle(state.characters, btn.dataset.character);
-    state.page = 1;
     render();
-  });
-  pagerEl.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-page]');
-    if (!btn || btn.disabled) return;
-    state.page = Number(btn.dataset.page) || 1;
-    render(true);
   });
   resetEl.addEventListener('click', () => {
     reset();

@@ -1,4 +1,5 @@
 ---
+import ProgressiveFooter from '../../components/ProgressiveFooter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import MusicTabs from '../../components/MusicTabs.astro';
@@ -68,7 +69,7 @@ import { albumsVersion, songsVersion } from '../../lib/music-bundled';
   <div id="s-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
   <ul id="s-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
   <p id="s-empty" class="hidden py-12 text-center text-stone-500">条件に一致する楽曲はありません。</p>
-  <nav id="s-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+  <ProgressiveFooter prefix="s" />
 
   <div class="mt-10" id="s-config" data-page-size={siteConfig.songsPageSize} data-version={songsVersion()} data-albums-version={albumsVersion()} data-creators-version={songsVersion()}>
     <MusicNotice />

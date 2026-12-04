@@ -4,7 +4,7 @@ import { type PreparedManga, loadMangaClient, prepareManga } from '../lib/manga'
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { createListPage } from './list-page';
-import { $, collator, esc } from './list-ui';
+import { $, collator, esc, progressiveOptions } from './list-ui';
 
 const dateLabel = (d: string): string => (d ? `${d.slice(0, 7).replace('-', '年')}月` : '');
 
@@ -65,7 +65,6 @@ export async function initManga(): Promise<void> {
   const firstChar = (m: PreparedManga) => charOrder.get((m.mainCharacters[0] ?? m.characters[0]) ?? '') ?? 999;
   createListPage<PreparedManga>({
     items: manga,
-    pageSize: Number($('m-config').dataset.pageSize) || siteConfig.mangaPageSize,
     haystack: (m) => m.haystack,
     renderItem: itemHtml,
     searchEl: $<HTMLInputElement>('m-search'),
@@ -94,10 +93,10 @@ export async function initManga(): Promise<void> {
     hidden: [{ param: 'series', test: (m, id) => m.seriesIds.includes(id), describe: (id) => `シリーズ: ${esc(seriesNameById.get(id) ?? id)}` }],
     bannerEl: $('m-banner'),
     countEl: $('m-count'),
-    countLabel: (m, t, info) => (m === t ? `全 ${t.toLocaleString()} 件${info}` : `${m.toLocaleString()} 件ヒット(全 ${t.toLocaleString()} 件)${info}`),
+    countLabel: (m, t) => (m === t ? `全 ${t.toLocaleString()} 件` : `${m.toLocaleString()} 件ヒット(全 ${t.toLocaleString()} 件)`),
     gridEl: $('m-grid'),
     emptyEl: $('m-empty'),
-    pagerEl: $('m-pagination'),
+    progressive: progressiveOptions('m', Number($('m-config').dataset.pageSize) || siteConfig.mangaPageSize),
     copyEl: $<HTMLButtonElement>('m-copy'),
     resetEl: $('m-reset'),
   });

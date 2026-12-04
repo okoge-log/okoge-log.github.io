@@ -6,14 +6,13 @@ import { compareStoriesNewest, compareStoriesOldest } from '../lib/story-sort';
 import { categoryStyle, colorDot } from '../lib/category-color';
 import { detailColor, detailLabels, detailLabelOf, detailsOf, majorColor, majorNames, majorsOf } from '../lib/story-categories';
 import { YES_NO_OPTIONS, cardSynopsis, hasArchive, hasStill, matchYesNo, relatedLabel, searchText, seriesSearchWords, sortPaidTypes } from '../lib/story-search';
-import { pickCount } from '../lib/progressive-list';
 import { initStoryOpener } from './story-open';
 import { categoryClass } from '../lib/notion-colors';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { normalizeXPostUrl } from '../lib/x-post';
 import { stripLinks } from '../lib/rich-text';
-import { $, collator, esc } from './list-ui';
+import { $, collator, esc, progressiveOptions } from './list-ui';
 import { createListPage } from './list-page';
 
 const NONE = '__none';
@@ -119,15 +118,10 @@ export async function initStories(): Promise<void> {
   };
 
   const cfg = $('s-config').dataset;
-  const loadCount = pickCount(
-    window.matchMedia('(min-width: 640px)').matches,
-    Number(cfg.pageSize) || siteConfig.storiesPageSize,
-    Number(cfg.mobilePageSize) || siteConfig.storiesMobilePageSize,
-  );
+  const progressive = progressiveOptions('s', Number(cfg.pageSize) || siteConfig.storiesPageSize, Number(cfg.mobilePageSize) || siteConfig.storiesMobilePageSize);
 
   createListPage<PreparedStory>({
     items: stories,
-    pageSize: loadCount,
     haystack: (s) => searchable.get(s.id) ?? s.haystack,
     renderItem: cardHtml,
     searchEl: $<HTMLInputElement>('s-search'),
@@ -207,16 +201,10 @@ export async function initStories(): Promise<void> {
     bannerEl: $('s-banner'),
     summaryEl: $('s-summary'),
     countEl: $('s-count'),
-    countLabel: (m, t, info) => (m === t ? `全 ${t} 件${info}` : `${m} 件ヒット(全 ${t} 件)${info}`),
+    countLabel: (m, t) => (m === t ? `全 ${t} 件` : `${m} 件ヒット(全 ${t} 件)`),
     gridEl: $('s-grid'),
     emptyEl: $('s-empty'),
-    progressive: {
-      initial: loadCount,
-      step: loadCount,
-      footerEl: $('s-more'),
-      statusEl: $('s-more-status'),
-      moreEl: $<HTMLButtonElement>('s-more-btn'),
-    },
+    progressive,
     copyEl: $<HTMLButtonElement>('s-copy'),
     resetEl: $('s-reset'),
   });

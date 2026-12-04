@@ -4,7 +4,7 @@ import { coverOf } from '../lib/image-visibility';
 import { type PreparedAlbum, dateLabel, loadAlbumsClient, pickLink, prepareAlbums, thumbHtml } from '../lib/music';
 import { withBase } from '../lib/url';
 import { createListPage } from './list-page';
-import { $, collator, esc } from './list-ui';
+import { $, collator, esc, progressiveOptions } from './list-ui';
 
 export async function initAlbums(): Promise<void> {
   const cfg = $('a-config').dataset;
@@ -45,7 +45,6 @@ export async function initAlbums(): Promise<void> {
 
   createListPage<PreparedAlbum>({
     items: albums,
-    pageSize: Number(cfg.pageSize) || siteConfig.albumsPageSize,
     haystack: (a) => a.haystack,
     renderItem: itemHtml,
     searchEl: $<HTMLInputElement>('a-search'),
@@ -63,10 +62,10 @@ export async function initAlbums(): Promise<void> {
     toggles: [{ param: 'linked', el: $<HTMLInputElement>('a-linked'), test: (a) => !!(a.video || a.shop || a.url) }],
     hidden: [],
     countEl: $('a-count'),
-    countLabel: (m, t, info) => (m === t ? `全 ${t.toLocaleString()} 件${info}` : `${m.toLocaleString()} 件ヒット(全 ${t.toLocaleString()} 件)${info}`),
+    countLabel: (m, t) => (m === t ? `全 ${t.toLocaleString()} 件` : `${m.toLocaleString()} 件ヒット(全 ${t.toLocaleString()} 件)`),
     gridEl: $('a-grid'),
     emptyEl: $('a-empty'),
-    pagerEl: $('a-pagination'),
+    progressive: progressiveOptions('a', Number(cfg.pageSize) || siteConfig.albumsPageSize),
     copyEl: $<HTMLButtonElement>('a-copy'),
     resetEl: $('a-reset'),
   });

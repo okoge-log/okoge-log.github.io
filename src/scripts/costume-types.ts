@@ -3,7 +3,7 @@ import { loadCharactersClient } from '../lib/characters';
 import { type PreparedCostumeType, loadCostumeTypesClient, loadCostumesClient, prepareCostumeTypes } from '../lib/costumes';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
-import { $, collator, esc } from './list-ui';
+import { $, collator, esc, progressiveOptions } from './list-ui';
 import { createListPage } from './list-page';
 
 export async function initCostumeTypes(): Promise<void> {
@@ -61,7 +61,6 @@ export async function initCostumeTypes(): Promise<void> {
 
   createListPage<PreparedCostumeType>({
     items: types,
-    pageSize: Number($('t-config').dataset.pageSize) || siteConfig.costumeTypesPageSize,
     haystack: (t) => t.haystack,
     renderItem: cardHtml,
     searchEl: $<HTMLInputElement>('t-search'),
@@ -81,10 +80,10 @@ export async function initCostumeTypes(): Promise<void> {
     ],
     bannerEl: $('t-banner'),
     countEl: $('t-count'),
-    countLabel: (m, t, info) => (m === t ? `全 ${t} 種類${info}` : `${m} 種類ヒット(全 ${t} 件)${info}`),
+    countLabel: (m, t) => (m === t ? `全 ${t} 種類` : `${m} 種類ヒット(全 ${t} 件)`),
     gridEl: $('t-grid'),
     emptyEl: $('t-empty'),
-    pagerEl: $('t-pagination'),
+    progressive: progressiveOptions('t', Number($('t-config').dataset.pageSize) || siteConfig.costumeTypesPageSize),
     copyEl: $<HTMLButtonElement>('t-copy'),
     resetEl: $('t-reset'),
   });

@@ -5,7 +5,7 @@ import { coverOf, placeholderNote, privateImagesEnabled } from '../lib/image-vis
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { createListPage } from './list-page';
-import { $, collator, esc } from './list-ui';
+import { $, collator, esc, progressiveOptions } from './list-ui';
 
 export async function initDocuments(): Promise<void> {
   const version = $('d-config').dataset.version ?? '';
@@ -72,7 +72,6 @@ export async function initDocuments(): Promise<void> {
 
   const page = createListPage<PreparedDocument>({
     items: documents,
-    pageSize: Number($('d-config').dataset.pageSize) || siteConfig.documentsPageSize,
     haystack: (d) => d.haystack,
     renderItem: cardHtml,
     searchEl: $<HTMLInputElement>('d-search'),
@@ -96,10 +95,10 @@ export async function initDocuments(): Promise<void> {
     hidden: [],
     bannerEl: $('d-banner'),
     countEl: $('d-count'),
-    countLabel: (m, t, info) => (m === t ? `全 ${t} 件${info}` : `${m} 件ヒット(全 ${t} 件)${info}`),
+    countLabel: (m, t) => (m === t ? `全 ${t} 件` : `${m} 件ヒット(全 ${t} 件)`),
     gridEl: $('d-grid'),
     emptyEl: $('d-empty'),
-    pagerEl: $('d-pagination'),
+    progressive: progressiveOptions('d', Number($('d-config').dataset.pageSize) || siteConfig.documentsPageSize),
     copyEl: $<HTMLButtonElement>('d-copy'),
     resetEl: $('d-reset'),
   });

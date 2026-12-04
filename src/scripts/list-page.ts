@@ -1,9 +1,9 @@
 import { normalizeText } from '../lib/kana';
-import { createProgressiveState, loadMoreStatus } from '../lib/progressive-list';
-import { $, chip, copyCurrentUrl, esc, renderPager, toggleSet } from './list-ui';
+import { createProgressiveView, type ProgressiveOptions } from '../lib/progressive-view';
+import { $, chip, copyCurrentUrl, esc, returnToListTop, toggleSet } from './list-ui';
 
 /**
- * 一覧ページの共通実装 (キーワード検索・単一選択・チップ(複数選択)・トグル・並び順・ページネーション・URLクエリ同期)。
+ * 一覧ページの共通実装 (キーワード検索・単一選択・チップ(複数選択)・トグル・並び順・段階的読み込み・URLクエリ同期)。
  * DB ごとのページは、項目の取り出し方と1件分のHTMLだけを渡す。
  */
 
@@ -83,21 +83,10 @@ export interface SortDef<T> {
   compare: (a: T, b: T) => number;
 }
 
-/** ページ送りの代わりに、最初は一定件数だけ表示し、末尾が近づいたら続きを追加表示する (「さらに表示」ボタンも併用) */
-export interface ProgressiveOptions {
-  initial: number;
-  step: number;
-  /** 状態表示とボタンを含む末尾の領域。全件表示済み (または 0 件) のときは隠す */
-  footerEl: HTMLElement;
-  statusEl: HTMLElement;
-  moreEl: HTMLButtonElement;
-  /** 末尾の何 px 手前で次を読み込むか (既定 400) */
-  prefetchPx?: number;
-}
+export type { ProgressiveOptions };
 
 export interface ListPageOptions<T> {
   items: T[];
-  pageSize: number;
   haystack: (item: T) => string;
   renderItem: (item: T) => string;
   /** 並び順ごとの見出し (電池別・種別ごとなど)。返した値が前の項目と変わるところに見出し行を入れる。undefined なら見出しなし */
@@ -123,12 +112,11 @@ export interface ListPageOptions<T> {
   /** 適用中の条件 (キーワード・単一選択・チップ) の要約の出力先。折りたたんだ絞り込みでも見せる用 */
   summaryEl?: HTMLElement;
   countEl: HTMLElement;
-  countLabel: (matched: number, total: number, pageInfo: string) => string;
+  countLabel: (matched: number, total: number) => string;
   gridEl: HTMLElement;
   emptyEl: HTMLElement;
-  /** ページ送りの出力先。progressive を使うときは不要 */
-  pagerEl?: HTMLElement;
-  progressive?: ProgressiveOptions;
+  /** 最初は一定件数だけ表示し、末尾が近づいたら続きを追加する (list-ui の progressiveOptions で作る) */
+  progressive: ProgressiveOptions;
   copyEl: HTMLButtonElement;
   resetEl: HTMLElement;
 }
@@ -149,7 +137,6 @@ export function createListPage<T>(o: ListPageOptions<T>): {
   const state = {
     q: '',
     sort: defaultSort,
-    page: 1,
     selects: new Map<string, string>(),
     texts: new Map<string, string>(),
     toggles: new Set<string>(),
@@ -189,7 +176,6 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     const sort = p.get('sort') ?? '';
     state.sort = o.sorts.some((s) => s.value === sort) ? sort : defaultSort;
     if (o.sortEl) o.sortEl.value = state.sort;
-    state.page = o.progressive ? 1 : Math.max(1, Number.parseInt(p.get('page') ?? '1', 10) || 1);
     for (const s of selects) {
       const v = p.get(s.param) ?? s.defaultValue ?? '';
       const ok = s.options.some((op) => op.value === v);
@@ -233,7 +219,6 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     }
     for (const [k, v] of state.hidden) p.set(k, v);
     if (state.sort !== defaultSort) p.set('sort', state.sort);
-    if (state.page > 1) p.set('page', String(state.page));
     return p.toString();
   }
 
@@ -348,32 +333,6 @@ export function createListPage<T>(o: ListPageOptions<T>): {
       : '<span class="text-xs text-stone-500">絞り込み条件なし</span>';
   }
 
-  /** 絞り込み欄が固定表示 (sticky) のときは、その下に結果の先頭が来る位置へスクロールする */
-  function scrollToList(): void {
-    const section = o.searchEl.closest('section');
-    if (!section) return;
-    if (getComputedStyle(section).position !== 'sticky') {
-      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
-    }
-    window.scrollTo({ top: listTopY(section), behavior: 'smooth' });
-  }
-
-  function listTopY(section: Element): number {
-    const stuckTop = Number.parseFloat(getComputedStyle(section).top) || 0;
-    const y = o.gridEl.getBoundingClientRect().top + window.scrollY - stuckTop - section.getBoundingClientRect().height - 12;
-    return Math.max(0, y);
-  }
-
-  /** 結果を下までスクロールした後に条件を変えたら、結果の先頭 (固定バーの直下) まで戻す。先頭付近にいる間は動かさない */
-  function returnToListTop(): void {
-    const section = o.searchEl.closest('section');
-    if (!section || getComputedStyle(section).position !== 'sticky') return;
-    const y = listTopY(section);
-    if (window.scrollY > y) window.scrollTo({ top: y, behavior: 'instant' });
-  }
-
-  const progressive = o.progressive ? createProgressiveState(o.progressive) : undefined;
   let currentList: T[] = [];
   let currentSort = defaultSort;
   let lastGroup: string | undefined;
@@ -392,44 +351,13 @@ export function createListPage<T>(o: ListPageOptions<T>): {
       .join('');
   }
 
-  function updateFooter(): void {
-    if (!progressive || !o.progressive) return;
-    const more = progressive.hasMore();
-    o.progressive.statusEl.textContent = loadMoreStatus(progressive.shown, progressive.total);
-    o.progressive.footerEl.classList.toggle('hidden', !more);
-    o.progressive.moreEl.disabled = !more;
-    o.progressive.footerEl.setAttribute('aria-busy', 'false');
-    // 追加後もまだ末尾が見えている場合に、監視を張り直して次の判定を起こす
-    if (observer && more) {
-      observer.unobserve(o.progressive.footerEl);
-      observer.observe(o.progressive.footerEl);
-    }
-  }
-
-  function loadMore(): void {
-    if (!progressive || !progressive.hasMore()) return;
-    const from = progressive.shown;
-    progressive.loadMore();
-    o.gridEl.insertAdjacentHTML('beforeend', itemsHtml(currentList.slice(from, progressive.shown), currentSort));
-    updateFooter();
-  }
-
-  let observer: IntersectionObserver | undefined;
-  if (progressive && o.progressive) {
-    o.progressive.moreEl.addEventListener('click', loadMore);
-    if (typeof IntersectionObserver !== 'undefined') {
-      observer = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((e) => e.isIntersecting)) loadMore();
-        },
-        { rootMargin: `0px 0px ${o.progressive.prefetchPx ?? 400}px 0px` },
-      );
-    }
-  }
+  const view = createProgressiveView(o.progressive, o.gridEl, (from, to) => {
+    o.gridEl.insertAdjacentHTML('beforeend', itemsHtml(currentList.slice(from, to), currentSort));
+  });
 
   let rendered = false;
 
-  function render(scrollToTop = false): void {
+  function render(): void {
     syncDynamic();
     if (o.sync && pendingChange !== undefined) {
       o.sync(pendingChange, api);
@@ -438,26 +366,16 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     pendingChange = undefined;
     const sort = o.sorts.find((s) => s.value === state.sort) ?? o.sorts[0];
     const list = prepared.filter((r) => matches(r)).map((r) => r.item).sort(sort.compare);
-    const totalPages = o.progressive ? 1 : Math.max(1, Math.ceil(list.length / o.pageSize));
-    state.page = Math.min(state.page, totalPages);
-    const start = (state.page - 1) * o.pageSize;
-    const pageInfo = totalPages > 1 ? `(${state.page} / ${totalPages} ページ)` : '';
-    o.countEl.textContent = o.countLabel(list.length, o.items.length, pageInfo);
-    if (progressive) {
-      progressive.reset(list.length);
-      currentList = list;
-      currentSort = sort.value;
-      lastGroup = undefined;
-      o.gridEl.innerHTML = itemsHtml(list.slice(0, progressive.shown), sort.value);
-      updateFooter();
-    } else {
-      lastGroup = undefined;
-      o.gridEl.innerHTML = itemsHtml(list.slice(start, start + o.pageSize), sort.value);
-    }
+    o.countEl.textContent = o.countLabel(list.length, o.items.length);
+    const first = view.reset(list.length);
+    currentList = list;
+    currentSort = sort.value;
+    lastGroup = undefined;
+    o.gridEl.innerHTML = itemsHtml(list.slice(0, first), sort.value);
+    view.update();
     o.emptyEl.classList.toggle('hidden', list.length > 0);
     renderFacets();
     renderSummary();
-    if (o.pagerEl) renderPager(o.pagerEl, state.page, totalPages);
     if (o.bannerEl) {
       o.bannerEl.innerHTML = hidden
         .filter((h) => state.hidden.get(h.param))
@@ -470,36 +388,31 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     }
     const qs = buildQuery();
     history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}`);
-    if (scrollToTop) scrollToList();
-    else if (progressive && rendered) returnToListTop();
+    if (rendered) returnToListTop(o.searchEl, o.gridEl);
     rendered = true;
     o.afterRender?.(api);
   }
 
   o.searchEl.addEventListener('input', () => {
     state.q = o.searchEl.value.trim();
-    state.page = 1;
     pendingChange = 'q';
     render();
   });
   for (const t of texts) {
     t.el.addEventListener('input', () => {
       state.texts.set(t.param, t.el.value.trim());
-      state.page = 1;
-      pendingChange = t.param;
+        pendingChange = t.param;
       render();
     });
   }
   o.sortEl?.addEventListener('change', () => {
     state.sort = (o.sortEl as HTMLSelectElement).value;
-    state.page = 1;
     render();
   });
   for (const s of selects) {
     s.el.addEventListener('change', () => {
       state.selects.set(s.param, s.el.value);
-      state.page = 1;
-      pendingChange = s.param;
+        pendingChange = s.param;
       render();
     });
   }
@@ -507,8 +420,7 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     t.el.addEventListener('change', () => {
       if (t.el.checked) state.toggles.add(t.param);
       else state.toggles.delete(t.param);
-      state.page = 1;
-      render();
+        render();
     });
   }
   for (const f of facets) {
@@ -516,8 +428,7 @@ export function createListPage<T>(o: ListPageOptions<T>): {
       const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-value]');
       if (!btn?.dataset.value || (btn as HTMLButtonElement).disabled) return;
       toggleSet(state.facets.get(f.param) as Set<string>, btn.dataset.value);
-      state.page = 1;
-      pendingChange = f.param;
+        pendingChange = f.param;
       render();
     });
   }
@@ -525,19 +436,11 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-clear]');
     if (!btn?.dataset.clear) return;
     state.hidden.delete(btn.dataset.clear);
-    state.page = 1;
     render();
-  });
-  o.pagerEl?.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-page]');
-    if (!btn || btn.disabled) return;
-    state.page = Number(btn.dataset.page) || 1;
-    render(true);
   });
   o.resetEl.addEventListener('click', () => {
     state.q = '';
     state.sort = defaultSort;
-    state.page = 1;
     state.toggles.clear();
     state.hidden.clear();
     for (const s of selects) state.selects.set(s.param, s.defaultValue ?? '');
@@ -566,9 +469,8 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     api,
     setState: (patch) => {
       api.set(patch);
-      state.page = 1;
-      pendingChange = '*';
-      render(true);
+        pendingChange = '*';
+      render();
     },
   };
 }

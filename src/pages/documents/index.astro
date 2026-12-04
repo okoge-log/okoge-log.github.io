@@ -1,4 +1,5 @@
 ---
+import ProgressiveFooter from '../../components/ProgressiveFooter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import { archiveOfficialTitle, siteConfig } from '../../config/site';
@@ -69,7 +70,7 @@ import { documentsVersion } from '../../lib/documents-bundled';
   <div id="d-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
   <ul id="d-grid" class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4"></ul>
   <p id="d-empty" class="hidden py-12 text-center text-stone-500">条件に一致する雑録はありません。</p>
-  <nav id="d-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+  <ProgressiveFooter prefix="d" />
 
   <p class="mt-10 text-xs leading-relaxed text-stone-500" id="d-config" data-page-size={siteConfig.documentsPageSize} data-version={documentsVersion()}>
     非公式の個人まとめです。雑録名・テキスト・画像などの権利は各権利者に帰属します。画像はゲーム等の公式スクリーンショットを個人が保存したもので、公開サイトには掲載していません。
