@@ -1,12 +1,18 @@
 import { siteConfig } from '../config/site';
 import { loadClientLazy } from './data-source';
 import { normalizeText } from './kana';
+import type { CostumeSortable } from './costume-sort';
 import { str, toArray, toTags } from './normalize';
 import type { CostumeEntry, CostumeTypeEntry } from './types';
 import { withBase } from './url';
 
 const rec = (r: unknown) => r as Record<string, unknown>;
 const bool = (v: unknown): boolean => v === true || ['true', 'yes', '1', '○'].includes(str(v).toLowerCase());
+const optNum = (v: unknown): number | null => {
+  const text = str(v).replace(/,/g, '');
+  const n = Number(text);
+  return text !== '' && Number.isFinite(n) ? n : null;
+};
 const int = (v: unknown): number => {
   const n = Number(str(v).replace(/,/g, ''));
   return Number.isFinite(n) ? n : 0;
@@ -49,6 +55,7 @@ export function normalizeCostumes(raw: unknown): CostumeEntry[] {
       imageCredit: str(r.imageCredit),
       wikiUrl: str(r.wikiUrl),
       order: Number.isFinite(Number(r.order)) && r.order !== undefined ? Number(r.order) : i,
+      sortOrder: optNum(r.order),
       date: str(r.date),
       publicImages: publicPaths(r.publicImages),
     }));
@@ -73,16 +80,19 @@ export function normalizeCostumeTypes(raw: unknown): CostumeTypeEntry[] {
       characters: toTags(r.characters),
       wikiUrl: str(r.wikiUrl),
       order: Number.isFinite(Number(r.order)) && r.order !== undefined ? Number(r.order) : 9999 + i,
+      sortOrder: optNum(r.order),
       date: str(r.date),
       publicImages: publicPaths(r.publicImages),
     }));
 }
 
-export interface PreparedCostume extends CostumeEntry {
+export interface PreparedCostume extends CostumeEntry, CostumeSortable {
   haystack: string;
   year: string;
   typeName: string;
   tags: string[];
+  /** order(衣装) = 衣装種類の order (空なら null) */
+  typeOrder: number | null;
 }
 
 export function prepareCostumes(entries: CostumeEntry[], types: CostumeTypeEntry[]): PreparedCostume[] {
@@ -94,6 +104,7 @@ export function prepareCostumes(entries: CostumeEntry[], types: CostumeTypeEntry
       year: e.date.slice(0, 4),
       typeName: type?.name ?? '',
       tags: type?.tags ?? [],
+      typeOrder: type?.sortOrder ?? null,
       haystack: normalizeText(
         [e.name, e.photoName, e.character, ...e.relatedCharacters, e.role, type?.name ?? '', ...(type?.tags ?? []), ...e.kinds, ...e.media, ...e.units, ...e.seriesNames, e.note].join('\n'),
       ),
