@@ -4,8 +4,17 @@ import UpdateList from '../../components/UpdateList.astro';
 import { siteConfig } from '../../config/site';
 import { loadPageUpdates } from '../../lib/updates-loader';
 import { withBase } from '../../lib/url';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const { archive } = siteConfig.sections;
+const iconAttrs = 'class="h-10 w-10 shrink-0" width="40" height="40" aria-hidden="true" focusable="false"';
+const loadIcon = (path?: string): string | undefined => {
+  if (!path) return undefined;
+  const svg = readFileSync(join(process.cwd(), 'public', path), 'utf8');
+  return svg.replace('<svg ', `<svg ${iconAttrs} `);
+};
+const dbCards = siteConfig.archiveNav.map((item) => ({ ...item, iconSvg: loadIcon(item.icon) }));
 const updates = await loadPageUpdates('archive', 6);
 const intro =
   '作者の所管を含まないデータベース領域です。キャラクター・ストーリー・衣装・楽曲・資料などの事実データベース群をまとめています。検索や絞り込み・相互リンクで、各データベースを横断しながら閲覧できます。DB の追加や大きな更新があったときに掲載します。';
@@ -51,13 +60,20 @@ const intro =
     </div>
 
     <ul class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-      {siteConfig.archiveNav.map((item) => (
+      {dbCards.map((item) => (
         <li>
           <a
             href={withBase(item.href)}
             class="group flex h-full flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 no-underline shadow-2xs transition hover:-translate-y-0.5 hover:border-slate-500 hover:shadow"
           >
             <div>
+              {item.iconSvg && (
+                <span
+                  aria-hidden="true"
+                  class="mb-3 block h-10 w-10 text-slate-500 transition group-hover:text-slate-800"
+                  set:html={item.iconSvg}
+                />
+              )}
               <span class="flex items-center justify-between gap-2 text-base font-bold text-slate-900 group-hover:text-slate-700">
                 <span>{item.label}</span>
                 <span
