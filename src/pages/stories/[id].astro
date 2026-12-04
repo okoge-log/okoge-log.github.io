@@ -6,7 +6,6 @@ import { loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
 import {
   formatDate,
   hostOf,
-  LINK_LABELS,
   linksOf,
   mediaLabel,
   siblingsOf,
@@ -156,8 +155,8 @@ import { archiveOfficialTitle } from '../../config/site';
       {
         showEpisodeInfo && (
           <div class="sm:col-span-2">
-            <dt class="mb-1 text-xs font-medium text-stone-500">エピソード情報</dt>
-            <dd class="text-xs font-normal leading-relaxed text-stone-500">{episodeParts.join(' / ')}</dd>
+            <dt class="mb-1 text-xs font-medium text-stone-400">エピソード情報</dt>
+            <dd class="text-xs font-normal leading-relaxed text-stone-400">{episodeParts.join(' / ')}</dd>
           </div>
         )
       }
@@ -177,9 +176,7 @@ import { archiveOfficialTitle } from '../../config/site';
                       <a href={l.url} target="_blank" rel="noopener noreferrer" class="font-medium">
                         {storyDetailLinkLabel(l.kind, l.url)}<span aria-hidden="true"> ↗</span>
                       </a>
-                      <span class="ml-2 text-xs text-stone-500">
-                        {hostOf(l.url)}({LINK_LABELS[l.kind].note})
-                      </span>
+                      <span class="ml-2 text-xs text-stone-500">{hostOf(l.url)}</span>
                     </li>
                   ))}
                 </ul>
@@ -196,9 +193,7 @@ import { archiveOfficialTitle } from '../../config/site';
                       <a href={l.url} target="_blank" rel="noopener noreferrer" class="font-medium">
                         {storyDetailLinkLabel(l.kind, l.url)}<span aria-hidden="true"> ↗</span>
                       </a>
-                      <span class="ml-2 text-xs text-stone-500">
-                        {hostOf(l.url)}({LINK_LABELS[l.kind].note})
-                      </span>
+                      <span class="ml-2 text-xs text-stone-500">{hostOf(l.url)}</span>
                     </li>
                   ))}
                 </ul>
