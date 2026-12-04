@@ -7,9 +7,11 @@ import { withBase } from '../../lib/url';
 
 const { archive } = siteConfig.sections;
 const updates = await loadPageUpdates('archive', 6);
+const intro =
+  '作者の所管を含まないデータベース領域です。キャラクター・ストーリー・衣装・楽曲・資料などの事実データベース群をまとめています。検索や絞り込み・相互リンクで、各データベースを横断しながら閲覧できます。DB の追加や大きな更新があったときに掲載します。';
 ---
 
-<BaseLayout title={archive.title} description={archive.lead}>
+<BaseLayout title={archive.title} description={intro}>
   {/* 入口ヘッダー (ダークスレート調) */}
   <section class="overflow-hidden rounded-2xl bg-slate-900 px-6 py-9 text-white shadow-sm sm:px-10 sm:py-11">
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -23,13 +25,13 @@ const updates = await loadPageUpdates('archive', 6);
         href={withBase('/')}
         class="text-xs text-slate-300 no-underline transition hover:text-white"
       >
-        &larr; {siteConfig.title} トップへ戻る
+        &larr; トップへ戻る
       </a>
     </div>
 
     <h1 class="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">{archive.title}</h1>
     <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-      {archive.lead}検索や絞り込み・相互リンクで、各データベースを横断しながら閲覧できます。
+      {intro}
     </p>
   </section>
 
@@ -46,7 +48,6 @@ const updates = await loadPageUpdates('archive', 6);
   <section class="mt-10" aria-labelledby="archive-dbs-heading">
     <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
       <h2 id="archive-dbs-heading" class="text-lg font-bold text-slate-900">データベース一覧</h2>
-      <span class="text-xs text-slate-500">全 {siteConfig.archiveNav.length} 種</span>
     </div>
 
     <ul class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
