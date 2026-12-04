@@ -14,14 +14,24 @@ import {
 } from '../lib/call-table-filter';
 import { groupCallEntries, hasNameWithPatterns, matchCallNames } from '../lib/call-table-group';
 import { callNameDetailRows, characterProfileRows, profileIndex, profileKey, type DetailRow } from '../lib/call-table-profile';
-import { CHAR_ROLE_LABELS, CHAR_ROLES, DEFAULT_CHAR_ROLE, charChoices, isCharRole, matchCharRole, type CharRole } from '../lib/call-table-role';
+import {
+  DETAIL_PARAMS,
+  QUICK_PARAMS,
+  clearedQuick,
+  detailDefaults,
+  isQuickActive,
+  quickToDetail,
+  quickUnitIds,
+  type QuickCondition,
+} from '../lib/call-table-quick';
+import { CHAR_ROLE_LABELS, CHAR_ROLES, DEFAULT_CHAR_ROLE, charChoices, isCharRole, type CharRole } from '../lib/call-table-role';
 import { splitLinks } from '../lib/linkify';
 import { callSortKey, compareCallSortKey, type CallSortKey } from '../lib/call-table-sort';
 import { formatCallAgeDiff, normalizeCallTableDataset } from '../lib/normalize';
 import { thumbnailByName } from '../lib/thumbnail';
 import type { CallEntry, CallTableCharacter, CallTableDataset, CharacterEntry } from '../lib/types';
 import { withBase } from '../lib/url';
-import { createListPage } from './list-page';
+import { createListPage, type StateApi } from './list-page';
 import { $, chip, esc } from './list-ui';
 
 const GROUP_PREFIX = 'group:';
@@ -87,6 +97,7 @@ export async function initCallTable(): Promise<void> {
   const callerEl = $<HTMLSelectElement>('ct-caller');
   const targetEl = $<HTMLSelectElement>('ct-target');
   const charEl = $<HTMLSelectElement>('ct-char');
+  const charBrandEl = $<HTMLSelectElement>('ct-char-brand');
   const charRoleEl = $<HTMLSelectElement>('ct-char-role');
   const charRoleChipsEl = $('ct-char-role-chips');
   const toggleCopyEl = $<HTMLInputElement>('ct-toggle-copy');
@@ -129,6 +140,10 @@ export async function initCallTable(): Promise<void> {
   const callers = [...new Set(entries.map((e) => e.caller).filter(Boolean))].sort(byCharOrder);
   const targetChars = [...new Set(entries.map((e) => e.target).filter(Boolean))].sort(byCharOrder);
   const targetGroups = [...new Set(entries.map((e) => e.targetGroup).filter((v): v is string => !!v))];
+  // 呼ばれる側のキャラの選択肢: 個別宛てのキャラに加えて、グループ宛てのメンバー (クイック検索で選べるため)
+  const targetSelectChars = [
+    ...new Set([...targetChars, ...entries.flatMap((e) => (e.targetGroup ? (e.targetMembers ?? []) : []))]),
+  ].sort(byCharOrder);
 
   // 逆方向の呼称 (個別キャラ → 個別キャラ。一人称レコードは除く): "呼ぶ側|呼ばれる側" → 呼び方一覧
   const callsByPair = new Map<string, string[]>();
@@ -417,7 +432,7 @@ export async function initCallTable(): Promise<void> {
   const targetVisible = () => {
     const brand = targetBrandEl.value;
     const vis = visibleByBrand(
-      [...targetChars, ...targetGroups.map((g) => `${GROUP_PREFIX}${g}`)],
+      [...targetSelectChars, ...targetGroups.map((g) => `${GROUP_PREFIX}${g}`)],
       (v) => (v.startsWith(GROUP_PREFIX) ? (groupBrandIds.get(v.slice(GROUP_PREFIX.length)) ?? []) : brandsOfName(v)),
       brand,
     );
@@ -434,12 +449,23 @@ export async function initCallTable(): Promise<void> {
       callers: [...callerNameSet],
       targets: [...targetNameSet],
       brandsOf: brandsOfName,
-      callerBrand: callerBrandEl.value || ALL_BRANDS,
-      targetBrand: targetBrandEl.value || ALL_BRANDS,
+      brand: charBrandEl.value || ALL_BRANDS,
     });
+  const quickOf = (api: StateApi): QuickCondition => {
+    const role = api.select('charRole');
+    return {
+      char: api.select('char'),
+      role: isCharRole(role) ? role : DEFAULT_CHAR_ROLE,
+      brand: api.select('charBrand') || ALL_BRANDS,
+      units: api.facet('charUnits'),
+    };
+  };
+  const quickActive = (api: StateApi): boolean => isQuickActive(quickOf(api));
+  const detailBase = detailDefaults(defaultBrand || ALL_BRANDS);
+  let prevQuickActive = false;
   const unitsWithBrand = units.map((u) => ({ id: u.id, brandIds: effectiveUnitBrandIds(u, charMaster) }));
 
-  const { render, setSelects } = createListPage<PreparedCall>({
+  const { render, setState } = createListPage<PreparedCall>({
     items: prepared,
     pageSize: Number($('ct-config').dataset.pageSize) || siteConfig.callTablePageSize,
     haystack: (p) => p.haystack,
@@ -465,18 +491,30 @@ export async function initCallTable(): Promise<void> {
           visible: charVisible,
           render: (vis) => optionHtml('', '指定しない') + charAll.filter((n) => !vis || vis.has(n)).map((n) => optionHtml(n, n)).join(''),
         },
-        test: (p, v) => matchCharRole(p.entry, currentRole(), v, charByName.get(v)?.id),
+        // 絞り込みは、詳細検索の該当する側の欄 (sync で写す) が行う
+        test: () => true,
+        summaryLabel: 'クイック: キャラクター',
       },
       {
         param: 'charRole',
         el: charRoleEl,
         options: CHAR_ROLES.map((r) => ({ value: r, label: CHAR_ROLE_LABELS[r] })),
         defaultValue: DEFAULT_CHAR_ROLE,
-        inactive: () => !charEl.value,
+        inactive: (api) => !quickActive(api),
         test: () => true,
+        summaryLabel: 'クイック: 役割',
+      },
+      {
+        param: 'charBrand',
+        el: charBrandEl,
+        options: brandOptions,
+        defaultValue: ALL_BRANDS,
+        test: () => true,
+        summaryLabel: 'クイック: ブランド',
       },
       {
         param: 'callerBrand',
+        inactive: quickActive,
         el: callerBrandEl,
         options: brandOptions,
         defaultValue: defaultBrand || ALL_BRANDS,
@@ -484,6 +522,7 @@ export async function initCallTable(): Promise<void> {
       },
       {
         param: 'targetBrand',
+        inactive: quickActive,
         el: targetBrandEl,
         options: brandOptions,
         defaultValue: defaultBrand || ALL_BRANDS,
@@ -491,6 +530,7 @@ export async function initCallTable(): Promise<void> {
       },
       {
         param: 'caller',
+        inactive: quickActive,
         el: callerEl,
         options: callers.map((n) => ({ value: n, label: n })),
         dynamic: {
@@ -501,12 +541,13 @@ export async function initCallTable(): Promise<void> {
       },
       {
         param: 'target',
+        inactive: quickActive,
         el: targetEl,
-        options: [...targetChars.map((n) => ({ value: n, label: n })), ...targetGroups.map((g) => ({ value: `${GROUP_PREFIX}${g}`, label: g }))],
+        options: [...targetSelectChars.map((n) => ({ value: n, label: n })), ...targetGroups.map((g) => ({ value: `${GROUP_PREFIX}${g}`, label: g }))],
         dynamic: {
           visible: targetVisible,
           render: (vis) => {
-            const chars = targetChars.filter((n) => !vis || vis.has(n)).map((n) => optionHtml(n, n)).join('');
+            const chars = targetSelectChars.filter((n) => !vis || vis.has(n)).map((n) => optionHtml(n, n)).join('');
             const groups = targetGroups.filter((g) => !vis || vis.has(`${GROUP_PREFIX}${g}`)).map((g) => optionHtml(`${GROUP_PREFIX}${g}`, g)).join('');
             if (!groups) return optionHtml('', 'すべて') + chars;
             return `${optionHtml('', 'すべて')}<optgroup label="キャラクター">${chars}</optgroup><optgroup label="グループ">${groups}</optgroup>`;
@@ -543,6 +584,8 @@ export async function initCallTable(): Promise<void> {
         get: (p) => p.callerUnitIds,
         groups: () => groupUnitsByBrand(brands, unitsWithBrand, callerBrandEl.value),
         title: '呼ぶ側のユニット',
+        inactive: quickActive,
+        linked: ['charUnits'],
       },
       {
         ...unitFacet,
@@ -551,6 +594,18 @@ export async function initCallTable(): Promise<void> {
         get: (p) => p.targetUnitIds,
         groups: () => groupUnitsByBrand(brands, unitsWithBrand, targetBrandEl.value),
         title: '呼ばれる側のユニット',
+        inactive: quickActive,
+        linked: ['charUnits'],
+      },
+      {
+        ...unitFacet,
+        param: 'charUnits',
+        el: $('ct-char-units'),
+        get: (p) =>
+          quickUnitIds(p, { char: charEl.value, role: currentRole(), brand: charBrandEl.value || ALL_BRANDS }, charByName.get(charEl.value)?.id),
+        groups: () => groupUnitsByBrand(brands, unitsWithBrand, charBrandEl.value || ALL_BRANDS),
+        title: 'クイック: ユニット',
+        linked: ['callerUnits', 'targetUnits'],
       },
     ],
     // 旧URL (?units=… で呼ぶ側/呼ばれる側の指定なし) は「どちらか」の意味のまま絞り込み、解除できるバナーで示す
@@ -570,30 +625,102 @@ export async function initCallTable(): Promise<void> {
     pagerEl: $('ct-pagination'),
     copyEl: $<HTMLButtonElement>('ct-copy-url'),
     resetEl: $('ct-reset'),
+    sync: (changed, api) => {
+      const q = quickOf(api);
+      if (changed === null) {
+        if (isQuickActive(q)) api.set(quickToDetail(q));
+      } else if ((QUICK_PARAMS as readonly string[]).includes(changed)) {
+        if (isQuickActive(q)) api.set(quickToDetail(q));
+        else if (prevQuickActive) api.set(detailBase);
+      } else if (DETAIL_PARAMS.includes(changed) && isQuickActive(q)) {
+        // 詳細側を編集したら、クイックの指定は解除する (写しだった値は詳細の条件としてそのまま残る)
+        api.set(clearedQuick());
+      }
+      prevQuickActive = quickActive(api);
+    },
+    afterRender: (api) => {
+      renderRoleChips();
+      renderModeNotes(api);
+    },
   });
 
   toggleCopyEl.checked = false;
   toggleCopyEl.addEventListener('change', () => render());
 
-  // --- キャラ指定の役割 (呼ぶ側 / 呼ばれる側 / どちらでも) ---
-  const renderRoleChips = (): void => {
+  // --- クイック検索 / 詳細検索の切り替えと、クイックの役割 (呼ぶ側 / 呼ばれる側) ---
+  function renderRoleChips(): void {
     const cur = currentRole();
     charRoleChipsEl.innerHTML = CHAR_ROLES.map((r) => chip(`data-role="${r}"`, esc(CHAR_ROLE_LABELS[r]), r === cur)).join('');
-  };
-  renderRoleChips();
+  }
   charRoleChipsEl.addEventListener('click', (ev) => {
     const role = (ev.target as HTMLElement).closest<HTMLElement>('[data-role]')?.dataset.role ?? '';
     if (!isCharRole(role) || role === currentRole()) return;
     charRoleEl.value = role;
     charRoleEl.dispatchEvent(new Event('change'));
-    renderRoleChips();
   });
-  $('ct-reset').addEventListener('click', renderRoleChips);
 
-  /** 指定キャラを、その役割で探す。呼ぶ側/呼ばれる側ごとのブランド・ユニット・キャラの絞り込みは外し、キーワードは残す */
+  /** 詳細検索の 呼ぶ側/呼ばれる側 のブランド・ユニット・キャラが、既定のまま (絞り込みなし相当) か */
+  function detailIsDefault(api: StateApi): boolean {
+    return (
+      Object.entries(detailBase.selects).every(([param, v]) => api.select(param) === v) &&
+      Object.keys(detailBase.facets).every((param) => api.facet(param).length === 0)
+    );
+  }
+
+  function renderModeNotes(api: StateApi): void {
+    const active = quickActive(api);
+    const detailNote = document.getElementById('ct-detail-note');
+    const quickNote = document.getElementById('ct-quick-note');
+    if (detailNote) {
+      detailNote.textContent = 'クイック検索の指定を、呼ぶ側/呼ばれる側の該当する欄に反映しています。ここを編集するとクイック検索の指定は解除され、この内容が詳細検索の条件になります。';
+      detailNote.classList.toggle('hidden', !active);
+    }
+    if (quickNote) {
+      const text = active
+        ? ''
+        : !detailIsDefault(api)
+          ? '詳細検索の条件で絞り込み中です(詳細検索タブで確認できます)。ここで条件を指定すると、詳細検索の呼ぶ側/呼ばれる側の指定はクイックの内容に置き換わります。'
+          : defaultBrand
+            ? '初期状態は、詳細検索の既定(呼ぶ側・呼ばれる側ともSideM)で表示しています。ここで条件を指定すると、その内容に置き換わります。'
+            : '';
+      quickNote.textContent = text;
+      quickNote.classList.toggle('hidden', !text);
+    }
+  }
+
+  const modeTabs = { quick: $('ct-mode-quick'), detail: $('ct-mode-detail') };
+  const modePanes = { quick: $('ct-pane-quick'), detail: $('ct-pane-detail') };
+  const setMode = (mode: 'quick' | 'detail', focus = false): void => {
+    for (const m of ['quick', 'detail'] as const) {
+      const on = m === mode;
+      modeTabs[m].setAttribute('aria-selected', String(on));
+      modeTabs[m].tabIndex = on ? 0 : -1;
+      modeTabs[m].className = `rounded-md px-4 py-1 text-xs font-bold ${on ? 'bg-white text-accent-800 shadow-sm' : 'text-stone-600 hover:text-stone-900'}`;
+      modePanes[m].hidden = !on;
+    }
+    if (focus) modeTabs[mode].focus();
+  };
+  for (const m of ['quick', 'detail'] as const) {
+    modeTabs[m].addEventListener('click', () => setMode(m));
+    modeTabs[m].addEventListener('keydown', (ev) => {
+      if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight' && ev.key !== 'Home' && ev.key !== 'End') return;
+      ev.preventDefault();
+      setMode(ev.key === 'ArrowLeft' || ev.key === 'Home' ? 'quick' : 'detail', true);
+    });
+  }
+  // 詳細検索の条件が URL にあるときは詳細検索タブから開く (クイックの指定、または条件なしならクイック)
+  const detailInUrl = DETAIL_PARAMS.some((k) => new URLSearchParams(location.search).has(k));
+  setMode(detailInUrl ? 'detail' : 'quick');
+
+  /** 指定キャラを、その役割で探す。クイック検索へ入力した形にして、詳細検索の該当する側へ写す。ブランド・ユニットは外す (他ブランドのキャラでも 0 件にしない) */
   const searchCharAs = (name: string, role: CharRole): void => {
-    setSelects({ callerBrand: ALL_BRANDS, targetBrand: ALL_BRANDS, caller: '', target: '', charRole: role, char: name }, ['callerUnits', 'targetUnits']);
-    renderRoleChips();
+    const q: QuickCondition = { char: name, role, brand: ALL_BRANDS, units: [] };
+    const d = quickToDetail(q);
+    setState({
+      selects: { char: name, charRole: role, charBrand: ALL_BRANDS, ...d.selects },
+      facets: { charUnits: [], ...d.facets },
+    });
+    setMode('quick');
   };
   // --- 備考ポップアップ: マウスはホバーで表示(ポップアップ上に移動しても消えない)、クリック/タップ/Enterで固定。
   //     Esc・外側クリック・×で閉じる。本文は textContent / createElement のみで組み立て、リンクは http(s) に限る ---
@@ -739,9 +866,7 @@ export async function initCallTable(): Promise<void> {
     if (!notePopActionsEl) return;
     notePopActionsEl.textContent = '';
     const name = t.dataset.popKind === 'char' ? (t.dataset.charName ?? '') : '';
-    const asCaller = callerNameSet.has(name);
-    const asTarget = targetNameSet.has(name);
-    const roles: CharRole[] = !name ? [] : asCaller && asTarget ? ['caller', 'target', 'either'] : asCaller ? ['caller'] : asTarget ? ['target'] : [];
+    const roles: CharRole[] = !name ? [] : [...(callerNameSet.has(name) ? (['caller'] as const) : []), ...(targetNameSet.has(name) ? (['target'] as const) : [])];
     for (const role of roles) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -749,7 +874,7 @@ export async function initCallTable(): Promise<void> {
       btn.dataset.searchChar = name;
       btn.className =
         'rounded-full border border-stone-500 px-2.5 py-1 text-[11px] font-medium text-stone-100 hover:border-accent-300 hover:text-accent-300 focus-visible:outline-2 focus-visible:outline-accent-300';
-      btn.textContent = role === 'caller' ? '呼ぶ側で探す' : role === 'target' ? '呼ばれる側で探す' : 'どちらでも探す';
+      btn.textContent = role === 'caller' ? '呼ぶ側で探す' : '呼ばれる側で探す';
       notePopActionsEl.append(btn);
     }
     notePopActionsEl.classList.toggle('hidden', roles.length === 0);

@@ -1,14 +1,13 @@
 import { visibleByBrand } from './call-table-filter.ts';
 
-/** 呼称表の「キャラ指定」: 選んだキャラを呼ぶ側 / 呼ばれる側 / どちらか で探す */
-export type CharRole = 'either' | 'caller' | 'target';
+/** 呼称表の「クイック検索」: 選んだキャラを呼ぶ側 / 呼ばれる側 のどちらで探すか */
+export type CharRole = 'caller' | 'target';
 
-export const DEFAULT_CHAR_ROLE: CharRole = 'either';
-export const CHAR_ROLES: CharRole[] = ['either', 'caller', 'target'];
+export const DEFAULT_CHAR_ROLE: CharRole = 'caller';
+export const CHAR_ROLES: CharRole[] = ['caller', 'target'];
 export const CHAR_ROLE_LABELS: Record<CharRole, string> = {
-  either: 'どちらでも',
-  caller: '呼ぶ側として',
-  target: '呼ばれる側として',
+  caller: '呼ぶ側',
+  target: '呼ばれる側',
 };
 
 export const isCharRole = (v: string): v is CharRole => (CHAR_ROLES as string[]).includes(v);
@@ -39,28 +38,19 @@ export function isTargetChar(c: RoleCard, name: string, id?: string): boolean {
 }
 
 export function matchCharRole(c: RoleCard, role: CharRole, name: string, id?: string): boolean {
-  if (role === 'caller') return isCallerChar(c, name, id);
-  if (role === 'target') return isTargetChar(c, name, id);
-  return isCallerChar(c, name, id) || isTargetChar(c, name, id);
+  return role === 'caller' ? isCallerChar(c, name, id) : isTargetChar(c, name, id);
 }
 
-/**
- * キャラ指定の選択肢。役割に応じて「その側に現れるキャラ」だけを、その側のブランド絞り込みで更に絞る。
- * 'どちらでも' は、どちらかの側で選べるキャラの和集合。
- */
+/** クイック検索のキャラの選択肢。役割の側に現れるキャラだけを、選択中のブランドで更に絞る */
 export function charChoices(
   role: CharRole,
   o: {
     callers: string[];
     targets: string[];
     brandsOf: (name: string) => string[];
-    callerBrand: string;
-    targetBrand: string;
+    brand: string;
   },
 ): Set<string> {
-  const callerSet = visibleByBrand(o.callers, o.brandsOf, o.callerBrand) ?? new Set(o.callers);
-  const targetSet = visibleByBrand(o.targets, o.brandsOf, o.targetBrand) ?? new Set(o.targets);
-  if (role === 'caller') return callerSet;
-  if (role === 'target') return targetSet;
-  return new Set([...callerSet, ...targetSet]);
+  const names = role === 'caller' ? o.callers : o.targets;
+  return visibleByBrand(names, o.brandsOf, o.brand) ?? new Set(names);
 }

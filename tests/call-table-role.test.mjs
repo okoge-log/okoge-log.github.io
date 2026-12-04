@@ -15,12 +15,12 @@ const single = { caller: 'ユウ', callerId: 'C1', target: 'ミオ', targetId: '
 const group = { caller: 'ソラ', callerId: 'C3', target: '', targetGroup: '朝焼けトリオ', targetMembers: ['ユウ', 'ミオ'], targetIds: ['C1', 'C2'] };
 const self = { caller: 'ユウ', callerId: 'C1', target: 'ユウ', targetId: 'C1' };
 
-test('役割の既定は「どちらでも」で、3 種類の値だけ受け付ける', () => {
-  assert.equal(DEFAULT_CHAR_ROLE, 'either');
-  assert.deepEqual(CHAR_ROLES, ['either', 'caller', 'target']);
+test('役割の既定は「呼ぶ側」で、呼ぶ側 / 呼ばれる側 の 2 種類の値だけ受け付ける', () => {
+  assert.equal(DEFAULT_CHAR_ROLE, 'caller');
+  assert.deepEqual(CHAR_ROLES, ['caller', 'target']);
   assert.equal(isCharRole('caller'), true);
   assert.equal(isCharRole('target'), true);
-  assert.equal(isCharRole('either'), true);
+  assert.equal(isCharRole('either'), false);
   assert.equal(isCharRole(''), false);
   assert.equal(isCharRole('group'), false);
 });
@@ -46,13 +46,6 @@ test('グループのメンバーは ID だけでも、名前だけでも照合�
   assert.equal(isTargetChar({ ...group, targetMembers: undefined, targetIds: undefined }, 'ミオ', 'C2'), false);
 });
 
-test('どちらでも を選ぶと、呼ぶ側・呼ばれる側のどちらかで一致すればよい', () => {
-  assert.equal(matchCharRole(single, 'either', 'ユウ', 'C1'), true);
-  assert.equal(matchCharRole(single, 'either', 'ミオ', 'C2'), true);
-  assert.equal(matchCharRole(single, 'either', 'ソラ', 'C3'), false);
-  assert.equal(matchCharRole(group, 'either', 'ユウ', 'C1'), true);
-});
-
 test('名前が違っても ID が同じなら同じキャラとして扱う。ID が空のときは名前だけで判定する', () => {
   assert.equal(isCallerChar({ ...single, caller: '旧名' }, 'ユウ', 'C1'), true);
   assert.equal(isCallerChar({ ...single, callerId: undefined }, 'ユウ', undefined), true);
@@ -68,16 +61,14 @@ test('一人称は、呼ぶ側にも呼ばれる側にも一致する', () => {
 const brandsOf = (name) => ({ ユウ: ['B01'], ミオ: ['B01'], ソラ: ['B01'], ハル: ['B02'] })[name] ?? [];
 const base = { callers: ['ユウ', 'ソラ'], targets: ['ミオ', 'ハル'], brandsOf };
 
-test('キャラ指定の選択肢は、役割に応じて呼ぶ側 / 呼ばれる側に現れるキャラだけになる', () => {
-  const o = { ...base, callerBrand: ALL_BRANDS, targetBrand: ALL_BRANDS };
+test('クイック検索のキャラの選択肢は、役割に応じて呼ぶ側 / 呼ばれる側に現れるキャラだけになる', () => {
+  const o = { ...base, brand: ALL_BRANDS };
   assert.deepEqual([...charChoices('caller', o)].sort(), ['ソラ', 'ユウ']);
   assert.deepEqual([...charChoices('target', o)].sort(), ['ハル', 'ミオ']);
-  assert.deepEqual([...charChoices('either', o)].sort(), ['ソラ', 'ミオ', 'ユウ', 'ハル'].sort());
 });
 
-test('キャラ指定の選択肢は、その役割の側のブランド絞り込みに従う', () => {
-  const o = { ...base, callerBrand: 'B02', targetBrand: 'B01' };
-  assert.deepEqual([...charChoices('caller', o)], []);
-  assert.deepEqual([...charChoices('target', o)], ['ミオ']);
-  assert.deepEqual([...charChoices('either', o)], ['ミオ']);
+test('クイック検索のキャラの選択肢は、選択中のブランドで絞られる', () => {
+  assert.deepEqual([...charChoices('caller', { ...base, brand: 'B02' })], []);
+  assert.deepEqual([...charChoices('target', { ...base, brand: 'B01' })], ['ミオ']);
+  assert.deepEqual([...charChoices('target', { ...base, brand: 'B02' })], ['ハル']);
 });
