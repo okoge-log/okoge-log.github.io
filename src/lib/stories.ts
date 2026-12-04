@@ -153,7 +153,10 @@ export const loadSeriesClient = async () => {
 };
 
 export { MEDIA_ORDER };
-export const mediaLabel = (media: string): string => media || '媒体不明';
+/** 表示用ラベル。媒体が未指定のときは空文字 (一覧・詳細で「媒体不明」は出さない) */
+export const mediaLabel = (media: string): string => media.trim();
+
+export const hasStoryMedia = (media: string): boolean => Boolean(media.trim());
 
 /** 外部リンクの注意書き (ストーリー詳細・シリーズ詳細で共通) */
 export const EXTERNAL_LINK_NOTICE =

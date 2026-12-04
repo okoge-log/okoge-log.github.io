@@ -20,7 +20,7 @@ const shown = limit ? stories.slice(0, limit) : stories;
         <a href={withBase(`/stories/${encodeURIComponent(s.id)}/`)} class="block px-4 py-2.5 no-underline hover:bg-stone-50">
           <span class="flex flex-wrap items-center gap-x-2 text-[11px] text-stone-500">
             <span>{s.date ? formatDate(s.date) : '日付不明'}</span>
-            <span>{mediaLabel(s.media)}</span>
+            {s.media && <span>{mediaLabel(s.media)}</span>}
             {s.categories[0] && <span class="rounded-full border border-transparent px-1.5" style={categoryStyle(s.categories[0])}>{s.categories[0]}</span>}
             {s.isEpisode && <span class="rounded bg-accent-50 px-1.5 text-accent-800">個別エピソード</span>}
           </span>

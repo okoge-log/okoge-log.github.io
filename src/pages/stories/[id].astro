@@ -35,7 +35,9 @@ const { official: officialLinks, unofficial: unofficialLinks } = partitionStoryL
 const siblings = siblingsOf(entry, series, storyById).sort(compareStoriesOldest);
 const related = entry.relatedIds.map((id) => storyById.get(id)).filter((s) => !!s);
 const entrySeries = entry.seriesIds.map((id) => seriesById.get(id)).filter((s) => !!s);
-const description = stripLinks(entry.synopsis).replace(/\s+/g, ' ').slice(0, 120) || `${entry.name} (${mediaLabel(entry.media)})`;
+const description =
+  stripLinks(entry.synopsis).replace(/\s+/g, ' ').slice(0, 120) ||
+  (entry.media ? `${entry.name} (${mediaLabel(entry.media)})` : entry.name);
 const storyFilter = (key: string, value: string) => withBase(`/stories/?${key}=${encodeURIComponent(value)}`);
 /** キャラ・ユニットのチップの行き先はプロフィール(詳細)ページ。ページが無い名前だけ従来どおりストーリーの一覧の絞り込みにする */
 const characterHref = (name: string) => (charId.get(name) ? withBase(`/characters/${encodeURIComponent(charId.get(name)!)}/`) : storyFilter('character', name));
@@ -57,7 +59,7 @@ import { archiveOfficialTitle } from '../../config/site';
     <header class="mb-8">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
         <span>{entry.date ? formatDate(entry.date) : '日付不明'}</span>
-        <a href={entry.media ? storyFilter('media', entry.media) : withBase('/stories/')}>{mediaLabel(entry.media)}</a>
+        {entry.media && <a href={storyFilter('media', entry.media)}>{mediaLabel(entry.media)}</a>}
         {entry.isEpisode && <span class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800">個別エピソード{entry.episodeNo !== null ? ` 第${entry.episodeNo}話` : ''}</span>}
       </p>
       <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>

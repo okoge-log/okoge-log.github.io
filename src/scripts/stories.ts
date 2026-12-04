@@ -73,7 +73,7 @@ export async function initStories(): Promise<void> {
       : '';
     return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow">
   <a href="${esc(detailHref)}" class="block flex-1 p-4 no-underline">
-    <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500"><span>${esc(s.date ? formatDate(s.date) : '日付不明')}</span><span>${esc(mediaLabel(s.media))}</span>${ep}</span>
+    <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500"><span>${esc(s.date ? formatDate(s.date) : '日付不明')}</span>${s.media ? `<span>${esc(mediaLabel(s.media))}</span>` : ''}${ep}</span>
     <span class="mt-1 block font-bold leading-snug text-stone-900 group-hover:text-accent-800">${esc(s.name)}${s.episodeNo !== null && s.isEpisode ? `<span class="ml-1 text-xs font-normal text-stone-500">第${s.episodeNo}話</span>` : ''}</span>
     <span class="mt-1.5 flex flex-wrap gap-1">${cats}</span>
     ${synopsis ? `<span class="mt-2 line-clamp-2 block text-xs leading-relaxed text-stone-600">${esc(synopsis)}</span>` : ''}
@@ -110,7 +110,7 @@ export async function initStories(): Promise<void> {
       {
         param: 'media',
         el: $<HTMLSelectElement>('s-media'),
-        options: [...medias.map((m) => ({ value: m, label: m })), ...(hasNoMedia ? [{ value: NONE, label: '媒体不明' }] : [])],
+        options: [...medias.map((m) => ({ value: m, label: m })), ...(hasNoMedia ? [{ value: NONE, label: '媒体未指定' }] : [])],
         test: (s, v) => (v === NONE ? !s.media : s.media === v),
       },
       {
