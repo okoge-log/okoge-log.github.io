@@ -25,7 +25,7 @@ const shown = limit ? manga.slice(0, limit) : manga;
             )}
             <span class="min-w-0">
               <span class="block truncate text-sm font-medium text-stone-900">{m.name}</span>
-              <span class="block truncate text-[11px] text-stone-500">{[m.date.slice(0, 7), m.media.join('・'), m.authorNames.join('、')].filter(Boolean).join(' ・ ')}</span>
+              <span class="block truncate text-[11px] text-stone-500">{[m.date.slice(0, 7), m.media.join('・'), m.authorNames.length ? `漫画作者: ${m.authorNames.join('、')}` : ''].filter(Boolean).join(' ・ ')}</span>
             </span>
           </a>
         </li>

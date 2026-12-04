@@ -171,12 +171,20 @@ const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'
 export function renderViewLinks(story: StoryLinkSource, detailHref: string, wikiUrl = ''): string {
   const { shown, hidden } = pickViewLinks(buildStoryLinks(story, wikiUrl));
   if (shown.length === 0) return '';
-  const items = shown
-    .map((l) => {
-      const v = ORIGIN_VIEW[l.origin];
-      return `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" data-origin="${l.origin}" title="${esc(`${v.hint}: ${l.host}`)}" class="inline-flex max-w-full items-center gap-1.5 rounded-md border px-1.5 py-1 text-[11px] leading-none no-underline transition ${v.box}"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" class="shrink-0">${v.icon}</svg><span class="rounded px-1 py-0.5 font-bold ${v.badgeBox}">${v.badge}</span><span class="truncate">${esc(l.label)}</span><span class="hidden truncate text-[10px] opacity-70 sm:inline">${esc(l.host)}</span><span aria-hidden="true">↗</span><span class="sr-only">(別タブで開きます)</span></a>`;
-    })
-    .join('');
   const more = hidden > 0 ? `<a href="${esc(detailHref)}" class="self-center text-[11px] text-stone-500">ほか ${hidden} 件(詳細ページ)</a>` : '';
-  return `<div class="flex flex-wrap gap-x-2 gap-y-1.5 border-t border-stone-100 px-4 py-2.5" data-view-links>${items}${more}</div>`;
+  return linkRow(shown.map(viewLinkHtml).join('') + more);
+}
+
+/** 漫画カード下部の「アーカイブで読む」リンク行。http(s) 以外の URL は出さない (空文字) */
+export function renderArchiveLink(url: string, label = 'アーカイブで読む'): string {
+  if (!/^https?:\/\//i.test(url.trim())) return '';
+  const link: ViewLink = { kind: 'detail', url: url.trim(), label, host: hostnameOf(url.trim()), origin: classifyLink('detail', url.trim()) };
+  return linkRow(viewLinkHtml(link));
+}
+
+const linkRow = (inner: string): string => `<div class="flex flex-wrap gap-x-2 gap-y-1.5 border-t border-stone-100 px-4 py-2.5" data-view-links>${inner}</div>`;
+
+function viewLinkHtml(l: ViewLink): string {
+  const v = ORIGIN_VIEW[l.origin];
+  return `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" data-origin="${l.origin}" title="${esc(`${v.hint}: ${l.host}`)}" class="inline-flex max-w-full items-center gap-1.5 rounded-md border px-1.5 py-1 text-[11px] leading-none no-underline transition ${v.box}"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" class="shrink-0">${v.icon}</svg><span class="rounded px-1 py-0.5 font-bold ${v.badgeBox}">${v.badge}</span><span class="truncate">${esc(l.label)}</span><span class="hidden truncate text-[10px] opacity-70 sm:inline">${esc(l.host)}</span><span aria-hidden="true">↗</span><span class="sr-only">(別タブで開きます)</span></a>`;
 }

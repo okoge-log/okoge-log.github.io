@@ -1,11 +1,12 @@
 import { siteConfig } from '../config/site';
 import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
+import { type PreparedManga, loadMangaClient, prepareManga } from '../lib/manga';
 import { MEDIA_ORDER, type PreparedStory, formatDate, loadSeriesClient, loadStoriesClient, prepareStories } from '../lib/stories';
-import { renderViewLinks } from '../lib/story-view-link';
-import { compareStoriesNewest, compareStoriesOldest } from '../lib/story-sort';
+import { renderArchiveLink, renderViewLinks } from '../lib/story-view-link';
 import { categoryStyle, colorDot } from '../lib/category-color';
 import { detailColor, detailLabels, detailLabelOf, detailsOf, majorColor, majorNames, majorsOf } from '../lib/story-categories';
 import { YES_NO_OPTIONS, cardSynopsis, hasArchive, hasStill, matchYesNo, relatedLabel, searchText, seriesSearchWords, sortPaidTypes } from '../lib/story-search';
+import { ENTRY_TYPES, type EntryKind, compareMixed, mangaHasArchive, matchesType, onlyFor, paramsDisabledFor } from '../lib/story-manga';
 import { initStoryOpener } from './story-open';
 import { categoryClass } from '../lib/notion-colors';
 import { thumbnailByName } from '../lib/thumbnail';
@@ -17,50 +18,131 @@ import { createListPage } from './list-page';
 
 const NONE = '__none';
 const BADGE = 'inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700';
+const MANGA_TAG_BADGE = 'inline-flex items-center rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-[10px] leading-none text-violet-800';
+const KIND_BADGE: Record<EntryKind, string> = {
+  story: '<span class="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-800">ストーリー</span>',
+  manga: '<span class="rounded bg-violet-600 px-1.5 py-0.5 text-[10px] font-bold text-white">漫画</span>',
+};
+
+/** 一覧の1件 (ストーリーまたは漫画)。絞り込みに使う共通の項目を持ち、元の項目は story / manga に残す */
+type Entry = {
+  id: string;
+  name: string;
+  date: string;
+  year: string;
+  media: string[];
+  characters: string[];
+  units: string[];
+  seriesIds: string[];
+  hasArchive: boolean;
+  authorNames: string[];
+} & ({ kind: 'story'; story: PreparedStory; order?: undefined } | { kind: 'manga'; manga: PreparedManga; order: number });
+
+const mangaDateLabel = (d: string): string => {
+  const m = d.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
+  if (!m) return d;
+  return m[3] ? `${m[1]}年${Number(m[2])}月${Number(m[3])}日` : `${m[1]}年${Number(m[2])}月`;
+};
 
 export async function initStories(): Promise<void> {
-  const [{ stories: entries, error: sErr }, { series, error: rErr }, { characters, error: cErr }, { units }] = await Promise.all([
+  const cfg = $('s-config').dataset;
+  const [{ stories: entries, error: sErr }, { series, error: rErr }, { characters, error: cErr }, { units }, { manga: mangaEntries, error: mErr }] = await Promise.all([
     loadStoriesClient(),
     loadSeriesClient(),
     loadCharactersClient(),
     loadUnitsClient(),
+    loadMangaClient(cfg.mangaVersion ?? ''),
   ]);
-  const error = sErr || rErr || cErr;
+  const error = [sErr || rErr || cErr, mErr].filter(Boolean).join(' / ');
   const errorEl = $('s-error');
   if (error) {
     errorEl.textContent = error;
     errorEl.classList.remove('hidden');
   }
   const stories = prepareStories(entries);
+  const manga = prepareManga(mangaEntries);
   const seriesById = new Map(series.map((s) => [s.id, s]));
+  const mangaSeriesName = new Map<string, string>();
+  const authorNameById = new Map<string, string>();
+  for (const m of manga) {
+    m.seriesIds.forEach((id, i) => m.seriesNames[i] && mangaSeriesName.set(id, m.seriesNames[i]));
+    m.authorIds.forEach((id, i) => m.authorNames[i] && authorNameById.set(id, m.authorNames[i]));
+  }
+  const seriesName = (id: string): string => seriesById.get(id)?.name ?? mangaSeriesName.get(id) ?? id;
 
-  const present = <K extends keyof PreparedStory>(key: K) =>
-    new Set(stories.flatMap((s) => (Array.isArray(s[key]) ? (s[key] as string[]) : [s[key] as string])));
+  const items: Entry[] = [
+    ...stories.map(
+      (s): Entry => ({
+        kind: 'story',
+        story: s,
+        id: s.id,
+        name: s.name,
+        date: s.date,
+        year: s.year,
+        media: s.media ? [s.media] : [],
+        characters: s.characters,
+        units: s.units,
+        seriesIds: s.seriesIds,
+        hasArchive: hasArchive(s),
+        authorNames: [],
+      }),
+    ),
+    ...manga.map(
+      (m): Entry => ({
+        kind: 'manga',
+        manga: m,
+        id: m.id,
+        name: m.name,
+        date: m.date,
+        year: m.date.slice(0, 4),
+        media: m.media,
+        characters: m.mainCharacters.length ? [...new Set([...m.mainCharacters, ...m.characters])] : m.characters,
+        units: m.units,
+        seriesIds: m.seriesIds,
+        hasArchive: mangaHasArchive(m.archiveUrl),
+        authorNames: m.authorNames,
+        order: m.order,
+      }),
+    ),
+  ];
+
+  const present = (get: (e: Entry) => string[]) => new Set(items.flatMap(get));
+  const byCount = (values: string[][]): string[] => {
+    const counts = new Map<string, number>();
+    for (const list of values) for (const v of list) counts.set(v, (counts.get(v) ?? 0) + 1);
+    return [...counts.keys()].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || collator.compare(a, b));
+  };
   const majors = majorNames.filter((n) => stories.some((st) => majorsOf(st.categories).includes(n)));
   const details = [
     ...detailLabels.filter((n) => stories.some((st) => detailsOf(st.categories).includes(n))),
     ...[...new Set(stories.flatMap((st) => detailsOf(st.categories)))].filter((n) => !detailLabels.includes(n)).sort(collator.compare),
   ];
-  const paidTypes = sortPaidTypes([...present('paidTypes')].filter(Boolean));
-  const tagCounts = new Map<string, number>();
-  for (const st of stories) for (const t of st.tags) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
-  const tags = [...tagCounts.keys()].sort((a, b) => (tagCounts.get(b) ?? 0) - (tagCounts.get(a) ?? 0) || collator.compare(a, b));
+  const paidTypes = sortPaidTypes([...new Set(stories.flatMap((s) => s.paidTypes))].filter(Boolean));
+  const tags = byCount(stories.map((s) => s.tags));
+  const mangaTags = byCount(manga.map((m) => m.tags));
+  const scenes = byCount(manga.map((m) => m.scene));
+  const authors = [...authorNameById].sort((a, b) => collator.compare(a[1], b[1]));
+  const presentChars = present((e) => e.characters);
   const charNames = [
-    ...characters.map((c) => c.name).filter((n) => present('characters').has(n)),
-    ...[...present('characters')].filter((n) => !characters.some((c) => c.name === n)).sort(collator.compare),
+    ...characters.map((c) => c.name).filter((n) => presentChars.has(n)),
+    ...[...presentChars].filter((n) => !characters.some((c) => c.name === n)).sort(collator.compare),
   ];
+  const presentUnits = present((e) => e.units);
   const unitNames = [
-    ...units.map((u) => u.name).filter((n) => present('units').has(n)),
-    ...[...present('units')].filter((n) => !units.some((u) => u.name === n)).sort(collator.compare),
+    ...units.map((u) => u.name).filter((n) => presentUnits.has(n)),
+    ...[...presentUnits].filter((n) => !units.some((u) => u.name === n)).sort(collator.compare),
   ];
-  const years = [...new Set(stories.map((s) => s.year).filter(Boolean))].sort().reverse();
-  const medias = [...MEDIA_ORDER.filter((m) => present('media').has(m)), ...[...present('media')].filter((m) => m && !MEDIA_ORDER.includes(m))];
-  const hasNoMedia = stories.some((s) => !s.media);
+  const years = [...new Set(items.map((s) => s.year).filter(Boolean))].sort().reverse();
+  const presentMedia = present((e) => e.media);
+  const medias = [...MEDIA_ORDER.filter((m) => presentMedia.has(m)), ...[...presentMedia].filter((m) => m && !MEDIA_ORDER.includes(m)).sort(collator.compare)];
+  const hasNoMedia = items.some((s) => s.media.length === 0);
   const storyById = new Map(stories.map((st) => [st.id, st]));
   const searchable = new Map(
-    stories.map((st) => [
-      st.id,
-      searchText([st.haystack, ...seriesSearchWords(st.seriesIds, seriesById), ...detailsOf(st.categories), ...majorsOf(st.categories)]),
+    items.map((e) => [
+      `${e.kind}:${e.id}`,
+      e.kind === 'story'
+        ? searchText([e.story.haystack, ...seriesSearchWords(e.seriesIds, seriesById), ...detailsOf(e.story.categories), ...majorsOf(e.story.categories)])
+        : searchText([e.manga.haystack, ...seriesSearchWords(e.seriesIds, seriesById), '漫画']),
     ]),
   );
 
@@ -80,11 +162,8 @@ export async function initStories(): Promise<void> {
     history.replaceState(null, '', `${location.pathname}?${params.toString()}`);
   }
 
-  const cardHtml = (s: PreparedStory): string => {
-    const cats = detailsOf(s.categories)
-      .map((c) => `<span class="${BADGE}" style="${esc(categoryStyle(c))}">${esc(c)}</span>`)
-      .join('');
-    const faces = s.characters
+  const facesHtml = (names: string[]): string => {
+    const faces = names
       .slice(0, 8)
       .map((n) => {
         const src = thumbnailByName(n);
@@ -93,7 +172,14 @@ export async function initStories(): Promise<void> {
           : `<span class="inline-flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-white bg-stone-200 px-1 text-[10px]" title="${esc(n)}">${esc(n.slice(0, 1))}</span>`;
       })
       .join('');
-    const more = s.characters.length > 8 ? `<span class="pl-2 text-[11px] text-stone-500">+${s.characters.length - 8}</span>` : '';
+    const more = names.length > 8 ? `<span class="pl-2 text-[11px] text-stone-500">+${names.length - 8}</span>` : '';
+    return faces ? `<span class="mt-3 flex items-center -space-x-1.5">${faces}${more}</span>` : '';
+  };
+
+  const storyCardHtml = (s: PreparedStory): string => {
+    const cats = detailsOf(s.categories)
+      .map((c) => `<span class="${BADGE}" style="${esc(categoryStyle(c))}">${esc(c)}</span>`)
+      .join('');
     const ep = s.isEpisode ? '<span class="rounded bg-accent-50 px-1.5 py-0.5 text-[10px] text-accent-800">個別エピソード</span>' : '';
     const media = s.media ? `<span>${esc(s.media)}</span>` : '';
     const synopsis = cardSynopsis(stripLinks(s.synopsis));
@@ -103,57 +189,110 @@ export async function initStories(): Promise<void> {
     const xPostRow = xPostUrl
       ? `<div class="border-t border-stone-100 px-4 py-2 text-[11px]"><a href="${esc(xPostUrl)}" target="_blank" rel="noopener noreferrer" class="font-medium text-stone-700">X の公式告知<span aria-hidden="true"> ↗</span><span class="sr-only">(別タブで開きます)</span></a></div>`
       : '';
-    return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow">
+    return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow" data-kind="story">
   <a href="${esc(detailHref)}" data-story-open data-story-name="${esc(s.name)}" class="block flex-1 p-4 no-underline">
-    <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500"><span>${esc(s.date ? formatDate(s.date) : '日付不明')}</span>${media}${ep}</span>
+    <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${KIND_BADGE.story}<span>${esc(s.date ? formatDate(s.date) : '日付不明')}</span>${media}${ep}</span>
     <span class="mt-1 block font-bold leading-snug text-stone-900 group-hover:text-accent-800">${esc(s.name)}${s.episodeNo !== null && s.isEpisode ? `<span class="ml-1 text-xs font-normal text-stone-500">第${s.episodeNo}話</span>` : ''}</span>
     <span class="mt-1.5 flex flex-wrap gap-1">${cats}</span>
     ${synopsis ? `<span class="mt-2 line-clamp-4 block whitespace-pre-line text-xs leading-relaxed text-stone-600">${esc(synopsis)}</span>` : ''}
     ${related ? `<span class="mt-2 line-clamp-2 block text-[11px] leading-snug text-stone-500">${esc(related)}</span>` : ''}
-    ${faces ? `<span class="mt-3 flex items-center -space-x-1.5">${faces}${more}</span>` : ''}
+    ${facesHtml(s.characters)}
     ${s.note.trim() ? '<span class="mt-2 block text-[10px] text-stone-400">解説＆備考あり</span>' : ''}
   </a>
   ${renderViewLinks(s, detailHref)}${xPostRow}
 </li>`;
   };
 
-  const cfg = $('s-config').dataset;
-  const progressive = progressiveOptions('s', Number(cfg.pageSize) || siteConfig.storiesPageSize, { narrow: Number(cfg.mobilePageSize) || siteConfig.storiesMobilePageSize });
+  const mangaCardHtml = (e: Entry & { kind: 'manga' }): string => {
+    const m = e.manga;
+    const detailHref = withBase(`/manga/${encodeURIComponent(m.id)}/`);
+    const media = m.media.map((x) => `<span>${esc(x)}</span>`).join('');
+    const seriesLine = m.seriesIds.map(seriesName).filter(Boolean);
+    const badges = [
+      ...m.tags.map((t) => `<span class="${MANGA_TAG_BADGE}" title="漫画タグ">${esc(t)}</span>`),
+      ...m.scene.map((t) => `<span class="${BADGE}" title="場面">${esc(t)}</span>`),
+    ].join('');
+    const synopsis = cardSynopsis(m.text);
+    return `<li class="card group flex h-full flex-col border-l-4 !border-l-violet-400 transition hover:border-accent-300 hover:shadow" data-kind="manga">
+  <a href="${esc(detailHref)}" data-story-open data-story-name="${esc(m.name)}" class="block flex-1 p-4 no-underline">
+    <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${KIND_BADGE.manga}<span>${esc(m.date ? mangaDateLabel(m.date) : '日付不明')}</span>${media}</span>
+    <span class="mt-1 block font-bold leading-snug text-stone-900 group-hover:text-accent-800">${esc(m.name)}</span>
+    ${seriesLine.length ? `<span class="mt-1 line-clamp-2 block text-[11px] leading-snug text-stone-500">シリーズ: ${esc(seriesLine.join('、'))}</span>` : ''}
+    ${badges ? `<span class="mt-1.5 flex flex-wrap gap-1">${badges}</span>` : ''}
+    ${synopsis ? `<span class="mt-2 line-clamp-3 block whitespace-pre-line text-xs leading-relaxed text-stone-600">${esc(synopsis)}</span>` : ''}
+    ${m.authorNames.length ? `<span class="mt-2 block text-[11px] text-stone-600">漫画作者: ${esc(m.authorNames.join('、'))}</span>` : ''}
+    ${facesHtml(e.characters)}
+    ${m.note.trim() ? '<span class="mt-2 block text-[10px] text-stone-400">備考あり</span>' : ''}
+  </a>
+  ${renderArchiveLink(m.archiveUrl)}
+</li>`;
+  };
 
-  createListPage<PreparedStory>({
-    items: stories,
-    haystack: (s) => searchable.get(s.id) ?? s.haystack,
+  const cardHtml = (e: Entry): string => (e.kind === 'story' ? storyCardHtml(e.story) : mangaCardHtml(e));
+
+  const sortKey = (e: Entry) => ({ kind: e.kind, date: e.date, name: e.name, story: e.kind === 'story' ? e.story : undefined, order: e.order });
+  const newest = (a: Entry, b: Entry) => compareMixed(sortKey(a), sortKey(b), 'desc');
+  const oldest = (a: Entry, b: Entry) => compareMixed(sortKey(a), sortKey(b), 'asc');
+
+  const story = <V>(test: (s: PreparedStory, v: V) => boolean) => onlyFor<Entry, V>('story', (e, v) => test((e as Entry & { kind: 'story' }).story, v));
+  const mangaOnly = <V>(test: (m: PreparedManga, v: V) => boolean) => onlyFor<Entry, V>('manga', (e, v) => test((e as Entry & { kind: 'manga' }).manga, v));
+  const storyValues = (get: (s: PreparedStory) => string[]) => (e: Entry): string[] => (e.kind === 'story' ? get(e.story) : []);
+  const mangaValues = (get: (m: PreparedManga) => string[]) => (e: Entry): string[] => (e.kind === 'manga' ? get(e.manga) : []);
+
+  const typeSelect = $<HTMLSelectElement>('s-type-select');
+  const typeButtons = [...$('s-type').querySelectorAll<HTMLButtonElement>('[data-type]')];
+  const onlyGroups = [...document.querySelectorAll<HTMLFieldSetElement>('fieldset[data-only]')];
+  const onlyNote = $('s-only-note');
+
+  createListPage<Entry>({
+    items,
+    haystack: (e) => searchable.get(`${e.kind}:${e.id}`) ?? '',
     renderItem: cardHtml,
     searchEl: $<HTMLInputElement>('s-search'),
     sortEl: $<HTMLSelectElement>('s-sort'),
     sorts: [
-      { value: 'new', compare: compareStoriesNewest },
-      { value: 'old', compare: compareStoriesOldest },
-      { value: 'name', compare: (a, b) => collator.compare(a.name, b.name) || compareStoriesNewest(a, b) },
+      { value: 'new', compare: newest },
+      { value: 'old', compare: oldest },
+      { value: 'name', compare: (a, b) => collator.compare(a.name, b.name) || newest(a, b) },
+      { value: 'author', compare: (a, b) => collator.compare(a.authorNames[0] ?? '\uffff', b.authorNames[0] ?? '\uffff') || newest(a, b) },
     ],
     selects: [
+      {
+        param: 'type',
+        el: typeSelect,
+        options: ENTRY_TYPES,
+        test: (e, v) => matchesType(e.kind, v),
+        summaryLabel: '種別',
+      },
       {
         param: 'media',
         el: $<HTMLSelectElement>('s-media'),
         options: [...medias.map((m) => ({ value: m, label: m })), ...(hasNoMedia ? [{ value: NONE, label: 'メディア未指定' }] : [])],
-        test: (s, v) => (v === NONE ? !s.media : s.media === v),
+        test: (e, v) => (v === NONE ? e.media.length === 0 : e.media.includes(v)),
       },
       {
         param: 'year',
         el: $<HTMLSelectElement>('s-year'),
         options: years.map((y) => ({ value: y, label: `${y}年` })),
-        test: (s, v) => s.year === v,
+        test: (e, v) => e.year === v,
       },
-      { param: 'voice', el: $<HTMLSelectElement>('s-voice'), options: YES_NO_OPTIONS, test: (s, v) => matchYesNo(s.hasVoice, v) },
-      { param: 'still', el: $<HTMLSelectElement>('s-still'), options: YES_NO_OPTIONS, test: (s, v) => matchYesNo(hasStill(s), v) },
-      { param: 'archive', el: $<HTMLSelectElement>('s-archive'), options: YES_NO_OPTIONS, test: (s, v) => matchYesNo(hasArchive(s), v) },
+      { param: 'voice', el: $<HTMLSelectElement>('s-voice'), options: YES_NO_OPTIONS, test: story((s, v: string) => matchYesNo(s.hasVoice, v)) },
+      { param: 'still', el: $<HTMLSelectElement>('s-still'), options: YES_NO_OPTIONS, test: story((s, v: string) => matchYesNo(hasStill(s), v)) },
+      { param: 'archive', el: $<HTMLSelectElement>('s-archive'), options: YES_NO_OPTIONS, test: (e, v) => matchYesNo(e.hasArchive, v) },
+      {
+        param: 'author',
+        el: $<HTMLSelectElement>('s-author'),
+        options: authors.map(([value, label]) => ({ value, label })),
+        test: mangaOnly((m, v: string) => m.authorIds.includes(v)),
+      },
+      { param: 'scene', el: $<HTMLSelectElement>('s-scene'), options: scenes.map((s) => ({ value: s, label: s })), test: mangaOnly((m, v: string) => m.scene.includes(v)) },
     ],
     facets: [
       {
         param: 'major',
         el: $('s-majors'),
         values: majors,
-        get: (s) => majorsOf(s.categories),
+        get: storyValues((s) => majorsOf(s.categories)),
         title: 'カテゴリ',
         showCount: false,
         label: (v) => `${colorDot(majorColor(v))}${esc(v)}`,
@@ -162,17 +301,17 @@ export async function initStories(): Promise<void> {
         param: 'category',
         el: $('s-categories'),
         values: details,
-        get: (s) => detailsOf(s.categories),
+        get: storyValues((s) => detailsOf(s.categories)),
         title: 'カテゴリ(詳細)',
         showCount: false,
         label: (v) => `${colorDot(detailColor(v))}${esc(v)}`,
       },
-      { param: 'paid', el: $('s-paid'), values: paidTypes, get: (s) => s.paidTypes, title: '有償/無償', showCount: false },
+      { param: 'paid', el: $('s-paid'), values: paidTypes, get: storyValues((s) => s.paidTypes), title: '有償/無償', showCount: false },
       {
         param: 'character',
         el: $('s-characters'),
         values: charNames,
-        get: (s) => s.characters,
+        get: (e) => e.characters,
         mode: 'all',
         title: 'キャラクター',
         showCount: false,
@@ -183,30 +322,54 @@ export async function initStories(): Promise<void> {
         param: 'unit',
         el: $('s-units'),
         values: unitNames,
-        get: (s) => s.units,
+        get: (e) => e.units,
         title: 'ユニット',
         showCount: false,
         chipClass: '!pl-2 gap-1.5',
         label: (v) => `<span aria-hidden="true" class="inline-block h-3 w-3 shrink-0 rounded-full border ${categoryClass(unitColor.get(v))}"></span>${esc(v)}`,
       },
-      { param: 'tag', el: $('s-tags'), values: tags, get: (s) => s.tags, title: 'タグ', showCount: false },
+      { param: 'tag', el: $('s-tags'), values: tags, get: storyValues((s) => s.tags), title: 'ストーリータグ', showCount: false },
+      { param: 'mangaTag', el: $('s-manga-tags'), values: mangaTags, get: mangaValues((m) => m.tags), title: '漫画タグ', showCount: false },
     ],
     hidden: [
       {
         param: 'series',
-        test: (s, id) => s.seriesIds.includes(id),
-        describe: (id) => `シリーズ: ${esc(seriesById.get(id)?.name ?? id)}`,
+        test: (e, id) => e.seriesIds.includes(id),
+        describe: (id) => `シリーズ: ${esc(seriesName(id))}`,
       },
     ],
+    sync: (changed, api) => {
+      if (changed !== null && changed !== 'type' && changed !== '*') return;
+      // 単一選択・複数選択のどちらかに当たる param だけが反映される (api.set は該当しない param を無視する)
+      const off = paramsDisabledFor(api.select('type'));
+      api.set({ selects: Object.fromEntries(off.map((p) => [p, ''])), facets: Object.fromEntries(off.map((p) => [p, []])) });
+    },
+    afterRender: (api) => {
+      const type = api.select('type');
+      for (const b of typeButtons) b.setAttribute('aria-pressed', String((b.dataset.type ?? '') === type));
+      for (const g of onlyGroups) g.disabled = Boolean(type) && g.dataset.only !== type;
+      const label = type === 'manga' ? 'ストーリーのみ' : type === 'story' ? '漫画のみ' : '';
+      onlyNote.textContent = label ? `種別が「${type === 'manga' ? '漫画' : 'ストーリー'}」のため、「${label}」の条件は使えません。種別を「すべて」に戻すと使えます。` : '';
+      onlyNote.classList.toggle('hidden', !label);
+    },
     bannerEl: $('s-banner'),
     summaryEl: $('s-summary'),
     countEl: $('s-count'),
-    countLabel: (m, t) => (m === t ? `全 ${t} 件` : `${m} 件ヒット(全 ${t} 件)`),
+    countLabel: (m, t) => (m === t ? `全 ${t.toLocaleString()} 件` : `${m.toLocaleString()} 件ヒット(全 ${t.toLocaleString()} 件)`),
     gridEl: $('s-grid'),
     emptyEl: $('s-empty'),
-    progressive,
+    progressive: progressiveOptions('s', Number(cfg.pageSize) || siteConfig.storiesPageSize, { narrow: Number(cfg.mobilePageSize) || siteConfig.storiesMobilePageSize }),
     copyEl: $<HTMLButtonElement>('s-copy'),
     resetEl: $('s-reset'),
+  });
+
+  $('s-type').addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-type]');
+    if (!b) return;
+    const v = b.dataset.type ?? '';
+    if (typeSelect.value === v) return;
+    typeSelect.value = v;
+    typeSelect.dispatchEvent(new Event('change'));
   });
   initStoryOpener();
 }

@@ -38,7 +38,7 @@ const entrySeries = entry.seriesIds.map((id) => seriesById.get(id)).filter((s) =
 const description =
   stripLinks(entry.synopsis).replace(/\s+/g, ' ').slice(0, 120) ||
   (entry.media ? `${entry.name} (${mediaLabel(entry.media)})` : entry.name);
-const storyFilter = (key: string, value: string) => withBase(`/stories/?${key}=${encodeURIComponent(value)}`);
+const storyFilter = (key: string, value: string) => withBase(`/stories/?type=story&${key}=${encodeURIComponent(value)}`);
 /** キャラ・ユニットのチップの行き先はプロフィール(詳細)ページ。ページが無い名前だけ従来どおりストーリーの一覧の絞り込みにする */
 const characterHref = (name: string) => (charId.get(name) ? withBase(`/characters/${encodeURIComponent(charId.get(name)!)}/`) : storyFilter('character', name));
 const unitHref = (name: string) => (unitId.get(name) ? withBase(`/units/${encodeURIComponent(unitId.get(name)!)}/`) : storyFilter('unit', name));
@@ -212,7 +212,7 @@ import { archiveOfficialTitle } from '../../config/site';
           <h2 id="sib-heading" class="mb-2 text-lg font-bold text-stone-900">同じシリーズのストーリー <span class="text-sm font-normal text-stone-500">({siblings.length}件)</span></h2>
           <StoryList stories={siblings} limit={30} />
           {siblings.length > 30 && entrySeries[0] && (
-            <p class="mt-2 text-sm"><a href={withBase(`/stories/?series=${entrySeries[0].id}&kind=all`)}>すべて見る({siblings.length}件) &rarr;</a></p>
+            <p class="mt-2 text-sm"><a href={withBase(`/stories/?type=story&series=${entrySeries[0].id}`)}>すべて見る({siblings.length}件) &rarr;</a></p>
           )}
         </section>
       )

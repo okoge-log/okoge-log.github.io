@@ -57,6 +57,12 @@ const mainNav: readonly NavItem[] = [
   { label: sections.blog.title, href: sections.blog.href },
 ];
 
+/**
+ * 漫画の一覧はストーリーまとめに統合した。ナビの「漫画」はストーリーまとめを種別=漫画で絞り込んだ状態へのリンク
+ * (漫画の詳細 /manga/<id>/ と漫画作者のページでは、この項目をアクティブ表示する)
+ */
+export const MANGA_LIST_HREF = '/stories/?type=manga';
+
 /** データまとめ (別サイト風エリア) のナビゲーション */
 const archiveNav: readonly NavItem[] = [
   {
@@ -78,7 +84,7 @@ const archiveNav: readonly NavItem[] = [
     icon: '/icons/story.svg',
     href: '/stories/',
     officialTitle: 'SideM ストーリーリンク集',
-    description: 'ストーリー・イベントをキャラクターやシリーズ、媒体で探せます。',
+    description: 'ストーリー・イベントと漫画を、キャラクターやシリーズ、媒体で探せます。',
   },
   {
     label: 'シリーズ',
@@ -86,6 +92,14 @@ const archiveNav: readonly NavItem[] = [
     href: '/series/',
     officialTitle: 'SideM シリーズデータベース',
     description: 'イベント・企画ごとのシリーズと収録ストーリーを一覧できます。',
+  },
+  {
+    label: '漫画',
+    icon: '/icons/manga.svg',
+    href: MANGA_LIST_HREF,
+    officialTitle: 'SideM 漫画(ストーリーリンク集)',
+    description: 'ストーリーリンク集を種別「漫画」で絞り込んで表示します。漫画作者の一覧もあります。',
+    matchPrefixes: ['/manga/', '/manga-authors/'],
   },
   {
     label: '呼称表',
@@ -115,14 +129,6 @@ const archiveNav: readonly NavItem[] = [
     href: '/cards/',
     officialTitle: 'SideM フォト＆カードデータベース',
     description: 'カード情報をレアリティ・媒体・キャラクター別に探せます。',
-  },
-  {
-    label: '漫画',
-    icon: '/icons/manga.svg',
-    href: '/manga/',
-    officialTitle: 'SideM 漫画データベース',
-    description: 'コミック・4コマなどの収録情報を媒体・作家別に探せます。',
-    matchPrefixes: ['/manga-authors/'],
   },
   {
     label: '公式コンサートライト',
@@ -161,18 +167,18 @@ export interface ArchiveEntrySection {
 /**
  * アーカイブ入口 (/archive/) の DB カードの並びとグループ分け。
  * ヘッダー・フッターなどが使う archiveNav の並びとは独立している。
- * セクション 3 の雑録は、漫画と同じ大きさのカードを漫画の下の行 (右列) に置く。
+ * 漫画はストーリーまとめに統合したため、シリーズと並べてストーリーのサブ項目に置く。
  */
 const archiveEntrySections: readonly ArchiveEntrySection[] = [
   {
     blocks: [
       { main: '/characters/', hero: true },
       { main: '/units/' },
-      { main: '/stories/', subs: ['/series/'], topRight: true },
+      { main: '/stories/', subs: ['/series/', MANGA_LIST_HREF], topRight: true },
     ],
   },
   { blocks: [{ main: '/costumes/' }, { main: '/call-table/' }] },
-  { blocks: [{ main: '/cards/' }, { main: '/manga/' }, { main: '/documents/', rightColumn: true }] },
+  { blocks: [{ main: '/cards/' }, { main: '/documents/' }] },
   { blocks: [{ main: '/songs/' }] },
   { blocks: [{ main: '/lights/' }] },
 ];
@@ -236,7 +242,6 @@ export const siteConfig = {
   cardsPageSize: 24,
   mangaApiUrl: clean(env.PUBLIC_GAS_MANGA_API_URL),
   mangaAuthorsApiUrl: clean(env.PUBLIC_GAS_MANGA_AUTHORS_API_URL),
-  mangaPageSize: 30,
   /** 呼称表: 最初の表示件数(カード数)と、1回の追加件数 (広い画面 / 狭い画面) */
   callTablePageSize: 50,
   callTableMobilePageSize: 30,

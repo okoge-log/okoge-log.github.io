@@ -37,7 +37,7 @@ import { archiveOfficialTitle } from '../../../../config/site';
     {img && <img src={img} alt="" width="40" height="40" class="h-10 w-10 rounded-full bg-white object-cover" />}
     {reading && <span class="text-xs text-stone-500">{reading}</span>}
     <a href={withBase(`/characters/${encodeURIComponent(id!)}/`)}>プロフィールを見る</a>
-    <a href={withBase(`/stories/?character=${encodeURIComponent(name)}`)}>{archiveOfficialTitle('/stories/')}で絞り込む</a>
+    <a href={withBase(`/stories/?type=story&character=${encodeURIComponent(name)}`)}>{archiveOfficialTitle('/stories/')}で絞り込む</a>
     {units.map((u) => <a href={withBase(timelinePath({ kind: 'unit', id: u.id }))}>{u.name}の年表</a>)}
   </div>
   <StoryTimeline years={years} seriesNames={seriesNames} coreLabel="ピックアップのみ" showCast castNames={[name]} />
