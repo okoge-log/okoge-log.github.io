@@ -68,6 +68,18 @@ export function describeProperties(db, mapping, warn = () => {}) {
 }
 
 /** 空文字・null・false・空配列・空オブジェクトのキーを省く (読み込み側の normalize が既定値を補う) */
+/** 再取り込み時に JSON 側だけで持つ補助フィールドを id で引き継ぐ (Notion 列が無くても消えない) */
+export function preserveFieldById(prevRows, nextRows, field) {
+  const map = new Map();
+  for (const r of prevRows) {
+    const v = r[field];
+    if (v) map.set(r.id, v);
+  }
+  for (const row of nextRows) {
+    if (!row[field] && map.has(row.id)) row[field] = map.get(row.id);
+  }
+}
+
 export function compact(obj) {
   const out = {};
   for (const [k, v] of Object.entries(obj)) {

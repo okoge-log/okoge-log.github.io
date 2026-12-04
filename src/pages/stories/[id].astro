@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import StoryList from '../../components/StoryList.astro';
+import StoryXEmbed from '../../components/StoryXEmbed.astro';
 import { loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
 import { EXTERNAL_LINK_NOTICE, EXTERNAL_RIGHTS_NOTICE, LINK_LABELS, formatDate, hostOf, linksOf, mediaLabel, siblingsOf } from '../../lib/stories';
 import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
@@ -65,6 +66,8 @@ import { archiveOfficialTitle } from '../../config/site';
         )
       }
     </header>
+
+    {entry.xPostUrl && <StoryXEmbed url={entry.xPostUrl} />}
 
     <dl class="card mb-8 grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">
       {

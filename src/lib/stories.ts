@@ -7,6 +7,7 @@ import { MEDIA_ORDER, seriesOrderOf } from './story-sort';
 import { type StoryLink, type StoryLinkKind, buildStoryLinks } from './story-links';
 import type { SeriesEntry, StoryEntry, StoryMeta } from './types';
 import { withBase } from './url';
+import { normalizeXPostUrl } from './x-post';
 
 const num = (v: unknown): number | null => {
   const text = str(v);
@@ -56,6 +57,7 @@ export function normalizeStories(raw: unknown): StoryEntry[] {
       videoStart: num(r.videoStart),
       officialUrl: str(r.officialUrl),
       otherUrl: str(r.otherUrl),
+      xPostUrl: normalizeXPostUrl(r.xPostUrl),
       magazineId: str(r.magazineId),
     }));
 }
