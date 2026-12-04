@@ -284,6 +284,8 @@ export interface CostumeEntry {
   imageCredit: string;
   wikiUrl: string;
   order: number;
+  /** Notion の order 列の値そのもの (空なら null)。標準の並び順 (costume-sort.ts) 用 */
+  sortOrder: number | null;
   date: string;
   /** 公開用画像のみ ({ 連番: R2相対パス })。個人用のパスはデータに含めない */
   publicImages: Record<string, string>;
@@ -304,6 +306,8 @@ export interface CostumeTypeEntry {
   characters: string[];
   wikiUrl: string;
   order: number;
+  /** Notion の order 列の値そのもの (空なら null) */
+  sortOrder: number | null;
   date: string;
   publicImages: Record<string, string>;
 }
