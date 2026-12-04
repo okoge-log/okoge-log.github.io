@@ -61,6 +61,14 @@ test('複数URL: 優先順 (再生 > 詳細 > 公式 > 雑誌 > その他) で�
   assert.equal(pickViewLinks(links, 10).shown.some((l) => l.kind === 'wiki'), false);
 });
 
+test('リンク名は詳細ページの外部リンクと同じ表記 (最初から再生 / 詳細ページ)', () => {
+  const { shown } = pickViewLinks([
+    { kind: 'play', url: 'https://asobistory.asobistore.jp/p' },
+    { kind: 'detail', url: 'https://asobistory.asobistore.jp/d' },
+  ]);
+  assert.deepEqual(shown.map((l) => l.label), ['最初から再生', '詳細ページ']);
+});
+
 test('URL が無いストーリーは何も出さない', () => {
   assert.equal(renderViewLinks(story(), '/stories/x/'), '');
   assert.equal(renderViewLinks(story({ archiveMissing: true, categories: ['リアルイベント'] }), '/stories/x/'), '');

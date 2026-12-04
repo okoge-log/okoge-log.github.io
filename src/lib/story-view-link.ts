@@ -25,8 +25,8 @@ export type LinkOrigin = 'official' | 'unofficial' | 'unknown';
 /** カードに出す優先順 (閲覧に直結するものが先頭)。非公式まとめ (wiki) は閲覧URLではないので出さない */
 const KIND_PRIORITY: StoryLinkKind[] = ['play', 'detail', 'official', 'magazine', 'other'];
 const KIND_LABEL: Partial<Record<StoryLinkKind, string>> = {
-  play: '再生・閲覧',
-  detail: 'アーカイブ詳細',
+  play: '最初から再生',
+  detail: '詳細ページ',
   official: '公式ページ',
   magazine: '関連雑誌',
   other: 'その他ページ',
