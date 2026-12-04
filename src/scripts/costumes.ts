@@ -1,5 +1,7 @@
 import { siteConfig } from '../config/site';
+import sortOptions from '../data/costume-sort-options.json';
 import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
+import { createCostumeComparator } from '../lib/costume-sort';
 import { KIND_ORDER, type PreparedCostume, loadCostumeTypesClient, loadCostumesClient, prepareCostumes } from '../lib/costumes';
 import { coverOf, placeholderNote, privateImagesEnabled } from '../lib/image-visibility';
 import { thumbnailByName } from '../lib/thumbnail';
@@ -83,8 +85,13 @@ export async function initCostumes(): Promise<void> {
 </li>`;
   };
 
+  // 標準の並び (Notion ビュー準拠)。他の並び順の同順位もこれで決め、初期表示と矛盾しないようにする
+  const standard = createCostumeComparator({
+    characterNo: new Map(characters.flatMap((c) => (c.no === null ? [] : [[c.name, c.no] as [string, number]]))),
+    options: sortOptions,
+  });
   const byDate = (dir: 1 | -1) => (a: PreparedCostume, b: PreparedCostume) =>
-    dir * (a.date || '0000').localeCompare(b.date || '0000') || (charOrder.get(a.character) ?? 999) - (charOrder.get(b.character) ?? 999);
+    dir * (a.date || '0000').localeCompare(b.date || '0000') || standard(a, b);
 
   // 「画像あり」は、この環境で実際に表示できる画像が1件でもあるときだけ出す (公開ビルドで個人用画像の有無を示さないため)
   const withImagesEl = $<HTMLInputElement>('c-with-images');
@@ -100,9 +107,10 @@ export async function initCostumes(): Promise<void> {
     searchEl: $<HTMLInputElement>('c-search'),
     sortEl: $<HTMLSelectElement>('c-sort'),
     sorts: [
+      { value: 'default', compare: standard },
       { value: 'new', compare: byDate(-1) },
       { value: 'old', compare: byDate(1) },
-      { value: 'name', compare: (a, b) => collator.compare(a.typeName || a.name, b.typeName || b.name) || byDate(1)(a, b) },
+      { value: 'name', compare: (a, b) => collator.compare(a.typeName || a.name, b.typeName || b.name) || standard(a, b) },
       { value: 'chara', compare: (a, b) => (charOrder.get(a.character) ?? 999) - (charOrder.get(b.character) ?? 999) || byDate(-1)(a, b) },
     ],
     selects: [
