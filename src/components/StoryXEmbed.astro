@@ -13,11 +13,8 @@ const statusUrl = normalizeXPostUrl(url);
   statusUrl && (
     <section class="mb-8" aria-labelledby="x-embed-heading">
       <h2 id="x-embed-heading" class="mb-2 text-lg font-bold text-stone-900">
-        X の公式告知
+        関連ポスト（X）
       </h2>
-      <p class="mb-3 text-xs leading-relaxed text-stone-500">
-        画像は X の公式埋め込みで表示しています。表示されない場合はリンク先でご確認ください。
-      </p>
       <div class="x-post-embed max-w-[550px] overflow-hidden rounded-xl border border-stone-200 bg-white p-2 sm:p-3">
         <blockquote class="twitter-tweet" data-dnt="true" data-theme="light">
           <a href={statusUrl}></a>
