@@ -7,44 +7,40 @@ import { withBase } from '../../lib/url';
 
 <BaseLayout
   title={archiveOfficialTitle('/stories/')}
-  description="ストーリー・イベントを、キャラクター・シリーズ・媒体・カテゴリ・年などで絞り込み、キーワード検索できるリンク集です。"
+  description="ストーリー・イベントを、キャラクター・シリーズ・メディア・カテゴリ・年などで絞り込み、キーワード検索できるリンク集です。"
 >
   <SectionHeading
     title={archiveOfficialTitle('/stories/')}
-    lead="ストーリー・イベントのまとめです。キャラクターやシリーズ、媒体、カテゴリなどで絞り込めます。各ストーリーの詳細から、公式アーカイブなどの外部ページへ移動できます。"
+    lead="ストーリー・イベントのまとめです。キャラクターやシリーズ、メディア、カテゴリなどで絞り込めます。各ストーリーの詳細から、公式アーカイブなどの外部ページへ移動できます。"
   />
   <p class="-mt-3 mb-6 text-sm"><a href={withBase('/stories/timeline/')}>古い順の年表で見る(キャラクター別・ユニット別の履修ページ)&rarr;</a></p>
 
-  <section id="s-filter" aria-label="検索と絞り込み" class="card sticky top-[3.75rem] z-20 mb-6">
+  <section id="s-filter" aria-label="検索と絞り込み" class="card mb-3">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
       <button
         id="s-filter-toggle"
         type="button"
         class="btn-outline !px-3 !py-1.5 text-xs"
-        aria-expanded="true"
+        aria-expanded="false"
         aria-controls="s-filter-body"
       >
-        <span id="s-filter-toggle-label">絞り込みを閉じる</span>
-        <span id="s-filter-toggle-mark" aria-hidden="true">&#9650;</span>
+        <span id="s-filter-toggle-label">絞り込みを開く</span>
+        <span id="s-filter-toggle-mark" aria-hidden="true">&#9660;</span>
       </button>
       <div id="s-summary" class="order-last flex min-w-0 basis-full flex-wrap items-center gap-1.5 sm:order-none sm:basis-0 sm:flex-1" aria-label="適用中の絞り込み"></div>
       <p id="s-count" class="ml-auto text-xs text-stone-600 sm:ml-0" role="status" aria-live="polite">読み込み中…</p>
-      <button id="s-reset" type="button" class="btn-outline !px-3 !py-1.5 text-xs">条件をクリア</button>
+      <button id="s-reset" type="button" class="btn-outline !px-3 !py-1.5 text-xs">検索条件をリセット</button>
     </div>
     <div id="s-banner" class="hidden flex-wrap gap-1.5 px-3 pb-2" aria-label="適用中の条件"></div>
 
-    <div id="s-filter-body" class="max-h-[50vh] space-y-4 overflow-y-auto overscroll-contain border-t border-stone-200 p-3">
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_14rem_9rem_8rem_9rem]">
+    <div id="s-filter-body" hidden class="max-h-[70vh] space-y-4 overflow-y-auto overscroll-contain border-t border-stone-200 p-3">
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_9rem_8rem_9rem]">
         <div class="sm:col-span-2 lg:col-span-1">
           <label for="s-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
-          <input id="s-search" type="search" class="field" placeholder="タイトル・あらすじ・キャラ名・タグなど(ひらがな/カタカナ可)" autocomplete="off" />
+          <input id="s-search" type="search" class="field" placeholder="タイトル・あらすじ・キャラ名・シリーズ名・タグなど(ひらがな/カタカナ/半角カナ可)" autocomplete="off" />
         </div>
         <div>
-          <label for="s-kind" class="mb-1 block text-xs font-medium text-stone-600">表示する種別</label>
-          <select id="s-kind" class="field"></select>
-        </div>
-        <div>
-          <label for="s-media" class="mb-1 block text-xs font-medium text-stone-600">媒体</label>
+          <label for="s-media" class="mb-1 block text-xs font-medium text-stone-600">メディア</label>
           <select id="s-media" class="field"><option value="">すべて</option></select>
         </div>
         <div>
@@ -61,6 +57,30 @@ import { withBase } from '../../lib/url';
         </div>
       </div>
 
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div>
+          <label for="s-voice" class="mb-1 block text-xs font-medium text-stone-600">ボイス</label>
+          <select id="s-voice" class="field"><option value="">すべて</option></select>
+        </div>
+        <div>
+          <label for="s-still" class="mb-1 block text-xs font-medium text-stone-600">スチル</label>
+          <select id="s-still" class="field"><option value="">すべて</option></select>
+        </div>
+        <div>
+          <label for="s-archive" class="mb-1 block text-xs font-medium text-stone-600">アーカイブ収録</label>
+          <select id="s-archive" class="field"><option value="">すべて</option></select>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="mb-1.5 text-xs font-medium text-stone-600">カテゴリ(複数選択可・いずれかに該当)</h2>
+        <div id="s-majors" class="flex flex-wrap gap-1.5" role="group" aria-label="カテゴリで絞り込み"></div>
+        <details class="mt-2 rounded-lg border border-stone-200 px-3 py-2">
+          <summary class="cursor-pointer select-none text-xs font-medium text-stone-600">カテゴリ(詳細)</summary>
+          <div id="s-categories" class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="カテゴリ(詳細)で絞り込み"></div>
+        </details>
+      </div>
+
       <div>
         <h2 class="mb-1.5 text-xs font-medium text-stone-600">キャラクター(複数選択可・選択したキャラが全員登場するもの)</h2>
         <div id="s-characters" class="flex flex-wrap gap-1.5" role="group" aria-label="キャラクターで絞り込み"></div>
@@ -72,14 +92,14 @@ import { withBase } from '../../lib/url';
       </div>
 
       <div>
-        <h2 class="mb-1.5 text-xs font-medium text-stone-600">カテゴリ(複数選択可・いずれかに該当)</h2>
-        <div id="s-categories" class="flex flex-wrap gap-1.5" role="group" aria-label="カテゴリで絞り込み"></div>
-      </div>
-
-      <div>
         <h2 class="mb-1.5 text-xs font-medium text-stone-600">有償/無償(複数選択可・いずれかに該当)</h2>
         <div id="s-paid" class="flex flex-wrap gap-1.5" role="group" aria-label="有償・無償で絞り込み"></div>
       </div>
+
+      <details class="rounded-lg border border-stone-200 px-3 py-2">
+        <summary class="cursor-pointer select-none text-xs font-medium text-stone-600">タグ(複数選択可・いずれかに該当)</summary>
+        <div id="s-tags" class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="タグで絞り込み"></div>
+      </details>
 
       <div class="flex justify-end">
         <button id="s-copy" type="button" class="btn-outline !px-3 !py-1.5 text-xs">この条件のURLをコピー</button>
@@ -87,12 +107,33 @@ import { withBase } from '../../lib/url';
     </div>
   </section>
 
+  <div class="mb-4 flex flex-wrap items-center gap-2 text-xs text-stone-600">
+    <span id="s-open-mode-label">データカードの開き方</span>
+    <div id="s-open-mode" class="flex flex-wrap gap-1.5" role="group" aria-labelledby="s-open-mode-label"></div>
+  </div>
+
   <div id="s-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
 
   <ul id="s-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
   <p id="s-empty" class="hidden py-12 text-center text-stone-500">条件に一致するストーリーはありません。</p>
 
   <nav id="s-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+
+  <dialog
+    id="s-dialog"
+    aria-labelledby="s-dialog-title"
+    class="m-auto h-[min(48rem,90vh)] w-[min(60rem,96vw)] overflow-hidden rounded-xl border border-stone-300 p-0 shadow-2xl backdrop:bg-stone-900/50"
+  >
+    <div class="flex h-full flex-col bg-white">
+      <div class="flex flex-wrap items-center gap-2 border-b border-stone-200 px-3 py-2">
+        <p id="s-dialog-title" class="min-w-0 flex-1 truncate text-sm font-bold text-stone-800"></p>
+        <button id="s-dialog-window" type="button" class="btn-outline !px-3 !py-1.5 text-xs">別ウィンドウで開く</button>
+        <button id="s-dialog-same" type="button" class="btn-outline !px-3 !py-1.5 text-xs">この画面で開く</button>
+        <button id="s-dialog-close" type="button" class="btn-outline !px-3 !py-1.5 text-xs">閉じる</button>
+      </div>
+      <iframe id="s-dialog-frame" title="ストーリーのデータカード" class="min-h-0 w-full flex-1 bg-white"></iframe>
+    </div>
+  </dialog>
 
   <p class="mt-10 text-xs leading-relaxed text-stone-500" id="s-config" data-page-size={siteConfig.storiesPageSize}>
     非公式の個人まとめです。ストーリーの内容・名称・画像などの権利は各権利者に帰属します。外部サイトへのリンクは、リンク先の都合で閲覧できなくなっている場合があります。
@@ -102,6 +143,6 @@ import { withBase } from '../../lib/url';
 <script>
   import { initFilterPanel } from '../../scripts/filter-panel';
   import { initStories } from '../../scripts/stories';
-  initFilterPanel();
+  initFilterPanel({ defaultOpen: false });
   initStories();
 </script>
