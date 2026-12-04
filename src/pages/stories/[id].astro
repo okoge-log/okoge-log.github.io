@@ -98,7 +98,7 @@ import { archiveOfficialTitle } from '../../config/site';
       {
         entry.characters.length > 0 && (
           <div class="sm:col-span-2">
-            <dt class="mb-1 text-xs font-medium text-stone-500">登場キャラクター<span class="ml-1 font-normal">(タップでプロフィール)</span></dt>
+            <dt class="mb-1 text-xs font-medium text-stone-500">登場キャラクター<span class="ml-1 font-normal">(タップで詳細ページ)</span></dt>
             <dd>
               <ul class="flex flex-wrap gap-1.5">
                 {entry.characters.map((name) => (
@@ -118,7 +118,7 @@ import { archiveOfficialTitle } from '../../config/site';
       {
         entry.units.length > 0 && (
           <div class="sm:col-span-2">
-            <dt class="mb-1 text-xs font-medium text-stone-500">登場ユニット<span class="ml-1 font-normal">(タップでプロフィール)</span></dt>
+            <dt class="mb-1 text-xs font-medium text-stone-500">登場ユニット<span class="ml-1 font-normal">(タップで詳細ページ)</span></dt>
             <dd class="flex flex-wrap gap-1.5">
               {entry.units.map((u) => (
                 <a href={unitHref(u)} class="chip no-underline">
