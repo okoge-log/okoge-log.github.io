@@ -1,7 +1,15 @@
 ---
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 import { archiveOfficialTitle, siteConfig } from '../config/site';
+
+const iconSvg = (name: string): string =>
+  readFileSync(join(process.cwd(), 'public', 'icons', `${name}.svg`), 'utf8').replace(
+    '<svg ',
+    '<svg class="h-4 w-4" width="16" height="16" aria-hidden="true" focusable="false" ',
+  );
 ---
 
 <BaseLayout title={archiveOfficialTitle('/call-table/')} description="キャラクター同士の一人称・二人称・呼び方を検索・一覧できるアイマス パッション呼称表です。">
@@ -88,12 +96,15 @@ import { archiveOfficialTitle, siteConfig } from '../config/site';
 
   <div id="ct-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
 
+  <template id="ct-icon-copy" set:html={iconSvg('copy')} />
+  <template id="ct-icon-check" set:html={iconSvg('check')} />
+
   <ul id="ct-grid" class="grid gap-2" aria-label="呼称リスト"></ul>
   <p id="ct-empty" class="hidden py-12 text-center text-stone-500">条件に一致する呼称はありません。</p>
   <nav id="ct-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
 
   <p id="ct-config" class="mt-10 text-xs leading-relaxed text-stone-500" data-page-size={siteConfig.callTablePageSize}>
-    各カードは「呼ぶキャラ → 呼ばれるキャラ / グループ」の呼称です。年齢差のかっこ内は呼ばれる側から見た関係です。「対象からの呼ばれ方」は、呼ばれる側のキャラが呼ぶ側を何と呼ぶか(逆方向の呼称)です。
+    各カードは「呼ぶキャラ → 呼ばれるキャラ / グループ」の組で、同じ組の呼称は優先度の高い順にまとめて表示します。呼称パターン・敬称パターンやキーワードで絞り込んだときは、条件に合う呼称を強調表示します。年齢差のかっこ内は呼ばれる側から見た関係です。「対象からの呼ばれ方」は、呼ばれる側のキャラが呼ぶ側を何と呼ぶか(逆方向の呼称)です。
   </p>
 
   <div

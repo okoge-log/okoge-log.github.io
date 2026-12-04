@@ -1,4 +1,4 @@
-import type { CallEntry } from './types';
+import type { CallEntry } from './types.ts';
 
 /**
  * 呼称表の既定の並び順。元の Notion データベースのビュー「メイン閲覧用」の並べ替えと同じ。
