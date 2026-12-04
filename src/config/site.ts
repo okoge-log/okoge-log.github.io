@@ -21,7 +21,7 @@ export interface NavItem {
  */
 const siteTitle = clean(env.PUBLIC_SITE_TITLE) || 'Okoge-Log';
 const quotesTitle = clean(env.PUBLIC_QUOTES_TITLE) || '明日に使えるSideMパッション語録';
-const blogTitle = clean(env.PUBLIC_BLOG_TITLE) || 'ブログ';
+const blogTitle = clean(env.PUBLIC_BLOG_TITLE) || 'パッションデスク';
 const archiveTitle = clean(env.PUBLIC_ARCHIVE_TITLE) || 'アイマス パッションアーカイブ';
 
 const sections = {
