@@ -147,11 +147,18 @@ test('表示上の作者は「漫画作者」(漫画カード・詳細・一覧�
   assert.doesNotMatch(detail, />作者</);
 });
 
-test('ナビ: 漫画はストーリーまとめ (種別=漫画) へのリンクで、旧 /manga/ 一覧は転送ページ', () => {
+test('ナビ: 漫画はヘッダー・フッターに出さず (入口カードのみ)、/manga/ 系はストーリーをアクティブ表示。旧 /manga/ 一覧は転送ページ', () => {
   const site = read('src/config/site.ts');
   assert.match(site, /MANGA_LIST_HREF = '\/stories\/\?type=manga'/);
   assert.match(site, /subs: \['\/series\/', MANGA_LIST_HREF\]/);
-  assert.match(site, /matchPrefixes: \['\/manga\/', '\/manga-authors\/'\]/);
+  assert.match(site, /href: '\/stories\/',[^}]*matchPrefixes: \['\/manga\/', '\/manga-authors\/'\]/s);
+  assert.match(site, /href: MANGA_LIST_HREF,[^}]*entryCardOnly: true/s);
+  assert.match(site, /archiveNav\.filter\(\(item\) => !item\.entryCardOnly\)/);
+  for (const f of ['src/components/Header.astro', 'src/components/Footer.astro']) {
+    const c = read(f);
+    assert.doesNotMatch(c, /siteConfig\.archiveNav\b/, f);
+    assert.match(c, /siteConfig\.archiveNavLinks/, f);
+  }
   assert.doesNotMatch(site, /href: '\/manga\/'/);
   const legacy = read('src/pages/manga/index.astro');
   assert.match(legacy, /legacyMangaQuery/);

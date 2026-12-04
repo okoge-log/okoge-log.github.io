@@ -17,6 +17,8 @@ export interface NavItem {
   readonly icon?: string;
   /** このナビ項目をアクティブ表示する追加のパス接頭辞 */
   readonly matchPrefixes?: readonly string[];
+  /** true ならヘッダー・フッターのナビには出さず、トップや /archive/ の入口カードにだけ載せる */
+  readonly entryCardOnly?: boolean;
 }
 
 /**
@@ -58,8 +60,9 @@ const mainNav: readonly NavItem[] = [
 ];
 
 /**
- * 漫画の一覧はストーリーまとめに統合した。ナビの「漫画」はストーリーまとめを種別=漫画で絞り込んだ状態へのリンク
- * (漫画の詳細 /manga/<id>/ と漫画作者のページでは、この項目をアクティブ表示する)
+ * 漫画の一覧はストーリーまとめに統合した。「漫画」はストーリーまとめを種別=漫画で絞り込んだ状態へのリンクで、
+ * ヘッダー・フッターのナビには出さない (入口カードにだけ残す)。漫画の詳細 /manga/<id>/ と漫画作者のページでは、
+ * ナビの「ストーリー」をアクティブ表示する
  */
 export const MANGA_LIST_HREF = '/stories/?type=manga';
 
@@ -85,6 +88,7 @@ const archiveNav: readonly NavItem[] = [
     href: '/stories/',
     officialTitle: 'SideM ストーリーリンク集',
     description: 'ストーリー・イベントと漫画を、キャラクターやシリーズ、媒体で探せます。',
+    matchPrefixes: ['/manga/', '/manga-authors/'],
   },
   {
     label: 'シリーズ',
@@ -99,7 +103,7 @@ const archiveNav: readonly NavItem[] = [
     href: MANGA_LIST_HREF,
     officialTitle: 'SideM 漫画(ストーリーリンク集)',
     description: 'ストーリーリンク集を種別「漫画」で絞り込んで表示します。漫画作者の一覧もあります。',
-    matchPrefixes: ['/manga/', '/manga-authors/'],
+    entryCardOnly: true,
   },
   {
     label: '呼称表',
@@ -189,6 +193,9 @@ const archivePathPrefixes: readonly string[] = [
   ...archiveNav.flatMap((item) => [item.href, ...(item.matchPrefixes ?? [])]),
 ];
 
+/** ヘッダー・フッターに並べるデータまとめのナビ (入口カード専用の項目を除く) */
+const archiveNavLinks: readonly NavItem[] = archiveNav.filter((item) => !item.entryCardOnly);
+
 /** archiveNav の href から、そのページの正式名称 (未設定なら label) を返す */
 export const archiveOfficialTitle = (href: string): string => {
   const item = archiveNav.find((nav) => nav.href === href);
@@ -263,9 +270,10 @@ export const siteConfig = {
   /** ナビゲーション (href は base を含まない絶対パス) */
   mainNav,
   archiveNav,
+  archiveNavLinks,
   archiveEntrySections,
   archivePathPrefixes,
-  nav: [...mainNav, ...archiveNav],
+  nav: [...mainNav, ...archiveNavLinks],
 } as const;
 
 export type SiteConfig = typeof siteConfig;
