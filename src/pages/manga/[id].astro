@@ -33,10 +33,10 @@ import { archiveOfficialTitle } from '../../config/site';
 
     <header class="mb-6">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
-        <span class="rounded bg-violet-600 px-1.5 py-0.5 text-[10px] font-bold text-white">漫画</span>
+        <span class="rounded bg-manga-600 px-1.5 py-0.5 text-[10px] font-bold text-white">漫画</span>
         {entry.media.map((m) => <a href={q('media', m)}>{m}</a>)}
         {entry.tags.length > 0 && <span class="text-[11px] text-stone-500">漫画タグ:</span>}
-        {entry.tags.map((t) => <a href={q('mangaTag', t)} class="rounded border border-violet-300 bg-violet-50 px-1.5 py-0.5 text-violet-800 no-underline">{t}</a>)}
+        {entry.tags.map((t) => <a href={q('mangaTag', t)} class="rounded border border-manga-300 bg-manga-100 px-1.5 py-0.5 text-manga-800 no-underline">{t}</a>)}
         {date && <span>初出 {date}</span>}
       </p>
       <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">

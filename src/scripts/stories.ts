@@ -20,13 +20,13 @@ import { createListPage } from './list-page';
 
 const NONE = '__none';
 const BADGE = 'inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700';
-const MANGA_TAG_BADGE = 'inline-flex items-center rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-[10px] leading-none text-violet-800';
+const MANGA_TAG_BADGE = 'inline-flex items-center rounded-full border border-manga-300 bg-manga-100 px-2 py-0.5 text-[10px] leading-none text-manga-800';
 /** カードのタイトル先頭に置く種別アイコンの大きさ (1行目の文字の高さに合わせる) */
 const TITLE_ICON = 'mt-[0.2rem] h-4 w-4';
 
 const KIND_BADGE: Record<EntryKind, string> = {
   story: '<span class="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-800">ストーリー</span>',
-  manga: '<span class="rounded bg-violet-600 px-1.5 py-0.5 text-[10px] font-bold text-white">漫画</span>',
+  manga: '<span class="rounded bg-manga-600 px-1.5 py-0.5 text-[10px] font-bold text-white">漫画</span>',
 };
 
 /** 一覧の1件 (ストーリーまたは漫画)。絞り込みに使う共通の項目を持ち、元の項目は story / manga に残す */
@@ -219,7 +219,7 @@ export async function initStories(): Promise<void> {
     ].join('');
     const synopsis = cardSynopsis(m.text);
     const xLink = mangaXLinkView(m);
-    return `<li class="card group flex h-full flex-col border-l-4 !border-l-violet-400 transition hover:border-accent-300 hover:shadow" data-kind="manga">
+    return `<li class="card group flex h-full flex-col border-l-4 !border-l-manga-400 transition hover:border-accent-300 hover:shadow" data-kind="manga">
   <a href="${esc(detailHref)}" data-story-open data-story-name="${esc(m.name)}" class="block flex-1 p-4 no-underline">
     <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${KIND_BADGE.manga}<span>${esc(m.date ? mangaDateLabel(m.date) : '日付不明')}</span>${media}</span>
     <span class="mt-1 flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800">${mangaIcon(TITLE_ICON)}<span class="min-w-0">${esc(m.name)}</span></span>

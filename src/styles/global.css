@@ -16,6 +16,17 @@
   --color-accent-700: #086651;
   --color-accent-800: #075041;
   --color-accent-900: #063f34;
+  /* 漫画の種別色: 古書・紙を思わせるくすんだセピア/ブラウン (白文字 600 で 6.3:1、800 の文字は 50/100 地で 9.5:1 以上) */
+  --color-manga-50: #faf5eb;
+  --color-manga-100: #f3e9d6;
+  --color-manga-200: #e6d5b8;
+  --color-manga-300: #d3bb94;
+  --color-manga-400: #b99c6e;
+  --color-manga-500: #9a7a4f;
+  --color-manga-600: #7a5a38;
+  --color-manga-700: #5f4429;
+  --color-manga-800: #4a3520;
+  --color-manga-900: #38281a;
 }
 
 :root {
