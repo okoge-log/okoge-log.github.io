@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const { archive } = siteConfig.sections;
-const iconAttrs = 'class="h-10 w-10 shrink-0" width="40" height="40" aria-hidden="true" focusable="false"';
+const iconAttrs = 'class="h-6 w-6 shrink-0" width="24" height="24" aria-hidden="true" focusable="false"';
 const loadIcon = (path?: string): string | undefined => {
   if (!path) return undefined;
   const svg = readFileSync(join(process.cwd(), 'public', path), 'utf8');
@@ -70,7 +70,7 @@ const intro =
               {item.iconSvg && (
                 <span
                   aria-hidden="true"
-                  class="mb-3 block h-10 w-10 text-slate-500 transition group-hover:text-slate-800"
+                  class="mb-2 block h-6 w-6 text-slate-500 transition group-hover:text-slate-800"
                   set:html={item.iconSvg}
                 />
               )}
