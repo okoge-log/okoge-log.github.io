@@ -84,3 +84,11 @@ export const clearedQuick = (): { selects: { char: string; charBrand: string }; 
   selects: { char: '', charBrand: ALL_BRANDS },
   facets: { charUnits: [] },
 });
+
+/** 絞り込み欄の並び (ブランド → キャラクター → ユニット)。入力欄・URL クエリ・適用中条件の表示で共通 */
+export const CALL_TABLE_PARAM_ORDER = [
+  'charBrand', 'char', 'charRole', 'charUnits',
+  'callerBrand', 'caller', 'callerUnits', 'callerQ',
+  'targetBrand', 'target', 'targetUnits', 'targetQ',
+  'callPattern', 'honorificPattern',
+] as const;
