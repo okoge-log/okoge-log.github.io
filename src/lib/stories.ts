@@ -166,7 +166,7 @@ export const LINK_LABELS: Record<StoryLinkKind, { label: string; note: string; t
   play: { label: '最初から再生', note: 'アーカイブ/YouTube などの外部サービス', thirdParty: true },
   magazine: { label: '関連雑誌', note: 'アソビストア アーカイブ(公式)', thirdParty: true },
   other: { label: 'その他ページ', note: '外部サイト', thirdParty: true },
-  wiki: { label: '非公式まとめ', note: '非公式のまとめサイト (第三者)', thirdParty: true },
+  wiki: { label: '非公式まとめ', note: '非公式のまとめサイト (非公式)', thirdParty: true },
 };
 
 /** シリーズ1つ目の Wiki URL を補ってリンクを組み立てる (元DBの数式と同じ規則) */
