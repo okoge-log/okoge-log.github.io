@@ -1,8 +1,8 @@
 /**
- * TinaCMS の外部メディアストア (R2) が呼ぶ /api/s3/* を、Astro の開発サーバーにだけ追加する。
- * 本番ビルドは静的出力のままにするため、command === 'dev' のときだけ登録する。
- * Cloudflare に載せる場合は、@astrojs/cloudflare を入れた上で同じ route を常時登録し、
- * authorized を TinaCloud のトークン検証 (@tinacms/auth の isAuthorized) などに置き換える。
+ * ローカル編集 (npm run tina:dev) のとき、TinaCMS の外部メディアストア (R2) が呼ぶ /api/s3/* を
+ * Astro の開発サーバーにだけ追加する。本番ビルドは静的出力のままにするため、command === 'dev' のときだけ登録する。
+ * 本番 (Cloudflare Pages) の /api/s3/* は、リポジトリ直下の functions/api/s3/[[media]].ts が受け持つ
+ * (TinaCloud の認証つき。Astro のアダプタは使わない)。
  */
 export default function tinaMediaRoute() {
   return {
