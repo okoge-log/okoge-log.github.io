@@ -274,7 +274,7 @@ export async function initCallTable(): Promise<void> {
     const e = p.entry;
     const isSelf = Boolean(e.isSelf || (!e.targetGroup && e.caller === e.target));
     const targetHtml = isSelf
-      ? '<span class="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-amber-900">一人称</span><span class="text-stone-500">(自分自身の呼び方)</span>'
+      ? '<span class="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-amber-900">一人称</span><span class="sr-only">(自分自身の呼び方)</span>'
       : e.targetGroup
         ? `<span class="sr-only">グループ</span><span class="font-medium text-stone-900">${esc(e.targetGroup)}</span>`
         : `${faceHtml(e.target, 'h-5 w-5')}<span class="font-medium text-stone-900">${esc(e.target)}</span>`;
