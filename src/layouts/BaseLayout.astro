@@ -54,7 +54,9 @@ const theme = resolveTheme(siteConfig.theme.brandColor);
     <Footer isArchive={isArchive} />
     <script>
       import { installImageFallback } from '../scripts/image-fallback';
+      import { installDetailsOutsideClose } from '../scripts/outside-close';
       installImageFallback();
+      installDetailsOutsideClose();
     </script>
   </body>
 </html>

@@ -1,0 +1,120 @@
+---
+/**
+ * X のポストの埋め込み (X 公式の blockquote + widgets.js)。漫画詳細で使う。
+ *  - 初期表示は「Xの投稿へ」リンクだけ (フォールバック)。blockquote は <template> に入れておき、ページ表示を妨げない。
+ *  - 埋め込みの近くまでスクロールされてから (load 後) blockquote を出し、widgets.js を読み込む。制御用の script もこのコンポーネントが描画されるときだけ出力する (埋め込みがないページには何も出ない)。
+ *  - 描画できたらフォールバックを隠す。ブロック等で読み込めない・描画されない (高さのある iframe が出ない) ときは blockquote を取り除き、リンクだけが残る。
+ */
+import { X_WIDGETS_SRC, xEmbedBlockquoteHtml } from '../lib/x-embed';
+import { normalizeXPostUrl } from '../lib/x-post';
+
+interface Props {
+  url: string;
+}
+
+const { url } = Astro.props;
+const statusUrl = normalizeXPostUrl(url);
+---
+
+{
+  statusUrl && (
+    <div class="x-post-embed" data-x-embed data-state="idle" data-x-url={statusUrl}>
+      <div class="x-post-embed-host max-w-[550px]" data-x-embed-host />
+      <div data-x-embed-fallback>
+        <a href={statusUrl} target="_blank" rel="noopener noreferrer" class="btn-outline no-underline">Xの投稿へ<span aria-hidden="true"> ↗</span><span class="sr-only">(別タブで開きます)</span></a>
+        <span class="ml-2 text-xs text-stone-500">X の公式アカウントのポストへのリンクです。画像・本文は転載していません。</span>
+      </div>
+      <template data-x-embed-template set:html={xEmbedBlockquoteHtml(statusUrl)} />
+    </div>
+  )
+}
+
+<style>
+  /* 描画待ちの間は高さ 0 で場所を取らない (iframe は表示側で大きさが決まる) */
+  [data-state='loading'] > [data-x-embed-host] {
+    height: 0;
+    overflow: hidden;
+  }
+  [data-state='ready'] > [data-x-embed-fallback] {
+    display: none;
+  }
+</style>
+
+{
+  statusUrl && (
+    <script is:inline define:vars={{ widgetsSrc: X_WIDGETS_SRC }}>
+      (function () {
+        var RENDER_TIMEOUT_MS = 10000;
+        var POLL_MS = 400;
+        // iframe が出ても中身が空 (存在しないポスト等) のときは描画できたと見なさず、リンクのフォールバックを残す
+        var MIN_RENDERED_HEIGHT = 60;
+        var widgetsScript = null;
+
+        function loadWidgets() {
+          if (!widgetsScript) {
+            widgetsScript = new Promise(function (resolve, reject) {
+              var s = document.createElement('script');
+              s.src = widgetsSrc;
+              s.async = true;
+              s.charset = 'utf-8';
+              s.setAttribute('data-x-widgets', '');
+              s.onload = function () { resolve(); };
+              s.onerror = function () { reject(new Error('widgets.js')); };
+              document.head.appendChild(s);
+            });
+          }
+          return widgetsScript;
+        }
+
+        function fail(root, host) {
+          host.replaceChildren();
+          root.setAttribute('data-state', 'failed');
+        }
+
+        function mount(root) {
+          if (root.getAttribute('data-state') !== 'idle') return;
+          var host = root.querySelector('[data-x-embed-host]');
+          var tpl = root.querySelector('template[data-x-embed-template]');
+          if (!host || !tpl) return;
+          root.setAttribute('data-state', 'loading');
+          var quote = tpl.content.firstElementChild;
+          if (!quote) return fail(root, host);
+          quote = quote.cloneNode(true);
+          quote.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+          host.appendChild(quote);
+          loadWidgets().then(function () {
+            var started = Date.now();
+            var timer = setInterval(function () {
+              var frame = host.querySelector('iframe');
+              if (frame && frame.offsetHeight >= MIN_RENDERED_HEIGHT) {
+                clearInterval(timer);
+                root.setAttribute('data-state', 'ready');
+              } else if (Date.now() - started > RENDER_TIMEOUT_MS) {
+                clearInterval(timer);
+                fail(root, host);
+              }
+            }, POLL_MS);
+          }, function () { fail(root, host); });
+        }
+
+        function start() {
+          var root = document.querySelector('[data-x-embed]');
+          if (!root) return;
+          if (!('IntersectionObserver' in window)) return mount(root);
+          var io = new IntersectionObserver(function (entries) {
+            for (var i = 0; i < entries.length; i++) {
+              if (!entries[i].isIntersecting) continue;
+              io.disconnect();
+              mount(root);
+              return;
+            }
+          }, { rootMargin: '300px 0px' });
+          io.observe(root);
+        }
+
+        if (document.readyState === 'complete') start();
+        else window.addEventListener('load', start, { once: true });
+      })();
+    </script>
+  )
+}

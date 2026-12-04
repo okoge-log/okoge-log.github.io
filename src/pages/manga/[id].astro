@@ -1,25 +1,30 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import EntryRelationFields from '../../components/EntryRelationFields.astro';
+import XPostEmbed from '../../components/XPostEmbed.astro';
 import CostumeGallery from '../../components/CostumeGallery.astro';
-import { loadCharactersAtBuild } from '../../lib/characters';
+import { loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
 import { safeExternalUrl } from '../../lib/manga';
+import { mangaXLinkView } from '../../lib/manga-x-links';
 import { loadMangaAtBuild } from '../../lib/manga-bundled';
 import { hostOf } from '../../lib/stories';
-import { thumbnailByName } from '../../lib/thumbnail';
 import { mangaIcon } from '../../lib/entry-icon-view';
 import { ENTRY_KIND_LABEL } from '../../lib/story-manga';
 import { withBase } from '../../lib/url';
 
 export async function getStaticPaths() {
-  const [manga, characters] = await Promise.all([loadMangaAtBuild(), loadCharactersAtBuild()]);
+  const [manga, characters, units] = await Promise.all([loadMangaAtBuild(), loadCharactersAtBuild(), loadUnitsAtBuild()]);
   const charId = new Map(characters.map((c) => [c.name, c.id]));
-  return manga.map((entry) => ({ params: { id: entry.id }, props: { entry, charId } }));
+  const unitId = new Map(units.map((u) => [u.name, u.id]));
+  const unitByName = new Map(units.map((u) => [u.name, u]));
+  return manga.map((entry) => ({ params: { id: entry.id }, props: { entry, charId, unitId, unitByName } }));
 }
 
-const { entry, charId } = Astro.props;
+const { entry, charId, unitId, unitByName } = Astro.props;
 /** ストーリーまとめを種別=漫画で絞り込んだ一覧へのリンク */
 const q = (k: string, v: string) => withBase(`/stories/?type=manga&${k}=${encodeURIComponent(v)}`);
 const link = safeExternalUrl(entry.archiveUrl);
+const xLink = mangaXLinkView(entry);
 const date = entry.date ? entry.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$1年$2月$3日').replace(/^(\d{4})-(\d{2})$/, '$1年$2月') : '';
 import { archiveOfficialTitle } from '../../config/site';
 ---
@@ -33,7 +38,7 @@ import { archiveOfficialTitle } from '../../config/site';
         <span class="sr-only">{ENTRY_KIND_LABEL.manga}</span>
         {entry.media.map((m) => <a href={q('media', m)}>{m}</a>)}
         {entry.tags.length > 0 && <span class="text-[11px] text-stone-500">漫画タグ:</span>}
-        {entry.tags.map((t) => <a href={q('mangaTag', t)} class="rounded border border-violet-300 bg-violet-50 px-1.5 py-0.5 text-violet-800 no-underline">{t}</a>)}
+        {entry.tags.map((t) => <a href={q('mangaTag', t)} class="rounded border border-manga-300 bg-manga-100 px-1.5 py-0.5 text-manga-800 no-underline">{t}</a>)}
         {date && <span>初出 {date}</span>}
       </p>
       <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
@@ -50,18 +55,6 @@ import { archiveOfficialTitle } from '../../config/site';
             <dd class="flex flex-wrap gap-1.5">
               {entry.authorIds.map((id, i) => <a href={withBase(`/manga-authors/${encodeURIComponent(id)}/`)} class="chip no-underline">{entry.authorNames[i] ?? id}</a>)}
             </dd>
-            <dd class="mt-1 text-[11px]">{entry.authorIds.map((id, i) => <a href={q('author', id)} class="mr-2">{entry.authorNames[i] ?? id}の漫画を探す</a>)}</dd>
-          </div>
-        )
-      }
-      {
-        entry.seriesIds.length > 0 && (
-          <div>
-            <dt class="mb-1 text-xs font-medium text-stone-500">シリーズ</dt>
-            <dd class="flex flex-wrap gap-1.5">
-              {entry.seriesIds.map((id, i) => <a href={withBase(`/series/${encodeURIComponent(id)}/`)} class="chip no-underline">{entry.seriesNames[i] ?? id}</a>)}
-            </dd>
-            <dd class="mt-1 text-[11px]"><a href={withBase(`/stories/?series=${encodeURIComponent(entry.seriesIds[0])}`)}>同じシリーズのストーリー・漫画を探す</a></dd>
           </div>
         )
       }
@@ -73,31 +66,30 @@ import { archiveOfficialTitle } from '../../config/site';
           </div>
         )
       }
-      {
-        entry.characters.length > 0 && (
-          <div class="sm:col-span-2">
-            <dt class="mb-1 text-xs font-medium text-stone-500">キャラクター</dt>
-            <dd class="flex flex-wrap items-center gap-2">
-              {entry.characters.map((n) => (
-                <span class="inline-flex items-center gap-1.5">
-                  <a href={q('character', n)} class="chip gap-1.5 !pl-1.5 no-underline">
-                    {thumbnailByName(n) && <img src={thumbnailByName(n)} alt="" width="20" height="20" class="h-5 w-5 rounded-full bg-white object-cover" />}
-                    {n}
-                    {entry.mainCharacters.includes(n) && <span class="text-[10px] text-accent-700">メイン</span>}
-                  </a>
-                  {charId.get(n) && <a class="text-[11px]" href={withBase(`/characters/${encodeURIComponent(charId.get(n)!)}/`)}>プロフィール</a>}
-                </span>
-              ))}
-            </dd>
-          </div>
-        )
-      }
-      {entry.units.length > 0 && <div><dt class="mb-1 text-xs font-medium text-stone-500">ユニット</dt><dd class="flex flex-wrap gap-1.5">{entry.units.map((u) => <a href={q('unit', u)} class="chip no-underline">{u}</a>)}</dd></div>}
+      <EntryRelationFields
+        characters={entry.characters}
+        units={entry.units}
+        series={entry.seriesIds.map((id, i) => ({ id, name: entry.seriesNames[i] ?? id }))}
+        charId={charId}
+        unitId={unitId}
+        unitByName={unitByName}
+        filterHref={q}
+      />
       {entry.relatedCharacters.length > 0 && <div><dt class="mb-1 text-xs font-medium text-stone-500">関連キャラクター</dt><dd class="flex flex-wrap gap-1.5">{entry.relatedCharacters.map((n) => <span class="chip">{n}</span>)}</dd></div>}
       {entry.text && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">あらすじ</dt><dd class="whitespace-pre-line rounded-lg bg-stone-50 p-3 leading-relaxed">{entry.text}</dd></div>}
       {entry.note && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">備考</dt><dd class="whitespace-pre-line">{entry.note}</dd></div>}
       {
-        link ? (
+        xLink.xUrl && (
+          <div class="sm:col-span-2" data-x-post-link>
+            <dt class="mb-1 text-xs font-medium text-stone-500">公式アカウントの投稿(X)</dt>
+            <dd>
+              <XPostEmbed url={xLink.xUrl} />
+            </dd>
+          </div>
+        )
+      }
+      {
+        !xLink.showArchive ? null : link ? (
           <div class="sm:col-span-2">
             <dt class="mb-1 text-xs font-medium text-stone-500">アーカイブ(外部サイト)</dt>
             <dd>

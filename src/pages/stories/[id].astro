@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import EntryRelationFields from '../../components/EntryRelationFields.astro';
 import StoryList from '../../components/StoryList.astro';
 import StoryXEmbed from '../../components/StoryXEmbed.astro';
 import { loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
@@ -13,12 +14,9 @@ import { partitionStoryLinks, storyDetailLinkHostLine, storyDetailLinkLabel } fr
 import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { compareStoriesOldest } from '../../lib/story-sort';
 import { richText, stripLinks } from '../../lib/rich-text';
-import { thumbnailByName } from '../../lib/thumbnail';
-import { categoryClass } from '../../lib/notion-colors';
 import { withBase } from '../../lib/url';
 import { categoryStyle } from '../../lib/category-color';
 import { storyIcon } from '../../lib/entry-icon-view';
-import type { UnitEntry } from '../../lib/types';
 
 export async function getStaticPaths() {
   const [stories, series, characters, units] = await Promise.all([loadStoriesAtBuild(), loadSeriesAtBuild(), loadCharactersAtBuild(), loadUnitsAtBuild()]);
@@ -40,9 +38,6 @@ const description =
   stripLinks(entry.synopsis).replace(/\s+/g, ' ').slice(0, 120) ||
   (entry.media ? `${entry.name} (${mediaLabel(entry.media)})` : entry.name);
 const storyFilter = (key: string, value: string) => withBase(`/stories/?type=story&${key}=${encodeURIComponent(value)}`);
-/** キャラ・ユニットのチップの行き先はプロフィール(詳細)ページ。ページが無い名前だけ従来どおりストーリーの一覧の絞り込みにする */
-const characterHref = (name: string) => (charId.get(name) ? withBase(`/characters/${encodeURIComponent(charId.get(name)!)}/`) : storyFilter('character', name));
-const unitHref = (name: string) => (unitId.get(name) ? withBase(`/units/${encodeURIComponent(unitId.get(name)!)}/`) : storyFilter('unit', name));
 const voiceLabel = entry.hasVoice && !entry.voiceMissing ? 'あり' : 'なし';
 const showEpisodeInfo = entry.episodeCount !== null || entry.stillCount !== null || entry.paidTypes.length > 0 || entry.hasVoice || entry.voiceMissing;
 const episodeParts: string[] = [];
@@ -98,57 +93,16 @@ import { archiveOfficialTitle } from '../../config/site';
     </header>
 
     <dl class="card mb-8 grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">
-      {
-        entry.characters.length > 0 && (
-          <div class="sm:col-span-2">
-            <dt class="mb-1 text-xs font-medium text-stone-500">登場キャラクター</dt>
-            <dd>
-              <ul class="flex flex-wrap gap-1.5">
-                {entry.characters.map((name) => (
-                  <li class="inline-flex items-center gap-1">
-                    <a href={characterHref(name)} class="chip gap-1.5 !pl-1.5 no-underline">
-                      {thumbnailByName(name) && <img src={thumbnailByName(name)} alt="" width="20" height="20" loading="lazy" class="h-5 w-5 rounded-full bg-white object-cover" />}
-                      {name}
-                      {entry.pickupCharacters.includes(name) && <span class="text-[10px] text-accent-700">ピックアップ</span>}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </dd>
-          </div>
-        )
-      }
-      {
-        entry.units.length > 0 && (
-          <div class="sm:col-span-2">
-            <dt class="mb-1 text-xs font-medium text-stone-500">登場ユニット</dt>
-            <dd class="flex flex-wrap gap-1.5">
-              {entry.units.map((u) => (
-                <a href={unitHref(u)} class="chip no-underline">
-                  <span class={`mr-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full border ${categoryClass((unitByName.get(u) as UnitEntry | undefined)?.color)}`} aria-hidden="true" />
-                  {u}
-                </a>
-              ))}
-            </dd>
-          </div>
-        )
-      }
-      {
-        entrySeries.length > 0 && (
-          <div class="sm:col-span-2">
-            <dt class="mb-1 text-xs font-medium text-stone-500">シリーズ</dt>
-            <dd>
-              <ul class="flex flex-wrap gap-1.5">
-                {entrySeries.map((s) => (
-                  <li>
-                    <a href={withBase(`/series/${encodeURIComponent(s!.id)}/`)} class="chip no-underline">{s!.name}</a>
-                  </li>
-                ))}
-              </ul>
-            </dd>
-          </div>
-        )
-      }
+      <EntryRelationFields
+        characters={entry.characters}
+        pickupCharacters={entry.pickupCharacters}
+        units={entry.units}
+        series={entrySeries.map((s) => ({ id: s!.id, name: s!.name }))}
+        charId={charId}
+        unitId={unitId}
+        unitByName={unitByName}
+        filterHref={storyFilter}
+      />
       {
         entry.tags.length > 0 && (
           <div class="sm:col-span-2">

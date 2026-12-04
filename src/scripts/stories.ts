@@ -1,8 +1,9 @@
 import { siteConfig } from '../config/site';
 import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
 import { type PreparedManga, loadMangaClient, prepareManga } from '../lib/manga';
+import { mangaXLinkView } from '../lib/manga-x-links';
 import { MEDIA_ORDER, type PreparedStory, formatDate, loadSeriesClient, loadStoriesClient, prepareStories } from '../lib/stories';
-import { renderArchiveLink, renderViewLinks } from '../lib/story-view-link';
+import { renderArchiveLink, renderMangaXLink, renderViewLinks } from '../lib/story-view-link';
 import { categoryStyle, colorDot } from '../lib/category-color';
 import { mangaIcon, storyIcon } from '../lib/entry-icon-view';
 import { detailColor, detailLabels, detailLabelOf, detailsOf, majorColor, majorNames, majorsOf } from '../lib/story-categories';
@@ -19,7 +20,7 @@ import { createListPage } from './list-page';
 
 const NONE = '__none';
 const BADGE = 'inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700';
-const MANGA_TAG_BADGE = 'inline-flex items-center rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-[10px] leading-none text-violet-800';
+const MANGA_TAG_BADGE = 'inline-flex items-center rounded-full border border-manga-300 bg-manga-100 px-2 py-0.5 text-[10px] leading-none text-manga-800';
 /** カードのタイトル先頭に置く種別アイコンの大きさ (1行目の文字の高さに合わせる) */
 const TITLE_ICON = 'mt-[0.2rem] h-4 w-4';
 
@@ -218,7 +219,8 @@ export async function initStories(): Promise<void> {
       ...m.scene.map((t) => `<span class="${BADGE}" title="場面">${esc(t)}</span>`),
     ].join('');
     const synopsis = cardSynopsis(m.text);
-    return `<li class="card group flex h-full flex-col border-l-4 !border-l-violet-400 transition hover:border-accent-300 hover:shadow" data-kind="manga">
+    const xLink = mangaXLinkView(m);
+    return `<li class="card group flex h-full flex-col border-l-4 !border-l-manga-400 transition hover:border-accent-300 hover:shadow" data-kind="manga">
   <a href="${esc(detailHref)}" data-story-open data-story-name="${esc(m.name)}" class="block flex-1 p-4 no-underline">
     <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${KIND_SR.manga}<span>${esc(m.date ? mangaDateLabel(m.date) : '日付不明')}</span>${media}</span>
     <span class="mt-1 flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800">${mangaIcon(TITLE_ICON)}<span class="min-w-0">${esc(m.name)}</span></span>
@@ -229,7 +231,7 @@ export async function initStories(): Promise<void> {
     ${facesHtml(e.characters)}
     ${m.note.trim() ? '<span class="mt-2 block text-[10px] text-stone-400">備考あり</span>' : ''}
   </a>
-  ${renderArchiveLink(m.archiveUrl)}
+  ${renderMangaXLink(xLink.xUrl)}${xLink.showArchive ? renderArchiveLink(m.archiveUrl) : ''}
 </li>`;
   };
 

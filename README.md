@@ -207,6 +207,8 @@ Notion の漫画DB(2,458件)と漫画作者DB(18名)を取り込んだデータ�
 npm run import:manga                          # 公開ビューから再取得(約1分)
 npm run import:manga -- --csv <漫画DB.csv>    # 公開ビューに無い行・列をCSVで補う(任意)
 npm run images:manga                          # 画像を取得 → 出力先 (常に個人用)
+X_BEARER_TOKEN=... npm run sync:manga-x       # 漫画(ポプマス/サイスタ)と公式アカウントの X ポストを紐づけ (src/data/manga-x-links.json)
+npm run sync:manga-x -- --fixture tests/fixtures/manga-x-posts.json --dry-run   # トークン無しで動作確認
 ```
 
 ### 公式コンサートライト(`/lights/`)

@@ -1,0 +1,132 @@
+name: Sync Manga X Links
+
+# 漫画 (メディアが「ポプマス」「サイスタ」) と、公式アカウントの漫画投稿 (X のポスト) を日付・本文の目印で紐づける。
+# X API のベアラートークンをシークレット X_BEARER_TOKEN に登録したときだけ動く (未設定ならスキップして正常終了)。
+# 差分 (src/data/manga-x-links.json など) があるときだけ PR を作成する。誤った紐づけを避けるため、確信が持てないものは設定せず要確認に出す。
+
+on:
+  workflow_dispatch:
+    inputs:
+      endpoint:
+        description: 取得方法 (timeline=直近 3,200 件まで / search=全期間検索。対応する X API プランが必要)
+        type: choice
+        default: timeline
+        options:
+          - timeline
+          - search
+  # 毎週月曜 04:00 JST (日曜 19:00 UTC)
+  schedule:
+    - cron: '0 19 * * 0'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-manga-x-links
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      SYNC_BRANCH: bot/sync-manga-x-links
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: 漫画と X ポストを紐づけ
+        env:
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+        run: |
+          ENDPOINT="${{ inputs.endpoint || 'timeline' }}"
+          npm run sync:manga-x -- --endpoint "$ENDPOINT" --summary-md /tmp/manga-x-summary.md
+
+      - name: 差分有無の確認
+        id: diff
+        run: |
+          CHANGED="$(git status --porcelain -- src/data/manga-x-links.json src/data/manga-x-links.review.json)"
+          if [ -n "$CHANGED" ]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            echo "$CHANGED"
+          else
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            echo "差分なし: PR は作成しません。"
+          fi
+
+      - name: データ整合性チェック
+        if: steps.diff.outputs.has_changes == 'true'
+        run: npm run check:data
+
+      - name: Build（公開ビルド検証）
+        if: steps.diff.outputs.has_changes == 'true'
+        run: npm run build
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://okoge-log.github.io' }}
+          BASE_PATH: ${{ vars.BASE_PATH || '/' }}
+          PUBLIC_R2_BASE_URL: ${{ vars.PUBLIC_R2_BASE_URL }}
+
+      - name: Job Summary 出力
+        if: always()
+        run: |
+          echo "## 漫画 × X ポストの紐づけ" >> "$GITHUB_STEP_SUMMARY"
+          echo "- 差分あり: \`${{ steps.diff.outputs.has_changes || 'false' }}\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f /tmp/manga-x-summary.md ] && [ -s /tmp/manga-x-summary.md ]; then
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            cat /tmp/manga-x-summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: 差分がある場合のみ PR を作成または更新
+        if: steps.diff.outputs.has_changes == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DATE_JST="$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M JST')"
+          BASE_BRANCH="${GITHUB_REF_NAME:-main}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B "$SYNC_BRANCH"
+          git add src/data/manga-x-links.json src/data/manga-x-links.review.json
+          git commit -m "chore(data): 漫画と X ポストの紐づけを更新 ($DATE_JST)"
+          git push --force origin "$SYNC_BRANCH"
+
+          {
+            echo "## 漫画 × X ポストの自動紐づけ"
+            echo ""
+            echo "- 実行日時: ${DATE_JST}"
+            echo "- 実行ログ: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo ""
+            if [ -f /tmp/manga-x-summary.md ] && [ -s /tmp/manga-x-summary.md ]; then
+              cat /tmp/manga-x-summary.md
+            fi
+            echo ""
+            echo "### 確認のお願い"
+            echo "- 追加された \`src/data/manga-x-links.json\` のポスト URL が、各漫画の回に合っているかを確認してください。誤りがあれば該当 ID の行を削除、または漫画データ側の \`xPostUrl\` に正しい URL を手動入力すると、そちらが優先されます。"
+            echo "- 確信が持てなかったものは \`src/data/manga-x-links.review.json\` に出しています (設定はしていません)。"
+            echo "- \`npm run check:data\` / \`npm run build\`: OK"
+            echo ""
+            echo "マージすると GitHub Pages へ自動デプロイされます。"
+          } > /tmp/pr-body.md
+
+          PR_TITLE="chore(data): 漫画と X ポストの紐づけを更新 (${DATE_JST})"
+          EXISTING_PR="$(gh pr list --head "$SYNC_BRANCH" --base "$BASE_BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --title "$PR_TITLE" --body-file /tmp/pr-body.md
+            echo "既存の PR #$EXISTING_PR を更新しました。"
+          else
+            gh pr create --base "$BASE_BRANCH" --head "$SYNC_BRANCH" --title "$PR_TITLE" --body-file /tmp/pr-body.md
+            echo "PR を新規作成しました。"
+          fi
