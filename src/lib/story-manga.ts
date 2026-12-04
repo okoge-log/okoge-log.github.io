@@ -6,12 +6,21 @@ import { type StorySortable, compareStories, CHRONOLOGICAL_SORT, NOTION_SORT } f
 
 export type EntryKind = 'story' | 'manga';
 
+/**
+ * 「漫画以外のエントリ全体」(種別 story) の表示名。種別の切り替え・カードのバッジ・「◯◯のみ」の注記・説明文がこの 1 か所を参照する。
+ * 名称を変えるときはここだけ直す (URL の type=story やデータ上のカテゴリ名「ストーリー」とは無関係)。
+ */
+export const STORY_KIND_LABEL = 'メイン';
+export const MANGA_KIND_LABEL = '漫画';
+
 /** 種別の絞り込み (URL の type)。空文字は「すべて」 */
 export const ENTRY_TYPES: { value: EntryKind; label: string }[] = [
-  { value: 'story', label: 'ストーリー' },
-  { value: 'manga', label: '漫画' },
+  { value: 'story', label: STORY_KIND_LABEL },
+  { value: 'manga', label: MANGA_KIND_LABEL },
 ];
-export const ENTRY_KIND_LABEL: Record<EntryKind, string> = { story: 'ストーリー', manga: '漫画' };
+export const ENTRY_KIND_LABEL: Record<EntryKind, string> = { story: STORY_KIND_LABEL, manga: MANGA_KIND_LABEL };
+/** 「◯◯のみ」の注記 (その種別にしか無い条件の見出しに付ける) */
+export const onlyLabel = (kind: EntryKind): string => `${ENTRY_KIND_LABEL[kind]}のみ`;
 
 export const isEntryKind = (v: unknown): v is EntryKind => v === 'story' || v === 'manga';
 

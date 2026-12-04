@@ -5,12 +5,13 @@ import SectionHeading from '../../components/SectionHeading.astro';
 import { archiveOfficialTitle, siteConfig } from '../../config/site';
 import { summaryIcon } from '../../lib/entry-icon-view';
 import { mangaVersion } from '../../lib/manga-bundled';
+import { ENTRY_KIND_LABEL, onlyLabel } from '../../lib/story-manga';
 import { withBase } from '../../lib/url';
 
 const onlyBadge = (label: string) =>
   `<span class="ml-1.5 inline-flex items-center rounded border border-stone-300 bg-white px-1 py-px align-middle text-[10px] font-normal leading-none text-stone-500">${label}</span>`;
-const storyOnly = onlyBadge('ストーリーのみ');
-const mangaOnly = onlyBadge('漫画のみ');
+const storyOnly = onlyBadge(onlyLabel('story'));
+const mangaOnly = onlyBadge(onlyLabel('manga'));
 ---
 
 <BaseLayout
@@ -20,7 +21,7 @@ const mangaOnly = onlyBadge('漫画のみ');
   <SectionHeading
     title={archiveOfficialTitle('/stories/')}
     iconHtml={summaryIcon('h-6 w-6 text-stone-500 sm:h-7 sm:w-7')}
-    lead="ストーリー・イベントと漫画のまとめです。種別(ストーリー/漫画)やキャラクター、シリーズ、メディア、カテゴリなどで絞り込めます。各詳細から、公式アーカイブなどの外部ページへ移動できます。"
+    lead={`ストーリー・イベントと漫画のまとめです。種別(${ENTRY_KIND_LABEL.story}/${ENTRY_KIND_LABEL.manga})やキャラクター、シリーズ、メディア、カテゴリなどで絞り込めます。各詳細から、公式アーカイブなどの外部ページへ移動できます。`}
   />
   <p class="-mt-3 mb-6 flex flex-wrap gap-x-4 gap-y-1 text-sm">
     <a href={withBase('/stories/timeline/')}>古い順の年表で見る(キャラクター別・ユニット別の履修ページ)&rarr;</a>
@@ -39,7 +40,7 @@ const mangaOnly = onlyBadge('漫画のみ');
       </div>
       <div id="s-type" class="flex shrink-0 overflow-hidden rounded-lg border border-stone-300 text-xs" role="group" aria-label="種別で絞り込み">
         <button type="button" data-type="" class="s-type-btn px-2.5 py-1.5" aria-pressed="true">すべて</button>
-        <button type="button" data-type="story" class="s-type-btn border-l border-stone-300 px-2.5 py-1.5" aria-pressed="false">ストーリー</button>
+        <button type="button" data-type="story" class="s-type-btn border-l border-stone-300 px-2.5 py-1.5" aria-pressed="false">{ENTRY_KIND_LABEL.story}</button>
         <button type="button" data-type="manga" class="s-type-btn border-l border-stone-300 px-2.5 py-1.5" aria-pressed="false">漫画</button>
       </div>
       <label for="s-type-select" class="sr-only">種別</label>
@@ -62,7 +63,7 @@ const mangaOnly = onlyBadge('漫画のみ');
 
     <div id="s-filter-body" hidden class="max-h-[min(45vh,26rem)] space-y-4 overflow-y-auto overscroll-contain border-t border-stone-200 p-3">
       <p class="text-[11px] leading-relaxed text-stone-500">
-<Fragment set:html={storyOnly.replace('ml-1.5 ', '')} />・<Fragment set:html={mangaOnly.replace('ml-1.5 ', '')} /> の条件を指定すると、その種別だけに絞り込まれます。種別で「ストーリー」「漫画」を選ぶと、もう一方の種別にしか無い条件は使えなくなります(指定していた値は解除)。
+<Fragment set:html={storyOnly.replace('ml-1.5 ', '')} />・<Fragment set:html={mangaOnly.replace('ml-1.5 ', '')} /> の条件を指定すると、その種別だけに絞り込まれます。種別で「{ENTRY_KIND_LABEL.story}」「{ENTRY_KIND_LABEL.manga}」を選ぶと、もう一方の種別にしか無い条件は使えなくなります(指定していた値は解除)。
       </p>
       <div class="grid gap-3 sm:grid-cols-3">
         <div>
@@ -125,8 +126,8 @@ const mangaOnly = onlyBadge('漫画のみ');
 
       <fieldset data-only="story" class="min-w-0 transition">
         <details class="rounded-lg border border-stone-200 px-3 py-2">
-          <summary class="cursor-pointer select-none text-xs font-medium text-stone-600">ストーリータグ(複数選択可・いずれかに該当)<Fragment set:html={storyOnly} /></summary>
-          <div id="s-tags" class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="ストーリータグで絞り込み"></div>
+          <summary class="cursor-pointer select-none text-xs font-medium text-stone-600">{ENTRY_KIND_LABEL.story}タグ(複数選択可・いずれかに該当)<Fragment set:html={storyOnly} /></summary>
+          <div id="s-tags" class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={`${ENTRY_KIND_LABEL.story}タグで絞り込み`}></div>
         </details>
       </fieldset>
 
