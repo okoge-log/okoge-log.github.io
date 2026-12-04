@@ -11,6 +11,8 @@ export interface NavItem {
   readonly shortLabel?: string;
   readonly href: string;
   readonly description?: string;
+  /** public/ 配下のアイコン SVG パス (base を含まない。装飾用で currentColor 塗り) */
+  readonly icon?: string;
   /** このナビ項目をアクティブ表示する追加のパス接頭辞 */
   readonly matchPrefixes?: readonly string[];
 }
@@ -57,58 +59,69 @@ const mainNav: readonly NavItem[] = [
 const archiveNav: readonly NavItem[] = [
   {
     label: 'キャラクター',
+    icon: '/icons/character.svg',
     href: '/characters/',
     description: 'プロフィールを五十音・ユニット・属性・誕生月などで探せます。',
   },
   {
     label: 'ユニット',
+    icon: '/icons/unit.svg',
     href: '/units/',
     description: 'ユニットとメンバーを一覧できます。',
   },
   {
     label: 'ストーリー',
+    icon: '/icons/story.svg',
     href: '/stories/',
     description: 'ストーリー・イベントをキャラクターやシリーズ、媒体で探せます。',
   },
   {
     label: 'シリーズ',
+    icon: '/icons/series.svg',
     href: '/series/',
     description: 'イベント・企画ごとのシリーズと収録ストーリーを一覧できます。',
   },
   {
     label: '呼称表',
+    icon: '/icons/call-table.svg',
     href: '/call-table/',
     description: 'キャラクター同士の呼び方をマトリクスで一覧できます。',
   },
   {
     label: '衣装',
+    icon: '/icons/costume.svg',
     href: '/costumes/',
     description: '衣装と衣装種別をキャラクターや媒体別に探せます。',
     matchPrefixes: ['/costume-types/'],
   },
   {
     label: '資料',
+    icon: '/icons/document.svg',
     href: '/documents/',
     description: '背景・設定資料・アイテム・称号などの資料一覧です。',
   },
   {
     label: 'カード',
+    icon: '/icons/card.svg',
     href: '/cards/',
     description: 'カード情報をレアリティ・媒体・キャラクター別に探せます。',
   },
   {
     label: '漫画',
+    icon: '/icons/manga.svg',
     href: '/manga/',
     description: 'コミック・4コマなどの収録情報を媒体・作家別に探せます。',
     matchPrefixes: ['/manga-authors/'],
   },
   {
     label: 'ライト',
+    icon: '/icons/light.svg',
     href: '/lights/',
     description: '公式ライトの種類・電池と持ち物リストを確認できます。',
   },
   {
     label: '楽曲',
+    icon: '/icons/music.svg',
     href: '/songs/',
     description: '楽曲・アルバム・クリエイター情報を横断して探せます。',
     matchPrefixes: ['/albums/', '/music-creators/'],
