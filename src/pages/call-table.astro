@@ -1,11 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHeading from '../components/SectionHeading.astro';
-import { archiveOfficialTitle } from '../config/site';
+import { archiveOfficialTitle, siteConfig } from '../config/site';
 ---
 
 <BaseLayout title={archiveOfficialTitle('/call-table/')} description="キャラクター同士の一人称・二人称・呼び方を検索・一覧できるアイマス パッション呼称表です。">
-  <SectionHeading title={archiveOfficialTitle('/call-table/')} lead="キャラクター同士の呼び方を、マトリクスまたはリストで確認できます。" />
+  <SectionHeading title={archiveOfficialTitle('/call-table/')} lead="キャラクター同士の呼び方を、呼ぶ側・呼ばれる側のカード一覧で確認できます。" />
 
   <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -21,33 +21,25 @@ import { archiveOfficialTitle } from '../config/site';
         <label for="ct-target" class="mb-1 block text-xs font-medium text-stone-600">呼ばれるキャラ / グループ</label>
         <select id="ct-target" class="field"><option value="">すべて</option></select>
       </div>
-      <div>
+      <div class="sm:col-span-2 lg:col-span-1">
         <label for="ct-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
-        <input id="ct-search" type="search" class="field" placeholder="呼び方・一人称・グループ名・備考など" autocomplete="off" />
+        <input id="ct-search" type="search" class="field" placeholder="呼び方・一人称・備考など" autocomplete="off" />
       </div>
     </div>
 
-    <div id="ct-units-wrap" class="hidden border-t border-stone-200 pt-3">
-      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span class="text-xs font-medium text-stone-600">
-          ユニット（複数選択可）<span id="ct-units-count" class="ml-1.5 text-stone-400"></span>
-        </span>
-        <button id="ct-units-clear" type="button" class="hidden text-xs font-medium text-accent-700 hover:underline">ユニット選択を解除</button>
-      </div>
+    <div id="ct-units-wrap" class="hidden">
+      <p class="mb-1 text-xs font-medium text-stone-600">ユニット(複数選択可・いずれかに該当)</p>
       <div id="ct-units" class="flex flex-wrap gap-1.5" role="group" aria-label="ユニット複数選択フィルタ"></div>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-3 text-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
       <p id="ct-count" class="text-stone-600" role="status" aria-live="polite">読み込み中…</p>
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2">
         <label class="inline-flex cursor-pointer select-none items-center gap-1.5 text-xs font-medium text-stone-700">
-          <input id="ct-toggle-copy" type="checkbox" class="h-4 w-4 rounded border-stone-300 text-accent-600 focus:ring-accent-500" />
+          <input id="ct-toggle-copy" type="checkbox" class="h-4 w-4 rounded border-stone-300" />
           コピーボタンを表示
         </label>
-        <div role="group" aria-label="表示切り替え" class="inline-flex overflow-hidden rounded-lg border border-stone-300">
-          <button id="ct-view-matrix" type="button" class="bg-white px-3 py-1.5 text-sm aria-pressed:bg-accent-600 aria-pressed:text-white" aria-pressed="true">マトリクス</button>
-          <button id="ct-view-list" type="button" class="border-l border-stone-300 bg-white px-3 py-1.5 text-sm aria-pressed:bg-accent-600 aria-pressed:text-white" aria-pressed="false">リスト</button>
-        </div>
+        <button id="ct-copy-url" type="button" class="btn-outline !px-3 !py-1.5">この条件のURLをコピー</button>
         <button id="ct-reset" type="button" class="btn-outline !px-3 !py-1.5">条件をクリア</button>
       </div>
     </div>
@@ -55,25 +47,13 @@ import { archiveOfficialTitle } from '../config/site';
 
   <div id="ct-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
 
-  <section id="ct-matrix" aria-label="呼称マトリクス" class="overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-sm"></section>
-  <section id="ct-list" aria-label="呼称リスト" class="hidden"></section>
+  <ul id="ct-grid" class="grid gap-2" aria-label="呼称リスト"></ul>
   <p id="ct-empty" class="hidden py-12 text-center text-stone-500">条件に一致する呼称はありません。</p>
-  <p class="mt-3 text-xs text-stone-500">
-    マトリクスは「縦軸 = 呼ぶキャラ」「横軸 = 呼ばれるキャラ / グループ」です。備考のある呼称はホバー（スマホではタップ）で詳細を表示します（外側クリックまたは Esc で閉じます）。年齢差のかっこ内は呼ばれる側から見た関係です。
-  </p>
+  <nav id="ct-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
 
-  <div
-    id="ct-note-pop"
-    role="dialog"
-    aria-label="備考・ソース"
-    class="fixed z-50 hidden max-w-xs rounded-xl border border-stone-700 bg-stone-900 p-3 text-xs text-white shadow-xl"
-  >
-    <div class="mb-1 flex items-start justify-between gap-3">
-      <strong id="ct-note-pop-title" class="font-semibold text-accent-300">備考・ソース</strong>
-      <button id="ct-note-pop-close" type="button" class="-mr-1 -mt-0.5 rounded px-1.5 py-0.5 text-stone-300 hover:bg-stone-800 hover:text-white" aria-label="備考ポップアップを閉じる">×</button>
-    </div>
-    <p id="ct-note-pop-body" class="whitespace-pre-wrap break-words leading-relaxed text-stone-100"></p>
-  </div>
+  <p id="ct-config" class="mt-10 text-xs leading-relaxed text-stone-500" data-page-size={siteConfig.callTablePageSize}>
+    各カードは「呼ぶキャラ → 呼ばれるキャラ / グループ」の呼称です。年齢差のかっこ内は呼ばれる側から見た関係です。
+  </p>
 
   <div
     id="ct-toast"
