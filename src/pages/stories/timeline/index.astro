@@ -1,0 +1,52 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SectionHeading from '../../../components/SectionHeading.astro';
+import StoryTimeline from '../../../components/StoryTimeline.astro';
+import { loadTimelineSources } from '../../../lib/story-timeline-data';
+import { timelinePath } from '../../../lib/story-timeline';
+import { thumbnailByName } from '../../../lib/thumbnail';
+import { withBase } from '../../../lib/url';
+
+const { stories, seriesNames, characters, units, characterCounts, unitCounts, buildTimeline } = await loadTimelineSources();
+const years = buildTimeline(stories);
+const castLinks = characters.filter((c) => (characterCounts.get(c.id) ?? 0) > 0);
+const unitLinks = units.filter((u) => (unitCounts.get(u.id) ?? 0) > 0);
+---
+
+<BaseLayout title="ストーリー年表(古い順)" description="ストーリーを初出の古い順に並べた年表です。全体のほか、キャラクター別・ユニット別の履修ページがあり、URLで共有できます。">
+  <p class="mb-4 text-sm"><a href={withBase('/stories/')}>&larr; ストーリーの一覧へ戻る</a></p>
+  <SectionHeading
+    title="ストーリー年表(古い順)"
+    lead="初出の古い順にストーリーを並べた年表です。同じ初出の中は、媒体・シリーズ・エピソードが自然な順(昇順)に並びます。キャラクター別・ユニット別のページをURLで共有して、履修の順番として使えます。"
+  />
+
+  <section class="mb-8 space-y-3" aria-label="見たい範囲を選ぶ">
+    <details class="card px-4 py-3" open>
+      <summary class="cursor-pointer select-none text-sm font-bold text-stone-900">ユニット別の年表</summary>
+      <ul class="mt-3 flex flex-wrap gap-1.5">
+        {unitLinks.map((u) => <li><a class="chip" href={withBase(timelinePath({ kind: 'unit', id: u.id }))}>{u.name}<span class="ml-1 text-stone-400">{unitCounts.get(u.id)}</span></a></li>)}
+      </ul>
+    </details>
+    <details class="card px-4 py-3">
+      <summary class="cursor-pointer select-none text-sm font-bold text-stone-900">キャラクター別の年表</summary>
+      <ul class="mt-3 flex flex-wrap gap-1.5">
+        {
+          castLinks.map((c) => (
+            <li>
+              <a class="chip gap-1.5 !pl-1.5" href={withBase(timelinePath({ kind: 'character', id: c.id }))}>
+                {thumbnailByName(c.name) && <img src={thumbnailByName(c.name)} alt="" width="20" height="20" loading="lazy" class="h-5 w-5 rounded-full bg-white object-cover" />}
+                {c.name}<span class="text-stone-400">{characterCounts.get(c.id)}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </details>
+  </section>
+
+  <h2 class="mb-3 text-lg font-bold text-stone-900">全体の年表</h2>
+  <StoryTimeline years={years} seriesNames={seriesNames} />
+  <p class="mt-10 text-xs leading-relaxed text-stone-500">
+    Notion の「タイムライン非表示」にチェックのあるストーリーは含めていません。非公式の個人まとめです。ストーリーの内容・名称・画像などの権利は各権利者に帰属します。
+  </p>
+</BaseLayout>
