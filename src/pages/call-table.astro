@@ -42,6 +42,36 @@ const iconSvg = (name: string): string =>
     <div id="ct-banner" class="hidden flex flex-wrap items-center gap-1.5 px-3 pb-2"></div>
 
     <div id="ct-filter-body" hidden class="max-h-[min(45vh,26rem)] space-y-4 overflow-y-auto overscroll-contain border-t border-stone-200 p-3">
+    <div class="inline-flex rounded-lg border border-stone-300 bg-stone-100 p-0.5" role="tablist" aria-label="検索モード">
+      <button id="ct-mode-quick" type="button" role="tab" aria-selected="true" aria-controls="ct-pane-quick" class="rounded-md px-4 py-1 text-xs font-bold">クイック検索</button>
+      <button id="ct-mode-detail" type="button" role="tab" aria-selected="false" aria-controls="ct-pane-detail" tabindex="-1" class="rounded-md px-4 py-1 text-xs font-bold">詳細検索</button>
+    </div>
+
+    <div id="ct-pane-quick" role="tabpanel" aria-labelledby="ct-mode-quick" class="space-y-2">
+      <p class="text-xs text-stone-600">ブランド → キャラクター → ユニットの順に絞り込み、そのキャラクターが呼ぶ側・呼ばれる側のどちらかを切り替えて探します。指定は詳細検索の該当する側の欄にそのまま入ります。</p>
+      <div class="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+        <div data-ct-brand-field class="hidden">
+          <label for="ct-char-brand" class="mb-1 block text-xs font-medium text-stone-600">ブランド</label>
+          <select id="ct-char-brand" class="field"></select>
+        </div>
+        <div class="space-y-2">
+          <label for="ct-char" class="mb-1 block text-xs font-medium text-stone-600">キャラクター</label>
+          <select id="ct-char" class="field"><option value="">指定しない</option></select>
+          <p id="ct-char-role-label" class="mb-1 text-xs font-medium text-stone-600">そのキャラクターの役割</p>
+          <div id="ct-char-role-chips" class="flex flex-wrap gap-1.5" role="group" aria-labelledby="ct-char-role-label"></div>
+          <label for="ct-char-role" class="sr-only">指定キャラクターの役割</label>
+          <select id="ct-char-role" class="hidden"></select>
+        </div>
+        <div data-ct-unit-field class="hidden sm:col-span-2">
+          <p class="mb-1 text-xs font-medium text-stone-600">ユニット<span class="font-normal text-stone-500">(選択中のブランド別・複数選択可・いずれかに該当)</span></p>
+          <div id="ct-char-units" class="flex flex-wrap gap-x-1.5 gap-y-2" role="group" aria-label="クイック検索のユニット複数選択フィルタ"></div>
+        </div>
+      </div>
+      <p id="ct-quick-note" class="hidden rounded-md bg-stone-100 px-2.5 py-1 text-xs text-stone-700"></p>
+    </div>
+
+    <div id="ct-pane-detail" role="tabpanel" aria-labelledby="ct-mode-detail" hidden class="space-y-3">
+    <p id="ct-detail-note" class="hidden rounded-md bg-amber-50 px-2.5 py-1 text-xs text-amber-900"></p>
     <div class="grid gap-x-4 gap-y-3 sm:grid-cols-2" role="group" aria-label="呼ぶ側・呼ばれる側の絞り込み">
       <p class="order-1 rounded-md bg-accent-50 px-2.5 py-1 text-xs font-bold text-accent-800 sm:order-none">呼ぶ側</p>
       <p class="order-6 rounded-md bg-stone-100 px-2.5 py-1 text-xs font-bold text-stone-700 sm:order-none">呼ばれる側</p>
@@ -55,22 +85,22 @@ const iconSvg = (name: string): string =>
         <select id="ct-target-brand" class="field"></select>
       </div>
 
-      <div data-ct-unit-field class="order-3 hidden sm:order-none">
-        <p class="mb-1 text-xs font-medium text-stone-600"><span class="sr-only">呼ぶ側の</span>ユニット<span class="font-normal text-stone-500">(選択中のブランド別・複数選択可・いずれかに該当)</span></p>
-        <div id="ct-caller-units" class="flex flex-wrap gap-x-1.5 gap-y-2" role="group" aria-label="呼ぶ側のユニット複数選択フィルタ"></div>
-      </div>
-      <div data-ct-unit-field class="order-8 hidden sm:order-none">
-        <p class="mb-1 text-xs font-medium text-stone-600"><span class="sr-only">呼ばれる側の</span>ユニット<span class="font-normal text-stone-500">(選択中のブランド別・複数選択可・いずれかに該当)</span></p>
-        <div id="ct-target-units" class="flex flex-wrap gap-x-1.5 gap-y-2" role="group" aria-label="呼ばれる側のユニット複数選択フィルタ"></div>
-      </div>
-
-      <div class="order-4 sm:order-none">
+      <div class="order-3 sm:order-none">
         <label for="ct-caller" class="mb-1 block text-xs font-medium text-stone-600"><span class="sr-only">呼ぶ側の</span>キャラクター</label>
         <select id="ct-caller" class="field"><option value="">すべて</option></select>
       </div>
-      <div class="order-9 sm:order-none">
+      <div class="order-8 sm:order-none">
         <label for="ct-target" class="mb-1 block text-xs font-medium text-stone-600"><span class="sr-only">呼ばれる側の</span>キャラクター / グループ</label>
         <select id="ct-target" class="field"><option value="">すべて</option></select>
+      </div>
+
+      <div data-ct-unit-field class="order-4 hidden sm:order-none">
+        <p class="mb-1 text-xs font-medium text-stone-600"><span class="sr-only">呼ぶ側の</span>ユニット<span class="font-normal text-stone-500">(選択中のブランド別・複数選択可・いずれかに該当)</span></p>
+        <div id="ct-caller-units" class="flex flex-wrap gap-x-1.5 gap-y-2" role="group" aria-label="呼ぶ側のユニット複数選択フィルタ"></div>
+      </div>
+      <div data-ct-unit-field class="order-9 hidden sm:order-none">
+        <p class="mb-1 text-xs font-medium text-stone-600"><span class="sr-only">呼ばれる側の</span>ユニット<span class="font-normal text-stone-500">(選択中のブランド別・複数選択可・いずれかに該当)</span></p>
+        <div id="ct-target-units" class="flex flex-wrap gap-x-1.5 gap-y-2" role="group" aria-label="呼ばれる側のユニット複数選択フィルタ"></div>
       </div>
 
       <div class="order-5 sm:order-none">
@@ -83,8 +113,10 @@ const iconSvg = (name: string): string =>
       </div>
     </div>
 
+    </div>
+
     <div id="ct-patterns-wrap" class="hidden">
-      <p class="mb-2 rounded-md bg-stone-100 px-2.5 py-1 text-xs font-bold text-stone-700">呼称<span class="ml-1 font-normal text-stone-500">(「呼称キーワード」は上の検索欄)</span></p>
+      <p class="mb-2 rounded-md bg-stone-100 px-2.5 py-1 text-xs font-bold text-stone-700">呼称の条件<span class="ml-1 font-normal text-stone-500">(クイック・詳細のどちらにも適用。「呼称キーワード」は上の検索欄)</span></p>
       <div class="grid gap-3 sm:grid-cols-2">
         <div id="ct-call-pattern-wrap" class="hidden">
           <label for="ct-call-pattern" class="mb-1 block text-xs font-medium text-stone-600">呼称パターン</label>
@@ -114,16 +146,19 @@ const iconSvg = (name: string): string =>
 
   <ul id="ct-grid" class="grid gap-2" aria-label="呼称リスト"></ul>
   <p id="ct-empty" class="hidden py-12 text-center text-stone-500">条件に一致する呼称はありません。</p>
-  <nav id="ct-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+  <div id="ct-more" class="mt-8 hidden text-center [overflow-anchor:none]" aria-busy="false">
+    <p id="ct-more-status" class="mb-2 text-xs text-stone-500" role="status" aria-live="polite"></p>
+    <button id="ct-more-btn" type="button" class="btn-outline">さらに表示</button>
+  </div>
 
-  <p id="ct-config" class="mt-10 text-xs leading-relaxed text-stone-500" data-page-size={siteConfig.callTablePageSize}>
-    各カードは「呼ぶキャラ → 呼ばれるキャラ / グループ」の組で、同じ組の呼称は優先度の高い順にまとめて表示します。呼称パターン・敬称パターンやキーワードで絞り込んだときは、条件に合う呼称を強調表示します。呼称パターン・敬称パターン・優先度・備考のある呼称には点線の下線が付き、ホバー・フォーカス・タップでそれらをまとめて表示します(備考内のURLはリンク)。年齢差のかっこ内は呼ばれる側から見た関係です。「対象からの呼ばれ方」は、呼ばれる側のキャラが呼ぶ側を何と呼ぶか(逆方向の呼称)です。
+  <p id="ct-config" class="mt-10 text-xs leading-relaxed text-stone-500" data-page-size={siteConfig.callTablePageSize} data-mobile-page-size={siteConfig.callTableMobilePageSize}>
+    各カードは「呼ぶキャラ → 呼ばれるキャラ / グループ」の組で、同じ組の呼称は優先度の高い順にまとめて表示します。呼称パターン・敬称パターンやキーワードで絞り込んだときは、条件に合う呼称を強調表示します。呼び方にはホバー・フォーカス・タップで、呼称パターン・敬称パターン・備考(あれば。URLはリンク)を表示します。カード上のキャラクター名にも同様に、ブランド・ユニット・年齢・誕生日・身長・出身などのプロフィールを表示し、そこから「呼ぶ側で探す」「呼ばれる側で探す」に切り替えられます。年齢差のかっこ内は呼ばれる側から見た関係です。「対象からの呼ばれ方」は、呼ばれる側のキャラが呼ぶ側を何と呼ぶか(逆方向の呼称)です。一覧はスクロールに応じて続きを自動で追加表示します(件数はカードの数。「さらに表示」ボタンでも追加できます)。
   </p>
 
   <div
     id="ct-note-pop"
     role="dialog"
-    aria-label="呼称の詳細"
+    aria-label="詳細"
     tabindex="-1"
     class="fixed z-50 hidden max-h-[60vh] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-xl border border-stone-700 bg-stone-900 p-3 text-xs text-white shadow-xl focus:outline-none"
   >
@@ -132,6 +167,7 @@ const iconSvg = (name: string): string =>
       <button id="ct-note-pop-close" type="button" class="-mr-1 -mt-0.5 rounded px-1.5 py-0.5 text-stone-300 hover:bg-stone-800 hover:text-white" aria-label="詳細を閉じる">×</button>
     </div>
     <div id="ct-note-pop-body"></div>
+    <div id="ct-note-pop-actions" class="mt-2 hidden flex-wrap gap-1.5 border-t border-stone-700 pt-2"></div>
   </div>
 
   <div
@@ -145,6 +181,6 @@ const iconSvg = (name: string): string =>
 <script>
   import { initCallTable } from '../scripts/call-table';
   import { initFilterPanel } from '../scripts/filter-panel';
-  initFilterPanel({ defaultOpen: false, idPrefix: 'ct' });
+  initFilterPanel({ defaultOpen: true, idPrefix: 'ct' });
   initCallTable();
 </script>

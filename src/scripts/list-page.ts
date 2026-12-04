@@ -1,4 +1,5 @@
 import { normalizeText } from '../lib/kana';
+import { sortByParamOrder } from '../lib/param-order';
 import { createProgressiveState, loadMoreStatus } from '../lib/progressive-list';
 import { $, chip, copyCurrentUrl, esc, renderPager, toggleSet } from './list-ui';
 
@@ -19,6 +20,22 @@ export interface SelectFilter<T> {
    * visible が null なら全候補。いま選んでいる値が visible に無くなったら解除する
    */
   dynamic?: { visible: () => Set<string> | null; render: (visible: Set<string> | null) => string };
+  /** true のあいだは、この欄を URL と条件の要約に出さない (他の欄が空だと意味を持たない補助項目や、他の欄の写しの用) */
+  inactive?: (api: StateApi) => boolean;
+  /** 条件の要約に出す項目名 (既定は欄のラベル) */
+  summaryLabel?: string;
+}
+
+/** 状態の読み書き。sync のコールバックや inactive で、他の欄の値を見たり写したりする用 */
+export interface StatePatch {
+  selects?: Record<string, string>;
+  facets?: Record<string, string[]>;
+}
+export interface StateApi {
+  select: (param: string) => string;
+  facet: (param: string) => string[];
+  /** 値を設定する (単一選択は選べない値を、複数選択は候補に無い値を無視)。描き直しは呼び出し側 */
+  set: (patch: StatePatch) => void;
 }
 /** 追加のキーワード欄 (キーワード検索とは別に、項目ごとの文字列で絞り込む) */
 export interface TextFilter<T> {
@@ -43,6 +60,10 @@ export interface ChipFacet<T> {
   label?: (value: string) => string;
   /** 条件の要約に出す項目名 */
   title?: string;
+  /** true のあいだは、この項目を URL と条件の要約に出さない (絞り込み自体は続ける) */
+  inactive?: (api: StateApi) => boolean;
+  /** 同じ条件を写している別の複数選択 (param)。この項目の件数を数えるときは、写しの絞り込みも外す */
+  linked?: string[];
   /** 見出し付きで値を並べるとき (ブランド別のユニットなど)。値は values の部分集合で、ここに無い選択値は解除する */
   groups?: () => { heading?: string; values: string[] }[];
   /** 条件の要約に出す値の表記 (既定は値そのまま)。ID を名前に直す用 */
@@ -92,6 +113,15 @@ export interface ListPageOptions<T> {
   toggles?: ToggleFilter<T>[];
   facets?: ChipFacet<T>[];
   hidden?: HiddenFilter<T>[];
+  /** URL クエリと適用中条件の表示で、キーワード欄・単一選択・チップの param をこの順に並べる (未指定の param は宣言順のまま後ろ) */
+  paramOrder?: readonly string[];
+  /**
+   * 描き直しの直前に呼ばれ、欄どうしの整合を取る (changed: 利用者が変えた欄の param。URL からの読み込み・リセットは null、外からの一括設定は '*')。
+   * 条件の写しの更新などで state を書き換えてよい。
+   */
+  sync?: (changed: string | null, api: StateApi) => void;
+  /** 描き直しのたびに最後に呼ばれる */
+  afterRender?: (api: StateApi) => void;
   bannerEl?: HTMLElement;
   /** 適用中の条件 (キーワード・単一選択・チップ) の要約の出力先。折りたたんだ絞り込みでも見せる用 */
   summaryEl?: HTMLElement;
@@ -106,7 +136,12 @@ export interface ListPageOptions<T> {
   resetEl: HTMLElement;
 }
 
-export function createListPage<T>(o: ListPageOptions<T>): { render: () => void } {
+export function createListPage<T>(o: ListPageOptions<T>): {
+  render: () => void;
+  /** 単一選択・複数選択の値を外から一括で設定し、結果の先頭へ戻して描き直す */
+  setState: (patch: StatePatch) => void;
+  api: StateApi;
+} {
   const selects = o.selects ?? [];
   const texts = o.texts ?? [];
   const toggles = o.toggles ?? [];
@@ -124,6 +159,25 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     facets: new Map<string, Set<string>>(facets.map((f) => [f.param, new Set<string>()])),
     hidden: new Map<string, string>(),
   };
+
+  const api: StateApi = {
+    select: (param) => state.selects.get(param) ?? '',
+    facet: (param) => [...(state.facets.get(param) ?? [])],
+    set: (patch) => {
+      for (const [param, value] of Object.entries(patch.selects ?? {})) {
+        const s = selects.find((x) => x.param === param);
+        if (!s || !(s.options.some((op) => op.value === value) || value === (s.defaultValue ?? ''))) continue;
+        state.selects.set(param, value);
+        s.el.value = value;
+      }
+      for (const [param, values] of Object.entries(patch.facets ?? {})) {
+        const f = facets.find((x) => x.param === param);
+        if (f) state.facets.set(param, new Set(values.filter((v) => f.values.includes(v))));
+      }
+    },
+  };
+  /** 直近に利用者が変えた欄 (render の sync に渡す)。undefined は欄の変更ではない描き直し */
+  let pendingChange: string | null | undefined = null;
 
   for (const s of selects) {
     if (s.dynamic) continue;
@@ -164,19 +218,34 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     }
   }
 
+  const byParamOrder = <U extends { param: string }>(list: U[]): U[] => sortByParamOrder(list, o.paramOrder);
+
   function buildQuery(): string {
     const p = new URLSearchParams();
     if (state.q) p.set('q', state.q);
+    const pairs: { param: string; value: string }[] = [];
     for (const s of selects) {
       const v = state.selects.get(s.param);
-      if (v && v !== (s.defaultValue ?? '')) p.set(s.param, v);
+      if (v && v !== (s.defaultValue ?? '') && !s.inactive?.(api)) pairs.push({ param: s.param, value: v });
     }
     for (const t of texts) {
       const v = state.texts.get(t.param);
-      if (v) p.set(t.param, v);
+      if (v) pairs.push({ param: t.param, value: v });
     }
-    for (const k of state.toggles) p.set(k, '1');
-    for (const [k, set] of state.facets) if (set.size) p.set(k, [...set].join(','));
+    const toggleIndex = pairs.length;
+    for (const f of facets) {
+      const set = state.facets.get(f.param) as Set<string>;
+      if (set.size && !f.inactive?.(api)) pairs.push({ param: f.param, value: [...set].join(',') });
+    }
+    const emit = (list: { param: string; value: string }[]): void => list.forEach(({ param, value }) => p.set(param, value));
+    if (o.paramOrder) {
+      emit(byParamOrder(pairs));
+      for (const k of state.toggles) p.set(k, '1');
+    } else {
+      emit(pairs.slice(0, toggleIndex));
+      for (const k of state.toggles) p.set(k, '1');
+      emit(pairs.slice(toggleIndex));
+    }
     for (const [k, v] of state.hidden) p.set(k, v);
     if (state.sort !== defaultSort) p.set('sort', state.sort);
     if (state.page > 1) p.set('page', String(state.page));
@@ -184,7 +253,7 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
   }
 
   type Row = (typeof prepared)[number];
-  function matches(row: Row, skipFacet = ''): boolean {
+  function matches(row: Row, skipFacet: string[] = []): boolean {
     for (const s of selects) {
       const v = state.selects.get(s.param);
       if (v && !s.test(row.item, v)) return false;
@@ -195,7 +264,7 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
       if (v && !h.test(row.item, v)) return false;
     }
     for (const f of facets) {
-      if (f.param === skipFacet) continue;
+      if (skipFacet.includes(f.param)) continue;
       const sel = state.facets.get(f.param) as Set<string>;
       if (sel.size === 0) continue;
       const have = f.get(row.item);
@@ -240,7 +309,7 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
       const sel = state.facets.get(f.param) as Set<string>;
       const counts = new Map<string, number>();
       for (const row of prepared) {
-        if (!matches(row, f.param)) continue;
+        if (!matches(row, [f.param, ...(f.linked ?? [])])) continue;
         for (const v of f.get(row.item)) counts.set(v, (counts.get(v) ?? 0) + 1);
       }
       const chipOf = (v: string): string => {
@@ -272,22 +341,32 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     if (!o.summaryEl) return;
     const parts: string[] = [];
     if (state.q) parts.push(`${esc(o.searchLabel ?? 'キーワード')}: ${esc(state.q)}`);
+    const ordered: { param: string; html: string }[] = [];
+    const toggleParts: string[] = [];
     for (const t of texts) {
       const v = state.texts.get(t.param);
-      if (v) parts.push(`${esc(t.el.labels?.[0]?.textContent?.trim() ?? t.param)}: ${esc(v)}`);
+      if (v) ordered.push({ param: t.param, html: `${esc(t.el.labels?.[0]?.textContent?.trim() ?? t.param)}: ${esc(v)}` });
     }
     for (const s of selects) {
       const v = state.selects.get(s.param);
-      if (!v || v === (s.defaultValue ?? '')) continue;
-      const name = s.el.labels?.[0]?.textContent?.trim() ?? s.param;
-      parts.push(`${esc(name)}: ${esc(s.options.find((op) => op.value === v)?.label ?? v)}`);
+      if (!v || v === (s.defaultValue ?? '') || s.inactive?.(api)) continue;
+      const name = s.summaryLabel ?? s.el.labels?.[0]?.textContent?.trim() ?? s.param;
+      ordered.push({ param: s.param, html: `${esc(name)}: ${esc(s.options.find((op) => op.value === v)?.label ?? v)}` });
     }
     for (const t of toggles) {
-      if (state.toggles.has(t.param)) parts.push(esc(t.el.labels?.[0]?.textContent?.trim() ?? t.param));
+      if (state.toggles.has(t.param)) toggleParts.push(esc(t.el.labels?.[0]?.textContent?.trim() ?? t.param));
     }
+    const toggleIndex = ordered.length;
     for (const f of facets) {
       const sel = [...(state.facets.get(f.param) as Set<string>)];
-      if (sel.length) parts.push(`${esc(f.title ?? f.param)}: ${sel.map((v) => esc(f.summaryText ? f.summaryText(v) : v)).join('、')}`);
+      if (sel.length && !f.inactive?.(api)) {
+        ordered.push({ param: f.param, html: `${esc(f.title ?? f.param)}: ${sel.map((v) => esc(f.summaryText ? f.summaryText(v) : v)).join('、')}` });
+      }
+    }
+    if (o.paramOrder) {
+      parts.push(...byParamOrder(ordered).map((e) => e.html), ...toggleParts);
+    } else {
+      parts.push(...ordered.slice(0, toggleIndex).map((e) => e.html), ...toggleParts, ...ordered.slice(toggleIndex).map((e) => e.html));
     }
     o.summaryEl.innerHTML = parts.length
       ? parts.map((x) => `<span class="chip max-w-full !cursor-default whitespace-normal !py-0.5 hover:!border-stone-300 hover:!bg-white hover:!text-stone-600">${x}</span>`).join('')
@@ -377,6 +456,11 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
 
   function render(scrollToTop = false): void {
     syncDynamic();
+    if (o.sync && pendingChange !== undefined) {
+      o.sync(pendingChange, api);
+      syncDynamic();
+    }
+    pendingChange = undefined;
     const sort = o.sorts.find((s) => s.value === state.sort) ?? o.sorts[0];
     const list = prepared.filter((r) => matches(r)).map((r) => r.item).sort(sort.compare);
     const totalPages = o.progressive ? 1 : Math.max(1, Math.ceil(list.length / o.pageSize));
@@ -414,17 +498,20 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     if (scrollToTop) scrollToList();
     else if (progressive && rendered) returnToListTop();
     rendered = true;
+    o.afterRender?.(api);
   }
 
   o.searchEl.addEventListener('input', () => {
     state.q = o.searchEl.value.trim();
     state.page = 1;
+    pendingChange = 'q';
     render();
   });
   for (const t of texts) {
     t.el.addEventListener('input', () => {
       state.texts.set(t.param, t.el.value.trim());
       state.page = 1;
+      pendingChange = t.param;
       render();
     });
   }
@@ -437,6 +524,7 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     s.el.addEventListener('change', () => {
       state.selects.set(s.param, s.el.value);
       state.page = 1;
+      pendingChange = s.param;
       render();
     });
   }
@@ -454,6 +542,7 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
       if (!btn?.dataset.value || (btn as HTMLButtonElement).disabled) return;
       toggleSet(state.facets.get(f.param) as Set<string>, btn.dataset.value);
       state.page = 1;
+      pendingChange = f.param;
       render();
     });
   }
@@ -486,6 +575,7 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     if (o.sortEl) o.sortEl.value = defaultSort;
     for (const s of selects) s.el.value = s.defaultValue ?? '';
     for (const t of toggles) t.el.checked = false;
+    pendingChange = null;
     render();
   });
   o.copyEl.addEventListener('click', () => {
@@ -494,6 +584,16 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
   });
 
   readUrl();
+  pendingChange = null;
   render();
-  return { render: () => render() };
+  return {
+    render: () => render(),
+    api,
+    setState: (patch) => {
+      api.set(patch);
+      state.page = 1;
+      pendingChange = '*';
+      render(true);
+    },
+  };
 }
