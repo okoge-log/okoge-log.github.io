@@ -4,17 +4,22 @@ import UpdateList from '../../components/UpdateList.astro';
 import { siteConfig } from '../../config/site';
 import { loadPageUpdates } from '../../lib/updates-loader';
 import { withBase } from '../../lib/url';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import ArchiveEntryCard from '../../components/ArchiveEntryCard.astro';
 
 const { archive } = siteConfig.sections;
-const iconAttrs = 'class="h-6 w-6 shrink-0" width="24" height="24" aria-hidden="true" focusable="false"';
-const loadIcon = (path?: string): string | undefined => {
-  if (!path) return undefined;
-  const svg = readFileSync(join(process.cwd(), 'public', path), 'utf8');
-  return svg.replace('<svg ', `<svg ${iconAttrs} `);
+const cardByHref = new Map(siteConfig.archiveNav.map((item) => [item.href, item]));
+const cardOf = (href: string) => {
+  const item = cardByHref.get(href);
+  if (!item) throw new Error(`archiveEntrySections: archiveNav に ${href} がありません`);
+  return item;
 };
-const dbCards = siteConfig.archiveNav.map((item) => ({ ...item, iconSvg: loadIcon(item.icon) }));
+const placed = siteConfig.archiveEntrySections.flatMap((section) =>
+  section.blocks.flatMap((block) => [block.main, ...(block.subs ?? [])]),
+);
+const missing = siteConfig.archiveNav.filter((item) => !placed.includes(item.href));
+if (missing.length > 0 || new Set(placed).size !== placed.length) {
+  throw new Error('archiveEntrySections: 全 DB カードを 1 回ずつ配置してください');
+}
 const updates = await loadPageUpdates('archive', 6);
 const intro =
   '作者の所管を含まないデータベース領域です。キャラクター・ストーリー・衣装・楽曲・資料などの事実データベース群をまとめています。検索や絞り込み・相互リンクで、各データベースを横断しながら閲覧できます。DB の追加や大きな更新があったときに掲載します。';
@@ -59,37 +64,33 @@ const intro =
       <h2 id="archive-dbs-heading" class="text-lg font-bold text-slate-900">データベース一覧</h2>
     </div>
 
-    <ul class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-      {dbCards.map((item) => (
-        <li>
-          <a
-            href={withBase(item.href)}
-            class="group flex h-full flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 no-underline shadow-2xs transition hover:-translate-y-0.5 hover:border-slate-500 hover:shadow"
-          >
-            <div>
-              {item.iconSvg && (
-                <span
-                  aria-hidden="true"
-                  class="mb-2 block h-6 w-6 text-slate-500 transition group-hover:text-slate-800"
-                  set:html={item.iconSvg}
-                />
-              )}
-              <span class="flex items-center justify-between gap-2 text-base font-bold text-slate-900 group-hover:text-slate-700">
-                <span>{item.label}</span>
-                <span
-                  aria-hidden="true"
-                  class="text-sm text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-700"
-                >
-                  &rarr;
-                </span>
-              </span>
-              {item.description && (
-                <p class="mt-2 text-xs leading-relaxed text-slate-600">{item.description}</p>
+    <div class="space-y-8">
+      {siteConfig.archiveEntrySections.map((section, index) => (
+        <div
+          class:list={[
+            'grid gap-3.5',
+            section.blocks.some((block) => block.hero) ? 'lg:grid-cols-3' : 'sm:grid-cols-2',
+            index > 0 && 'border-t border-slate-200 pt-8',
+          ]}
+        >
+          {section.blocks.map((block) => (
+            <div class:list={['flex flex-col gap-2.5', block.hero && 'lg:col-span-2', block.rightColumn && 'sm:col-start-2']}>
+              <div class="flex-1">
+                <ArchiveEntryCard item={cardOf(block.main)} variant={block.hero ? 'hero' : 'normal'} />
+              </div>
+              {block.subs && (
+                <ul class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+                  {block.subs.map((href) => (
+                    <li>
+                      <ArchiveEntryCard item={cardOf(href)} variant="sub" />
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
-          </a>
-        </li>
+          ))}
+        </div>
       ))}
-    </ul>
+    </div>
   </section>
 </BaseLayout>

@@ -128,6 +128,39 @@ const archiveNav: readonly NavItem[] = [
   },
 ];
 
+export interface ArchiveEntryBlock {
+  /** archiveNav の href。メインカードとして表示する */
+  readonly main: string;
+  /** メインカードの直下に小さく置くサブ項目 (archiveNav の href) */
+  readonly subs?: readonly string[];
+  /** 他より大きく目立たせる最優先カード */
+  readonly hero?: boolean;
+  /** 2 列グリッドで右列 (直前のカードの下) に置く */
+  readonly rightColumn?: boolean;
+}
+
+export interface ArchiveEntrySection {
+  readonly blocks: readonly ArchiveEntryBlock[];
+}
+
+/**
+ * アーカイブ入口 (/archive/) の DB カードの並びとグループ分け。
+ * ヘッダー・フッターなどが使う archiveNav の並びとは独立している。
+ * セクション 3 の資料は、漫画と同じ大きさのカードを漫画の下の行 (右列) に置く。
+ */
+const archiveEntrySections: readonly ArchiveEntrySection[] = [
+  {
+    blocks: [
+      { main: '/characters/', subs: ['/units/'], hero: true },
+      { main: '/stories/', subs: ['/series/'] },
+    ],
+  },
+  { blocks: [{ main: '/costumes/' }, { main: '/call-table/' }] },
+  { blocks: [{ main: '/cards/' }, { main: '/manga/' }, { main: '/documents/', rightColumn: true }] },
+  { blocks: [{ main: '/songs/' }] },
+  { blocks: [{ main: '/lights/' }] },
+];
+
 /** データまとめエリアとして扱う URL パス接頭辞 (入口ページ・サブ一覧・詳細を含む) */
 const archivePathPrefixes: readonly string[] = [
   sections.archive.href,
@@ -197,6 +230,7 @@ export const siteConfig = {
   /** ナビゲーション (href は base を含まない絶対パス) */
   mainNav,
   archiveNav,
+  archiveEntrySections,
   archivePathPrefixes,
   nav: [...mainNav, ...archiveNav],
 } as const;
