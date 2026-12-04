@@ -6,6 +6,7 @@ import { compareStoriesNewest, compareStoriesOldest } from '../lib/story-sort';
 import { categoryStyle } from '../lib/category-color';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
+import { normalizeXPostUrl } from '../lib/x-post';
 import { stripLinks } from '../lib/rich-text';
 import { $, collator, esc } from './list-ui';
 import { createListPage } from './list-page';
@@ -66,15 +67,19 @@ export async function initStories(): Promise<void> {
     const ep = s.isEpisode ? '<span class="rounded bg-accent-50 px-1.5 py-0.5 text-[10px] text-accent-800">個別エピソード</span>' : '';
     const synopsis = stripLinks(s.synopsis).replace(/\s+/g, ' ');
     const detailHref = withBase(`/stories/${encodeURIComponent(s.id)}/`);
+    const xPostUrl = normalizeXPostUrl(s.xPostUrl);
+    const xPostRow = xPostUrl
+      ? `<div class="border-t border-stone-100 px-4 py-2 text-[11px]"><a href="${esc(xPostUrl)}" target="_blank" rel="noopener noreferrer" class="font-medium text-stone-700">X の公式告知<span aria-hidden="true"> ↗</span><span class="sr-only">(別タブで開きます)</span></a></div>`
+      : '';
     return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow">
   <a href="${esc(detailHref)}" class="block flex-1 p-4 no-underline">
-    <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500"><span>${esc(s.date ? formatDate(s.date) : '日付不明')}</span><span>${esc(mediaLabel(s.media))}</span>${ep}</span>
+    <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500"><span>${esc(s.date ? formatDate(s.date) : '日付不明')}</span>${s.media ? `<span>${esc(mediaLabel(s.media))}</span>` : ''}${ep}</span>
     <span class="mt-1 block font-bold leading-snug text-stone-900 group-hover:text-accent-800">${esc(s.name)}${s.episodeNo !== null && s.isEpisode ? `<span class="ml-1 text-xs font-normal text-stone-500">第${s.episodeNo}話</span>` : ''}</span>
     <span class="mt-1.5 flex flex-wrap gap-1">${cats}</span>
     ${synopsis ? `<span class="mt-2 line-clamp-2 block text-xs leading-relaxed text-stone-600">${esc(synopsis)}</span>` : ''}
     ${faces ? `<span class="mt-3 flex items-center -space-x-1.5">${faces}${more}</span>` : ''}
   </a>
-  ${renderViewLinks(s, detailHref)}
+  ${renderViewLinks(s, detailHref)}${xPostRow}
 </li>`;
   };
 
@@ -105,7 +110,7 @@ export async function initStories(): Promise<void> {
       {
         param: 'media',
         el: $<HTMLSelectElement>('s-media'),
-        options: [...medias.map((m) => ({ value: m, label: m })), ...(hasNoMedia ? [{ value: NONE, label: '媒体不明' }] : [])],
+        options: [...medias.map((m) => ({ value: m, label: m })), ...(hasNoMedia ? [{ value: NONE, label: '媒体未指定' }] : [])],
         test: (s, v) => (v === NONE ? !s.media : s.media === v),
       },
       {

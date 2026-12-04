@@ -32,6 +32,69 @@ const KIND_LABEL: Partial<Record<StoryLinkKind, string>> = {
   other: 'その他ページ',
 };
 
+const DETAIL_KIND_LABEL: Record<StoryLinkKind, string> = {
+  play: '最初から再生',
+  detail: '詳細ページ',
+  official: '公式ページ',
+  magazine: '関連雑誌',
+  other: 'その他ページ',
+  wiki: '非公式まとめ',
+};
+
+/** ストーリー詳細: 公式 / 非公式に分ける (wiki は非公式) */
+export function partitionStoryLinks(links: readonly StoryLink[]): { official: StoryLink[]; unofficial: StoryLink[] } {
+  const official: StoryLink[] = [];
+  const unofficial: StoryLink[] = [];
+  for (const l of links) {
+    if (l.kind === 'wiki' || classifyLink(l.kind, l.url) === 'unofficial') unofficial.push(l);
+    else official.push(l);
+  }
+  return { official, unofficial };
+}
+
+/** ストーリー詳細のリンク表示名。非公式の再生 URL は「関連リンク」 */
+export function storyDetailLinkLabel(kind: StoryLinkKind, url: string): string {
+  if (kind === 'play' && classifyLink(kind, url) === 'unofficial') return '関連リンク';
+  return DETAIL_KIND_LABEL[kind];
+}
+
+export function displayHostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./i, '');
+  } catch {
+    return '';
+  }
+}
+
+function isAsobiStoryHost(host: string): boolean {
+  const h = host.toLowerCase();
+  return h === 'asobistory.asobistore.jp' || h.startsWith('asobistory.');
+}
+
+function isYouTubeHost(host: string): boolean {
+  const h = host.toLowerCase();
+  return matchesDomain(h, 'youtube.com') || matchesDomain(h, 'youtu.be');
+}
+
+/** ストーリー詳細のリンク行に付けるホスト注記 (括弧付き) */
+export function storyDetailLinkHostSuffix(kind: StoryLinkKind, url: string): string {
+  const host = hostnameOf(url);
+  if (!host) return '';
+  if (isAsobiStoryHost(host)) return '(ASOBI STORY)';
+  if (isYouTubeHost(host)) return '(YouTube)';
+  if (matchesDomain(host, 'wikiwiki.jp')) return '(ユーザーWiki)';
+  const origin = classifyLink(kind, url);
+  if (origin === 'unofficial' || kind === 'wiki') return '(外部 非公式サイト)';
+  return '(外部 公式サイト)';
+}
+
+/** ストーリー詳細: ホスト名と注記を1行で (例: asobistory.asobistore.jp (ASOBI STORY)) */
+export function storyDetailLinkHostLine(kind: StoryLinkKind, url: string): string {
+  const host = displayHostOf(url);
+  const suffix = storyDetailLinkHostSuffix(kind, url);
+  return host ? `${host} ${suffix}` : suffix;
+}
+
 export function hostnameOf(url: string): string {
   try {
     return new URL(url).hostname.toLowerCase().replace(/\.$/, '').replace(/^www\./, '');

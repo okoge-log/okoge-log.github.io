@@ -120,6 +120,7 @@ const EXPORTERS = {
       'videoStart',
       'officialUrl',
       'otherUrl',
+      'xPostUrl',
       'magazineId',
     ],
     async build() {
@@ -157,6 +158,7 @@ const EXPORTERS = {
         videoStart: numCell(r.videoStart),
         officialUrl: r.officialUrl ?? '',
         otherUrl: r.otherUrl ?? '',
+        xPostUrl: r.xPostUrl ?? '',
         magazineId: r.magazineId ?? '',
       }));
     },

@@ -1,14 +1,23 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import StoryList from '../../components/StoryList.astro';
+import StoryXEmbed from '../../components/StoryXEmbed.astro';
 import { loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
-import { EXTERNAL_LINK_NOTICE, EXTERNAL_RIGHTS_NOTICE, LINK_LABELS, formatDate, hostOf, linksOf, mediaLabel, siblingsOf } from '../../lib/stories';
+import {
+  formatDate,
+  linksOf,
+  mediaLabel,
+  siblingsOf,
+} from '../../lib/stories';
+import { partitionStoryLinks, storyDetailLinkHostLine, storyDetailLinkLabel } from '../../lib/story-view-link';
 import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { compareStoriesOldest } from '../../lib/story-sort';
 import { richText, stripLinks } from '../../lib/rich-text';
 import { thumbnailByName } from '../../lib/thumbnail';
+import { categoryClass } from '../../lib/notion-colors';
 import { withBase } from '../../lib/url';
 import { categoryStyle } from '../../lib/category-color';
+import type { UnitEntry } from '../../lib/types';
 
 export async function getStaticPaths() {
   const [stories, series, characters, units] = await Promise.all([loadStoriesAtBuild(), loadSeriesAtBuild(), loadCharactersAtBuild(), loadUnitsAtBuild()]);
@@ -16,19 +25,30 @@ export async function getStaticPaths() {
   const seriesById = new Map(series.map((s) => [s.id, s]));
   const charId = new Map(characters.map((c) => [c.name, c.id]));
   const unitId = new Map(units.map((u) => [u.name, u.id]));
-  return stories.map((entry) => ({ params: { id: entry.id }, props: { entry, series, seriesById, storyById, charId, unitId } }));
+  const unitByName = new Map(units.map((u) => [u.name, u]));
+  return stories.map((entry) => ({ params: { id: entry.id }, props: { entry, series, seriesById, storyById, charId, unitId, unitByName } }));
 }
 
-const { entry, series, seriesById, storyById, charId, unitId } = Astro.props;
+const { entry, series, seriesById, storyById, charId, unitId, unitByName } = Astro.props;
 const links = linksOf(entry, seriesById);
+const { official: officialLinks, unofficial: unofficialLinks } = partitionStoryLinks(links);
 const siblings = siblingsOf(entry, series, storyById).sort(compareStoriesOldest);
 const related = entry.relatedIds.map((id) => storyById.get(id)).filter((s) => !!s);
 const entrySeries = entry.seriesIds.map((id) => seriesById.get(id)).filter((s) => !!s);
-const description = stripLinks(entry.synopsis).replace(/\s+/g, ' ').slice(0, 120) || `${entry.name} (${mediaLabel(entry.media)})`;
+const description =
+  stripLinks(entry.synopsis).replace(/\s+/g, ' ').slice(0, 120) ||
+  (entry.media ? `${entry.name} (${mediaLabel(entry.media)})` : entry.name);
 const storyFilter = (key: string, value: string) => withBase(`/stories/?${key}=${encodeURIComponent(value)}`);
 /** キャラ・ユニットのチップの行き先はプロフィール(詳細)ページ。ページが無い名前だけ従来どおりストーリーの一覧の絞り込みにする */
 const characterHref = (name: string) => (charId.get(name) ? withBase(`/characters/${encodeURIComponent(charId.get(name)!)}/`) : storyFilter('character', name));
 const unitHref = (name: string) => (unitId.get(name) ? withBase(`/units/${encodeURIComponent(unitId.get(name)!)}/`) : storyFilter('unit', name));
+const voiceLabel = entry.hasVoice && !entry.voiceMissing ? 'あり' : 'なし';
+const showEpisodeInfo = entry.episodeCount !== null || entry.stillCount !== null || entry.paidTypes.length > 0 || entry.hasVoice || entry.voiceMissing;
+const episodeParts: string[] = [];
+if (entry.episodeCount !== null) episodeParts.push(`エピソード数 全${entry.episodeCount}話`);
+if (entry.stillCount) episodeParts.push(`スチル ${entry.stillCount} 枚`);
+if (entry.paidTypes.length > 0) episodeParts.push(entry.paidTypes.join('、'));
+episodeParts.push(`ボイス${voiceLabel}`);
 import { archiveOfficialTitle } from '../../config/site';
 ---
 
@@ -39,7 +59,7 @@ import { archiveOfficialTitle } from '../../config/site';
     <header class="mb-8">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
         <span>{entry.date ? formatDate(entry.date) : '日付不明'}</span>
-        <a href={entry.media ? storyFilter('media', entry.media) : withBase('/stories/')}>{mediaLabel(entry.media)}</a>
+        {entry.media && <a href={storyFilter('media', entry.media)}>{mediaLabel(entry.media)}</a>}
         {entry.isEpisode && <span class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800">個別エピソード{entry.episodeNo !== null ? ` 第${entry.episodeNo}話` : ''}</span>}
       </p>
       <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
@@ -55,7 +75,14 @@ import { archiveOfficialTitle } from '../../config/site';
           </ul>
         )
       }
-      {entry.synopsis && <p class="mt-4 whitespace-pre-line leading-relaxed text-stone-700" set:html={richText(entry.synopsis)} />}
+      {
+        entry.synopsis && (
+          <div class="card mt-5 border-l-4 border-accent-500 bg-stone-50/80 p-4 sm:p-5">
+            <p class="mb-1 text-xs font-bold tracking-wide text-stone-500">あらすじ</p>
+            <p class="whitespace-pre-line leading-relaxed text-stone-800" set:html={richText(entry.synopsis)} />
+          </div>
+        )
+      }
       {
         entry.note && (
           <section class="mt-5" aria-labelledby="note-heading">
@@ -68,25 +95,9 @@ import { archiveOfficialTitle } from '../../config/site';
 
     <dl class="card mb-8 grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">
       {
-        entrySeries.length > 0 && (
-          <div class="sm:col-span-2">
-            <dt class="mb-1 text-xs font-medium text-stone-500">シリーズ</dt>
-            <dd>
-              <ul class="flex flex-wrap gap-1.5">
-                {entrySeries.map((s) => (
-                  <li>
-                    <a href={withBase(`/series/${encodeURIComponent(s!.id)}/`)} class="chip no-underline">{s!.name}</a>
-                  </li>
-                ))}
-              </ul>
-            </dd>
-          </div>
-        )
-      }
-      {
         entry.characters.length > 0 && (
           <div class="sm:col-span-2">
-            <dt class="mb-1 text-xs font-medium text-stone-500">登場キャラクター<span class="ml-1 font-normal">(タップでプロフィール)</span></dt>
+            <dt class="mb-1 text-xs font-medium text-stone-500">登場キャラクター</dt>
             <dd>
               <ul class="flex flex-wrap gap-1.5">
                 {entry.characters.map((name) => (
@@ -105,17 +116,32 @@ import { archiveOfficialTitle } from '../../config/site';
       }
       {
         entry.units.length > 0 && (
-          <div>
-            <dt class="mb-1 text-xs font-medium text-stone-500">登場ユニット<span class="ml-1 font-normal">(タップでプロフィール)</span></dt>
-            <dd class="flex flex-wrap gap-1.5">{entry.units.map((u) => <a href={unitHref(u)} class="chip no-underline">{u}</a>)}</dd>
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">登場ユニット</dt>
+            <dd class="flex flex-wrap gap-1.5">
+              {entry.units.map((u) => (
+                <a href={unitHref(u)} class="chip no-underline">
+                  <span class={`mr-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full border ${categoryClass((unitByName.get(u) as UnitEntry | undefined)?.color)}`} aria-hidden="true" />
+                  {u}
+                </a>
+              ))}
+            </dd>
           </div>
         )
       }
       {
-        entry.paidTypes.length > 0 && (
-          <div>
-            <dt class="mb-1 text-xs font-medium text-stone-500">有償/無償</dt>
-            <dd class="flex flex-wrap gap-1.5">{entry.paidTypes.map((p) => <a href={storyFilter('paid', p)} class="chip no-underline">{p}</a>)}</dd>
+        entrySeries.length > 0 && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">シリーズ</dt>
+            <dd>
+              <ul class="flex flex-wrap gap-1.5">
+                {entrySeries.map((s) => (
+                  <li>
+                    <a href={withBase(`/series/${encodeURIComponent(s!.id)}/`)} class="chip no-underline">{s!.name}</a>
+                  </li>
+                ))}
+              </ul>
+            </dd>
           </div>
         )
       }
@@ -127,35 +153,57 @@ import { archiveOfficialTitle } from '../../config/site';
           </div>
         )
       }
-      {(entry.episodeCount || entry.stillCount) && (
-        <div>
-          <dt class="mb-1 text-xs font-medium text-stone-500">収録内容</dt>
-          <dd class="text-stone-700">
-            {entry.episodeCount ? `エピソード ${entry.episodeCount} 話` : ''}{entry.episodeCount && entry.stillCount ? ' / ' : ''}{entry.stillCount ? `スチル ${entry.stillCount} 枚` : ''}
-            {entry.hasVoice && !entry.voiceMissing ? ' / ボイスあり' : ''}
-          </dd>
-        </div>
-      )}
+      {
+        showEpisodeInfo && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">エピソード情報</dt>
+            <dd class="text-xs font-normal leading-relaxed text-stone-400">{episodeParts.join(' / ')}</dd>
+          </div>
+        )
+      }
     </dl>
 
     {
-      links.length > 0 && (
+      officialLinks.length > 0 || unofficialLinks.length > 0 ? (
         <section class="mb-8" aria-labelledby="links-heading">
-          <h2 id="links-heading" class="mb-2 text-lg font-bold text-stone-900">外部リンク</h2>
-          <ul class="card divide-y divide-stone-200">
-            {links.map((l) => (
-              <li class="px-4 py-2.5 text-sm">
-                <a href={l.url} target="_blank" rel="noopener noreferrer" class="font-medium">{LINK_LABELS[l.kind].label}<span aria-hidden="true"> ↗</span></a>
-                <span class="ml-2 text-xs text-stone-500">{hostOf(l.url)}({LINK_LABELS[l.kind].note})</span>
-              </li>
-            ))}
-          </ul>
-          <p class="mt-2 text-xs leading-relaxed text-stone-500">
-            {EXTERNAL_LINK_NOTICE}
-            {EXTERNAL_RIGHTS_NOTICE}
-          </p>
+          <h2 id="links-heading" class="mb-2 text-lg font-bold text-stone-900">エピソードリンク</h2>
+          {
+            officialLinks.length > 0 && (
+              <div class="mb-4">
+                <h3 class="mb-2 text-sm font-bold text-stone-800">公式リンク</h3>
+                <ul class="card divide-y divide-stone-200">
+                  {officialLinks.map((l) => (
+                    <li class="px-4 py-2.5 text-sm">
+                      <a href={l.url} target="_blank" rel="noopener noreferrer" class="font-medium">
+                        {storyDetailLinkLabel(l.kind, l.url)}<span aria-hidden="true"> ↗</span>
+                      </a>
+                      <span class="ml-2 text-xs text-stone-500">{storyDetailLinkHostLine(l.kind, l.url)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          }
+          {
+            unofficialLinks.length > 0 && (
+              <div>
+                <h3 class="mb-2 text-sm font-bold text-stone-800">非公式リンク</h3>
+                <ul class="card divide-y divide-stone-200">
+                  {unofficialLinks.map((l) => (
+                    <li class="px-4 py-2.5 text-sm">
+                      <a href={l.url} target="_blank" rel="noopener noreferrer" class="font-medium">
+                        {storyDetailLinkLabel(l.kind, l.url)}<span aria-hidden="true"> ↗</span>
+                      </a>
+                      <span class="ml-2 text-xs text-stone-500">{storyDetailLinkHostLine(l.kind, l.url)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          }
+          <p class="mt-2 text-xs leading-relaxed text-stone-500">外部サイトへ移動します。</p>
         </section>
-      )
+      ) : null
     }
 
     {
@@ -178,5 +226,7 @@ import { archiveOfficialTitle } from '../../config/site';
         </section>
       )
     }
+
+    {entry.xPostUrl && <StoryXEmbed url={entry.xPostUrl} />}
   </article>
 </BaseLayout>

@@ -36,7 +36,7 @@ import {
 } from './lib/notion-public.mjs';
 import { buildStoryLinks } from '../src/lib/story-links.ts';
 import { compareStoriesNewest, seriesOrderOf } from '../src/lib/story-sort.ts';
-import { DATA_DIR, describeProperties, parseArgs, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
+import { DATA_DIR, describeProperties, parseArgs, preserveFieldById, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
 
 const { option } = parseArgs();
 const OPT = {
@@ -160,6 +160,7 @@ async function main() {
   const sk = (n) => schemaKey(stories.schema, n);
   const rk = (n) => schemaKey(series.schema, n);
 
+  const prevStories = await readJson(path.join(DATA_DIR, 'stories.json'), []);
   const characters = await readJson(path.join(DATA_DIR, 'characters.json'), []);
   const unitsOfChar = new Map(characters.map((c) => [c.name, c.units || []]));
   if (characters.length === 0) warn('src/data/characters.json が無いため units を算出できません (先に npm run import:characters)');
@@ -355,6 +356,8 @@ async function main() {
   const sortKey = (s) => ({ ...s, orderValue: s.order ?? null, seriesOrder: s.seriesOrder ?? null, episodeNo: s.episodeNo ?? null });
   out.sort((a, b) => compareStoriesNewest(sortKey(a), sortKey(b)));
   seriesOut.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.order ?? 0) - (a.order ?? 0));
+
+  preserveFieldById(prevStories, out, 'xPostUrl');
 
   const meta = {
     source: {

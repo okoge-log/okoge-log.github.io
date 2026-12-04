@@ -22,7 +22,8 @@
 
 import path from 'node:path';
 import { buildStoryLinks } from '../src/lib/story-links.ts';
-import { DATA_DIR, compact, parseArgs, readJson, writeJson } from './lib/notion-import.mjs';
+import { DATA_DIR, compact, parseArgs, preserveFieldById, readJson, writeJson } from './lib/notion-import.mjs';
+import { normalizeXPostUrl } from '../src/lib/x-post.ts';
 import {
   fetchSheetCsv,
   isValidId,
@@ -173,6 +174,9 @@ const STORY_ALIASES = {
   公式ページURL: 'officialUrl',
   otherUrl: 'otherUrl',
   その他ページURL: 'otherUrl',
+  xPostUrl: 'xPostUrl',
+  X投稿URL: 'xPostUrl',
+  X公式ポストURL: 'xPostUrl',
   magazineId: 'magazineId',
   関連雑誌ページ識別ID: 'magazineId',
   public: 'public',
@@ -306,6 +310,13 @@ function parseStoryRows(rows, warn, today) {
       archiveMissing: parseBool(r.archiveMissing),
       officialUrl: normalizeUrlField(r.officialUrl, `stories:${id}.officialUrl`, warn),
       otherUrl: normalizeUrlField(r.otherUrl, `stories:${id}.otherUrl`, warn),
+      xPostUrl: (() => {
+        const raw = String(r.xPostUrl ?? '').trim();
+        if (!raw) return '';
+        const normalized = normalizeXPostUrl(raw);
+        if (!normalized) warn(`X 投稿 URL の形式が不正です (stories:${id}.xPostUrl): ${raw}`);
+        return normalized;
+      })(),
       magazineId: String(r.magazineId ?? '').trim(),
     });
   }
@@ -429,6 +440,8 @@ async function main() {
     st.seriesIds = uniq(st.seriesIds);
     st.relatedIds = uniq(st.relatedIds).filter((id) => storyById.has(id) && id !== st.id);
   }
+
+  preserveFieldById(prevStories, storiesOut, 'xPostUrl');
 
   /* 並び順: 初出の新しい順 → order の大きい順 (既存と同一) */
   storiesOut.sort((a, b) => b.date.localeCompare(a.date) || (b.order ?? 0) - (a.order ?? 0));
