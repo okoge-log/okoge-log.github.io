@@ -231,6 +231,7 @@ export function normalizeCallTable(raw: unknown, charById?: Map<string, CallTabl
       const firstPerson = str(pickField(r, ['firstPerson', '一人称']));
       const callPattern = str(pickField(r, ['callPattern', '呼称パターン']));
       const honorificPattern = str(pickField(r, ['honorificPattern', '敬称パターン']));
+      const firstPersonPattern = str(pickField(r, ['firstPersonPattern', '一人称パターン']));
       const priority = toPriority(pickField(r, ['priority', '優先度']));
       const callerIsGroup = isTruthyFlag(pickField(r, ['callerIsGroup', 'メイン：グループ単位']));
       const relatedNos = toNumList(pickField(r, ['relatedNos', 'relatedNo', '関連キャラクターNo']));
@@ -255,6 +256,7 @@ export function normalizeCallTable(raw: unknown, charById?: Map<string, CallTabl
         ...(note ? { note } : {}),
         ...(callPattern ? { callPattern } : {}),
         ...(honorificPattern ? { honorificPattern } : {}),
+        ...(firstPersonPattern ? { firstPersonPattern } : {}),
         ...(isSelf ? { isSelf: true } : {}),
         ...(callerIsGroup ? { callerIsGroup: true } : {}),
         ...(relatedNos.length > 0 ? { relatedNos } : {}),

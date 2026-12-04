@@ -4,19 +4,27 @@ import { callNameDetailRows, characterProfileRows, profileIndex, profileKey } fr
 
 const labels = (rows) => rows.map((r) => r.label);
 
-test('呼称の詳細: 備考が無くても、パターンがあれば呼称パターンと敬称パターンを返す', () => {
-  const rows = callNameDetailRows({ callPatterns: ['年上→名字さん', '同年代→名前'], honorificPatterns: ['敬語'] });
+test('呼称の詳細: 備考が無くても、パターンがあれば呼称パターンと敬称パターンを色付きの値で返す', () => {
+  const rows = callNameDetailRows({ callPatterns: ['名前', '特殊'], honorificPatterns: ['さん'] });
   assert.deepEqual(rows, [
-    { label: '呼称パターン', value: '年上→名字さん / 同年代→名前' },
-    { label: '敬称パターン', value: '敬語' },
+    {
+      label: '呼称パターン',
+      value: '名前 / 特殊',
+      chips: [
+        { text: '名前', color: 'brown' },
+        { text: '特殊', color: 'green' },
+      ],
+    },
+    { label: '敬称パターン', value: 'さん', chips: [{ text: 'さん', color: 'green' }] },
   ]);
 });
 
 test('呼称の詳細: 備考はリンク化の対象で、優先度の行は出さない', () => {
-  const rows = callNameDetailRows({ callPatterns: ['a'], honorificPatterns: [], note: ' 出典 https://example.com/x ' });
+  const rows = callNameDetailRows({ callPatterns: ['名字'], honorificPatterns: [], note: ' 出典 https://example.com/x ' });
   assert.deepEqual(labels(rows), ['呼称パターン', '備考']);
   assert.equal(rows[1].linked, true);
   assert.equal(rows[1].value, '出典 https://example.com/x');
+  assert.equal(rows[1].chips, undefined);
   assert.equal(
     labels(callNameDetailRows({ callPatterns: ['a'], honorificPatterns: ['b'], note: 'n' })).includes('優先度'),
     false,
@@ -26,6 +34,32 @@ test('呼称の詳細: 備考はリンク化の対象で、優先度の行は出
 test('呼称の詳細: 何も登録されていなければ空 (画面側で「登録されていません」と出す)', () => {
   assert.deepEqual(callNameDetailRows({ callPatterns: [], honorificPatterns: [], note: '  ' }), []);
   assert.deepEqual(callNameDetailRows({ callPatterns: [], honorificPatterns: [] }), []);
+});
+
+test('呼称の詳細: 一人称の呼称は一人称パターンだけ。呼称パターン・敬称パターン・備考は出さない', () => {
+  const rows = callNameDetailRows({
+    firstPerson: true,
+    callPatterns: ['一人称'],
+    honorificPatterns: ['さん'],
+    firstPersonPatterns: ['オレ', '名前・名字'],
+    note: '備考 https://example.com',
+  });
+  assert.deepEqual(rows, [
+    {
+      label: '一人称パターン',
+      value: 'オレ / 名前・名字',
+      chips: [
+        { text: 'オレ', color: 'blue' },
+        { text: '名前・名字', color: 'yellow' },
+      ],
+    },
+  ]);
+  assert.deepEqual(callNameDetailRows({ firstPerson: true, callPatterns: ['一人称'], honorificPatterns: ['さん'], note: 'n' }), []);
+});
+
+test('呼称の詳細: 一人称以外では、一人称パターンが登録されていても出さない', () => {
+  const rows = callNameDetailRows({ callPatterns: ['名前'], honorificPatterns: [], firstPersonPatterns: ['ボク'] });
+  assert.deepEqual(labels(rows), ['呼称パターン']);
 });
 
 const profile = {

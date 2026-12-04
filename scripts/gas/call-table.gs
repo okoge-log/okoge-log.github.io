@@ -68,6 +68,7 @@ const CALLTABLE_ADDR_COLS = {
   PUBLIC: '公開',
   CALL_PATTERN: '呼称パターン', // 任意列 (無ければ出力しない)
   HONORIFIC_PATTERN: '敬称パターン', // 任意列 (無ければ出力しない)
+  FIRST_PERSON_PATTERN: '一人称パターン', // 任意列 (複数選択。無ければ出力しない。一人称の呼称のホバー表示に使う)
   // 以下は既定の並び順 (Notion ビュー「メイン閲覧用」) 用の任意列。メイン/対象キャラクターNo はキャラクター列「No」を使う
   CALLER_IS_GROUP: 'メイン：グループ単位', // 任意列 (チェックボックス)
   RELATED_NO: '関連キャラクターNo', // 任意列 (数値。複数はカンマ区切り)
@@ -310,6 +311,7 @@ function buildCallTablePayload_() {
     const rowId = ctStr_(r[CALLTABLE_ADDR_COLS.ID]);
     const callPattern = ctStr_(r[CALLTABLE_ADDR_COLS.CALL_PATTERN]);
     const honorificPattern = ctStr_(r[CALLTABLE_ADDR_COLS.HONORIFIC_PATTERN]);
+    const firstPersonPattern = ctStr_(r[CALLTABLE_ADDR_COLS.FIRST_PERSON_PATTERN]);
     const sortFields = {};
     if (ctFlag_(r[CALLTABLE_ADDR_COLS.CALLER_IS_GROUP])) sortFields.callerIsGroup = true;
     const relatedNos = ctNumList_(r[CALLTABLE_ADDR_COLS.RELATED_NO]);
@@ -337,6 +339,7 @@ function buildCallTablePayload_() {
       if (note) entry.note = note;
       if (callPattern) entry.callPattern = callPattern;
       if (honorificPattern) entry.honorificPattern = honorificPattern;
+      if (firstPersonPattern) entry.firstPersonPattern = firstPersonPattern;
       Object.assign(entry, sortFields);
       rawItems.push({ entry: entry, order: i });
     } else {
@@ -362,6 +365,7 @@ function buildCallTablePayload_() {
         if (note) entry.note = note;
         if (callPattern) entry.callPattern = callPattern;
         if (honorificPattern) entry.honorificPattern = honorificPattern;
+        if (firstPersonPattern) entry.firstPersonPattern = firstPersonPattern;
         Object.assign(entry, sortFields);
         rawItems.push({ entry: entry, order: i });
       }
