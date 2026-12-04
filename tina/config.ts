@@ -1,67 +1,83 @@
 import { defineConfig } from 'tinacms';
 import type { Collection, RichTextField, RichTextTemplate } from 'tinacms';
 
+const imageFieldDescription = '画像をクリックで差し替え、ファイルをドロップで直接アップロード';
+
+// 既定のスラッシュメニューは h1〜h3 のみ。h4 を足すとツールバーの見出しドロップダウン・
+// スラッシュメニュー・Markdown 記法 (####) のすべてで h4 が選べる。目次 (h2〜h3) には影響しない。
+const headingOverrides: RichTextField['overrides'] = {
+  headingLevels: ['h1', 'h2', 'h3', 'h4'],
+};
+
 // 本文リッチテキストのカスタムブロック (MDX コンポーネント)。
 // Astro 側の実装は src/components/blog/*.astro、対応表は src/components/blog/index.ts。
-const bodyTemplates: RichTextTemplate[] = [
-  {
-    name: 'Figure',
-    label: '画像 (キャプション付き)',
-    fields: [
-      { type: 'image', name: 'src', label: '画像', required: true },
-      { type: 'string', name: 'alt', label: '代替テキスト' },
-      { type: 'string', name: 'caption', label: 'キャプション' },
-    ],
-  },
-  {
-    name: 'ImageRow',
-    label: '画像の横並び (2〜3 枚)',
-    ui: { defaultItem: { images: [{}, {}] } },
-    fields: [
-      {
-        type: 'object',
-        name: 'images',
-        label: '画像 (2〜3 枚)',
-        list: true,
-        ui: {
-          itemProps: (item) => ({ label: item?.caption || item?.alt || item?.src || '画像' }),
-          max: 3,
-          min: 2,
-        },
-        fields: [
-          { type: 'image', name: 'src', label: '画像', required: true },
-          { type: 'string', name: 'alt', label: '代替テキスト' },
-          { type: 'string', name: 'caption', label: 'キャプション (任意)' },
-        ],
+const figureTemplate: RichTextTemplate = {
+  name: 'Figure',
+  label: '画像 (キャプション付き)',
+  fields: [
+    { type: 'image', name: 'src', label: '画像', description: imageFieldDescription, required: true },
+    { type: 'string', name: 'alt', label: '代替テキスト' },
+    { type: 'string', name: 'caption', label: 'キャプション' },
+  ],
+};
+
+const imageRowTemplate: RichTextTemplate = {
+  name: 'ImageRow',
+  label: '画像の横並び (2〜3 枚)',
+  ui: { defaultItem: { images: [{}, {}] } },
+  fields: [
+    {
+      type: 'object',
+      name: 'images',
+      label: '画像 (2〜3 枚)',
+      list: true,
+      ui: {
+        itemProps: (item) => ({ label: item?.caption || item?.alt || item?.src || '画像' }),
+        max: 3,
+        min: 2,
       },
-    ],
-  },
-  {
-    name: 'Details',
-    label: 'ネタバレ折りたたみ',
-    fields: [
-      { type: 'string', name: 'summary', label: '見出し (閉じているとき表示)', required: true },
-      { type: 'rich-text', name: 'children', label: '折りたたむ内容' },
-    ],
-  },
-  {
-    name: 'Big',
-    label: '大文字 (インライン)',
-    inline: true,
-    fields: [{ type: 'string', name: 'text', label: '文字', required: true }],
-  },
-];
+      fields: [
+        { type: 'image', name: 'src', label: '画像', description: imageFieldDescription, required: true },
+        { type: 'string', name: 'alt', label: '代替テキスト' },
+        { type: 'string', name: 'caption', label: 'キャプション (任意)' },
+      ],
+    },
+  ],
+};
+
+const bigTemplate: RichTextTemplate = {
+  name: 'Big',
+  label: '大文字 (インライン)',
+  inline: true,
+  fields: [{ type: 'string', name: 'text', label: '文字', isTitle: true, required: true }],
+};
+
+// 折りたたみ内で使えるカスタムブロック。Details 自身の入れ子 (循環参照) は含めない。
+const detailsChildTemplates: RichTextTemplate[] = [figureTemplate, imageRowTemplate, bigTemplate];
+
+const detailsTemplate: RichTextTemplate = {
+  name: 'Details',
+  label: 'ネタバレ折りたたみ',
+  fields: [
+    { type: 'string', name: 'summary', label: '見出し (閉じているとき表示)', isTitle: true, required: true },
+    {
+      type: 'rich-text',
+      name: 'children',
+      label: '折りたたむ内容',
+      overrides: headingOverrides,
+      templates: detailsChildTemplates,
+    },
+  ],
+};
+
+const bodyTemplates: RichTextTemplate[] = [figureTemplate, imageRowTemplate, detailsTemplate, bigTemplate];
 
 const bodyField = (templates?: RichTextTemplate[]): RichTextField => ({
   type: 'rich-text',
   name: 'body',
   label: '本文',
   isBody: true,
-  overrides: {
-    // 既定のスラッシュメニューは h1〜h3 のみ。h4 を足すとツールバーの見出しドロップダウン・
-    // スラッシュメニュー・Markdown 記法 (####) のすべてで h4 が選べる。目次 (h2〜h3) には影響しない。
-    headingLevels: ['h1', 'h2', 'h3', 'h4'],
-  },
+  overrides: headingOverrides,
   ...(templates ? { templates } : {}),
 });
 
@@ -78,7 +94,7 @@ const metaFields: Collection['fields'] = [
   { type: 'datetime', name: 'pubDate', label: '公開日', required: true, ui: { dateFormat: 'YYYY-MM-DD', parse: toDateOnly } },
   { type: 'string', name: 'description', label: '概要 (一覧・SEO用)', required: true, ui: { component: 'textarea' } },
   { type: 'string', name: 'tags', label: 'タグ', list: true },
-  { type: 'image', name: 'thumbnail', label: 'サムネイル画像' },
+  { type: 'image', name: 'thumbnail', label: 'サムネイル画像', description: imageFieldDescription },
 ];
 
 // 本番は TinaCloud (tinacms build)。clientId / branch は管理画面 (ブラウザ) にも埋め込まれるため、
