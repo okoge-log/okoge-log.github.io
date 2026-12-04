@@ -10,6 +10,7 @@ const blog = defineCollection({
     description: z.string(),
     tags: z.array(z.string()).default([]),
     thumbnail: z.string().optional(),
+    toc: z.boolean().default(false),
   }),
 });
 

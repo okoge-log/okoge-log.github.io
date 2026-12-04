@@ -4,6 +4,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { formatDate, getSortedPosts } from '../../lib/blog';
 import { resolveImageUrl } from '../../lib/image';
 import { withBase } from '../../lib/url';
+import PostToc from '../../components/blog/PostToc.astro';
+import { postComponents } from '../../components/blog';
 
 export async function getStaticPaths() {
   const posts = await getSortedPosts();
@@ -19,8 +21,8 @@ export async function getStaticPaths() {
 }
 
 const { post, newer, older } = Astro.props;
-const { Content } = await render(post);
-const { title, pubDate, description, tags, thumbnail } = post.data;
+const { Content, headings } = await render(post);
+const { title, pubDate, description, tags, thumbnail, toc } = post.data;
 ---
 
 <BaseLayout title={title} description={description}>
@@ -49,8 +51,10 @@ const { title, pubDate, description, tags, thumbnail } = post.data;
       )
     }
 
+    {toc && <PostToc headings={headings} />}
+
     <div class="prose prose-stone max-w-none post-body prose-a:text-accent-700 prose-headings:text-stone-900">
-      <Content />
+      <Content components={postComponents} />
     </div>
 
     <nav aria-label="前後の記事" class="mt-12 grid gap-3 border-t border-stone-200 pt-6 sm:grid-cols-2">

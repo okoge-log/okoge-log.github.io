@@ -1,0 +1,24 @@
+---
+title: TinaCMS 試作サンプル
+pubDate: 2026-12-04
+description: TinaCMS の編集画面で使える装飾ブロックの動作確認用サンプル記事です。
+tags:
+  - 制作メモ
+toc: true
+---
+
+## 見出しその 1
+
+通常の文章です。**太字**は標準の書式、<span style={{ color: "#CC4141" }}>カラー文字</span>は文字色メニュー、<Big text="大文字" />は専用ブロックです。
+
+### 小見出し
+
+<Figure src="/images/blog/blog-sample-1.svg" alt="サンプル画像" caption="図1: キャプション付き画像" />
+
+## 見出しその 2
+
+<ImageRow images={[{ src: "/images/blog/blog-sample-1.svg", alt: "左" }, { src: "/images/blog/blog-sample-2.svg", alt: "右" }]} />
+
+<Details summary="ネタバレを見る">
+  折りたたまれた内容です。
+</Details>

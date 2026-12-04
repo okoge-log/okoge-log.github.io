@@ -1,6 +1,6 @@
 /**
  * Cloudflare R2 (S3 互換 API) の最小クライアント。依存パッケージ無し (node:crypto + fetch)。
- * 使う操作は HeadObject (存在確認) と PutObject だけ。署名は AWS Signature Version 4。
+ * 使う操作は HeadObject (存在確認) / PutObject / ListObjectsV2 / DeleteObject。署名は AWS Signature Version 4。
  * 認証情報は呼び出し側が環境変数から渡す。このモジュールはそれらをログやエラーに出さない。
  */
 import { createHash, createHmac } from 'node:crypto';
@@ -10,6 +10,12 @@ const hmac = (key, data) => createHmac('sha256', key).update(data).digest();
 
 const encodeSegment = (s) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 export const encodeKey = (key) => key.split('/').map(encodeSegment).join('/');
+const canonicalQuery = (params) =>
+  Object.entries(params)
+    .map(([k, v]) => [encodeSegment(k), encodeSegment(String(v))])
+    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+    .map(([k, v]) => `${k}=${v}`)
+    .join('&');
 
 /** SigV4 署名。headers は署名対象 (host / x-amz-* を含む)。戻り値は Authorization ヘッダの値 */
 export function signV4({ method, path, query = '', headers, payloadHash, accessKeyId, secretAccessKey, region, service, amzDate }) {
@@ -48,17 +54,18 @@ export function createR2Client(config, { fetchImpl = fetch, now = () => new Date
   const host = new URL(endpoint).host;
   const redact = (text) => String(text).split(accessKeyId).join('***').split(secretAccessKey).join('***');
 
-  async function request(method, key, { body, contentType, cacheControl } = {}) {
-    const path = `/${bucket}/${encodeKey(key)}`;
+  async function request(method, key, { body, contentType, cacheControl, params = {} } = {}) {
+    const path = key ? `/${bucket}/${encodeKey(key)}` : `/${bucket}`;
+    const query = canonicalQuery(params);
     const payload = body ?? Buffer.alloc(0);
     const payloadHash = sha256Hex(payload);
     const amzDate = amzDateOf(now());
     const headers = { host, 'x-amz-content-sha256': payloadHash, 'x-amz-date': amzDate };
     if (contentType) headers['content-type'] = contentType;
     if (cacheControl) headers['cache-control'] = cacheControl;
-    const authorization = signV4({ method, path, headers, payloadHash, accessKeyId, secretAccessKey, region: 'auto', service: 's3', amzDate });
+    const authorization = signV4({ method, path, query, headers, payloadHash, accessKeyId, secretAccessKey, region: 'auto', service: 's3', amzDate });
     const { host: _host, ...sendHeaders } = headers;
-    const res = await fetchImpl(`${endpoint}${path}`, { method, headers: { ...sendHeaders, authorization }, body: method === 'PUT' ? payload : undefined });
+    const res = await fetchImpl(`${endpoint}${path}${query ? `?${query}` : ''}`, { method, headers: { ...sendHeaders, authorization }, body: method === 'PUT' ? payload : undefined });
     return res;
   }
 
@@ -77,6 +84,20 @@ export function createR2Client(config, { fetchImpl = fetch, now = () => new Date
     async put(key, body, { contentType, cacheControl } = {}) {
       const res = await request('PUT', key, { body, contentType, cacheControl });
       if (res.status !== 200) await fail('アップロード', key, res);
+    },
+    /** ListObjectsV2 (1 ページ分)。戻り値: { keys, truncated } */
+    async list({ prefix = '', maxKeys = 5 } = {}) {
+      const params = { 'list-type': 2, 'max-keys': maxKeys };
+      if (prefix) params.prefix = prefix;
+      const res = await request('GET', '', { params });
+      if (res.status !== 200) await fail('一覧取得', prefix || '(バケット全体)', res);
+      const xml = await res.text();
+      const keys = [...xml.matchAll(/<Key>([^<]*)<\/Key>/g)].map((m) => m[1]);
+      return { keys, truncated: /<IsTruncated>true<\/IsTruncated>/.test(xml) };
+    },
+    async delete(key) {
+      const res = await request('DELETE', key);
+      if (res.status !== 204 && res.status !== 200) await fail('削除', key, res);
     },
   };
 }

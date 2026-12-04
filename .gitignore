@@ -17,3 +17,7 @@ npm-debug.log*
 /thumb-host/public/thumbs/*
 !/thumb-host/public/thumbs/README.md
 gas/.clasp.json
+
+# TinaCMS (npm run tina:dev が生成する管理画面)
+/public/admin/
+/tina/__generated__/

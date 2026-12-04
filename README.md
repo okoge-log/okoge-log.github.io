@@ -395,6 +395,58 @@ git add -A && git commit -m "語録まとめを更新" && git push
 
 `.pages.yml` は `.md` 記事を対象にしています(`.mdx` は直接編集してください)。
 
+## TinaCMS の試作(ローカルのみ・本番未接続)
+
+1. `.env` に `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` / `PUBLIC_R2_BASE_URL` を設定します(値はコミットしない)。
+2. `npm run tina:dev` を実行し、`http://localhost:4321/admin/index.html` を開きます。
+3. 「ブログ記事 (Tina 用 / MDX)」から `src/content/blog/tina/*.mdx` を作成・編集します。目次は `toc`、独自ブロックは `Figure` / `ImageRow` / `Details` / `Big` です。
+4. 画像は `/api/s3/*`(`tina/media/`)経由で R2 にアップロードされます。このルートは dev 時のみ有効で、静的ビルドには含まれません。
+
+「既存ブログ記事 (.md)」は閲覧確認用です。Tina で保存すると `pubDate` の形式と箇条書き記号が書き換わるため、保存しないでください。
+
+### R2 接続確認
+
+実際の R2 に接続できるか、手元の `.env` を使って確認します。**クラウド環境には資格情報が無いため、手元で実行してください。**
+
+```bash
+npm run r2:check
+# 確認する Origin を足す場合 (既定は http://localhost:4321 と SITE_URL、未設定なら https://okoge-log.github.io)
+npm run r2:check -- --origin https://blog.example.com
+```
+
+`.env` の `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` / `PUBLIC_R2_BASE_URL` を読み込み、次の順に確認して日本語で結果を表示します(資格情報の値は表示しません。すべて OK なら終了コード 0、失敗があれば 1)。
+
+| 確認 | 内容 | 失敗時の主な原因 |
+|---|---|---|
+| a | 環境変数が揃っているか(名前だけ表示) | `.env` の未設定・`R2_ACCOUNT_ID` が 32 桁の 16 進数でない |
+| b | バケット一覧取得(ListObjectsV2) | 資格情報・トークン権限・`R2_BUCKET` の誤り |
+| c | テストオブジェクトを PUT → `PUBLIC_R2_BASE_URL` 経由で GET | 公開アクセス未有効・`PUBLIC_R2_BASE_URL` が別バケット |
+| d | テストオブジェクト(`_r2-check/…`)の削除 | トークンに削除権限が無い |
+| e | CORS: 署名付き PUT のプリフライト(OPTIONS) | バケットの CORS 未設定・Origin / PUT / Content-Type が許可されていない |
+
+e は、ブラウザ(Tina の管理画面)が署名付き URL へ直接 PUT するときの条件を確認します。署名付き URL の宛先は R2 の S3 エンドポイント(`https://<アカウントID>.r2.cloudflarestorage.com/<バケット>/…`)なので、公開 URL(`r2.dev` など)ではなく**バケットの CORS ポリシー**が対象です。`Access-Control-Allow-Origin` が Origin と一致し、`Access-Control-Allow-Methods` に `PUT`、`Access-Control-Allow-Headers` に `Content-Type`(または `*`)が含まれれば OK です。
+
+#### CORS の設定手順
+
+1. Cloudflare ダッシュボード → **R2** → 対象バケット → **設定(Settings)** → **CORS ポリシー** → **追加**。
+2. 次の JSON を貼り付けて保存します(`AllowedOrigins` は管理画面を開く Origin。開発は `http://localhost:4321`、本番はサイトのドメインに置き換える)。
+
+```json
+[
+  {
+    "AllowedOrigins": ["http://localhost:4321", "https://okoge-log.github.io"],
+    "AllowedMethods": ["GET", "PUT", "HEAD"],
+    "AllowedHeaders": ["Content-Type"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+3. 反映まで数十秒かかることがあります。`npm run r2:check` を再実行して e が OK になることを確認します。
+
+メモ: Tina の画像アップロード(`next-tinacms-s3`)がブラウザから送るのは `Content-Type` ヘッダだけなので、`AllowedHeaders` は `Content-Type` で足ります。ダッシュボードの入力形式(上の配列)や、S3 API / wrangler で設定する場合の形式(`{"CORSRules": [...]}`)は、実際の R2 では未確認です。ダッシュボードの案内に合わせてください。
+
 ## GitHub Pages への公開手順
 
 1. このリポジトリを `okoge-log/okoge-log.github.io` として GitHub に push します。
