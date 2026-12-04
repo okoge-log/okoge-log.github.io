@@ -1,4 +1,5 @@
 import { normalizeText } from '../lib/kana';
+import { sortByParamOrder } from '../lib/param-order';
 import { createProgressiveState, loadMoreStatus } from '../lib/progressive-list';
 import { $, chip, copyCurrentUrl, esc, renderPager, toggleSet } from './list-ui';
 
@@ -112,6 +113,8 @@ export interface ListPageOptions<T> {
   toggles?: ToggleFilter<T>[];
   facets?: ChipFacet<T>[];
   hidden?: HiddenFilter<T>[];
+  /** URL クエリと適用中条件の表示で、キーワード欄・単一選択・チップの param をこの順に並べる (未指定の param は宣言順のまま後ろ) */
+  paramOrder?: readonly string[];
   /**
    * 描き直しの直前に呼ばれ、欄どうしの整合を取る (changed: 利用者が変えた欄の param。URL からの読み込み・リセットは null、外からの一括設定は '*')。
    * 条件の写しの更新などで state を書き換えてよい。
@@ -215,21 +218,33 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     }
   }
 
+  const byParamOrder = <U extends { param: string }>(list: U[]): U[] => sortByParamOrder(list, o.paramOrder);
+
   function buildQuery(): string {
     const p = new URLSearchParams();
     if (state.q) p.set('q', state.q);
+    const pairs: { param: string; value: string }[] = [];
     for (const s of selects) {
       const v = state.selects.get(s.param);
-      if (v && v !== (s.defaultValue ?? '') && !s.inactive?.(api)) p.set(s.param, v);
+      if (v && v !== (s.defaultValue ?? '') && !s.inactive?.(api)) pairs.push({ param: s.param, value: v });
     }
     for (const t of texts) {
       const v = state.texts.get(t.param);
-      if (v) p.set(t.param, v);
+      if (v) pairs.push({ param: t.param, value: v });
     }
-    for (const k of state.toggles) p.set(k, '1');
+    const toggleIndex = pairs.length;
     for (const f of facets) {
       const set = state.facets.get(f.param) as Set<string>;
-      if (set.size && !f.inactive?.(api)) p.set(f.param, [...set].join(','));
+      if (set.size && !f.inactive?.(api)) pairs.push({ param: f.param, value: [...set].join(',') });
+    }
+    const emit = (list: { param: string; value: string }[]): void => list.forEach(({ param, value }) => p.set(param, value));
+    if (o.paramOrder) {
+      emit(byParamOrder(pairs));
+      for (const k of state.toggles) p.set(k, '1');
+    } else {
+      emit(pairs.slice(0, toggleIndex));
+      for (const k of state.toggles) p.set(k, '1');
+      emit(pairs.slice(toggleIndex));
     }
     for (const [k, v] of state.hidden) p.set(k, v);
     if (state.sort !== defaultSort) p.set('sort', state.sort);
@@ -326,22 +341,32 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     if (!o.summaryEl) return;
     const parts: string[] = [];
     if (state.q) parts.push(`${esc(o.searchLabel ?? 'キーワード')}: ${esc(state.q)}`);
+    const ordered: { param: string; html: string }[] = [];
+    const toggleParts: string[] = [];
     for (const t of texts) {
       const v = state.texts.get(t.param);
-      if (v) parts.push(`${esc(t.el.labels?.[0]?.textContent?.trim() ?? t.param)}: ${esc(v)}`);
+      if (v) ordered.push({ param: t.param, html: `${esc(t.el.labels?.[0]?.textContent?.trim() ?? t.param)}: ${esc(v)}` });
     }
     for (const s of selects) {
       const v = state.selects.get(s.param);
       if (!v || v === (s.defaultValue ?? '') || s.inactive?.(api)) continue;
       const name = s.summaryLabel ?? s.el.labels?.[0]?.textContent?.trim() ?? s.param;
-      parts.push(`${esc(name)}: ${esc(s.options.find((op) => op.value === v)?.label ?? v)}`);
+      ordered.push({ param: s.param, html: `${esc(name)}: ${esc(s.options.find((op) => op.value === v)?.label ?? v)}` });
     }
     for (const t of toggles) {
-      if (state.toggles.has(t.param)) parts.push(esc(t.el.labels?.[0]?.textContent?.trim() ?? t.param));
+      if (state.toggles.has(t.param)) toggleParts.push(esc(t.el.labels?.[0]?.textContent?.trim() ?? t.param));
     }
+    const toggleIndex = ordered.length;
     for (const f of facets) {
       const sel = [...(state.facets.get(f.param) as Set<string>)];
-      if (sel.length && !f.inactive?.(api)) parts.push(`${esc(f.title ?? f.param)}: ${sel.map((v) => esc(f.summaryText ? f.summaryText(v) : v)).join('、')}`);
+      if (sel.length && !f.inactive?.(api)) {
+        ordered.push({ param: f.param, html: `${esc(f.title ?? f.param)}: ${sel.map((v) => esc(f.summaryText ? f.summaryText(v) : v)).join('、')}` });
+      }
+    }
+    if (o.paramOrder) {
+      parts.push(...byParamOrder(ordered).map((e) => e.html), ...toggleParts);
+    } else {
+      parts.push(...ordered.slice(0, toggleIndex).map((e) => e.html), ...toggleParts, ...ordered.slice(toggleIndex).map((e) => e.html));
     }
     o.summaryEl.innerHTML = parts.length
       ? parts.map((x) => `<span class="chip max-w-full !cursor-default whitespace-normal !py-0.5 hover:!border-stone-300 hover:!bg-white hover:!text-stone-600">${x}</span>`).join('')

@@ -23,6 +23,7 @@ import {
   isQuickActive,
   quickToDetail,
   quickUnitIds,
+  CALL_TABLE_PARAM_ORDER,
   type QuickCondition,
 } from '../lib/call-table-quick';
 import { CHAR_ROLE_LABELS, CHAR_ROLES, DEFAULT_CHAR_ROLE, charChoices, isCharRole, type CharRole } from '../lib/call-table-role';
@@ -629,6 +630,7 @@ export async function initCallTable(): Promise<void> {
         describe: (v) => `ユニット(呼ぶ側・呼ばれる側どちらか): ${v.split(',').filter(Boolean).map((id) => esc(unitById.get(id)?.name ?? id)).join('、')}`,
       },
     ],
+    paramOrder: CALL_TABLE_PARAM_ORDER,
     bannerEl: $('ct-banner'),
     summaryEl: $('ct-summary'),
     countEl: $('ct-count'),
