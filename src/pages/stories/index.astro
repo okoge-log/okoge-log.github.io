@@ -15,8 +15,16 @@ import { withBase } from '../../lib/url';
   />
   <p class="-mt-3 mb-6 text-sm"><a href={withBase('/stories/timeline/')}>古い順の年表で見る(キャラクター別・ユニット別の履修ページ)&rarr;</a></p>
 
-  <section id="s-filter" aria-label="検索と絞り込み" class="card mb-3">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+  <section
+    id="s-filter"
+    aria-label="検索と絞り込み"
+    class="card sticky top-[var(--s-sticky-top,0px)] z-20 mb-3 shadow-md"
+  >
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2">
+      <div class="min-w-0 basis-full sm:basis-0 sm:flex-1">
+        <label for="s-search" class="sr-only">キーワード</label>
+        <input id="s-search" type="search" class="field !py-1.5" placeholder="キーワード(タイトル・あらすじ・キャラ名・シリーズ名・タグなど / ひらがな・カタカナ・半角カナ可)" autocomplete="off" />
+      </div>
       <button
         id="s-filter-toggle"
         type="button"
@@ -27,18 +35,14 @@ import { withBase } from '../../lib/url';
         <span id="s-filter-toggle-label">絞り込みを開く</span>
         <span id="s-filter-toggle-mark" aria-hidden="true">&#9660;</span>
       </button>
-      <div id="s-summary" class="order-last flex min-w-0 basis-full flex-wrap items-center gap-1.5 sm:order-none sm:basis-0 sm:flex-1" aria-label="適用中の絞り込み"></div>
-      <p id="s-count" class="ml-auto text-xs text-stone-600 sm:ml-0" role="status" aria-live="polite">読み込み中…</p>
-      <button id="s-reset" type="button" class="btn-outline !px-3 !py-1.5 text-xs">検索条件をリセット</button>
+      <p id="s-count" class="min-w-0 flex-1 whitespace-nowrap text-xs text-stone-600 sm:flex-none" role="status" aria-live="polite">読み込み中…</p>
+      <button id="s-reset" type="button" class="btn-outline !px-3 !py-1.5 text-xs" aria-label="検索条件をリセット"><span><span class="hidden sm:inline">検索条件を</span>リセット</span></button>
+      <div id="s-summary" class="flex min-w-0 basis-full flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 [&>span]:shrink-0" aria-label="適用中の絞り込み"></div>
     </div>
     <div id="s-banner" class="hidden flex-wrap gap-1.5 px-3 pb-2" aria-label="適用中の条件"></div>
 
-    <div id="s-filter-body" hidden class="max-h-[70vh] space-y-4 overflow-y-auto overscroll-contain border-t border-stone-200 p-3">
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_9rem_8rem_9rem]">
-        <div class="sm:col-span-2 lg:col-span-1">
-          <label for="s-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
-          <input id="s-search" type="search" class="field" placeholder="タイトル・あらすじ・キャラ名・シリーズ名・タグなど(ひらがな/カタカナ/半角カナ可)" autocomplete="off" />
-        </div>
+    <div id="s-filter-body" hidden class="max-h-[min(45vh,26rem)] space-y-4 overflow-y-auto overscroll-contain border-t border-stone-200 p-3">
+      <div class="grid gap-3 sm:grid-cols-3">
         <div>
           <label for="s-media" class="mb-1 block text-xs font-medium text-stone-600">メディア</label>
           <select id="s-media" class="field"><option value="">すべて</option></select>

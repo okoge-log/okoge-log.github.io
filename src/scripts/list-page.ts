@@ -230,9 +230,21 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
       section.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
+    window.scrollTo({ top: listTopY(section), behavior: 'smooth' });
+  }
+
+  function listTopY(section: Element): number {
     const stuckTop = Number.parseFloat(getComputedStyle(section).top) || 0;
     const y = o.gridEl.getBoundingClientRect().top + window.scrollY - stuckTop - section.getBoundingClientRect().height - 12;
-    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    return Math.max(0, y);
+  }
+
+  /** 結果を下までスクロールした後に条件を変えたら、結果の先頭 (固定バーの直下) まで戻す。先頭付近にいる間は動かさない */
+  function returnToListTop(): void {
+    const section = o.searchEl.closest('section');
+    if (!section || getComputedStyle(section).position !== 'sticky') return;
+    const y = listTopY(section);
+    if (window.scrollY > y) window.scrollTo({ top: y, behavior: 'instant' });
   }
 
   const progressive = o.progressive ? createProgressiveState(o.progressive) : undefined;
@@ -289,6 +301,8 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     }
   }
 
+  let rendered = false;
+
   function render(scrollToTop = false): void {
     const sort = o.sorts.find((s) => s.value === state.sort) ?? o.sorts[0];
     const list = prepared.filter((r) => matches(r)).map((r) => r.item).sort(sort.compare);
@@ -325,6 +339,8 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     const qs = buildQuery();
     history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}`);
     if (scrollToTop) scrollToList();
+    else if (progressive && rendered) returnToListTop();
+    rendered = true;
   }
 
   o.searchEl.addEventListener('input', () => {
