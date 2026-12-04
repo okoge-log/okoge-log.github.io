@@ -7,6 +7,7 @@ import { categoryStyle, colorDot } from '../lib/category-color';
 import { detailColor, detailLabels, detailLabelOf, detailsOf, majorColor, majorNames, majorsOf } from '../lib/story-categories';
 import { YES_NO_OPTIONS, cardSynopsis, hasArchive, hasStill, matchYesNo, relatedLabel, searchText, seriesSearchWords, sortPaidTypes } from '../lib/story-search';
 import { initStoryOpener } from './story-open';
+import { categoryClass } from '../lib/notion-colors';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { stripLinks } from '../lib/rich-text';
@@ -60,6 +61,7 @@ export async function initStories(): Promise<void> {
     ]),
   );
 
+  const unitColor = new Map(units.map((u) => [u.name, u.color]));
   const faceThumb = (n: string, size: string): string => {
     const src = thumbnailByName(n);
     return src
@@ -168,7 +170,16 @@ export async function initStories(): Promise<void> {
         chipClass: '!pl-1.5 gap-1.5',
         label: (v) => `${faceThumb(v, 'h-5 w-5')}${esc(v)}`,
       },
-      { param: 'unit', el: $('s-units'), values: unitNames, get: (s) => s.units, title: 'ユニット', showCount: false },
+      {
+        param: 'unit',
+        el: $('s-units'),
+        values: unitNames,
+        get: (s) => s.units,
+        title: 'ユニット',
+        showCount: false,
+        chipClass: '!pl-2 gap-1.5',
+        label: (v) => `<span aria-hidden="true" class="inline-block h-3 w-3 shrink-0 rounded-full border ${categoryClass(unitColor.get(v))}"></span>${esc(v)}`,
+      },
       { param: 'tag', el: $('s-tags'), values: tags, get: (s) => s.tags, title: 'タグ', showCount: false },
     ],
     hidden: [
