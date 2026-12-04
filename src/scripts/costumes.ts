@@ -8,7 +8,6 @@ import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { $, collator, esc } from './list-ui';
 import { createListPage } from './list-page';
-import { createLocalImages } from './local-images';
 
 export async function initCostumes(): Promise<void> {
   const version = $('c-config').dataset.version ?? '';
@@ -31,12 +30,6 @@ export async function initCostumes(): Promise<void> {
   $<HTMLAnchorElement>('c-types-link').href = withBase('/costume-types/');
 
   const placeholder = withBase('/images/placeholder.svg');
-  const cardRender: { rerender: () => void } = { rerender: () => {} };
-  const local = createLocalImages({
-    prefix: 'local',
-    keys: () => costumes.map((c) => `${c.id}/1`),
-    onChange: () => cardRender.rerender(),
-  });
 
   const flat = (get: (c: PreparedCostume) => string[]) => new Set(costumes.flatMap(get));
   const order = (names: Set<string>, preferred: string[]) => [
@@ -56,17 +49,12 @@ export async function initCostumes(): Promise<void> {
     return src ? `<img src="${esc(src)}" alt="" width="20" height="20" loading="lazy" class="mr-1 h-5 w-5 rounded-full bg-white object-cover" />` : '';
   };
 
-  const coverOfCostume = (c: PreparedCostume) => {
-    const localUrl = local.get(`${c.id}/1`);
-    if (localUrl) return { url: localUrl, local: true };
-    const cover = coverOf({ db: 'costumes', id: c.id, publicImages: c.publicImages });
-    return { url: cover?.url ?? '', local: false };
-  };
+  const coverOfCostume = (c: PreparedCostume) => coverOf({ db: 'costumes', id: c.id, publicImages: c.publicImages })?.url ?? '';
 
   const cardHtml = (c: PreparedCostume): string => {
-    const cover = coverOfCostume(c);
-    const thumb = cover.url
-      ? `<img src="${esc(cover.url)}" alt="" loading="lazy" decoding="async" data-img-fallback class="h-full w-full object-contain" />`
+    const url = coverOfCostume(c);
+    const thumb = url
+      ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" data-img-fallback class="h-full w-full object-contain" />`
       : `<span class="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center text-[11px] text-stone-500"><img src="${esc(placeholder)}" alt="" class="h-10 w-10 opacity-40" /><span>${placeholderNote()}</span></span>`;
     const face = thumbnailByName(c.character);
     const badges = [...c.kinds, ...(c.variant === 'アナザー' ? ['アナザー'] : [])]
@@ -79,7 +67,7 @@ export async function initCostumes(): Promise<void> {
       <span class="flex flex-wrap items-center gap-1">${badges}</span>
       <span class="mt-1 block text-sm font-bold leading-snug text-stone-900 group-hover:text-accent-800">${esc(c.typeName || c.name)}</span>
       <span class="mt-1 flex items-center gap-1.5 text-xs text-stone-600">${face ? `<img src="${esc(face)}" alt="" width="20" height="20" loading="lazy" class="h-5 w-5 rounded-full bg-white object-cover" />` : ''}${esc(c.character || '(キャラクター未設定)')}</span>
-      <span class="mt-0.5 block text-[11px] text-stone-500">${esc(c.date ? c.date.slice(0, 7).replace('-', '年') + '月' : '初出不明')}${c.seriesNames[0] ? ` ・ ${esc(c.seriesNames[0])}` : ''}${cover.local ? ' ・ <span class="text-accent-700">ローカル画像</span>' : ''}</span>
+      <span class="mt-0.5 block text-[11px] text-stone-500">${esc(c.date ? c.date.slice(0, 7).replace('-', '年') + '月' : '初出不明')}${c.seriesNames[0] ? ` ・ ${esc(c.seriesNames[0])}` : ''}</span>
     </span>
   </a>
 </li>`;
@@ -95,9 +83,9 @@ export async function initCostumes(): Promise<void> {
 
   // 「画像あり」は、この環境で実際に表示できる画像が1件でもあるときだけ出す (公開ビルドで個人用画像の有無を示さないため)
   const withImagesEl = $<HTMLInputElement>('c-with-images');
-  const hasShownImages = privateImagesEnabled() || costumes.some((c) => !!coverOfCostume(c).url);
+  const hasShownImages = privateImagesEnabled() || costumes.some((c) => !!coverOfCostume(c));
   if (!hasShownImages) withImagesEl.closest('label')?.classList.add('hidden');
-  const withImagesToggle = hasShownImages ? [{ param: 'withImages', el: withImagesEl, test: (c: PreparedCostume) => !!coverOfCostume(c).url }] : [];
+  const withImagesToggle = hasShownImages ? [{ param: 'withImages', el: withImagesEl, test: (c: PreparedCostume) => !!coverOfCostume(c) }] : [];
 
   const page = createListPage<PreparedCostume>({
     items: costumes,
@@ -141,5 +129,4 @@ export async function initCostumes(): Promise<void> {
     copyEl: $<HTMLButtonElement>('c-copy'),
     resetEl: $('c-reset'),
   });
-  cardRender.rerender = () => page.render();
 }

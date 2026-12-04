@@ -1,6 +1,6 @@
 # 呼称表・アーカイブ連携用 Google Apps Script (`gas/`)
 
-Google スプレッドシートをデータソースにして、Astro サイト（`okoge-log.github.io`）の呼称表ページ（`PUBLIC_GAS_CALLTABLE_API_URL`）やデータベースページ（`PUBLIC_GAS_DB_API_URL`）へ JSON を配信するための Google Apps Script（GAS）プロジェクトです。
+Google スプレッドシートをデータソースにして、Astro サイト（`okoge-log.github.io`）の呼称表ページ（`PUBLIC_GAS_CALLTABLE_API_URL`）へ JSON を配信するための Google Apps Script（GAS）プロジェクトです。
 
 ## ファイル構成
 
@@ -85,13 +85,13 @@ gas/
 | `No` | 任意 | 数値（例: `1`） | ブランド内の表示順 |
 | `カラーコード` | 任意 | 文字列（例: `#8bc34a`） | 管理UIでのアクセント色 |
 
-### 1-5. `データベース` シート（構成案・`PUBLIC_GAS_DB_API_URL` を同じ GAS で兼ねる場合）
+### 1-5. `データベース` シート（構成案）
 
-この GAS の `?type=database` エンドポイントを使うと、同じスプレッドシートから Astro サイトの**データベースページ**（`/database/`）のデータも返せます。
+`?type=database` は、同じスプレッドシートの `データベース` シートを JSON で返します。サイトのページからは参照しません。
 
 | 列名 | 必須 | 型・入力例 | 説明 |
 | --- | --- | --- | --- |
-| `ID` | 必須 | 文字列（例: `item_001`） | アイテムID（ローカル画像紐づけ時のファイル名と一致させる値） |
+| `ID` | 必須 | 文字列（例: `item_001`） | アイテムID |
 | `タイトル` | 必須 | 文字列（例: `春の朝・窓辺のスケッチ`） | 作品・資料タイトル |
 | `カテゴリ` | 任意 | 文字列（例: `イラスト`） | 空欄時は `未分類` |
 | `タグ` | 任意 | 文字列（例: `春, 日常, ラフ`） | カンマ・読点区切りで複数指定 |
@@ -163,7 +163,7 @@ clasp push
 | `?type=bundle` | `{ items, characters, masters, warnings }` | ブランド・ユニット絞り込みやアイコン・年齢差表示も使いたい場合 |
 | `?type=characters` | キャラクター一覧配列 | 外部連携・確認用 |
 | `?type=masters` | `{ brands, units }` | 外部連携・確認用 |
-| `?type=database` | `[{ id, title, category, tags, publicImageUrl, summary, updatedAt, relatedBlogSlug? }, ...]` | データベースページ用（`データベース` シートがある場合） |
+| `?type=database` | `[{ id, title, category, tags, publicImageUrl, summary, updatedAt, relatedBlogSlug? }, ...]` | `データベース` シートの内容（シートがある場合） |
 | `&includeSelf=1` | `呼ぶ側 === 呼ばれる側`（一人称行）も配列に含める | 必要時のみ |
 | `&refresh=1` | `CacheService` をバイパスして再生成 | 更新直後の動作確認用 |
 
@@ -179,9 +179,6 @@ PUBLIC_GAS_CALLTABLE_API_URL=https://script.google.com/macros/s/YOUR_DEPLOY_ID/e
 
 # ブランド・ユニット絞り込みやサムネイル・年齢差も使いたい場合
 # PUBLIC_GAS_CALLTABLE_API_URL=https://script.google.com/macros/s/YOUR_DEPLOY_ID/exec?type=bundle
-
-# 同じ GAS でデータベースシートも配信する場合
-# PUBLIC_GAS_DB_API_URL=https://script.google.com/macros/s/YOUR_DEPLOY_ID/exec?type=database
 ```
 
 未設定時や取得エラー時は、自動的に `src/data/call-table.sample.json`（サンプルデータ）へフォールバックします。

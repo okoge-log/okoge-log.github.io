@@ -7,7 +7,6 @@ import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { createListPage } from './list-page';
 import { $, collator, esc } from './list-ui';
-import { createLocalImages } from './local-images';
 
 const RARITY_STYLE: Record<string, string> = {
   N: 'bg-stone-200 text-stone-700',
@@ -39,12 +38,6 @@ export async function initCards(): Promise<void> {
   for (const c of cards) c.seriesIds.forEach((id, i) => c.seriesNames[i] && seriesNameById.set(id, c.seriesNames[i]));
 
   const placeholder = withBase('/images/placeholder.svg');
-  const view: { rerender: () => void } = { rerender: () => {} };
-  const local = createLocalImages({
-    prefix: 'local',
-    keys: () => cards.map((c) => `${c.id}/1`),
-    onChange: () => view.rerender(),
-  });
 
   const flat = (get: (c: PreparedCard) => string[]) => new Set(cards.flatMap(get));
   const order = (names: Set<string>, preferred: string[]) => [
@@ -61,12 +54,10 @@ export async function initCards(): Promise<void> {
     return src ? `<img src="${esc(src)}" alt="" width="20" height="20" loading="lazy" class="mr-1 h-5 w-5 rounded-full bg-white object-cover" />` : '';
   };
 
-  const coverUrl = (c: PreparedCard) =>
-    local.get(`${c.id}/1`) || coverOf({ db: 'cards', id: c.id, })?.url || '';
+  const coverUrl = (c: PreparedCard) => coverOf({ db: 'cards', id: c.id })?.url || '';
 
   const cardHtml = (c: PreparedCard): string => {
     const url = coverUrl(c);
-    const isLocal = !!local.get(`${c.id}/1`);
     const thumb = url
       ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" data-img-fallback class="h-full w-full object-contain" />`
       : `<span class="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center text-[11px] text-stone-500"><img src="${esc(placeholder)}" alt="" class="h-8 w-8 opacity-40" /><span>${placeholderNote()}</span></span>`;
@@ -80,7 +71,7 @@ export async function initCards(): Promise<void> {
     <span class="block p-3">
       <span class="block text-sm font-bold leading-snug text-stone-900 group-hover:text-accent-800">${esc(c.name)}</span>
       ${label ? `<span class="mt-1 flex items-center gap-1.5 text-xs text-stone-600">${face ? `<img src="${esc(face)}" alt="" width="20" height="20" loading="lazy" class="h-5 w-5 rounded-full bg-white object-cover" />` : ''}${esc(label)}</span>` : ''}
-      <span class="mt-0.5 block truncate text-[11px] text-stone-500">${esc(sub)}${c.seriesNames[0] ? ` ・ ${esc(c.seriesNames[0])}` : ''}${isLocal ? ' ・ <span class="text-accent-700">ローカル画像</span>' : ''}</span>
+      <span class="mt-0.5 block truncate text-[11px] text-stone-500">${esc(sub)}${c.seriesNames[0] ? ` ・ ${esc(c.seriesNames[0])}` : ''}</span>
       ${c.role ? `<span class="mt-1 block text-[11px] text-stone-500">役: ${esc(c.role)}</span>` : ''}
     </span>
   </a>
@@ -136,5 +127,4 @@ export async function initCards(): Promise<void> {
     copyEl: $<HTMLButtonElement>('k-copy'),
     resetEl: $('k-reset'),
   });
-  view.rerender = () => page.render();
 }

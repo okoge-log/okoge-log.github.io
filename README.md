@@ -27,14 +27,13 @@
    ├─ config/site.ts              サイト名・説明・API URL・画像ベースURL・ナビを一元管理
    ├─ content/blog/               ブログ記事 (.md / .mdx) ※サンプル2件
    ├─ content.config.ts           ブログのフロントマター定義
-   ├─ data/                       サンプルJSON(データベース6件 / 呼称表6件)と語録まとめ
+   ├─ data/                       サンプルJSON(呼称表6件)と語録まとめ
    │                              (quotes.json / quotes.meta.json / quotes-body/*.html)
    ├─ lib/                        画像URL解決・データ正規化・URLヘルパー
-   ├─ scripts/                    データベース / 呼称表のクライアントサイドJS
+   ├─ scripts/                    呼称表などのクライアントサイドJS
    ├─ components/ layouts/        共通UI
    └─ pages/
       ├─ index.astro              トップ
-      ├─ database.astro           データベース
       ├─ call-table.astro         呼称表
       ├─ quotes/                  語録まとめ(一覧・詳細)
       └─ blog/                    一覧・詳細・タグ別一覧
@@ -59,7 +58,6 @@ npm run preview        # ビルド結果を確認
 | 変数 | 説明 |
 | --- | --- |
 | `PUBLIC_R2_BASE_URL` | Cloudflare R2 の公開URL(例: `https://pub-xxxx.r2.dev`)。データ内の画像パスが `http` で始まらない相対パス(例: `db/item01.jpg`)のとき、この値と結合して表示します。独自ドメインへ変更しても、この1箇所を変えるだけで全画像が切り替わります。未設定時は `public/` 配下を参照します |
-| `PUBLIC_GAS_DB_API_URL` | データベース用 GAS 公開 Web API の URL。未設定時は `src/data/database.sample.json` |
 | `PUBLIC_GAS_CALLTABLE_API_URL` | 呼称表用 GAS 公開 Web API の URL。未設定時は `src/data/call-table.sample.json` |
 | `PUBLIC_GAS_QUOTES_API_URL` | 語録まとめ用 GAS 公開 Web API の URL。未設定時は `src/data/quotes.json`(Notion から取り込んだ静的データ) |
 | `PUBLIC_GAS_CHARACTERS_API_URL` / `PUBLIC_GAS_UNITS_API_URL` | キャラクターDB・ユニットDB用 GAS 公開 Web API の URL。未設定時は `src/data/characters.json` / `units.json`(Notion から取り込んだ静的データ) |
@@ -116,8 +114,6 @@ Google スプレッドシートをデータソースとして GAS Web API を構
 
 - **明日に使えるSideMパッション語録**(`/quotes/`): Notion の公開ページを取り込んだ別ページ(ブログとは独立)。詳細は下の「語録まとめ」節。
 
-- **データベース**: キーワード検索(タイトル・説明文)、カテゴリ・タグ絞り込み、並び替え、24件ごとのページネーション、画像の遅延読み込み、詳細モーダル(Esc・背景クリックで閉じる、フォーカストラップ付き)、関連ブログ記事へのリンク。検索条件は URL に反映されます。
-- **ローカル画像の紐づけ**: 閲覧者自身のフォルダ(PC)または複数選択した画像(iPhone / Android)の**ファイル名(拡張子なし)がアイテムの `id` と一致**したとき、その画像を一時的に差し替えて表示します(例: `item_001.jpg` → `id: item_001`)。画像はサーバーへ送信されず、`URL.createObjectURL` によるブラウザのメモリ上だけで完結します。「紐づけ解除」で `revokeObjectURL` により破棄します。
 - **呼称表**: ブランド・ユニット複数選択（マスタあり時）・「呼ぶキャラ」・「呼ばれるキャラ / グループ」フィルタ、キーワード検索、年齢差表示、呼称コピーボタン（初期OFFトグル）、ホバー / タップでの備考ポップアップ、マトリクス(縦軸 = 呼ぶ側 / 横軸 = 呼ばれる側・グループ)とリストの切り替え。4 シート構成のスプレッドシート + 読み取り専用 GAS (`scripts/gas/call-table.gs`) から `targetGroup`（対象グループ名・対象メンバー）を表示し、`priority`（優先度）は同一ペア内の並び順制御にのみ使用します（画面非表示）。個人管理用 GAS アプリは [`gas/call-table-admin/`](gas/call-table-admin/README.md)、サムネイル配信基盤は [`thumb-host/`](thumb-host/README.md) に同梱しています（実画像は公開リポジトリに含めず、`thumbs/<brand-slug>/<No>.webp` のブランド別フォルダに置き、スプレッドシートの `サムネイル（ファイル名）` 列には `sidem/1.webp` のような相対パスを書きます）。
 - **ブログ画像**: `npm run img -- <画像...>` で最適化 (長辺 1600px の webp) して R2 にアップロードし、記事に貼る Markdown を出力します。設定手順と使い方は [`docs/blog-images.md`](docs/blog-images.md)。
 - **ブログ**: `src/content/blog/` の Markdown / MDX。フロントマターは `title`, `pubDate`, `description`, `tags`, `thumbnail`(任意)。タグ別一覧、前後の記事ナビゲーションあり。
@@ -258,8 +254,6 @@ rclone copy "${IMAGE_OUT_DIR:-image-out}/private/" r2:okoge-private/ --progress
 - 個人用の閲覧環境: `PUBLIC_R2_PRIVATE_BASE_URL` を設定してビルド → サイトを開き、`/costumes/<行ID>/` の画像が表示されることを確認。**Accessのログイン前にブラウザの別ウィンドウ(シークレット)で `https://img.example.com/<キー>` を開き、ログイン画面が出て画像が見えないこと**、ログイン後に見えることを確認します。
 - 個人用の閲覧環境は `npm run verify:private` が(意図どおり)「不合格」になります。個人用ベースURLが成果物に入っているためで、**そのビルド成果物を公開サーバーへ置かないでください**。
 
-**R2 を使わず手元で見る**: `/costumes/` や `/database/` の「手元の画像を紐づけて表示」で、手元のフォルダ(または複数選択した画像)を選ぶと、ファイル名が一致した行の画像をそのブラウザ内だけで表示します(`<行ID>_<連番>.webp` など。サーバーへは送信されません)。個人用画像を手元のファイルだけで見たいときの方法です。
-
 #### 混入チェック(`npm run verify:private`)
 
 `npm run build` のあとに実行すると、次を検査します(1件でも不合格なら終了コード1)。
@@ -268,7 +262,7 @@ rclone copy "${IMAGE_OUT_DIR:-image-out}/private/" r2:okoge-private/ --progress
 - `dist` に個人用画像の実体(同一ハッシュ)が無い
 - `dist` のテキスト(HTML/JS/JSON)に、個人用パスの索引(全件)や `PUBLIC_R2_PRIVATE_BASE_URL` の値が無い
 - 公開JSON(`dist/data/*.json`)に `private/` 始まりのパスや個人用のキーが無い
-- **画像の枚数・有無が推測できない**: 公開JSON・コミット済みデータに `imageCount` / `withImages` などのキーや画像の集計が無い / `dist` に「画像 N 枚(個人用)」等の表記が無い / ギャラリー・手元画像パネルが「公開用画像のある行」以外に出ていない
+- **画像の枚数・有無が推測できない**: 公開JSON・コミット済みデータに `imageCount` / `withImages` などのキーや画像の集計が無い / `dist` に「画像 N 枚(個人用)」等の表記が無い / ギャラリーが「公開用画像のある行」以外に出ていない
 - **歌詞・ジャケット**: 楽曲・アルバム・クリエイターの公開データが許可したキーだけで構成されている / 手元の歌詞ファイル(`src/data/private/lyrics.json`)の断片が `dist` に無い / Notion の画像ホストのURLが無い
 - 個人用の出力先(`IMAGE_OUT_DIR` / `--out`)がリポジトリ内なら警告(`.gitignore` されていない・`public/` `src/` 配下なら不合格)
 
@@ -286,7 +280,7 @@ IMAGE_OUT_DIR=~/private-images npm run verify:private
 ```
 
 - 出力先がリポジトリ内で `.gitignore` されていない場合や、`public/` `src/` `docs/` `dist/` 配下の場合はスクリプトが中断します。
-- 画像の枚数・容量は出力先の `report.<db>.json` にだけ書かれ、リポジトリ・公開サイトには出ません。個人用ビルド(`PUBLIC_R2_PRIVATE_BASE_URL` あり)だけが、ギャラリー・枚数・手元画像パネルを表示します。詳細は [`docs/databases.md`](docs/databases.md#個人用画像の出力先と枚数の秘匿全db共通)。
+- 画像の枚数・容量は出力先の `report.<db>.json` にだけ書かれ、リポジトリ・公開サイトには出ません。個人用ビルド(`PUBLIC_R2_PRIVATE_BASE_URL` あり)だけが、ギャラリーと枚数を表示します。詳細は [`docs/databases.md`](docs/databases.md#個人用画像の出力先と枚数の秘匿全db共通)。
 
 ### Notion 画像資料の一括ダウンロード(`npm run notion:assets`)
 
@@ -533,9 +527,9 @@ npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
 
 1. このリポジトリを `okoge-log/okoge-log.github.io` として GitHub に push します。
 2. GitHub の **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にします。
-3. (任意)**Settings → Secrets and variables → Actions → Variables** に `PUBLIC_R2_BASE_URL` / `PUBLIC_GAS_DB_API_URL` / `PUBLIC_GAS_CALLTABLE_API_URL` などを登録します(公開される値のため Secrets ではなく Variables を使います)。
+3. (任意)**Settings → Secrets and variables → Actions → Variables** に `PUBLIC_R2_BASE_URL` / `PUBLIC_GAS_CALLTABLE_API_URL` などを登録します(公開される値のため Secrets ではなく Variables を使います)。
 4. (任意・スプレッドシート自動同期を使う場合) 同じ **Variables** に `SHEET_CSV_SERIES_URL` / `SHEET_CSV_STORIES_URL` / `SHEET_CSV_COSTUME_TYPES_URL` / `SHEET_CSV_COSTUMES_URL` を登録し、**Settings → Actions → General → Workflow permissions** で **Allow GitHub Actions to create and approve pull requests** を有効化します。`.github/workflows/sync-data.yml` が毎日 03:00 JST および手動実行でスプレッドシートを取り込み、差分がある時だけ PR を自動作成します（失敗時は `data-sync-failed` ラベルの Issue を自動起票）。詳細は [`docs/databases.md`](docs/databases.md) を参照してください。
 5. `main` ブランチへ push（または自動作成された同期 PR をマージ）すると `.github/workflows/deploy.yml` が `check:data`・ビルド・`verify:private` とデプロイを行い、`https://okoge-log.github.io/` で公開されます。
 6. 独自ドメインやプロジェクトサイト(サブディレクトリ)で公開する場合は、Variables の `SITE_URL` / `BASE_PATH`(例: `/repo-name`)を設定してください。
 
-> 注意: Markdown 内に直接書いた `/database/` のようなリンクは base を自動付与しません。サブディレクトリ公開時は base 付きで記述してください。
+> 注意: Markdown 内に直接書いた `/quotes/` のようなリンクは base を自動付与しません。サブディレクトリ公開時は base 付きで記述してください。

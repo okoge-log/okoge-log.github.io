@@ -15,8 +15,6 @@ export type ImageVisibility = 'public' | 'private';
 export interface GalleryImage {
   /** 1 始まりの連番 */
   n: number;
-  /** ローカル画像の紐づけに使うキー (`<行ID>/<連番>`) */
-  key: string;
   visibility: ImageVisibility;
   /** 表示用URL。空文字ならプレースホルダー */
   url: string;
@@ -65,11 +63,10 @@ export function buildGallery({ db, id, publicImages = {} }: GalleryInput): Galle
   const priv = privateImagesEnabled() ? privateEntries(db, id) : {};
   const nums = [...new Set([...Object.keys(publicImages), ...Object.keys(priv)].map(Number).filter((n) => n > 0))].sort((a, b) => a - b);
   return nums.map((n, i) => {
-    const key = `${id}/${n}`;
     const pub = publicImages[String(n)];
-    if (pub) return { n: i + 1, key, visibility: 'public', url: resolveImageUrl(pub), reason: 'ok' };
+    if (pub) return { n: i + 1, visibility: 'public', url: resolveImageUrl(pub), reason: 'ok' };
     const url = resolvePrivateImageUrl(priv[String(n)] ?? '');
-    return { n: i + 1, key, visibility: 'private', url, reason: url ? 'ok' : 'not-placed' };
+    return { n: i + 1, visibility: 'private', url, reason: url ? 'ok' : 'not-placed' };
   });
 }
 
