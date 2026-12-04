@@ -10,6 +10,9 @@ const ABSOLUTE = /^(https?:)?\/\//i;
  *  - `/` で始まる             -> サイト自身 (public/) のパス。base を付与
  *  - それ以外の相対パス       -> PUBLIC_R2_BASE_URL と結合 (未設定時は public/ 配下を参照)
  *
+ * ブログ画像 (`npm run img` でアップロード) のキー `blog/<yyyy>/<mm>/<hash>-<slug>.webp` もこの相対パスの規則で解決される
+ * (フロントマターの thumbnail などに書ける)。記事本文の Markdown には `npm run img` が出力する完全な URL を貼る。
+ *
  * 画像ホスティング先を変える場合は PUBLIC_R2_BASE_URL を1箇所変更するだけで全画像が切り替わる。
  */
 export function resolveImageUrl(path: string | undefined | null): string {
