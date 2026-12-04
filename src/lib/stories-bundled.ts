@@ -2,7 +2,7 @@ import { siteConfig } from '../config/site';
 import seriesJson from '../data/series.json';
 import storiesJson from '../data/stories.json';
 import { loadFromApi } from './data-source';
-import { normalizeSeries, normalizeStories } from './stories';
+import { normalizeSeries, normalizeStories, withSeriesOrder } from './stories';
 import type { SeriesEntry, StoryEntry } from './types';
 
 /**
@@ -14,7 +14,12 @@ const BUNDLED_SERIES = normalizeSeries(seriesJson);
 export const bundledStories = (): StoryEntry[] => BUNDLED_STORIES;
 export const bundledSeries = (): SeriesEntry[] => BUNDLED_SERIES;
 
-export const loadStoriesAtBuild = (): Promise<StoryEntry[]> =>
-  loadFromApi(siteConfig.storiesApiUrl, normalizeStories, BUNDLED_STORIES, 'ストーリー');
+export const loadStoriesAtBuild = async (): Promise<StoryEntry[]> => {
+  const [stories, series] = await Promise.all([
+    loadFromApi(siteConfig.storiesApiUrl, normalizeStories, BUNDLED_STORIES, 'ストーリー'),
+    loadSeriesAtBuild(),
+  ]);
+  return withSeriesOrder(stories, series);
+};
 export const loadSeriesAtBuild = (): Promise<SeriesEntry[]> =>
   loadFromApi(siteConfig.seriesApiUrl, normalizeSeries, BUNDLED_SERIES, 'シリーズ');

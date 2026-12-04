@@ -1,6 +1,7 @@
 import { siteConfig } from '../config/site';
 import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
 import { MEDIA_ORDER, type PreparedStory, formatDate, loadSeriesClient, loadStoriesClient, loadStoryMeta, mediaLabel, prepareStories } from '../lib/stories';
+import { compareStoriesNewest, compareStoriesOldest } from '../lib/story-sort';
 import { categoryDot, categoryStyle } from '../lib/category-color';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
@@ -53,9 +54,6 @@ export async function initStories(): Promise<void> {
     return src ? `<img src="${esc(src)}" alt="" width="20" height="20" loading="lazy" class="mr-1 h-5 w-5 rounded-full bg-white object-cover" />` : '';
   };
 
-  const byDate = (dir: 1 | -1) => (a: PreparedStory, b: PreparedStory) =>
-    dir * (a.date || '9999').localeCompare(b.date || '9999') || dir * (a.order - b.order);
-
   const cardHtml = (s: PreparedStory): string => {
     const cats = s.categories.map((c) => `<span class="${BADGE}" style="${esc(categoryStyle(c))}">${esc(c)}</span>`).join('');
     const faces = s.characters
@@ -89,9 +87,9 @@ export async function initStories(): Promise<void> {
     searchEl: $<HTMLInputElement>('s-search'),
     sortEl: $<HTMLSelectElement>('s-sort'),
     sorts: [
-      { value: 'new', compare: byDate(-1) },
-      { value: 'old', compare: byDate(1) },
-      { value: 'name', compare: (a, b) => collator.compare(a.name, b.name) || byDate(1)(a, b) },
+      { value: 'new', compare: compareStoriesNewest },
+      { value: 'old', compare: compareStoriesOldest },
+      { value: 'name', compare: (a, b) => collator.compare(a.name, b.name) || compareStoriesNewest(a, b) },
     ],
     selects: [
       {

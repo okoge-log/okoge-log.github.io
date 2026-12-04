@@ -4,6 +4,7 @@ import StoryList from '../../components/StoryList.astro';
 import { loadCharactersAtBuild } from '../../lib/characters';
 import { LINK_LABELS, formatDate, hostOf, linksOf, mediaLabel, siblingsOf } from '../../lib/stories';
 import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
+import { compareStoriesOldest } from '../../lib/story-sort';
 import { richText, stripLinks } from '../../lib/rich-text';
 import { thumbnailByName } from '../../lib/thumbnail';
 import { withBase } from '../../lib/url';
@@ -19,7 +20,7 @@ export async function getStaticPaths() {
 
 const { entry, series, seriesById, storyById, charId } = Astro.props;
 const links = linksOf(entry, seriesById);
-const siblings = siblingsOf(entry, series, storyById).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.order - b.order);
+const siblings = siblingsOf(entry, series, storyById).sort(compareStoriesOldest);
 const related = entry.relatedIds.map((id) => storyById.get(id)).filter((s) => !!s);
 const entrySeries = entry.seriesIds.map((id) => seriesById.get(id)).filter((s) => !!s);
 const description = stripLinks(entry.synopsis).replace(/\s+/g, ' ').slice(0, 120) || `${entry.name} (${mediaLabel(entry.media)})`;
