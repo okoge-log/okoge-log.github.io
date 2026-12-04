@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../config/site';
 import {
   KIND_LABELS,
   formatBirthday,
@@ -261,7 +262,7 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
             ))}
           </ul>
           <p class="mt-2 text-sm">
-            <a href={withBase(`/quotes/?character=${encodeURIComponent(entry.name)}`)}>語録まとめで「{entry.name}」の語録を一覧する({relatedQuotes.length}件) &rarr;</a>
+            <a href={withBase(`/quotes/?character=${encodeURIComponent(entry.name)}`)}>{siteConfig.sections.quotes.title}で「{entry.name}」の語録を一覧する({relatedQuotes.length}件) &rarr;</a>
           </p>
         </section>
       )

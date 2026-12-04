@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../config/site';
 import { loadQuotesAtBuild, loadQuotesMeta, categoryClass } from '../../lib/quotes';
 import { bundledCharacters } from '../../lib/characters';
 import { thumbnailByName } from '../../lib/thumbnail';
@@ -29,12 +30,13 @@ const firstAppearance = entry.firstAppearance
     ? `${entry.firstAppearance} 〜 ${entry.firstAppearanceEnd}`
     : entry.firstAppearance
   : '';
-const description = entry.summary || `${entry.title} - ${meta.title}`;
+const quotesTitle = siteConfig.sections.quotes.title;
+const description = entry.summary || `${entry.title} - ${quotesTitle}`;
 ---
 
 <BaseLayout title={entry.title} description={description}>
   <article class="mx-auto max-w-3xl">
-    <p class="mb-4 text-sm"><a href={withBase('/quotes/')} id="quote-back">&larr; 語録まとめ一覧へ戻る</a></p>
+    <p class="mb-4 text-sm"><a href={withBase('/quotes/')} id="quote-back">&larr; {quotesTitle} 一覧へ戻る</a></p>
 
     <header class="mb-6">
       {

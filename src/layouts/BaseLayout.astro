@@ -4,7 +4,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { siteConfig } from '../config/site';
 import { resolveTheme } from '../lib/theme';
-import { withBase } from '../lib/url';
+import { isAnyActivePath, withBase } from '../lib/url';
 
 interface Props {
   title?: string;
@@ -12,7 +12,12 @@ interface Props {
 }
 
 const { title, description = siteConfig.description } = Astro.props;
-const pageTitle = title ? `${title} | ${siteConfig.title}` : siteConfig.title;
+const isArchive = isAnyActivePath(Astro.url.pathname, siteConfig.archivePathPrefixes);
+const pageTitle = title
+  ? isArchive
+    ? `${title} | ${siteConfig.sections.archive.title} | ${siteConfig.title}`
+    : `${title} | ${siteConfig.title}`
+  : siteConfig.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const theme = resolveTheme(siteConfig.theme.brandColor);
 ---
@@ -30,19 +35,22 @@ const theme = resolveTheme(siteConfig.theme.brandColor);
     <meta property="og:site_name" content={siteConfig.title} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta name="theme-color" content={theme.palette[600]} />
+    <meta name="theme-color" content={isArchive ? '#0f172a' : theme.palette[600]} />
   </head>
-  <body class="flex min-h-screen flex-col">
+  <body
+    data-section={isArchive ? 'archive' : 'main'}
+    class:list={['flex min-h-screen flex-col', isArchive && 'bg-slate-50 text-slate-800']}
+  >
     <a
       href="#main"
       class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2"
       >本文へスキップ</a
     >
-    <Header />
+    <Header isArchive={isArchive} />
     <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
       <slot />
     </main>
-    <Footer />
+    <Footer isArchive={isArchive} />
     <script>
       import { installImageFallback } from '../scripts/image-fallback';
       installImageFallback();

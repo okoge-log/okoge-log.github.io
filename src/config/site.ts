@@ -6,12 +6,133 @@ const env = import.meta.env;
 
 const clean = (value: string | undefined): string => (value ?? '').trim();
 
+export interface NavItem {
+  readonly label: string;
+  readonly shortLabel?: string;
+  readonly href: string;
+  readonly description?: string;
+  /** このナビ項目をアクティブ表示する追加のパス接頭辞 */
+  readonly matchPrefixes?: readonly string[];
+}
+
+/**
+ * サイト名・各セクション名の一元設定。
+ * 後から名称を変更する場合は、ここ (または対応する PUBLIC_*_TITLE 環境変数) のみを書き換えれば全ページに反映される。
+ */
+const siteTitle = clean(env.PUBLIC_SITE_TITLE) || 'Okoge-Log';
+const quotesTitle = clean(env.PUBLIC_QUOTES_TITLE) || '明日に使えるSideMパッション語録';
+const blogTitle = clean(env.PUBLIC_BLOG_TITLE) || 'ブログ';
+const archiveTitle = clean(env.PUBLIC_ARCHIVE_TITLE) || 'アイマス パッションアーカイブ';
+
+const sections = {
+  quotes: {
+    title: quotesTitle,
+    shortTitle: 'パッション語録',
+    href: '/quotes/',
+    lead: '語録・称号・アイテム・名場面などを、五十音・キャラクター・カテゴリ・キーワードで探せます。カードを開くと詳しい解説を読めます。',
+    summary: 'SideMの古今東西のパッション語録・称号・名場面を五十音やキャラクターで探せます。',
+  },
+  blog: {
+    title: blogTitle,
+    href: '/blog/',
+    lead: '作品の裏話や考察、制作メモなど、作者目線の解説記事です。',
+    summary: '作者目線の解説や考察、制作メモなどを読めます。',
+  },
+  archive: {
+    title: archiveTitle,
+    badge: 'DATA ARCHIVE',
+    href: '/#archive',
+    lead: '作者の所管を含まない、キャラクター・ストーリー・衣装・楽曲・資料などの事実データベース群です。',
+  },
+} as const;
+
+/** 作者の所管・解説コンテンツのナビゲーション (メインエリア) */
+const mainNav: readonly NavItem[] = [
+  { label: 'トップ', href: '/' },
+  { label: sections.quotes.title, shortLabel: sections.quotes.shortTitle, href: sections.quotes.href },
+  { label: sections.blog.title, href: sections.blog.href },
+];
+
+/** データまとめ (別サイト風エリア) のナビゲーション */
+const archiveNav: readonly NavItem[] = [
+  {
+    label: 'データベース',
+    href: '/database/',
+    description: '資料・ギャラリーを検索や絞り込みで探せます。',
+  },
+  {
+    label: 'キャラクター',
+    href: '/characters/',
+    description: 'プロフィールを五十音・ユニット・属性・誕生月などで探せます。',
+  },
+  {
+    label: 'ユニット',
+    href: '/units/',
+    description: 'ユニットとメンバーを一覧できます。',
+  },
+  {
+    label: 'ストーリー',
+    href: '/stories/',
+    description: 'ストーリー・イベントをキャラクターやシリーズ、媒体で探せます。',
+  },
+  {
+    label: 'シリーズ',
+    href: '/series/',
+    description: 'イベント・企画ごとのシリーズと収録ストーリーを一覧できます。',
+  },
+  {
+    label: '呼称表',
+    href: '/call-table/',
+    description: 'キャラクター同士の呼び方をマトリクスで一覧できます。',
+  },
+  {
+    label: '衣装',
+    href: '/costumes/',
+    description: '衣装と衣装種別をキャラクターや媒体別に探せます。',
+    matchPrefixes: ['/costume-types/'],
+  },
+  {
+    label: '資料',
+    href: '/documents/',
+    description: '背景・設定資料・アイテム・称号などの資料一覧です。',
+  },
+  {
+    label: 'カード',
+    href: '/cards/',
+    description: 'カード情報をレアリティ・媒体・キャラクター別に探せます。',
+  },
+  {
+    label: '漫画',
+    href: '/manga/',
+    description: 'コミック・4コマなどの収録情報を媒体・作家別に探せます。',
+    matchPrefixes: ['/manga-authors/'],
+  },
+  {
+    label: 'ライト',
+    href: '/lights/',
+    description: '公式ライトの種類・電池と持ち物リストを確認できます。',
+  },
+  {
+    label: '楽曲',
+    href: '/songs/',
+    description: '楽曲・アルバム・クリエイター情報を横断して探せます。',
+    matchPrefixes: ['/albums/', '/music-creators/'],
+  },
+];
+
+/** データまとめエリアとして扱う URL パス接頭辞 (サブ一覧・詳細を含む) */
+const archivePathPrefixes: readonly string[] = archiveNav.flatMap((item) => [
+  item.href,
+  ...(item.matchPrefixes ?? []),
+]);
+
 export const siteConfig = {
-  title: clean(env.PUBLIC_SITE_TITLE) || 'おこげログ',
+  title: siteTitle,
   description:
     clean(env.PUBLIC_SITE_DESCRIPTION) ||
-    '二次創作・個人アーカイブのためのクリーンなサイト。データベース、呼称表、作者目線の解説ブログをひとつの入り口から。',
+    `${siteTitle} — ${sections.quotes.title}・解説${sections.blog.title}と、${sections.archive.title}をひとつの入り口から。`,
   language: 'ja',
+  sections,
 
   /** ブランドカラー設定 (既定: #0fbe94。変更すると CSS 変数と theme-color に一元反映) */
   theme: {
@@ -69,23 +190,10 @@ export const siteConfig = {
   },
 
   /** ナビゲーション (href は base を含まない絶対パス) */
-  nav: [
-    { label: 'トップ', href: '/' },
-    { label: 'データベース', href: '/database/' },
-    { label: '呼称表', href: '/call-table/' },
-    { label: 'キャラクター', href: '/characters/' },
-    { label: 'ユニット', href: '/units/' },
-    { label: 'ストーリー', href: '/stories/' },
-    { label: 'シリーズ', href: '/series/' },
-    { label: '衣装', href: '/costumes/' },
-    { label: '資料', href: '/documents/' },
-    { label: 'カード', href: '/cards/' },
-    { label: '漫画', href: '/manga/' },
-    { label: 'ライト', href: '/lights/' },
-    { label: '楽曲', href: '/songs/' },
-    { label: '語録まとめ', href: '/quotes/' },
-    { label: 'ブログ', href: '/blog/' },
-  ],
+  mainNav,
+  archiveNav,
+  archivePathPrefixes,
+  nav: [...mainNav, ...archiveNav],
 } as const;
 
 export type SiteConfig = typeof siteConfig;

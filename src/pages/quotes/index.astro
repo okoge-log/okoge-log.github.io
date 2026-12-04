@@ -5,21 +5,22 @@ import { siteConfig } from '../../config/site';
 import { loadQuotesMeta } from '../../lib/quotes';
 
 const meta = loadQuotesMeta();
+const { title: quotesTitle, lead: quotesLead } = siteConfig.sections.quotes;
 ---
 
 <BaseLayout
-  title="語録まとめ"
-  description={`${meta.title}。語録・称号・名場面などを五十音・キャラクター・カテゴリで絞り込み、キーワード検索できる個人まとめです。`}
+  title={quotesTitle}
+  description={`${quotesTitle}。語録・称号・名場面などを五十音・キャラクター・カテゴリで絞り込み、キーワード検索できる個人まとめです。`}
 >
   <SectionHeading
-    title="語録まとめ"
-    lead="語録・称号・アイテム・名場面などを、五十音・キャラクター・カテゴリ・キーワードで探せます。カードを開くと詳しい解説を読めます。"
+    title={quotesTitle}
+    lead={quotesLead}
   />
 
   {
     meta.description && (
       <aside class="card mb-6 border-accent-200 bg-accent-50 px-4 py-3 text-sm leading-relaxed text-stone-700">
-        <p class="mb-1 font-bold text-stone-800">{meta.title}</p>
+        <p class="mb-1 font-bold text-stone-800">このまとめについて</p>
         <p class="whitespace-pre-line">{meta.description.replace(/\n{2,}/g, '\n').replace(/^[　\s]+/gm, '')}</p>
       </aside>
     )

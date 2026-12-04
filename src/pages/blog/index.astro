@@ -2,15 +2,17 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import PostCard from '../../components/PostCard.astro';
+import { siteConfig } from '../../config/site';
 import { getAllTags, getSortedPosts } from '../../lib/blog';
 import { withBase } from '../../lib/url';
 
 const posts = await getSortedPosts();
 const tags = getAllTags(posts);
+const { title: blogTitle, lead: blogLead } = siteConfig.sections.blog;
 ---
 
-<BaseLayout title="ブログ" description="作者目線の解説ブログ記事の一覧です。">
-  <SectionHeading title="ブログ" lead="作品の裏話や制作メモなど、作者目線の解説記事です。" />
+<BaseLayout title={blogTitle} description={`作者目線の解説${blogTitle}記事の一覧です。`}>
+  <SectionHeading title={blogTitle} lead={blogLead} />
 
   {
     tags.length > 0 && (

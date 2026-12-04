@@ -102,7 +102,7 @@ export const bundledQuotes = (): QuoteEntry[] => BUNDLED;
 export function loadQuotesMeta(): QuoteMeta {
   const m = quotesMeta as Partial<QuoteMeta> & { categories?: (string | QuoteCategoryMeta)[] };
   return {
-    title: m.title || '語録まとめ',
+    title: m.title || siteConfig.sections.quotes.title,
     description: m.description || '',
     fetchedAt: m.fetchedAt,
     categories: (m.categories ?? []).map((c) => (typeof c === 'string' ? { name: c, color: 'default' } : c)),
