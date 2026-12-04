@@ -1,7 +1,8 @@
 import { $ } from './list-ui';
 
 /**
- * 固定表示 (sticky) の絞り込み欄を、1 つのボタンで開閉する。
+ * 固定表示 (sticky) の検索バーを、1 つのボタンで開閉する。キーワード入力と件数は閉じていても常に見える。
+ * 共通ヘッダーの高さを CSS 変数に反映し、スクロール時に重ならないようにする。
  * 狭い画面 (スマホ) では結果が隠れないよう、最初は閉じておく。閉じても、開閉ボタン・適用中の条件の要約・件数は残る。
  */
 export function initFilterPanel(opts: { defaultOpen?: boolean } = {}): void {
@@ -16,6 +17,14 @@ export function initFilterPanel(opts: { defaultOpen?: boolean } = {}): void {
     label.textContent = open ? '絞り込みを閉じる' : '絞り込みを開く';
     mark.innerHTML = open ? '&#9650;' : '&#9660;';
   };
+
+  const section = toggle.closest<HTMLElement>('section');
+  const header = document.querySelector<HTMLElement>('body > header');
+  if (section && header) {
+    const sync = () => section.style.setProperty('--s-sticky-top', `${header.getBoundingClientRect().height}px`);
+    sync();
+    new ResizeObserver(sync).observe(header);
+  }
 
   set(opts.defaultOpen ?? window.matchMedia('(min-width: 640px)').matches);
   toggle.addEventListener('click', () => set(body.hidden));
