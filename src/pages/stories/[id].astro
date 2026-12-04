@@ -4,7 +4,6 @@ import StoryList from '../../components/StoryList.astro';
 import StoryXEmbed from '../../components/StoryXEmbed.astro';
 import { loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
 import {
-  EXTERNAL_LINK_NOTICE,
   EXTERNAL_RIGHTS_NOTICE,
   formatDate,
   hostOf,
@@ -44,14 +43,10 @@ const storyFilter = (key: string, value: string) => withBase(`/stories/?${key}=$
 /** キャラ・ユニットのチップの行き先はプロフィール(詳細)ページ。ページが無い名前だけ従来どおりストーリーの一覧の絞り込みにする */
 const characterHref = (name: string) => (charId.get(name) ? withBase(`/characters/${encodeURIComponent(charId.get(name)!)}/`) : storyFilter('character', name));
 const unitHref = (name: string) => (unitId.get(name) ? withBase(`/units/${encodeURIComponent(unitId.get(name)!)}/`) : storyFilter('unit', name));
-const unitChipClass = (name: string) => {
-  const color = (unitByName.get(name) as UnitEntry | undefined)?.color;
-  return `chip no-underline ${categoryClass(color)}`;
-};
 const voiceLabel = entry.hasVoice && !entry.voiceMissing ? 'あり' : 'なし';
 const showEpisodeInfo = entry.episodeCount !== null || entry.stillCount !== null || entry.paidTypes.length > 0 || entry.hasVoice || entry.voiceMissing;
 const episodeParts: string[] = [];
-if (entry.episodeCount !== null) episodeParts.push(`エピソード ${entry.episodeCount} 話`);
+if (entry.episodeCount !== null) episodeParts.push(`エピソード数 全${entry.episodeCount}話`);
 if (entry.stillCount) episodeParts.push(`スチル ${entry.stillCount} 枚`);
 if (entry.paidTypes.length > 0) episodeParts.push(entry.paidTypes.join('、'));
 episodeParts.push(`ボイス${voiceLabel}`);
@@ -81,7 +76,14 @@ import { archiveOfficialTitle } from '../../config/site';
           </ul>
         )
       }
-      {entry.synopsis && <p class="mt-4 whitespace-pre-line leading-relaxed text-stone-700" set:html={richText(entry.synopsis)} />}
+      {
+        entry.synopsis && (
+          <div class="card mt-5 border-l-4 border-accent-500 bg-stone-50/80 p-4 sm:p-5">
+            <p class="mb-1 text-xs font-bold tracking-wide text-stone-500">あらすじ</p>
+            <p class="whitespace-pre-line leading-relaxed text-stone-800" set:html={richText(entry.synopsis)} />
+          </div>
+        )
+      }
       {
         entry.note && (
           <section class="mt-5" aria-labelledby="note-heading">
@@ -119,8 +121,8 @@ import { archiveOfficialTitle } from '../../config/site';
             <dt class="mb-1 text-xs font-medium text-stone-500">登場ユニット<span class="ml-1 font-normal">(タップでプロフィール)</span></dt>
             <dd class="flex flex-wrap gap-1.5">
               {entry.units.map((u) => (
-                <a href={unitHref(u)} class={unitChipClass(u)}>
-                  <span class={`mr-1.5 inline-block h-2 w-2 shrink-0 rounded-full border ${categoryClass((unitByName.get(u) as UnitEntry | undefined)?.color)}`} aria-hidden="true" />
+                <a href={unitHref(u)} class="chip no-underline">
+                  <span class={`mr-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full border ${categoryClass((unitByName.get(u) as UnitEntry | undefined)?.color)}`} aria-hidden="true" />
                   {u}
                 </a>
               ))}
@@ -165,7 +167,7 @@ import { archiveOfficialTitle } from '../../config/site';
     {
       officialLinks.length > 0 || unofficialLinks.length > 0 ? (
         <section class="mb-8" aria-labelledby="links-heading">
-          <h2 id="links-heading" class="mb-2 text-lg font-bold text-stone-900">ストーリーリンク</h2>
+          <h2 id="links-heading" class="mb-2 text-lg font-bold text-stone-900">エピソードリンク</h2>
           {
             officialLinks.length > 0 && (
               <div class="mb-4">
@@ -205,7 +207,7 @@ import { archiveOfficialTitle } from '../../config/site';
             )
           }
           <p class="mt-2 text-xs leading-relaxed text-stone-500">
-            {EXTERNAL_LINK_NOTICE}
+            外部サイトへ移動します。
             {EXTERNAL_RIGHTS_NOTICE}
           </p>
         </section>
