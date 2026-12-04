@@ -1,4 +1,5 @@
 import { siteConfig } from '../config/site';
+import { bloodText, birthdayLine, bodyText, cvText } from '../lib/character-fields';
 import {
   KIND_LABELS,
   KIND_ORDER,
@@ -244,28 +245,36 @@ export async function initCharacters(): Promise<void> {
 
   function cardHtml(c: PreparedCharacter): string {
     const img = c.thumbnail || c.image || c.icon;
-    const unitBadges = c.units
-      .map(
-        (u) =>
-          `<span class="inline-flex max-w-full items-center truncate rounded-full border px-2 py-0.5 text-[10px] leading-none ${categoryClass(unitColor.get(u))}">${esc(u)}</span>`,
-      )
-      .join('');
-    const attr = c.attribute
-      ? `<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] leading-none ${categoryClass(attrColor.get(c.attribute))}">${esc(c.attribute)}</span>`
-      : '';
-    const sub = [c.age !== null ? `${c.age}歳` : '', c.cv ? `CV ${stripLinks(c.cv)}` : ''].filter(Boolean).join(' / ');
+    const badge = (label: string, color: string | undefined) =>
+      `<span class="inline-flex max-w-full items-center truncate rounded-full border px-2 py-0.5 text-[10px] leading-none ${categoryClass(color)}">${esc(label)}</span>`;
+    const labelled = (label: string, valueHtml: string) =>
+      `<span class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5"><span class="shrink-0 text-[10px] text-stone-400">${label}</span>${valueHtml}</span>`;
+    const text = (label: string, value: string) => (value ? labelled(label, `<span class="min-w-0 break-words text-stone-700">${esc(value)}</span>`) : '');
+    const unitRow = c.units.length ? labelled('ユニット', c.units.map((u) => badge(u, unitColor.get(u))).join('')) : '';
+    const attrRow = c.attribute ? labelled('属性', badge(c.attribute, attrColor.get(c.attribute))) : '';
+    const rows = [
+      unitRow,
+      attrRow,
+      text('CV', stripLinks(cvText(c))),
+      text('誕生日', birthdayLine(c)),
+      text('身長・体重', bodyText(c).replace(/身長 |体重 /g, '')),
+      text('血液型・利き手', [bloodText(c), c.handedness].filter(Boolean).join(' / ')),
+      text('出身地', c.birthplace),
+    ].filter(Boolean);
     return `<li>
   <a href="${esc(withBase(`/characters/${encodeURIComponent(c.id)}/`))}" class="card group flex h-full flex-col overflow-hidden no-underline transition hover:-translate-y-0.5 hover:border-accent-300 hover:shadow">
-    <span class="relative block aspect-square w-full bg-stone-100">
-      ${img ? `<img src="${esc(resolveImageUrl(img))}" alt="" width="360" height="360" loading="lazy" decoding="async" class="h-full w-full object-cover" />` : ''}
+    <span class="relative block bg-stone-50 px-3 pt-3">
+      <span class="relative mx-auto block aspect-square w-4/5 overflow-hidden rounded-lg bg-stone-100">
+        ${img ? `<img src="${esc(resolveImageUrl(img))}" alt="" width="360" height="360" loading="lazy" decoding="async" class="h-full w-full object-cover" />` : ''}
+      </span>
       ${c.no !== null && c.hasIdolNo ? `<span class="absolute left-1.5 top-1.5 rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-medium text-stone-600">No.${c.no}</span>` : ''}
       ${c.isUnitLeader ? '<span class="absolute right-1.5 top-1.5 rounded bg-accent-600/90 px-1.5 py-0.5 text-[10px] font-medium text-white">リーダー</span>' : ''}
     </span>
-    <span class="flex flex-1 flex-col p-3">
+    <span class="flex flex-1 flex-col gap-1 p-3">
       ${c.reading ? `<span class="block truncate text-[10px] text-stone-500">${esc(c.reading)}</span>` : ''}
       <span class="block text-sm font-bold leading-snug text-stone-900 group-hover:text-accent-800">${esc(c.name)}</span>
-      <span class="mt-1.5 flex flex-wrap gap-1">${attr}${unitBadges}</span>
-      ${sub ? `<span class="mt-auto block pt-2 text-[11px] text-stone-500">${esc(sub)}</span>` : ''}
+      ${c.copy ? `<span class="line-clamp-2 text-[11px] leading-snug text-stone-500">${esc(stripLinks(c.copy))}</span>` : ''}
+      ${rows.length ? `<span class="mt-1 flex flex-col gap-1 text-[11px] leading-snug">${rows.join('')}</span>` : ''}
     </span>
   </a>
 </li>`;
