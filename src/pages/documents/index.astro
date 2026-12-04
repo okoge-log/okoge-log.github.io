@@ -1,7 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import LocalImagePanel from '../../components/LocalImagePanel.astro';
 import { siteConfig } from '../../config/site';
 import { documentsVersion } from '../../lib/documents-bundled';
 ---
@@ -13,12 +12,6 @@ import { documentsVersion } from '../../lib/documents-bundled';
   <SectionHeading
     title="資料"
     lead="背景・設定資料やアイテム・称号などのまとめです。画像は個人用のため、公開サイトでは表示されません(情報のみ閲覧できます)。"
-  />
-
-  <LocalImagePanel
-    prefix="local"
-    privateNote
-    rule="ファイル名とキーの一致(<行ID>_<連番>.webp または <行ID>/<連番>.webp、<行ID>.webp は1枚目)で自動的に紐づけます。一覧では1枚目をサムネイルに使います。"
   />
 
   <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">

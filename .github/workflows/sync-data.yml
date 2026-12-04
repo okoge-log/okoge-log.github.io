@@ -88,7 +88,6 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL || 'https://okoge-log.github.io' }}
           BASE_PATH: ${{ vars.BASE_PATH || '/' }}
           PUBLIC_R2_BASE_URL: ${{ vars.PUBLIC_R2_BASE_URL }}
-          PUBLIC_GAS_DB_API_URL: ${{ vars.PUBLIC_GAS_DB_API_URL }}
           PUBLIC_GAS_CALLTABLE_API_URL: ${{ vars.PUBLIC_GAS_CALLTABLE_API_URL }}
           PUBLIC_GAS_QUOTES_API_URL: ${{ vars.PUBLIC_GAS_QUOTES_API_URL }}
           PUBLIC_SITE_TITLE: ${{ vars.PUBLIC_SITE_TITLE }}

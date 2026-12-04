@@ -1,7 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import LocalImagePanel from '../../components/LocalImagePanel.astro';
 import { siteConfig } from '../../config/site';
 import { withBase } from "../../lib/url";
 import { costumesVersion } from '../../lib/costumes-bundled';
@@ -18,12 +17,6 @@ import { costumesVersion } from '../../lib/costumes-bundled';
   <p class="-mt-4 mb-4 text-sm">
     <a href={withBase("/costume-types/")} id="c-types-link">衣装の種類(ユニット衣装・イベント衣装など)から探す &rarr;</a>
   </p>
-
-  <LocalImagePanel
-    prefix="local"
-    privateNote
-    rule="ファイル名とキーの一致(<行ID>_<連番>.webp または <行ID>/<連番>.webp、<行ID>.webp は1枚目)で自動的に紐づけます。一覧では1枚目をサムネイルに使います。"
-  />
 
   <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_9rem_9rem_9rem_11rem]">

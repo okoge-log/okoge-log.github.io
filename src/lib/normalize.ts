@@ -287,10 +287,6 @@ export function normalizeCallTableDataset(raw: unknown): CallTableDataset {
   return { entries: normalizeCallTable(raw), brands: [], units: [], characters: [] };
 }
 
-export function sortByUpdatedDesc(items: DatabaseItem[]): DatabaseItem[] {
-  return [...items].sort((a, b) => (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0));
-}
-
 /** gas/ (旧 4 シート版 GAS) の ?type=bundle 形式を CallTableBundle として正規化する */
 export function normalizeCallTableBundle(raw: unknown): CallTableBundle {
   const dataset = normalizeCallTableDataset(raw);

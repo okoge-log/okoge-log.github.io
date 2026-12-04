@@ -56,11 +56,6 @@ const mainNav: readonly NavItem[] = [
 /** データまとめ (別サイト風エリア) のナビゲーション */
 const archiveNav: readonly NavItem[] = [
   {
-    label: 'データベース',
-    href: '/database/',
-    description: '資料・ギャラリーを検索や絞り込みで探せます。',
-  },
-  {
     label: 'キャラクター',
     href: '/characters/',
     description: 'プロフィールを五十音・ユニット・属性・誕生月などで探せます。',
@@ -140,7 +135,6 @@ export const siteConfig = {
   },
 
   /** 外部API・画像の設定 (すべて .env の PUBLIC_* で上書き) */
-  dbApiUrl: clean(env.PUBLIC_GAS_DB_API_URL),
   callTableApiUrl: clean(env.PUBLIC_GAS_CALLTABLE_API_URL),
   quotesApiUrl: clean(env.PUBLIC_GAS_QUOTES_API_URL),
   charactersApiUrl: clean(env.PUBLIC_GAS_CHARACTERS_API_URL),
@@ -158,7 +152,6 @@ export const siteConfig = {
   r2PrivateBaseUrl: clean(env.PUBLIC_R2_PRIVATE_BASE_URL),
 
   /** 表示件数など */
-  pageSize: 24,
   quotesPageSize: 20,
   charactersPageSize: 24,
   unitsPageSize: 12,
@@ -185,7 +178,6 @@ export const siteConfig = {
   /** 視聴動画リンクのサムネイルに YouTube の動画ID由来の画像URL(i.ytimg.com)を参照する。false でリンクカード(再生アイコン)表示 */
   musicVideoThumbnails: env.PUBLIC_MUSIC_VIDEO_THUMBNAILS !== 'false',
   home: {
-    latestItems: 4,
     latestPosts: 3,
   },
 

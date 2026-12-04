@@ -1,8 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { buildGallery } from '../../lib/image-visibility';
 import CostumeGallery from '../../components/CostumeGallery.astro';
-import LocalImagePanel from '../../components/LocalImagePanel.astro';
 import { loadCardsAtBuild } from '../../lib/cards-bundled';
 import { loadCharactersAtBuild } from '../../lib/characters';
 import { loadCostumeTypesAtBuild, loadCostumesAtBuild } from '../../lib/costumes-bundled';
@@ -25,7 +23,6 @@ const related = entry.relatedIds.map((id) => cardById.get(id)).filter((c) => !!c
 const costumeTypes = entry.costumeTypeIds.map((id) => typeById.get(id)).filter((t) => !!t);
 const costumes = entry.costumeIds.map((id) => costumeById.get(id)).filter((c) => !!c);
 const tourLabel = [entry.tourType, entry.tourNo1, entry.tourNo2].filter(Boolean).join(' / ');
-const gallery = buildGallery({ db: 'cards', id: entry.id, publicImages: {} });
 ---
 
 <BaseLayout title={entry.name} description={entry.text.replace(/\s+/g, ' ').slice(0, 120) || `${entry.name}のフォト&カード`}>
@@ -121,14 +118,7 @@ const gallery = buildGallery({ db: 'cards', id: entry.id, publicImages: {} });
     </dl>
 
     <CostumeGallery db="cards" id={entry.id} alt={entry.name} />
-    {gallery.length > 0 && <LocalImagePanel prefix="local" privateNote rule="ファイル名とキーの一致(<カードID>_<連番>.webp など。下のカードIDを参照)で自動的に紐づけます。" />}
-    {gallery.length > 0 && <p class="-mt-4 mb-8 text-xs text-stone-500">カードID: <code>{entry.id}</code>(ファイル名の例: <code>{entry.id}_1.webp</code>、または <code>{entry.id}/1.webp</code>)</p>}
 
     <p class="text-xs leading-relaxed text-stone-500">非公式の個人まとめです。カード名・テキスト・画像などの権利は各権利者に帰属します。</p>
   </article>
 </BaseLayout>
-
-<script>
-  import { initGalleryLocal } from '../../scripts/gallery-local';
-  initGalleryLocal();
-</script>

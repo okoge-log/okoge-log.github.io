@@ -1,7 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import LocalImagePanel from '../../components/LocalImagePanel.astro';
 import { siteConfig } from '../../config/site';
 import { cardsVersion } from '../../lib/cards-bundled';
 import { costumesVersion } from '../../lib/costumes-bundled';
@@ -14,12 +13,6 @@ import { costumesVersion } from '../../lib/costumes-bundled';
   <SectionHeading
     title="フォト&カード"
     lead="エムステ・モバエム・サイスタ・ツアマスのカードのまとめです。画像は個人用のため公開サイトでは表示されません(情報のみ閲覧できます)。イベント・ガシャ単位で見るときは「シリーズ」ページの各シリーズから辿れます。"
-  />
-
-  <LocalImagePanel
-    prefix="local"
-    privateNote
-    rule="ファイル名とキーの一致(<カードID>_<連番>.webp または <カードID>/<連番>.webp、<カードID>.webp は1枚目)で自動的に紐づけます。一覧では1枚目をサムネイルに使います。"
   />
 
   <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">

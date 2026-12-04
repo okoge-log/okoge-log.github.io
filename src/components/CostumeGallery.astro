@@ -19,7 +19,7 @@ const privateCount = images.filter((i) => i.visibility === 'private').length;
       </h2>
       {privateCount > 0 && images.some((i) => i.reason !== 'ok') && (
         <p class="mb-3 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs leading-relaxed text-stone-600">
-          このページの画像は<strong>個人用</strong>です。公開サイトには表示されません(ページ内の「手元の画像を紐づけて表示」で、手元のファイルをこのブラウザだけで表示できます)。
+          このページの画像は<strong>個人用</strong>です。公開サイトには表示されません。
         </p>
       )}
       <ul id="gallery" class="grid gap-3 sm:grid-cols-2">
@@ -31,7 +31,6 @@ const privateCount = images.filter((i) => i.visibility === 'private').length;
                 alt={`${alt} (${img.n}/${images.length})`}
                 loading="lazy"
                 decoding="async"
-                data-local-key={img.key}
                 data-placeholder-src={placeholder}
                 {...(img.url ? { 'data-img-fallback': '' } : {})}
                 class={`h-full w-full ${img.url ? 'object-contain' : 'object-contain p-8 opacity-50'}`}
@@ -39,7 +38,7 @@ const privateCount = images.filter((i) => i.visibility === 'private').length;
             </div>
             <p class="px-3 py-1.5 text-[11px] text-stone-500">
               {img.n} / {images.length}
-              <span data-caption-note>{img.visibility === 'private' ? (img.url ? '・個人用画像' : '・個人用画像(この環境では非表示)') : ''}</span>
+              <span>{img.visibility === 'private' ? (img.url ? '・個人用画像' : '・個人用画像(この環境では非表示)') : ''}</span>
             </p>
           </li>
         ))}
