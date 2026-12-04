@@ -36,7 +36,7 @@ const year = new Date().getFullYear();
           </a>
         </p>
         <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
-          {siteConfig.archiveNav.map((item) => (
+          {siteConfig.archiveNavLinks.map((item) => (
             <li>
               <a href={withBase(item.href)} class="text-slate-600 no-underline hover:text-slate-900">
                 {item.officialTitle ?? item.label}
