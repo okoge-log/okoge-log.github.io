@@ -152,6 +152,8 @@ function normalizeCharacters(raw: unknown): CallTableCharacter[] {
       const thumb = sanitizePublicThumbUrl(r.thumb);
       const ageLabel = str(r.ageLabel);
       const type = str(r.type);
+      const callPattern = str(pickField(r, ['callPattern', '呼称パターン']));
+      const honorificPattern = str(pickField(r, ['honorificPattern', '敬称パターン']));
       const rawAge = toFiniteNum(r.age);
       return {
         id: str(r.id),
@@ -161,6 +163,8 @@ function normalizeCharacters(raw: unknown): CallTableCharacter[] {
         ...(ageLabel ? { ageLabel } : {}),
         ...(type ? { type } : {}),
         ...(thumb ? { thumb } : {}),
+        ...(callPattern ? { callPattern } : {}),
+        ...(honorificPattern ? { honorificPattern } : {}),
         brandIds: toStringArray(r.brandIds ?? r.brandId),
         unitIds: toStringArray(r.unitIds ?? r.unitId),
       };
@@ -211,6 +215,8 @@ export function normalizeCallTable(raw: unknown, charById?: Map<string, CallTabl
 
       const callName = str(pickField(r, ['callName', '呼び方', '呼称']));
       const firstPerson = str(pickField(r, ['firstPerson', '一人称']));
+      const callPattern = str(pickField(r, ['callPattern', '呼称パターン']));
+      const honorificPattern = str(pickField(r, ['honorificPattern', '敬称パターン']));
       const priority = toPriority(pickField(r, ['priority', '優先度']));
       const note = str(pickField(r, ['note', '備考・ソース', '備考']));
       const isSelf =
@@ -230,6 +236,8 @@ export function normalizeCallTable(raw: unknown, charById?: Map<string, CallTabl
         ...(firstPerson ? { firstPerson } : {}),
         ...(priority !== undefined ? { priority } : {}),
         ...(note ? { note } : {}),
+        ...(callPattern ? { callPattern } : {}),
+        ...(honorificPattern ? { honorificPattern } : {}),
         ...(isSelf ? { isSelf: true } : {}),
       };
       return { entry, index };

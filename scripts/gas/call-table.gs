@@ -65,6 +65,8 @@ const CALLTABLE_ADDR_COLS = {
   PRIORITY: '優先度',
   NOTE: '備考・ソース',
   PUBLIC: '公開',
+  CALL_PATTERN: '呼称パターン', // 任意列 (無ければ出力しない)
+  HONORIFIC_PATTERN: '敬称パターン', // 任意列 (無ければ出力しない)
 };
 
 const CALLTABLE_CACHE_PREFIX = 'calltable_public_v2_';
@@ -299,6 +301,8 @@ function buildCallTablePayload_() {
     const priority = ctNum_(r[CALLTABLE_ADDR_COLS.PRIORITY]);
     const note = ctStr_(r[CALLTABLE_ADDR_COLS.NOTE]);
     const rowId = ctStr_(r[CALLTABLE_ADDR_COLS.ID]);
+    const callPattern = ctStr_(r[CALLTABLE_ADDR_COLS.CALL_PATTERN]);
+    const honorificPattern = ctStr_(r[CALLTABLE_ADDR_COLS.HONORIFIC_PATTERN]);
 
     if (targetGroup) {
       const targetMembers = targetIds
@@ -318,6 +322,8 @@ function buildCallTablePayload_() {
       };
       if (priority !== null) entry.priority = priority;
       if (note) entry.note = note;
+      if (callPattern) entry.callPattern = callPattern;
+      if (honorificPattern) entry.honorificPattern = honorificPattern;
       rawItems.push({ entry: entry, order: i });
     } else {
       for (let t = 0; t < targetIds.length; t++) {
@@ -340,6 +346,8 @@ function buildCallTablePayload_() {
         if (isSelf) entry.isSelf = true;
         if (priority !== null) entry.priority = priority;
         if (note) entry.note = note;
+        if (callPattern) entry.callPattern = callPattern;
+        if (honorificPattern) entry.honorificPattern = honorificPattern;
         rawItems.push({ entry: entry, order: i });
       }
     }

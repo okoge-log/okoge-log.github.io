@@ -11,7 +11,7 @@ import { archiveOfficialTitle, siteConfig } from '../config/site';
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <div id="ct-brand-wrap" class="hidden">
         <label for="ct-brand" class="mb-1 block text-xs font-medium text-stone-600">ブランド</label>
-        <select id="ct-brand" class="field"><option value="">すべて</option></select>
+        <select id="ct-brand" class="field"></select>
       </div>
       <div>
         <label for="ct-caller" class="mb-1 block text-xs font-medium text-stone-600">呼ぶキャラ</label>
@@ -27,8 +27,31 @@ import { archiveOfficialTitle, siteConfig } from '../config/site';
       </div>
     </div>
 
+    <div id="ct-patterns-wrap" class="hidden">
+     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div id="ct-call-pattern-wrap" class="hidden">
+        <label for="ct-call-pattern" class="mb-1 block text-xs font-medium text-stone-600">呼称パターン</label>
+        <select id="ct-call-pattern" class="field"><option value="">すべて</option></select>
+      </div>
+      <div id="ct-honorific-pattern-wrap" class="hidden">
+        <label for="ct-honorific-pattern" class="mb-1 block text-xs font-medium text-stone-600">敬称パターン</label>
+        <select id="ct-honorific-pattern" class="field"><option value="">すべて</option></select>
+      </div>
+     </div>
+    </div>
+
     <div id="ct-units-wrap" class="hidden">
-      <p class="mb-1 text-xs font-medium text-stone-600">ユニット(複数選択可・いずれかに該当)</p>
+      <div class="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <p class="text-xs font-medium text-stone-600">ユニット(複数選択可・いずれかに該当)</p>
+        <div class="flex items-center gap-1.5">
+          <label for="ct-unit-role" class="text-xs font-medium text-stone-600">対象</label>
+          <select id="ct-unit-role" class="field !w-auto !py-1 !text-xs">
+            <option value="">呼ぶ側・呼ばれる側どちらか</option>
+            <option value="caller">呼ぶ側のユニット</option>
+            <option value="target">呼ばれる側のユニット</option>
+          </select>
+        </div>
+      </div>
       <div id="ct-units" class="flex flex-wrap gap-1.5" role="group" aria-label="ユニット複数選択フィルタ"></div>
     </div>
 
@@ -52,7 +75,7 @@ import { archiveOfficialTitle, siteConfig } from '../config/site';
   <nav id="ct-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
 
   <p id="ct-config" class="mt-10 text-xs leading-relaxed text-stone-500" data-page-size={siteConfig.callTablePageSize}>
-    各カードは「呼ぶキャラ → 呼ばれるキャラ / グループ」の呼称です。年齢差のかっこ内は呼ばれる側から見た関係です。
+    各カードは「呼ぶキャラ → 呼ばれるキャラ / グループ」の呼称です。年齢差のかっこ内は呼ばれる側から見た関係です。「対象からの呼ばれ方」は、呼ばれる側のキャラが呼ぶ側を何と呼ぶか(逆方向の呼称)です。
   </p>
 
   <div

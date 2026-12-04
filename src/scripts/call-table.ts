@@ -9,6 +9,10 @@ import { $, esc } from './list-ui';
 const GROUP_PREFIX = 'group:';
 const SAFE_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
 const MEMBER_ICON_LIMIT = 4;
+const ALL_BRANDS = 'all';
+
+const defaultBrandId = (brands: { id: string; name: string; shortName?: string }[]): string =>
+  brands.find((b) => /side-?m/i.test(`${b.name} ${b.shortName ?? ''}`))?.id ?? '';
 
 interface PreparedCall {
   entry: CallEntry;
@@ -17,9 +21,11 @@ interface PreparedCall {
   targetOrder: number;
   isGroup: boolean;
   brandIds: string[];
-  unitIds: string[];
-  targetKey: string;
-  firstPerson: string;
+  callerUnitIds: string[];
+  targetUnitIds: string[];
+  callPattern: string;
+  honorificPattern: string;
+  reverse: { name: string; calls: string[] }[];
   ageDiff: string;
   haystack: string;
 }
@@ -45,6 +51,7 @@ export async function initCallTable(): Promise<void> {
   const brandEl = $<HTMLSelectElement>('ct-brand');
   const callerEl = $<HTMLSelectElement>('ct-caller');
   const targetEl = $<HTMLSelectElement>('ct-target');
+  const unitRoleEl = $<HTMLSelectElement>('ct-unit-role');
   const toggleCopyEl = $<HTMLInputElement>('ct-toggle-copy');
   const errorEl = $('ct-error');
   const toastEl = document.getElementById('ct-toast');
@@ -67,19 +74,6 @@ export async function initCallTable(): Promise<void> {
     return undefined;
   };
 
-  // 一人称マップ (A → A のレコードや firstPerson 列から補完)
-  const firstPersonsByCaller = new Map<string, string[]>();
-  const addFirstPerson = (caller: string, fp?: string) => {
-    if (!caller || !fp) return;
-    const list = firstPersonsByCaller.get(caller) ?? [];
-    if (!list.includes(fp)) list.push(fp);
-    firstPersonsByCaller.set(caller, list);
-  };
-  for (const e of entries) {
-    if (e.firstPerson) addFirstPerson(e.caller, e.firstPerson);
-    if (e.isSelf) addFirstPerson(e.caller, e.callName);
-  }
-
   // キャラクター順: マスタがあれば No順、無ければデータ内の初出順
   const characters: string[] = [];
   for (const c of charMaster) {
@@ -96,6 +90,16 @@ export async function initCallTable(): Promise<void> {
   const callers = [...new Set(entries.map((e) => e.caller).filter(Boolean))].sort(byCharOrder);
   const targetChars = [...new Set(entries.map((e) => e.target).filter(Boolean))].sort(byCharOrder);
   const targetGroups = [...new Set(entries.map((e) => e.targetGroup).filter((v): v is string => !!v))];
+
+  // 逆方向の呼称 (個別キャラ → 個別キャラ。一人称レコードは除く): "呼ぶ側|呼ばれる側" → 呼び方一覧
+  const callsByPair = new Map<string, string[]>();
+  for (const e of entries) {
+    if (e.targetGroup || e.isSelf || !e.target) continue;
+    const key = `${e.caller}|${e.target}`;
+    const list = callsByPair.get(key) ?? [];
+    if (!list.includes(e.callName)) list.push(e.callName);
+    callsByPair.set(key, list);
+  }
 
   // 旧URL (?target=グループ名) との互換
   const legacyTarget = new URLSearchParams(location.search).get('target') ?? '';
@@ -116,22 +120,25 @@ export async function initCallTable(): Promise<void> {
           ...(e.targetMembers ?? []).map((n) => charByName.get(n)),
         ].filter((c): c is CallTableCharacter => Boolean(c))
       : [];
-    const related = [callerMeta, targetMeta, ...memberMetas].filter((c): c is CallTableCharacter => Boolean(c));
-    const firstPerson = e.firstPerson || (firstPersonsByCaller.get(e.caller) ?? []).join(' / ');
-    const ageDiff = formatCallAgeDiff(callerMeta?.age, targetMeta?.age, {
-      isGroup: Boolean(e.targetGroup),
-      isSelf: Boolean(e.isSelf || (!e.targetGroup && e.caller === e.target)),
-    });
+    const brandIds = [...new Set([callerMeta, targetMeta, ...memberMetas].flatMap((c) => c?.brandIds ?? []))];
+    const isSelf = Boolean(e.isSelf || (!e.targetGroup && e.caller === e.target));
+    const ageDiff = formatCallAgeDiff(callerMeta?.age, targetMeta?.age, { isGroup: Boolean(e.targetGroup), isSelf });
+    const reverseSpeakers = e.targetGroup ? (e.targetMembers ?? []) : isSelf ? [] : [e.target];
+    const reverse = reverseSpeakers
+      .map((name) => ({ name, calls: callsByPair.get(`${name}|${e.caller}`) ?? [] }))
+      .filter((r) => r.calls.length > 0);
     return {
       entry: e,
       index,
       callerOrder: charOrder.get(e.caller) ?? 0,
-      targetOrder: e.targetGroup ? 0 : (charOrder.get(e.target) ?? 0),
+      targetOrder: isSelf ? -1 : e.targetGroup ? 0 : (charOrder.get(e.target) ?? 0),
       isGroup: Boolean(e.targetGroup),
-      brandIds: [...new Set(related.flatMap((c) => c.brandIds))],
-      unitIds: [...new Set(related.flatMap((c) => c.unitIds))],
-      targetKey: e.targetGroup ? `${GROUP_PREFIX}${e.targetGroup}` : e.target,
-      firstPerson,
+      brandIds,
+      callerUnitIds: callerMeta?.unitIds ?? [],
+      targetUnitIds: [...new Set([targetMeta, ...memberMetas].flatMap((c) => c?.unitIds ?? []))],
+      callPattern: e.callPattern || callerMeta?.callPattern || '',
+      honorificPattern: e.honorificPattern || callerMeta?.honorificPattern || '',
+      reverse,
       ageDiff,
       haystack: [e.caller, e.target, e.targetGroup ?? '', ...(e.targetMembers ?? []), e.callName, e.firstPerson ?? '', e.note ?? ''].join(' '),
     };
@@ -197,9 +204,12 @@ export async function initCallTable(): Promise<void> {
 
   const itemHtml = (p: PreparedCall): string => {
     const e = p.entry;
-    const targetHtml = e.targetGroup
-      ? `<span class="inline-flex items-center rounded bg-accent-100 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-accent-800">グループ</span><span class="font-medium text-stone-900">${esc(e.targetGroup)}</span>`
-      : `${faceHtml(e.target, 'h-5 w-5')}<span class="font-medium text-stone-900">${esc(e.target)}</span>`;
+    const isSelf = Boolean(e.isSelf || (!e.targetGroup && e.caller === e.target));
+    const targetHtml = isSelf
+      ? '<span class="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-amber-900">一人称</span><span class="text-stone-500">(自分自身の呼び方)</span>'
+      : e.targetGroup
+        ? `<span class="inline-flex items-center rounded bg-accent-100 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-accent-800">グループ</span><span class="font-medium text-stone-900">${esc(e.targetGroup)}</span>`
+        : `${faceHtml(e.target, 'h-5 w-5')}<span class="font-medium text-stone-900">${esc(e.target)}</span>`;
     const members = e.targetGroup ? (e.targetMembers ?? []) : [];
     const memberHtml = members.length
       ? `<span class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] text-stone-600"><span class="flex shrink-0 -space-x-1.5" aria-hidden="true">${members
@@ -210,10 +220,13 @@ export async function initCallTable(): Promise<void> {
     const copyBtn = toggleCopyEl.checked
       ? `<button type="button" data-copy-text="${esc(e.callName)}" class="ml-1.5 rounded border border-stone-300 bg-white px-1.5 py-0.5 align-middle text-[10px] font-medium text-stone-600 hover:border-accent-500 hover:text-accent-800" aria-label="${esc(e.callName)} をコピー">コピー</button>`
       : '';
-    const meta = [
-      p.firstPerson && !e.isSelf ? `一人称: ${esc(p.firstPerson)}` : '',
-      p.ageDiff !== '—' ? `<span data-age-diff="1">年齢差: ${esc(p.ageDiff)}</span>` : '',
-    ].filter(Boolean);
+    const reverseHtml = p.reverse.length
+      ? `<p class="mt-1 text-[11px] leading-relaxed text-stone-600"><span class="font-medium text-stone-700">対象からの呼ばれ方</span> ${p.reverse
+          .map((r) => `<span class="mr-2 inline-block">${esc(r.name)}：<span class="font-medium text-stone-900">${esc(r.calls.join('、'))}</span></span>`)
+          .join('')}</p>`
+      : '';
+    const patterns = [p.callPattern ? `呼称パターン: ${esc(p.callPattern)}` : '', p.honorificPattern ? `敬称パターン: ${esc(p.honorificPattern)}` : ''].filter(Boolean);
+    const meta = [...patterns, p.ageDiff !== '—' ? `<span data-age-diff="1">年齢差: ${esc(p.ageDiff)}</span>` : ''].filter(Boolean);
     return `<li>
   <div class="card flex h-full items-start gap-2.5 px-3 py-2.5">
     ${faceHtml(e.caller, 'h-8 w-8', 'mt-0.5')}
@@ -221,6 +234,7 @@ export async function initCallTable(): Promise<void> {
       <p class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-stone-600"><span class="font-medium text-stone-900">${esc(e.caller)}</span><span aria-hidden="true">→</span><span class="sr-only">が呼ぶ相手:</span>${targetHtml}</p>
       ${memberHtml}
       <p class="mt-1 text-base font-bold leading-snug text-accent-800">${esc(e.callName)}${copyBtn}</p>
+      ${reverseHtml}
       ${meta.length ? `<p class="mt-0.5 text-[11px] text-stone-500">${meta.join(' ・ ')}</p>` : ''}
       ${e.note ? `<p class="mt-1 whitespace-pre-wrap break-words text-[11px] leading-relaxed text-stone-600">備考: ${esc(e.note)}</p>` : ''}
     </div>
@@ -230,6 +244,18 @@ export async function initCallTable(): Promise<void> {
 
   if (brands.length > 0) brandWrapEl.classList.remove('hidden');
   if (units.length > 0) unitsWrapEl.classList.remove('hidden');
+  const patternValues = (pick: (p: PreparedCall) => string): string[] =>
+    [...new Set(prepared.map(pick).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ja'));
+  const callPatterns = patternValues((p) => p.callPattern);
+  const honorificPatterns = patternValues((p) => p.honorificPattern);
+  if (callPatterns.length > 0) $('ct-call-pattern-wrap').classList.remove('hidden');
+  if (honorificPatterns.length > 0) $('ct-honorific-pattern-wrap').classList.remove('hidden');
+  if (callPatterns.length > 0 || honorificPatterns.length > 0) $('ct-patterns-wrap').classList.remove('hidden');
+  const patternLabel = (v: string): string => {
+    const line = v.split('\n').map((l) => l.trim()).filter(Boolean).join(' / ');
+    return line.length > 48 ? `${line.slice(0, 47)}…` : line;
+  };
+  const defaultBrand = defaultBrandId(brands);
   const unitById = new Map(units.map((u) => [u.id, u]));
 
   const { render } = createListPage<PreparedCall>({
@@ -246,7 +272,13 @@ export async function initCallTable(): Promise<void> {
       },
     ],
     selects: [
-      { param: 'brand', el: brandEl, options: brands.map((b) => ({ value: b.id, label: b.name })), test: (p, v) => p.brandIds.includes(v) },
+      {
+        param: 'brand',
+        el: brandEl,
+        options: [{ value: ALL_BRANDS, label: 'すべて' }, ...brands.map((b) => ({ value: b.id, label: b.name }))],
+        defaultValue: defaultBrand || ALL_BRANDS,
+        test: (p, v) => v === ALL_BRANDS || p.brandIds.includes(v),
+      },
       { param: 'caller', el: callerEl, options: callers.map((n) => ({ value: n, label: n })), test: (p, v) => p.entry.caller === v },
       {
         param: 'target',
@@ -262,13 +294,34 @@ export async function initCallTable(): Promise<void> {
           return (e.targetMembers?.includes(v) ?? false) || (Boolean(id) && (e.targetIds?.includes(id as string) ?? false));
         },
       },
+      {
+        param: 'callPattern',
+        el: $<HTMLSelectElement>('ct-call-pattern'),
+        options: callPatterns.map((v) => ({ value: v, label: patternLabel(v) })),
+        test: (p, v) => p.callPattern === v,
+      },
+      {
+        param: 'honorificPattern',
+        el: $<HTMLSelectElement>('ct-honorific-pattern'),
+        options: honorificPatterns.map((v) => ({ value: v, label: patternLabel(v) })),
+        test: (p, v) => p.honorificPattern === v,
+      },
+      {
+        param: 'unitRole',
+        el: unitRoleEl,
+        options: [
+          { value: 'caller', label: '呼ぶ側のユニット' },
+          { value: 'target', label: '呼ばれる側のユニット' },
+        ],
+        test: () => true,
+      },
     ],
     facets: [
       {
         param: 'units',
         el: $('ct-units'),
         values: units.map((u) => u.id),
-        get: (p) => p.unitIds,
+        get: (p) => (unitRoleEl.value === 'caller' ? p.callerUnitIds : unitRoleEl.value === 'target' ? p.targetUnitIds : [...new Set([...p.callerUnitIds, ...p.targetUnitIds])]),
         title: 'ユニット',
         label: (id) => {
           const u = unitById.get(id);

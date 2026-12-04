@@ -33,6 +33,9 @@ export interface CallTableCharacter {
   ageLabel?: string;
   type?: string;
   thumb?: string;
+  /** キャラクター既定の呼称パターン / 敬称パターン (行側に値が無いときの絞り込み用。任意) */
+  callPattern?: string;
+  honorificPattern?: string;
   brandIds: string[];
   unitIds: string[];
 }
@@ -54,6 +57,9 @@ export interface CallEntry {
   /** 同一ペア内の表示順制御用 (小さいほど先頭。UI には表示しない) */
   priority?: number;
   note?: string;
+  /** 呼称パターン / 敬称パターン (絞り込み用の分類値。任意) */
+  callPattern?: string;
+  honorificPattern?: string;
   /** 一人称レコード (caller === target / callerId === targetId) */
   isSelf?: boolean;
 }
