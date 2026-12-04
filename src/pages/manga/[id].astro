@@ -6,6 +6,7 @@ import { safeExternalUrl } from '../../lib/manga';
 import { loadMangaAtBuild } from '../../lib/manga-bundled';
 import { hostOf } from '../../lib/stories';
 import { thumbnailByName } from '../../lib/thumbnail';
+import { mangaIcon } from '../../lib/entry-icon-view';
 import { withBase } from '../../lib/url';
 
 export async function getStaticPaths() {
@@ -15,7 +16,8 @@ export async function getStaticPaths() {
 }
 
 const { entry, charId } = Astro.props;
-const q = (k: string, v: string) => withBase(`/manga/?${k}=${encodeURIComponent(v)}`);
+/** ストーリーまとめを種別=漫画で絞り込んだ一覧へのリンク */
+const q = (k: string, v: string) => withBase(`/stories/?type=manga&${k}=${encodeURIComponent(v)}`);
 const link = safeExternalUrl(entry.archiveUrl);
 const date = entry.date ? entry.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$1年$2月$3日').replace(/^(\d{4})-(\d{2})$/, '$1年$2月') : '';
 import { archiveOfficialTitle } from '../../config/site';
@@ -23,25 +25,31 @@ import { archiveOfficialTitle } from '../../config/site';
 
 <BaseLayout title={entry.name} description={entry.text.replace(/\s+/g, ' ').slice(0, 120) || `${entry.name}(漫画)`}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/manga/')}>&larr; {archiveOfficialTitle('/manga/')}へ戻る</a></p>
+    <p class="mb-4 text-sm"><a href={withBase('/stories/?type=manga')} id="s-back">&larr; {archiveOfficialTitle('/stories/')}(漫画)へ戻る</a></p>
 
     <header class="mb-6">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
+        <span class="rounded bg-violet-600 px-1.5 py-0.5 text-[10px] font-bold text-white">漫画</span>
         {entry.media.map((m) => <a href={q('media', m)}>{m}</a>)}
-        {entry.tags.map((t) => <a href={q('tag', t)} class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800 no-underline">{t}</a>)}
+        {entry.tags.length > 0 && <span class="text-[11px] text-stone-500">漫画タグ:</span>}
+        {entry.tags.map((t) => <a href={q('mangaTag', t)} class="rounded border border-violet-300 bg-violet-50 px-1.5 py-0.5 text-violet-800 no-underline">{t}</a>)}
         {date && <span>初出 {date}</span>}
       </p>
-      <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+      <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
+        <Fragment set:html={mangaIcon('mt-[0.3rem] h-5 w-5 sm:mt-[0.4rem] sm:h-6 sm:w-6')} />
+        <span class="min-w-0">{entry.name}</span>
+      </h1>
     </header>
 
     <dl class="card mb-8 grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">
       {
         entry.authorIds.length > 0 && (
           <div>
-            <dt class="mb-1 text-xs font-medium text-stone-500">作者</dt>
+            <dt class="mb-1 text-xs font-medium text-stone-500">漫画作者</dt>
             <dd class="flex flex-wrap gap-1.5">
               {entry.authorIds.map((id, i) => <a href={withBase(`/manga-authors/${encodeURIComponent(id)}/`)} class="chip no-underline">{entry.authorNames[i] ?? id}</a>)}
             </dd>
+            <dd class="mt-1 text-[11px]">{entry.authorIds.map((id, i) => <a href={q('author', id)} class="mr-2">{entry.authorNames[i] ?? id}の漫画を探す</a>)}</dd>
           </div>
         )
       }
@@ -52,6 +60,7 @@ import { archiveOfficialTitle } from '../../config/site';
             <dd class="flex flex-wrap gap-1.5">
               {entry.seriesIds.map((id, i) => <a href={withBase(`/series/${encodeURIComponent(id)}/`)} class="chip no-underline">{entry.seriesNames[i] ?? id}</a>)}
             </dd>
+            <dd class="mt-1 text-[11px]"><a href={withBase(`/stories/?series=${encodeURIComponent(entry.seriesIds[0])}`)}>同じシリーズのストーリー・漫画を探す</a></dd>
           </div>
         )
       }

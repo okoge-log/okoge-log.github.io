@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import {
+  ENTRY_TYPES,
+  MANGA_ONLY_PARAMS,
+  STORY_ONLY_PARAMS,
+  compareMixed,
+  legacyMangaQuery,
+  mangaHasArchive,
+  matchesType,
+  onlyFor,
+  paramsDisabledFor,
+} from '../src/lib/story-manga.ts';
+import { compareStoriesNewest, compareStoriesOldest } from '../src/lib/story-sort.ts';
+import { renderArchiveLink } from '../src/lib/story-view-link.ts';
+
+const story = (id, date, extra = {}) => {
+  const s = { date, media: 'モバエム', seriesOrder: null, orderValue: null, episodeNo: null, ...extra };
+  return { kind: 'story', id, date, name: id, story: s };
+};
+const manga = (id, date, order = 0, name = id) => ({ kind: 'manga', id, date, name, order });
+
+test('種別の絞り込み: すべて / ストーリー / 漫画', () => {
+  assert.deepEqual(
+    ENTRY_TYPES.map((t) => [t.value, t.label]),
+    [
+      ['story', 'ストーリー'],
+      ['manga', '漫画'],
+    ],
+  );
+  assert.equal(matchesType('story', ''), true);
+  assert.equal(matchesType('manga', ''), true);
+  assert.equal(matchesType('story', 'story'), true);
+  assert.equal(matchesType('manga', 'story'), false);
+  assert.equal(matchesType('manga', 'manga'), true);
+  assert.equal(matchesType('story', 'manga'), false);
+  assert.equal(matchesType('manga', 'bogus'), true);
+});
+
+test('ストーリーのタグと漫画タグは別の条件 (param) で、種別専用の条件は重ならない', () => {
+  assert.ok(STORY_ONLY_PARAMS.includes('tag'));
+  assert.ok(MANGA_ONLY_PARAMS.includes('mangaTag'));
+  assert.ok(!MANGA_ONLY_PARAMS.includes('tag'));
+  for (const p of STORY_ONLY_PARAMS) assert.ok(!MANGA_ONLY_PARAMS.includes(p), p);
+  for (const p of ['paid', 'voice', 'still', 'major', 'category']) assert.ok(STORY_ONLY_PARAMS.includes(p), p);
+  for (const p of ['author', 'scene']) assert.ok(MANGA_ONLY_PARAMS.includes(p), p);
+  // 共通の条件 (キャラクター・ユニット・メディア・年・アーカイブ収録・シリーズ) は種別専用にしない
+  for (const p of ['character', 'unit', 'media', 'year', 'archive', 'series', 'q']) {
+    assert.ok(!STORY_ONLY_PARAMS.includes(p) && !MANGA_ONLY_PARAMS.includes(p), p);
+  }
+});
+
+test('種別を選ぶと、もう一方の種別専用の条件を解除する', () => {
+  assert.deepEqual(paramsDisabledFor(''), []);
+  assert.deepEqual(paramsDisabledFor('manga'), STORY_ONLY_PARAMS);
+  assert.deepEqual(paramsDisabledFor('story'), MANGA_ONLY_PARAMS);
+});
+
+test('種別専用の条件は、別の種別の項目には当てはまらない (漫画は有償/無償・ボイスの条件で除外)', () => {
+  const paid = onlyFor('story', (e, v) => e.paidTypes.includes(v));
+  assert.equal(paid({ kind: 'story', paidTypes: ['有償'] }, '有償'), true);
+  assert.equal(paid({ kind: 'story', paidTypes: ['無償'] }, '有償'), false);
+  assert.equal(paid({ kind: 'manga' }, '有償'), false);
+  const voiceNo = onlyFor('story', (e, v) => (v === 'no' ? !e.hasVoice : e.hasVoice));
+  assert.equal(voiceNo({ kind: 'manga' }, 'no'), false, '「ボイスなし」でも漫画は含めない');
+  const mangaTag = onlyFor('manga', (e, v) => e.tags.includes(v));
+  assert.equal(mangaTag({ kind: 'manga', tags: ['雑誌P'] }, '雑誌P'), true);
+  assert.equal(mangaTag({ kind: 'story', tags: ['雑誌P'] }, '雑誌P'), false, 'ストーリーのタグは漫画タグとして扱わない');
+});
+
+test('漫画のアーカイブ収録は http(s) のアーカイブURLがあるもの', () => {
+  assert.equal(mangaHasArchive('https://asobistory.asobistore.jp/comic/viewer/x/1/1'), true);
+  assert.equal(mangaHasArchive(' http://example.com '), true);
+  assert.equal(mangaHasArchive(''), false);
+  assert.equal(mangaHasArchive('/relative/path'), false);
+});
+
+test('混在の並び: 初出の新しい順、同じ日はストーリーが先、漫画どうしは order → タイトル、日付不明は末尾', () => {
+  const list = [manga('m-old', '2019-01-01'), story('s-new', '2024-05-01'), manga('m-b', '2024-05-01', 2), manga('m-a', '2024-05-01', 1), manga('m-none', ''), story('s-none', '')];
+  assert.deepEqual(
+    [...list].sort((a, b) => compareMixed(a, b, 'desc')).map((x) => x.id),
+    ['s-new', 'm-a', 'm-b', 'm-old', 's-none', 'm-none'],
+  );
+  assert.deepEqual(
+    [...list].sort((a, b) => compareMixed(a, b, 'asc')).map((x) => x.id),
+    ['m-old', 's-new', 'm-a', 'm-b', 's-none', 'm-none'],
+  );
+  assert.equal(compareMixed(manga('x', '2020-01-01', 0, 'あ'), manga('y', '2020-01-01', 0, 'い')) < 0, true);
+});
+
+test('ストーリーだけを並べたときは、従来のストーリーの並びと同じ', () => {
+  const list = [
+    story('a', '2024-01-01', { media: 'サイスタ', orderValue: 1 }),
+    story('b', '2024-01-01', { media: 'モバエム', orderValue: 2 }),
+    story('c', '2024-01-01', { media: 'モバエム', orderValue: 5 }),
+    story('d', '2023-12-31', { media: 'ポータル', episodeNo: 2 }),
+    story('e', '2023-12-31', { media: 'ポータル', episodeNo: 1 }),
+    story('f', ''),
+  ];
+  const byOld = (cmp) => [...list].sort((a, b) => cmp(a.story, b.story)).map((x) => x.id);
+  assert.deepEqual([...list].sort((a, b) => compareMixed(a, b, 'desc')).map((x) => x.id), byOld(compareStoriesNewest));
+  assert.deepEqual([...list].sort((a, b) => compareMixed(a, b, 'asc')).map((x) => x.id), byOld(compareStoriesOldest));
+});
+
+test('旧 /manga/ の URL を、種別=漫画のストーリーまとめの条件に読み替える', () => {
+  assert.equal(legacyMangaQuery(''), 'type=manga');
+  const p = new URLSearchParams(legacyMangaQuery('?q=カフェ&author=abc&tag=雑誌P&media=モバエム,サイスタ&scene=事務所&character=天道 輝&unit=Beit&series=s1&withLink=1&withAuthor=1&sort=author'));
+  assert.equal(p.get('type'), 'manga');
+  assert.equal(p.get('q'), 'カフェ');
+  assert.equal(p.get('author'), 'abc');
+  assert.equal(p.get('mangaTag'), '雑誌P');
+  assert.equal(p.get('tag'), null, '漫画のタグはストーリーのタグ (tag) に入れない');
+  assert.equal(p.get('media'), 'モバエム');
+  assert.equal(p.get('scene'), '事務所');
+  assert.equal(p.get('character'), '天道 輝');
+  assert.equal(p.get('unit'), 'Beit');
+  assert.equal(p.get('series'), 's1');
+  assert.equal(p.get('archive'), 'yes');
+  assert.equal(p.get('withAuthor'), null);
+  assert.equal(p.get('sort'), 'author');
+  assert.equal(new URLSearchParams(legacyMangaQuery('?sort=order')).get('sort'), null);
+  assert.equal(new URLSearchParams(legacyMangaQuery('?sort=new')).get('sort'), null);
+  assert.equal(new URLSearchParams(legacyMangaQuery('?sort=old')).get('sort'), 'old');
+});
+
+test('漫画カードのアーカイブリンク: http(s) だけ、公式ドメインは公式表示で別タブ', () => {
+  const html = renderArchiveLink('https://asobistory.asobistore.jp/comic/viewer/x/1/1');
+  assert.match(html, /target="_blank"/);
+  assert.match(html, /rel="noopener noreferrer"/);
+  assert.match(html, /data-origin="official"/);
+  assert.match(html, /アーカイブで読む/);
+  assert.equal(renderArchiveLink('not a url'), '');
+  assert.equal(renderArchiveLink(''), '');
+});
+
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+test('表示上の作者は「漫画作者」(漫画カード・詳細・一覧の絞り込み)', () => {
+  const page = read('src/pages/stories/index.astro');
+  assert.match(page, />漫画作者</);
+  assert.match(page, /漫画タグ/);
+  assert.match(page, /ストーリータグ/);
+  assert.match(read('src/scripts/stories.ts'), /漫画作者: /);
+  const detail = read('src/pages/manga/[id].astro');
+  assert.match(detail, />漫画作者</);
+  assert.doesNotMatch(detail, />作者</);
+});
+
+test('ナビ: 漫画はストーリーまとめ (種別=漫画) へのリンクで、旧 /manga/ 一覧は転送ページ', () => {
+  const site = read('src/config/site.ts');
+  assert.match(site, /MANGA_LIST_HREF = '\/stories\/\?type=manga'/);
+  assert.match(site, /subs: \['\/series\/', MANGA_LIST_HREF\]/);
+  assert.match(site, /matchPrefixes: \['\/manga\/', '\/manga-authors\/'\]/);
+  assert.doesNotMatch(site, /href: '\/manga\/'/);
+  const legacy = read('src/pages/manga/index.astro');
+  assert.match(legacy, /legacyMangaQuery/);
+  assert.match(legacy, /http-equiv="refresh"/);
+});

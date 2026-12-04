@@ -160,13 +160,23 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
 
 | URL | 内容 |
 |---|---|
-| `/stories/` | 一覧 (クエリ: `q` `kind` `media` `year` `category` `paid` `character` `unit` `series` `sort` `page`) |
+| `/stories/` | ストーリーと漫画の一覧 (クエリ: `q` `type` `media` `year` `voice` `still` `archive` `author` `scene` `major` `category` `paid` `character` `unit` `tag` `mangaTag` `series` `sort`) |
 | `/stories/<id>/` | 詳細 (シリーズ・登場キャラ・ユニット・タグ・外部リンク・同シリーズのストーリー・関連ストーリー) |
 | `/series/` | 一覧 (クエリ: `q` `year` `withStories` `media` `category` `character` `unit` `sort` `page`) |
 | `/series/<id>/` | 詳細 (含まれるストーリーの一覧・外部リンク・関連シリーズ) |
 | `/characters/<No>/` | 「関連するストーリー」節を追加 (新しい順10件 + `/stories/?character=<名前>` へのリンク) |
 
-`kind` の既定は `main` (個別エピソードを除く)。`episode` / `all` で切り替えられます。`character` は複数指定(カンマ区切り)すると**全員が登場するもの**に絞り込みます。
+`type` は種別 (`story` / `manga`。省略時はすべて)。`character` は複数指定(カンマ区切り)すると**全員が登場するもの**に絞り込みます。以前の `kind` は使っていません (付いていても無視)。
+
+#### 漫画の統合 (種別)
+
+- 一覧はストーリー (`stories.json`) と漫画 (`manga.json`) を両方読み込み、1件ずつ種別 (`story` / `manga`) を持たせて混ぜて表示します。元のデータ構造・取り込みスクリプト・GAS API は変えていません
+- 共通の条件: キーワード・メディア (ストーリーの初出メディアと漫画の媒体を1つの選択肢にまとめる)・初出の年・アーカイブ収録 (ストーリーは識別IDあり、漫画は http(s) のアーカイブURLあり)・キャラクター・ユニット・シリーズ
+- ストーリーのみ: カテゴリ (大/詳細)・有償/無償・ボイス・スチル・ストーリータグ (`tag`)。指定すると漫画は当てはまりません (「ボイスなし」でも漫画は含めない)
+- 漫画のみ: 漫画作者 (`author`=作者ID)・場面 (`scene`)・漫画タグ (`mangaTag`)。指定するとストーリーは当てはまりません
+- 種別を「ストーリー」「漫画」にすると、もう一方の種別専用の欄は無効 (淡色) になり、指定していた値は解除されます (URL から読み込んだときも同じ)
+- 並び順: 初出の新しい順/古い順は日付が第1キー。同じ日付はストーリーが先、ストーリーどうしは従来の並び (`story-sort.ts`)、漫画どうしは元DBの order → タイトル。ほかにタイトル順・漫画作者順
+- 判定は `src/lib/story-manga.ts` (テスト: `tests/story-manga.test.mjs`)
 
 ### 検索・絞り込み設計
 
@@ -676,17 +686,21 @@ rclone copy "$IMAGE_OUT_DIR/private/" r2:okoge-private/ --progress
 
 ### データ構造と結合
 
-- 漫画 ↔ 作者: 漫画の「担当作家詳細」リレーションを `authorIds`(短ID)で保持し、表示用に `authorNames` も持ちます。作者ページは作者IDから漫画を逆引きします(`/manga/?author=<作者ID>`)
+- 漫画 ↔ 作者: 漫画の「担当作家詳細」リレーションを `authorIds`(短ID)で保持し、表示用に `authorNames` も持ちます。画面では「漫画作者」と表示します。作者ページは作者IDから漫画を逆引きします(`/stories/?type=manga&author=<作者ID>`)
 - シリーズは短IDで結合(`seriesIds`)。初出日 `date` は「初出（手動入力）」があればそれ、なければシリーズDBの最古の日付
 - キャラクターは名前で結合(`characters`=登場、`mainCharacters`=メイン)。ユニットはキャラクターのユニットから算出
 - 作者の `characters` / `units` は「担当ユニットキャラクター詳細」リレーションから
 
 ### ページとURL設計
 
-- `/manga/`(一覧) / `/manga/<ID>/`(詳細) / `/manga-authors/`(作者一覧) / `/manga-authors/<ID>/`(作者詳細)
-- 一覧は `/data/manga.json` を一覧ページを開いたときに遅延取得します(詳細は静的HTML)。`PUBLIC_GAS_MANGA_API_URL` を設定すればAPI優先・失敗時は静的JSONに戻ります(作者は `PUBLIC_GAS_MANGA_AUTHORS_API_URL`。ビルド時に取得)
-- 一覧のクエリ: `q` / `sort`(new・old・order・name・author) / `author=<作者ID>` / `scene` / `media` / `tag` / `character` / `unit`(複数指定はカンマ区切り) / `withAuthor=1` / `withLink=1` / `series=<シリーズID>` / `page`
-- シリーズ詳細(`/series/<ID>/`)に「関連する漫画」を追加し、`/manga/?series=<ID>` で絞り込めます
+- 一覧はストーリーまとめに統合: `/stories/?type=manga`(漫画の一覧) / `/manga/<ID>/`(詳細) / `/manga-authors/`(作者一覧) / `/manga-authors/<ID>/`(作者詳細)
+- `/manga/`(旧一覧)は転送ページです。`legacyMangaQuery`(`src/lib/story-manga.ts`)で旧クエリを読み替えて `/stories/?type=manga&...` へ移動します(JavaScript が無い環境は3秒後に `/stories/?type=manga` へ。`noindex`)
+  - `q` `author` `scene` `character` `unit` `series` はそのまま、`tag`→`mangaTag`、`media`(旧は複数指定可)→先頭の1つ、`withLink=1`→`archive=yes`、`sort` は `old` `name` `author` を引き継ぎ(`order` と `withAuthor` は統合後に無いので捨てる)
+- 一覧は `/data/manga.json` をストーリーまとめを開いたときに遅延取得します(詳細は静的HTML)。`PUBLIC_GAS_MANGA_API_URL` を設定すればAPI優先・失敗時は静的JSONに戻ります(作者は `PUBLIC_GAS_MANGA_AUTHORS_API_URL`。ビルド時に取得)
+- 詳細ページの媒体・漫画タグ・場面・キャラクター・ユニットのリンク先は `/stories/?type=manga&<条件>`。一覧のポップアップ/別ウィンドウ/同じ画面の開き方は、ストーリーと同じく漫画の詳細にも効きます
+- シリーズ詳細(`/series/<ID>/`)の「関連する漫画」から `/stories/?type=manga&series=<ID>` で絞り込めます(「含まれるストーリー」は `type=story`)
+- ナビゲーションの「漫画」(漫画アイコン)は `/stories/?type=manga` へのリンクで、ストーリー・シリーズの並びに移しました。データまとめ入口ではストーリーのカードの下に、シリーズと並べてサブ項目として置いています。漫画の詳細・漫画作者のページでは「漫画」をアクティブ表示します
+- 種別アイコン: 一覧カード・詳細ページのタイトル横に表示します(`src/lib/entry-icon.ts`)。漫画と大カテゴリ「雑誌」は `manga.svg`、大カテゴリ「リアルイベント」は `performance.svg`、その他のストーリーは `story.svg`。ナビ・一覧見出しの「ストーリーまとめ」は `dictionary.svg`。
 
 ### 外部リンク・第三者著作物
 
@@ -1018,7 +1032,7 @@ rclone copy "${IMAGE_OUT_DIR:-image-out}/private/" r2:okoge-private/ --progress
 | 衣装種類DB | 移植済み | `/costume-types/` `/costume-types/<id>/` | `costume-types.json` / `import:costumes` | 立ち絵の親。タグ・説明文・着用キャラ |
 | 資料関係DB | 移植済み | `/documents/` `/documents/<id>/` | `documents.json` / `import:documents` `images:documents` | 画像は R2 (衣装DBと同方針・既定は個人用) |
 | フォト&カードDB | 移植済み | `/cards/` `/cards/<id>/` | `cards.json` / `import:cards` `images:cards` | 画像は常に個人用(R2個人用バケット) |
-| 漫画DB | 移植済み | `/manga/` `/manga/<id>/` | `manga.json` / `import:manga` `images:manga` | 作者へのリンク・シリーズ詳細に関連漫画。画像は常に個人用 (枚数は非公開)。CSV補完は任意 |
+| 漫画DB | 移植済み | `/stories/?type=manga` (一覧はストーリーに統合) `/manga/<id>/` | `manga.json` / `import:manga` `images:manga` | 漫画作者へのリンク・シリーズ詳細に関連漫画。漫画タグは別枠 (`mangaTag`)。画像は常に個人用 (枚数は非公開)。CSV補完は任意 |
 | 漫画作者DB | 移植済み | `/manga-authors/` `/manga-authors/<id>/` | `manga-authors.json` / `import:manga` | 18名。担当した漫画を逆引き |
 | コンサートライトDB | 移植済み | `/lights/` `/lights/<id>/` | `lights.json` / `import:lights` `images:lights` | 電池は型番・個数で構造化(将来の電池集計用)。画像は公開用 (自作イラスト・約145KB)。CSVは未使用 |
 | 楽曲DB | 移植済み | `/songs/` `/songs/<id>/` | `songs.json` / `import:music` | 歌詞・ジャケットは個人用(公開データに含めない)。公開側はリンクのサムネイル。CSVのみ |

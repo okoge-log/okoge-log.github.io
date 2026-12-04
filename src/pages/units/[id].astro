@@ -94,7 +94,7 @@ import { archiveOfficialTitle } from '../../config/site';
     <div class="mb-8 flex flex-col gap-2 text-sm">
       {
         storyCount > 0 && (
-          <p><a href={withBase(`/stories/?unit=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/stories/')}で「{entry.name}」のメンバーが登場するストーリーを見る({storyCount}件) &rarr;</a></p>
+          <p><a href={withBase(`/stories/?type=story&unit=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/stories/')}で「{entry.name}」のメンバーが登場するストーリーを見る({storyCount}件) &rarr;</a></p>
         )
       }
       <p><a href={withBase(`/characters/?unit=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/characters/')}で「{entry.name}」を絞り込む &rarr;</a></p>

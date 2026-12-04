@@ -36,6 +36,7 @@ const theme = resolveTheme(siteConfig.theme.brandColor);
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta name="theme-color" content={isArchive ? '#0f172a' : theme.palette[600]} />
+    <slot name="head" />
   </head>
   <body
     data-section={isArchive ? 'archive' : 'main'}

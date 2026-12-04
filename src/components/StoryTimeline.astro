@@ -4,6 +4,7 @@ import type { TimelineRow, TimelineYear } from '../lib/story-timeline';
 import { isFirstOfDate } from '../lib/story-timeline';
 import { formatDate, mediaLabel } from '../lib/stories';
 import { categoryStyle } from '../lib/category-color';
+import { storyIcon } from '../lib/entry-icon-view';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 
@@ -99,7 +100,10 @@ const castOf = (row: TimelineRow<StoryEntry>) => (castNames.length ? castNames.f
                       {s.isEpisode && <span class="rounded bg-accent-50 px-1.5 text-accent-800">個別エピソード{s.episodeNo !== null ? ` 第${s.episodeNo}話` : ''}</span>}
                       {!row.core && coreLabel && <span class="rounded border border-stone-200 px-1.5 text-stone-500">一部のみ</span>}
                     </span>
-                    <span class="mt-0.5 block text-sm font-bold leading-snug text-stone-900 group-hover:text-accent-800">{s.name}</span>
+                    <span class="mt-0.5 flex items-start gap-1.5 text-sm font-bold leading-snug text-stone-900 group-hover:text-accent-800">
+                      <Fragment set:html={storyIcon(s.categories, 'mt-[0.2rem] h-3.5 w-3.5')} />
+                      <span class="min-w-0">{s.name}</span>
+                    </span>
                     {seriesName && <span class="mt-0.5 block text-[11px] text-stone-500">シリーズ: {seriesName}</span>}
                     {showCast && castOf(row).length > 0 && (
                       <span class="mt-1.5 flex items-center -space-x-1.5">

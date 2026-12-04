@@ -14,7 +14,7 @@ import { archiveOfficialTitle } from '../../config/site';
 
 <BaseLayout title="漫画作者" description="SideM の漫画を描いた作者の一覧です。担当ユニット・キャラクターと、作品数を確認できます。">
   <SectionHeading title="漫画作者" lead="漫画を担当した作者のまとめです。作者名から、その作者の漫画一覧に移動できます。" />
-  <p class="-mt-4 mb-6 text-sm"><a href={withBase('/manga/')}>&larr; {archiveOfficialTitle('/manga/')}へ</a></p>
+  <p class="-mt-4 mb-6 text-sm"><a href={withBase('/stories/?type=manga')}>&larr; {archiveOfficialTitle('/stories/')}(漫画)へ</a></p>
 
   <ul class="grid gap-3 sm:grid-cols-2">
     {

@@ -214,7 +214,7 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
           <h2 id="c-stories" class="mb-2 text-base font-bold text-stone-900">関連するストーリー(初出が新しい順)</h2>
           <StoryList stories={latestStories} limit={10} />
           <p class="mt-2 text-sm">
-            <a href={withBase(`/stories/?character=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/stories/')}で「{entry.name}」が登場するストーリーを見る({stories.length}件) &rarr;</a>
+            <a href={withBase(`/stories/?type=story&character=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/stories/')}で「{entry.name}」が登場するストーリーを見る({stories.length}件) &rarr;</a>
           </p>
         </section>
       )

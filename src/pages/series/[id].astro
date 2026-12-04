@@ -74,7 +74,7 @@ import { archiveOfficialTitle } from '../../config/site';
                 <ul class="flex flex-wrap gap-1.5">
                   {entry.characters.map((name) => (
                     <li>
-                      <a href={withBase(`/stories/?series=${entry.id}&character=${encodeURIComponent(name)}&kind=all`)} class="chip gap-1.5 !pl-1.5 no-underline">
+                      <a href={withBase(`/stories/?type=story&series=${entry.id}&character=${encodeURIComponent(name)}`)} class="chip gap-1.5 !pl-1.5 no-underline">
                         {thumbnailByName(name) && <img src={thumbnailByName(name)} alt="" width="20" height="20" loading="lazy" class="h-5 w-5 rounded-full bg-white object-cover" />}
                         {name}
                       </a>
@@ -119,7 +119,7 @@ import { archiveOfficialTitle } from '../../config/site';
         stories.length > 0 ? (
           <>
             <StoryList stories={stories as any} limit={60} />
-            <p class="mt-2 text-sm"><a href={withBase(`/stories/?series=${entry.id}&kind=all`)}>{archiveOfficialTitle('/stories/')}で絞り込む &rarr;</a></p>
+            <p class="mt-2 text-sm"><a href={withBase(`/stories/?type=story&series=${entry.id}`)}>{archiveOfficialTitle('/stories/')}で絞り込む &rarr;</a></p>
           </>
         ) : (
           <p class="text-sm text-stone-500">このシリーズに登録されているストーリーはまだありません。</p>
@@ -132,7 +132,7 @@ import { archiveOfficialTitle } from '../../config/site';
         <section class="mb-8" aria-labelledby="manga-heading">
           <h2 id="manga-heading" class="mb-2 text-lg font-bold text-stone-900">関連する漫画 <span class="text-sm font-normal text-stone-500">({manga.length}件)</span></h2>
           <MangaList manga={manga} limit={24} />
-          <p class="mt-2 text-sm"><a href={withBase(`/manga/?series=${entry.id}`)}>{archiveOfficialTitle('/manga/')}で絞り込む{manga.length > 24 ? `(全${manga.length}件)` : ''} &rarr;</a></p>
+          <p class="mt-2 text-sm"><a href={withBase(`/stories/?type=manga&series=${entry.id}`)}>{archiveOfficialTitle('/stories/')}で漫画を絞り込む{manga.length > 24 ? `(全${manga.length}件)` : ''} &rarr;</a></p>
         </section>
       )
     }
