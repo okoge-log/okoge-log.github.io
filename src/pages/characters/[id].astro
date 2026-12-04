@@ -16,6 +16,7 @@ import { loadQuotesAtBuild } from '../../lib/quotes';
 import { loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { richText, stripLinks } from '../../lib/rich-text';
 import { withBase } from '../../lib/url';
+import { callRows, extraRows, hobbyRows, preferenceRows, profileRows } from '../../lib/character-fields';
 
 export async function getStaticPaths() {
   const characters = await loadCharactersAtBuild();
@@ -36,38 +37,13 @@ const unitByName = new Map(units.map((u) => [u.name, u]));
 const relatedQuotes = quotes.filter((q) => q.characters.includes(entry.name));
 const kind = kindOf(entry);
 
-const withUnit = (v: number | null, unit: string) => (v === null ? '' : `${v}${unit}`);
-const profile: { label: string; value: string; rich?: boolean }[] = [
-  { label: 'CV', value: [entry.cv, entry.cv2].filter(Boolean).join(' / '), rich: true },
-  { label: '年齢', value: withUnit(entry.age, '歳') },
-  { label: '誕生日', value: formatBirthday(entry) },
-  { label: '星座', value: entry.zodiac },
-  { label: '血液型', value: entry.bloodType ? `${entry.bloodType}型` : '' },
-  { label: '身長', value: withUnit(entry.height, 'cm') },
-  { label: '体重', value: withUnit(entry.weight, 'kg') },
-  { label: '靴のサイズ', value: withUnit(entry.shoeSize, 'cm') },
-  { label: 'スリーサイズ', value: entry.bwh },
-  { label: '出身地', value: entry.birthplace },
-  { label: '利き手', value: entry.handedness },
-  { label: '学歴・職業', value: entry.education, rich: true },
-].filter((p) => p.value);
-
-const personal: { label: string; value: string }[] = [
-  { label: '趣味', value: entry.hobby },
-  { label: '特技', value: entry.skill },
-  { label: '好きなもの', value: entry.likes },
-  { label: '好きな食べ物', value: entry.likesFood },
-  { label: '苦手なもの', value: entry.dislikes },
-  { label: '苦手な食べ物', value: entry.dislikesFood },
-  { label: '座右の銘', value: entry.motto },
-  { label: '資格', value: entry.licenses },
-  { label: '話せる言語', value: entry.languages },
-  { label: 'その他の個人情報', value: entry.otherPersonal },
-  { label: 'その他の所属', value: entry.otherAffiliation },
-].filter((p) => p.value);
+const profile = profileRows(entry);
+const hobbies = hobbyRows(entry);
+const preferences = preferenceRows(entry);
+const extras = extraRows(entry);
+const calls = callRows(entry);
 
 const description = [entry.copy, entry.selfIntro].map(stripLinks).filter(Boolean).join(' ') || `${entry.name} - ${meta.title}`;
-const hasCall = entry.firstPerson || entry.producerCallName || entry.callPattern || entry.honorificPattern;
 const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${encodeURIComponent(entry.name)}`);
 ---
 
@@ -75,8 +51,8 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
   <article class="mx-auto max-w-4xl">
     <p class="mb-4 text-sm"><a href={withBase('/characters/')} id="c-back">&larr; キャラクター一覧へ戻る</a></p>
 
-    <header class="mb-8 grid gap-6 sm:grid-cols-[14rem_1fr]">
-      <div class="mx-auto w-48 sm:w-full">
+    <header class="mb-8 grid gap-6 sm:grid-cols-[11rem_1fr]">
+      <div class="mx-auto w-36 sm:w-full">
         {
           entry.image ? (
             <img
@@ -93,18 +69,6 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
       </div>
       <div>
         <ul class="mb-2 flex flex-wrap gap-1.5">
-          {
-            entry.attribute && (
-              <li>
-                <a
-                  href={withBase(`/characters/?attribute=${encodeURIComponent(entry.attribute)}`)}
-                  class={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs no-underline hover:opacity-80 ${categoryClass(attrColor.get(entry.attribute))}`}
-                >
-                  {entry.attribute}
-                </a>
-              </li>
-            )
-          }
           <li>
             <a
               href={withBase(`/characters/?kind=${kind}`)}
@@ -122,107 +86,97 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
               <img
                 src={characterThumbnail(entry)}
                 alt=""
-                width="48"
-                height="48"
-                class="h-12 w-12 shrink-0 rounded-full border border-stone-200 bg-stone-100 object-cover"
+                width="40"
+                height="40"
+                class="h-10 w-10 shrink-0 rounded-full border border-stone-200 bg-stone-100 object-cover"
               />
             )
           }
           <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
         </div>
         {entry.romaji && <p class="text-xs tracking-wide text-stone-400">{entry.romaji}</p>}
-        {entry.copy && <p class="mt-3 whitespace-pre-line leading-relaxed text-stone-700" set:html={richText(entry.copy)} />}
+        <dl class="mt-3 flex flex-col gap-1.5 text-sm">
+          {
+            entry.units.length > 0 && (
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <dt class="w-14 shrink-0 text-xs font-medium text-stone-500">ユニット</dt>
+                <dd>
+                  <ul class="flex flex-wrap gap-1.5">
+                    {entry.units.map((name) => {
+                      const unit = unitByName.get(name);
+                      return (
+                        <li>
+                          <a
+                            href={unit ? withBase(`/units/${encodeURIComponent(unit.id)}/`) : withBase(`/characters/?unit=${encodeURIComponent(name)}`)}
+                            class="chip gap-1.5"
+                          >
+                            {name}
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </dd>
+              </div>
+            )
+          }
+          {
+            entry.attribute && (
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <dt class="w-14 shrink-0 text-xs font-medium text-stone-500">属性</dt>
+                <dd>
+                  <a
+                    href={withBase(`/characters/?attribute=${encodeURIComponent(entry.attribute)}`)}
+                    class={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs no-underline hover:opacity-80 ${categoryClass(attrColor.get(entry.attribute))}`}
+                  >
+                    {entry.attribute}
+                  </a>
+                </dd>
+              </div>
+            )
+          }
+        </dl>
         {
           entry.selfIntro && (
             <blockquote class="mt-3 border-l-4 border-accent-200 pl-3 text-sm leading-relaxed text-stone-600" set:html={richText(entry.selfIntro)} />
           )
         }
-        {
-          entry.units.length > 0 && (
-            <div class="mt-4">
-              <p class="mb-1 text-xs font-medium text-stone-500">所属ユニット</p>
-              <ul class="flex flex-wrap gap-1.5">
-                {entry.units.map((name) => {
-                  const unit = unitByName.get(name);
-                  return (
-                    <li>
-                      <a
-                        href={unit ? withBase(`/units/${encodeURIComponent(unit.id)}/`) : withBase(`/characters/?unit=${encodeURIComponent(name)}`)}
-                        class="chip gap-1.5"
-                      >
-                        {name}
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )
-        }
+        {entry.copy && <p class="mt-3 whitespace-pre-line leading-relaxed text-stone-700" set:html={richText(entry.copy)} />}
       </div>
     </header>
 
     {
-      profile.length > 0 && (
-        <section class="mb-8" aria-labelledby="c-profile">
-          <h2 id="c-profile" class="mb-2 text-base font-bold text-stone-900">プロフィール</h2>
-          <dl class="card grid gap-x-6 gap-y-3 p-4 text-sm sm:grid-cols-2">
-            {profile.map((p) => (
-              <div>
-                <dt class="text-xs font-medium text-stone-500">{p.label}</dt>
-                <dd class="whitespace-pre-line" set:html={richText(p.value)} />
-              </div>
-            ))}
-          </dl>
-        </section>
-      )
+      [
+        { id: 'c-profile', title: 'プロフィール', list: profile },
+        { id: 'c-hobby', title: '趣味・特技', list: hobbies },
+      ]
+        .filter((sec) => sec.list.length > 0)
+        .map((sec) => (
+          <section class="mb-8" aria-labelledby={sec.id}>
+            <h2 id={sec.id} class="mb-2 text-base font-bold text-stone-900">{sec.title}</h2>
+            <dl class="card grid gap-x-6 gap-y-3 p-4 text-sm sm:grid-cols-2">
+              {sec.list.map((p) => (
+                <div>
+                  <dt class="text-xs font-medium text-stone-500">{p.label}</dt>
+                  <dd class="whitespace-pre-line" set:html={richText(p.value)} />
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))
     }
 
     {
-      personal.length > 0 && (
-        <section class="mb-8" aria-labelledby="c-personal">
-          <h2 id="c-personal" class="mb-2 text-base font-bold text-stone-900">好み・特技・その他</h2>
-          <dl class="card grid gap-x-6 gap-y-3 p-4 text-sm sm:grid-cols-2">
-            {personal.map((p) => (
-              <div>
-                <dt class="text-xs font-medium text-stone-500">{p.label}</dt>
-                <dd class="whitespace-pre-line" set:html={richText(p.value)} />
-              </div>
-            ))}
-          </dl>
-        </section>
-      )
-    }
-
-    {
-      hasCall && (
+      calls.length > 0 && (
         <section class="mb-8" aria-labelledby="c-call">
           <h2 id="c-call" class="mb-2 text-base font-bold text-stone-900">呼称</h2>
           <dl class="card grid gap-x-6 gap-y-3 p-4 text-sm sm:grid-cols-2">
-            {entry.firstPerson && (
+            {calls.map((p) => (
               <div>
-                <dt class="text-xs font-medium text-stone-500">一人称</dt>
-                <dd>{entry.firstPerson}</dd>
+                <dt class="text-xs font-medium text-stone-500">{p.label}</dt>
+                <dd class="whitespace-pre-line" set:html={richText(p.value)} />
               </div>
-            )}
-            {entry.producerCallName && (
-              <div>
-                <dt class="text-xs font-medium text-stone-500">Pの呼び方</dt>
-                <dd>{entry.producerCallName}</dd>
-              </div>
-            )}
-            {entry.callPattern && (
-              <div>
-                <dt class="text-xs font-medium text-stone-500">呼び方のパターン</dt>
-                <dd class="whitespace-pre-line" set:html={richText(entry.callPattern)} />
-              </div>
-            )}
-            {entry.honorificPattern && (
-              <div>
-                <dt class="text-xs font-medium text-stone-500">敬語・口調のパターン</dt>
-                <dd class="whitespace-pre-line" set:html={richText(entry.honorificPattern)} />
-              </div>
-            )}
+            ))}
           </dl>
           <p class="mt-2 flex flex-wrap gap-3 text-sm">
             <a href={callQuery('caller')}>呼称表で「{entry.name}」の呼び方を見る &rarr;</a>
@@ -230,6 +184,27 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
           </p>
         </section>
       )
+    }
+
+    {
+      [
+        { id: 'c-preference', title: '好き・苦手', list: preferences },
+        { id: 'c-extra', title: 'その他', list: extras },
+      ]
+        .filter((sec) => sec.list.length > 0)
+        .map((sec) => (
+          <section class="mb-8" aria-labelledby={sec.id}>
+            <h2 id={sec.id} class="mb-2 text-base font-bold text-stone-900">{sec.title}</h2>
+            <dl class="card grid gap-x-6 gap-y-3 p-4 text-sm sm:grid-cols-2">
+              {sec.list.map((p) => (
+                <div>
+                  <dt class="text-xs font-medium text-stone-500">{p.label}</dt>
+                  <dd class="whitespace-pre-line" set:html={richText(p.value)} />
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))
     }
 
     {
