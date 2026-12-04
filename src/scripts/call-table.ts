@@ -1,5 +1,17 @@
 import { siteConfig } from '../config/site';
 import sampleCallTable from '../data/call-table.sample.json';
+import {
+  ALL_BRANDS,
+  brandIdsOf,
+  effectiveUnitBrandIds,
+  groupUnitsByBrand,
+  matchBrand,
+  migrateCallTableQuery,
+  sideSearchText,
+  targetSideChars,
+  unitIdsOf,
+  visibleByBrand,
+} from '../lib/call-table-filter';
 import { groupCallEntries, hasNameWithPatterns, matchCallNames } from '../lib/call-table-group';
 import { splitLinks } from '../lib/linkify';
 import { callSortKey, compareCallSortKey, type CallSortKey } from '../lib/call-table-sort';
@@ -12,7 +24,6 @@ import { $, esc } from './list-ui';
 const GROUP_PREFIX = 'group:';
 const SAFE_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
 const MEMBER_ICON_LIMIT = 4;
-const ALL_BRANDS = 'all';
 const SORT_NO_FALLBACK_BASE = 1_000_000;
 
 /** Notion の複数選択は "a,b" の形で渡ってくるため、カンマ区切りを個別の値に分けて扱う */
@@ -39,11 +50,16 @@ interface PreparedCall {
   index: number;
   sortKey: CallSortKey;
   isGroup: boolean;
-  brandIds: string[];
+  callerBrandIds: string[];
+  targetBrandIds: string[];
   callerUnitIds: string[];
   targetUnitIds: string[];
   reverse: { name: string; calls: string[] }[];
   ageDiff: string;
+  /** 呼ぶ側・呼ばれる側のキーワード検索の対象 (キャラ名・読み・ユニット名・ブランド名など) */
+  callerText: string;
+  targetText: string;
+  /** 呼称キーワードの対象 (呼び方・一人称・備考) */
   haystack: string;
 }
 
@@ -63,12 +79,10 @@ async function loadDataset(): Promise<{ dataset: CallTableDataset; error?: strin
 }
 
 export async function initCallTable(): Promise<void> {
-  const brandWrapEl = $('ct-brand-wrap');
-  const unitsWrapEl = $('ct-units-wrap');
-  const brandEl = $<HTMLSelectElement>('ct-brand');
+  const callerBrandEl = $<HTMLSelectElement>('ct-caller-brand');
+  const targetBrandEl = $<HTMLSelectElement>('ct-target-brand');
   const callerEl = $<HTMLSelectElement>('ct-caller');
   const targetEl = $<HTMLSelectElement>('ct-target');
-  const unitRoleEl = $<HTMLSelectElement>('ct-unit-role');
   const toggleCopyEl = $<HTMLInputElement>('ct-toggle-copy');
   const callPatternEl = $<HTMLSelectElement>('ct-call-pattern');
   const honorificEl = $<HTMLSelectElement>('ct-honorific-pattern');
@@ -121,6 +135,8 @@ export async function initCallTable(): Promise<void> {
   }
 
   // 旧URL (?target=グループ名) との互換
+  const migratedQuery = migrateCallTableQuery(location.search);
+  if (migratedQuery !== null) history.replaceState(null, '', `${location.pathname}${migratedQuery ? `?${migratedQuery}` : ''}`);
   const legacyTarget = new URLSearchParams(location.search).get('target') ?? '';
   if (legacyTarget && !targetChars.includes(legacyTarget) && targetGroups.includes(legacyTarget)) {
     const q = new URLSearchParams(location.search);
@@ -137,6 +153,10 @@ export async function initCallTable(): Promise<void> {
 
   const thumbOf = (name: string): string => thumbnailByName(name, charByName.get(name)?.thumb);
 
+  const unitById = new Map(units.map((u) => [u.id, u]));
+  const brandById = new Map(brands.map((b) => [b.id, b]));
+  const namesOf = (ids: string[], map: Map<string, { name: string }>): string[] => ids.map((id) => map.get(id)?.name ?? '').filter(Boolean);
+
   const pairs = groupCallEntries(entries);
 
   const prepared: PreparedCall[] = pairs.map((members, order) => {
@@ -149,13 +169,23 @@ export async function initCallTable(): Promise<void> {
           ...(e.targetMembers ?? []).map((n) => charByName.get(n)),
         ].filter((c): c is CallTableCharacter => Boolean(c))
       : [];
-    const brandIds = [...new Set([callerMeta, targetMeta, ...memberMetas].flatMap((c) => c?.brandIds ?? []))];
     const isSelf = Boolean(e.isSelf || (!e.targetGroup && e.caller === e.target));
+    const targetSide = targetSideChars({
+      isSelf,
+      isGroup: Boolean(e.targetGroup),
+      callerChar: callerMeta,
+      targetChar: targetMeta,
+      memberChars: memberMetas,
+    });
     const ageDiff = formatCallAgeDiff(callerMeta?.age, targetMeta?.age, { isGroup: Boolean(e.targetGroup), isSelf });
     const reverseSpeakers = e.targetGroup ? (e.targetMembers ?? []) : isSelf ? [] : [e.target];
     const reverse = reverseSpeakers
       .map((name) => ({ name, calls: callsByPair.get(`${name}|${e.caller}`) ?? [] }))
       .filter((r) => r.calls.length > 0);
+    const callerChars = callerMeta ? [callerMeta] : [];
+    const callerUnitIds = unitIdsOf(callerChars);
+    const targetUnitIds = unitIdsOf(targetSide);
+    const targetNames = e.targetGroup ? (e.targetMembers ?? []) : isSelf ? [e.caller] : [e.target];
     const names: PreparedName[] = members.map(({ entry: m }) => ({
       entry: m,
       callPatterns: splitPatterns(m.callPattern || callerMeta?.callPattern),
@@ -172,12 +202,24 @@ export async function initCallTable(): Promise<void> {
       index: order,
       sortKey,
       isGroup: Boolean(e.targetGroup),
-      brandIds,
-      callerUnitIds: callerMeta?.unitIds ?? [],
-      targetUnitIds: [...new Set([targetMeta, ...memberMetas].flatMap((c) => c?.unitIds ?? []))],
+      callerBrandIds: brandIdsOf(callerChars),
+      targetBrandIds: brandIdsOf(targetSide),
+      callerUnitIds,
+      targetUnitIds,
       reverse,
       ageDiff,
-      haystack: [e.caller, e.target, e.targetGroup ?? '', ...(e.targetMembers ?? []), ...names.map((n) => n.haystack)].join(' '),
+      callerText: sideSearchText({
+        chars: [{ name: e.caller, reading: callerMeta?.reading }],
+        unitNames: namesOf(callerUnitIds, unitById),
+        brandNames: namesOf(brandIdsOf(callerChars), brandById),
+      }),
+      targetText: sideSearchText({
+        chars: [...targetNames.map((n) => ({ name: n })), ...targetSide],
+        unitNames: namesOf(targetUnitIds, unitById),
+        brandNames: namesOf(brandIdsOf(targetSide), brandById),
+        extra: [e.targetGroup],
+      }),
+      haystack: names.map((n) => n.haystack).join(' '),
     };
   });
 
@@ -267,7 +309,7 @@ export async function initCallTable(): Promise<void> {
       callPattern: callPatternEl.value,
       honorificPattern: honorificEl.value,
       query: $<HTMLInputElement>('ct-search').value,
-      cardText: [p.entry.caller, p.entry.target, p.entry.targetGroup ?? '', ...(p.entry.targetMembers ?? [])].join(' '),
+      cardText: '',
     });
 
   const itemHtml = (p: PreparedCall): string => {
@@ -321,8 +363,8 @@ export async function initCallTable(): Promise<void> {
 </li>`;
   };
 
-  if (brands.length > 0) brandWrapEl.classList.remove('hidden');
-  if (units.length > 0) unitsWrapEl.classList.remove('hidden');
+  if (brands.length > 0) for (const el of document.querySelectorAll('[data-ct-brand-field]')) el.classList.remove('hidden');
+  if (units.length > 0) for (const el of document.querySelectorAll('[data-ct-unit-field]')) el.classList.remove('hidden');
   const patternValues = (pick: (n: PreparedName) => string[]): string[] =>
     [...new Set(prepared.flatMap((p) => p.names.flatMap(pick)))].sort((a, b) => a.localeCompare(b, 'ja'));
   const callPatterns = patternValues((n) => n.callPatterns);
@@ -335,7 +377,42 @@ export async function initCallTable(): Promise<void> {
     return line.length > 48 ? `${line.slice(0, 47)}…` : line;
   };
   const defaultBrand = defaultBrandId(brands);
-  const unitById = new Map(units.map((u) => [u.id, u]));
+
+  const groupGroupBrands = (map: Map<string, string[]>, group: string, ids: string[]): void => {
+    map.set(group, [...new Set([...(map.get(group) ?? []), ...ids])]);
+  };
+  const brandOptions = [{ value: ALL_BRANDS, label: 'すべて' }, ...brands.map((b) => ({ value: b.id, label: b.name }))];
+  const unitFacet = {
+    values: units.map((u) => u.id),
+    summaryText: (id: string): string => unitById.get(id)?.name ?? id,
+    label: (id: string): string => {
+      const u = unitById.get(id);
+      const color = u && SAFE_COLOR_RE.test(u.color) ? ` style="background:${esc(u.color)}"` : '';
+      return `<span class="mr-1.5 h-2 w-2 shrink-0 rounded-full bg-stone-400"${color} aria-hidden="true"></span>${esc(u?.name ?? id)}`;
+    },
+  };
+
+  const brandsOfName = (name: string): string[] => charByName.get(name)?.brandIds ?? [];
+  const groupBrandIds = new Map<string, string[]>();
+  for (const e of entries) {
+    if (!e.targetGroup) continue;
+    const metas = [...(e.targetIds ?? []).map((id) => charById.get(id)), ...(e.targetMembers ?? []).map((n) => charByName.get(n))].filter(
+      (c): c is CallTableCharacter => Boolean(c),
+    );
+    groupGroupBrands(groupBrandIds, e.targetGroup, brandIdsOf(metas));
+  }
+  const optionHtml = (value: string, label: string): string => `<option value="${esc(value)}">${esc(label)}</option>`;
+  const callerVisible = () => visibleByBrand(callers, brandsOfName, callerBrandEl.value);
+  const targetVisible = () => {
+    const brand = targetBrandEl.value;
+    const vis = visibleByBrand(
+      [...targetChars, ...targetGroups.map((g) => `${GROUP_PREFIX}${g}`)],
+      (v) => (v.startsWith(GROUP_PREFIX) ? (groupBrandIds.get(v.slice(GROUP_PREFIX.length)) ?? []) : brandsOfName(v)),
+      brand,
+    );
+    return vis;
+  };
+  const unitsWithBrand = units.map((u) => ({ id: u.id, brandIds: effectiveUnitBrandIds(u, charMaster) }));
 
   const { render } = createListPage<PreparedCall>({
     items: prepared,
@@ -343,6 +420,11 @@ export async function initCallTable(): Promise<void> {
     haystack: (p) => p.haystack,
     renderItem: itemHtml,
     searchEl: $<HTMLInputElement>('ct-search'),
+    searchLabel: '呼称キーワード',
+    texts: [
+      { param: 'callerQ', el: $<HTMLInputElement>('ct-caller-q'), haystack: (p) => p.callerText },
+      { param: 'targetQ', el: $<HTMLInputElement>('ct-target-q'), haystack: (p) => p.targetText },
+    ],
     sorts: [
       {
         value: 'caller',
@@ -351,17 +433,42 @@ export async function initCallTable(): Promise<void> {
     ],
     selects: [
       {
-        param: 'brand',
-        el: brandEl,
-        options: [{ value: ALL_BRANDS, label: 'すべて' }, ...brands.map((b) => ({ value: b.id, label: b.name }))],
+        param: 'callerBrand',
+        el: callerBrandEl,
+        options: brandOptions,
         defaultValue: defaultBrand || ALL_BRANDS,
-        test: (p, v) => v === ALL_BRANDS || p.brandIds.includes(v),
+        test: (p, v) => matchBrand(p.callerBrandIds, v),
       },
-      { param: 'caller', el: callerEl, options: callers.map((n) => ({ value: n, label: n })), test: (p, v) => p.entry.caller === v },
+      {
+        param: 'targetBrand',
+        el: targetBrandEl,
+        options: brandOptions,
+        defaultValue: defaultBrand || ALL_BRANDS,
+        test: (p, v) => matchBrand(p.targetBrandIds, v),
+      },
+      {
+        param: 'caller',
+        el: callerEl,
+        options: callers.map((n) => ({ value: n, label: n })),
+        dynamic: {
+          visible: callerVisible,
+          render: (vis) => optionHtml('', 'すべて') + callers.filter((n) => !vis || vis.has(n)).map((n) => optionHtml(n, n)).join(''),
+        },
+        test: (p, v) => p.entry.caller === v,
+      },
       {
         param: 'target',
         el: targetEl,
         options: [...targetChars.map((n) => ({ value: n, label: n })), ...targetGroups.map((g) => ({ value: `${GROUP_PREFIX}${g}`, label: g }))],
+        dynamic: {
+          visible: targetVisible,
+          render: (vis) => {
+            const chars = targetChars.filter((n) => !vis || vis.has(n)).map((n) => optionHtml(n, n)).join('');
+            const groups = targetGroups.filter((g) => !vis || vis.has(`${GROUP_PREFIX}${g}`)).map((g) => optionHtml(`${GROUP_PREFIX}${g}`, g)).join('');
+            if (!groups) return optionHtml('', 'すべて') + chars;
+            return `${optionHtml('', 'すべて')}<optgroup label="キャラクター">${chars}</optgroup><optgroup label="グループ">${groups}</optgroup>`;
+          },
+        },
         test: (p, v) => {
           const e = p.entry;
           if (v.startsWith(GROUP_PREFIX)) return e.targetGroup === v.slice(GROUP_PREFIX.length);
@@ -384,30 +491,34 @@ export async function initCallTable(): Promise<void> {
         options: honorificPatterns.map((v) => ({ value: v, label: patternLabel(v) })),
         test: (p, v) => hasNameWithPatterns(p.names, callPatternEl.value, v),
       },
-      {
-        param: 'unitRole',
-        el: unitRoleEl,
-        options: [
-          { value: 'caller', label: '呼ぶ側のユニット' },
-          { value: 'target', label: '呼ばれる側のユニット' },
-        ],
-        test: () => true,
-      },
     ],
     facets: [
       {
-        param: 'units',
-        el: $('ct-units'),
-        values: units.map((u) => u.id),
-        get: (p) => (unitRoleEl.value === 'caller' ? p.callerUnitIds : unitRoleEl.value === 'target' ? p.targetUnitIds : [...new Set([...p.callerUnitIds, ...p.targetUnitIds])]),
-        title: 'ユニット',
-        label: (id) => {
-          const u = unitById.get(id);
-          const color = u && SAFE_COLOR_RE.test(u.color) ? ` style="background:${esc(u.color)}"` : '';
-          return `<span class="mr-1.5 h-2 w-2 shrink-0 rounded-full bg-stone-400"${color} aria-hidden="true"></span>${esc(u?.name ?? id)}`;
-        },
+        ...unitFacet,
+        param: 'callerUnits',
+        el: $('ct-caller-units'),
+        get: (p) => p.callerUnitIds,
+        groups: () => groupUnitsByBrand(brands, unitsWithBrand, callerBrandEl.value),
+        title: '呼ぶ側のユニット',
+      },
+      {
+        ...unitFacet,
+        param: 'targetUnits',
+        el: $('ct-target-units'),
+        get: (p) => p.targetUnitIds,
+        groups: () => groupUnitsByBrand(brands, unitsWithBrand, targetBrandEl.value),
+        title: '呼ばれる側のユニット',
       },
     ],
+    // 旧URL (?units=… で呼ぶ側/呼ばれる側の指定なし) は「どちらか」の意味のまま絞り込み、解除できるバナーで示す
+    hidden: [
+      {
+        param: 'units',
+        test: (p, v) => v.split(',').some((id) => p.callerUnitIds.includes(id) || p.targetUnitIds.includes(id)),
+        describe: (v) => `ユニット(呼ぶ側・呼ばれる側どちらか): ${v.split(',').filter(Boolean).map((id) => esc(unitById.get(id)?.name ?? id)).join('、')}`,
+      },
+    ],
+    bannerEl: $('ct-banner'),
     summaryEl: $('ct-summary'),
     countEl: $('ct-count'),
     countLabel: (m, t) => (m === t ? `全 ${t.toLocaleString()} 組` : `${m.toLocaleString()} 組ヒット(全 ${t.toLocaleString()} 組)`),
@@ -417,17 +528,6 @@ export async function initCallTable(): Promise<void> {
     copyEl: $<HTMLButtonElement>('ct-copy-url'),
     resetEl: $('ct-reset'),
   });
-
-  // 呼ばれる側のセレクトを「キャラクター / グループ」の optgroup に分ける (選択状態は保たれる)
-  if (targetGroups.length > 0) {
-    const options = [...targetEl.querySelectorAll<HTMLOptionElement>('option')].filter((o) => o.value);
-    const charGroup = document.createElement('optgroup');
-    charGroup.label = 'キャラクター';
-    const groupGroup = document.createElement('optgroup');
-    groupGroup.label = 'グループ';
-    for (const o of options) (o.value.startsWith(GROUP_PREFIX) ? groupGroup : charGroup).appendChild(o);
-    targetEl.append(charGroup, groupGroup);
-  }
 
   toggleCopyEl.checked = false;
   toggleCopyEl.addEventListener('change', () => render());

@@ -14,6 +14,17 @@ export interface SelectFilter<T> {
   test: (item: T, value: string) => boolean;
   /** URL に無いときの値 (この値のときは URL に書き出さない) */
   defaultValue?: string;
+  /**
+   * 選択肢が他の条件 (ブランドなど) で変わるとき。options は URL 検証用の全候補で、画面には visible を通ったものだけ render で描く。
+   * visible が null なら全候補。いま選んでいる値が visible に無くなったら解除する
+   */
+  dynamic?: { visible: () => Set<string> | null; render: (visible: Set<string> | null) => string };
+}
+/** 追加のキーワード欄 (キーワード検索とは別に、項目ごとの文字列で絞り込む) */
+export interface TextFilter<T> {
+  param: string;
+  el: HTMLInputElement;
+  haystack: (item: T) => string;
 }
 export interface ToggleFilter<T> {
   param: string;
@@ -32,6 +43,10 @@ export interface ChipFacet<T> {
   label?: (value: string) => string;
   /** 条件の要約に出す項目名 */
   title?: string;
+  /** 見出し付きで値を並べるとき (ブランド別のユニットなど)。値は values の部分集合で、ここに無い選択値は解除する */
+  groups?: () => { heading?: string; values: string[] }[];
+  /** 条件の要約に出す値の表記 (既定は値そのまま)。ID を名前に直す用 */
+  summaryText?: (value: string) => string;
   /** false にすると、チップに件数を表示しない (件数 0 のチップを選べなくする挙動は変わらない) */
   showCount?: boolean;
   /** チップに足す class (余白の調整など) */
@@ -68,6 +83,9 @@ export interface ListPageOptions<T> {
   /** 並び順ごとの見出し (電池別・種別ごとなど)。返した値が前の項目と変わるところに見出し行を入れる。undefined なら見出しなし */
   groupOf?: (item: T, sort: string) => string | undefined;
   searchEl: HTMLInputElement;
+  /** 条件の要約に出すキーワード欄の名前 (既定は「キーワード」) */
+  searchLabel?: string;
+  texts?: TextFilter<T>[];
   sortEl?: HTMLSelectElement;
   sorts: SortDef<T>[];
   selects?: SelectFilter<T>[];
@@ -90,6 +108,7 @@ export interface ListPageOptions<T> {
 
 export function createListPage<T>(o: ListPageOptions<T>): { render: () => void } {
   const selects = o.selects ?? [];
+  const texts = o.texts ?? [];
   const toggles = o.toggles ?? [];
   const facets = o.facets ?? [];
   const hidden = o.hidden ?? [];
@@ -100,12 +119,14 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     sort: defaultSort,
     page: 1,
     selects: new Map<string, string>(),
+    texts: new Map<string, string>(),
     toggles: new Set<string>(),
     facets: new Map<string, Set<string>>(facets.map((f) => [f.param, new Set<string>()])),
     hidden: new Map<string, string>(),
   };
 
   for (const s of selects) {
+    if (s.dynamic) continue;
     s.el.insertAdjacentHTML('beforeend', s.options.map((op) => `<option value="${esc(op.value)}">${esc(op.label)}</option>`).join(''));
   }
   const prepared = o.items.map((item) => ({ item, hay: normalizeText(o.haystack(item)) }));
@@ -124,6 +145,11 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
       const value = ok ? v : (s.defaultValue ?? '');
       state.selects.set(s.param, value);
       s.el.value = value;
+    }
+    for (const t of texts) {
+      const v = (p.get(t.param) ?? '').trim();
+      state.texts.set(t.param, v);
+      t.el.value = v;
     }
     state.toggles = new Set(toggles.filter((t) => p.get(t.param) === '1').map((t) => t.param));
     for (const t of toggles) t.el.checked = state.toggles.has(t.param);
@@ -144,6 +170,10 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     for (const s of selects) {
       const v = state.selects.get(s.param);
       if (v && v !== (s.defaultValue ?? '')) p.set(s.param, v);
+    }
+    for (const t of texts) {
+      const v = state.texts.get(t.param);
+      if (v) p.set(t.param, v);
     }
     for (const k of state.toggles) p.set(k, '1');
     for (const [k, set] of state.facets) if (set.size) p.set(k, [...set].join(','));
@@ -172,8 +202,37 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
       const ok = f.mode === 'all' ? [...sel].every((v) => have.includes(v)) : have.some((v) => sel.has(v));
       if (!ok) return false;
     }
+    for (const t of texts) {
+      const words = normalizeText(state.texts.get(t.param) ?? '').split(/\s+/).filter(Boolean);
+      if (words.length === 0) continue;
+      const hay = normalizeText(t.haystack(row.item));
+      if (!words.every((w) => hay.includes(w))) return false;
+    }
     const words = normalizeText(state.q).split(/\s+/).filter(Boolean);
     return words.every((w) => row.hay.includes(w));
+  }
+
+  const selectKeys = new Map<string, string>();
+  /** 選択肢が他の条件で変わる単一選択を描き直し、選べなくなった値と facet の選択を解除する */
+  function syncDynamic(): void {
+    for (const s of selects) {
+      if (!s.dynamic) continue;
+      const visible = s.dynamic.visible();
+      const cur = state.selects.get(s.param) ?? '';
+      if (cur && visible && !visible.has(cur)) state.selects.set(s.param, '');
+      const key = visible ? [...visible].join('\n') : '*';
+      if (selectKeys.get(s.param) !== key) {
+        selectKeys.set(s.param, key);
+        s.el.innerHTML = s.dynamic.render(visible);
+      }
+      s.el.value = state.selects.get(s.param) ?? '';
+    }
+    for (const f of facets) {
+      if (!f.groups) continue;
+      const allowed = new Set(f.groups().flatMap((g) => g.values));
+      const sel = state.facets.get(f.param) as Set<string>;
+      for (const v of [...sel]) if (!allowed.has(v)) sel.delete(v);
+    }
   }
 
   function renderFacets(): void {
@@ -184,26 +243,39 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
         if (!matches(row, f.param)) continue;
         for (const v of f.get(row.item)) counts.set(v, (counts.get(v) ?? 0) + 1);
       }
-      f.el.innerHTML = f.values
-        .map((v) => {
-          const n = counts.get(v) ?? 0;
-          const disabled = n === 0 && !sel.has(v);
-          const label = f.label ? f.label(v) : esc(v);
-          return chip(
-            `data-facet="${esc(f.param)}" data-value="${esc(v)}" ${disabled ? 'disabled' : ''}`,
-            f.showCount === false ? label : `${label}<span class="ml-1 text-[10px] opacity-60">${n}</span>`,
-            sel.has(v),
-            `${f.chipClass ?? ''} ${disabled ? 'pointer-events-none opacity-35' : ''}`,
-          );
-        })
-        .join('');
+      const chipOf = (v: string): string => {
+        const n = counts.get(v) ?? 0;
+        const disabled = n === 0 && !sel.has(v);
+        const label = f.label ? f.label(v) : esc(v);
+        return chip(
+          `data-facet="${esc(f.param)}" data-value="${esc(v)}" ${disabled ? 'disabled' : ''}`,
+          f.showCount === false ? label : `${label}<span class="ml-1 text-[10px] opacity-60">${n}</span>`,
+          sel.has(v),
+          `${f.chipClass ?? ''} ${disabled ? 'pointer-events-none opacity-35' : ''}`,
+        );
+      };
+      f.el.innerHTML = f.groups
+        ? f
+            .groups()
+            .map((g) => {
+              const chips = g.values.map(chipOf).join('');
+              return g.heading
+                ? `<div class="w-full" role="group" aria-label="${esc(g.heading)}"><p class="mb-1 text-[11px] font-bold text-stone-500">${esc(g.heading)}</p><div class="flex flex-wrap gap-1.5">${chips}</div></div>`
+                : chips;
+            })
+            .join('')
+        : f.values.map(chipOf).join('');
     }
   }
 
   function renderSummary(): void {
     if (!o.summaryEl) return;
     const parts: string[] = [];
-    if (state.q) parts.push(`キーワード: ${esc(state.q)}`);
+    if (state.q) parts.push(`${esc(o.searchLabel ?? 'キーワード')}: ${esc(state.q)}`);
+    for (const t of texts) {
+      const v = state.texts.get(t.param);
+      if (v) parts.push(`${esc(t.el.labels?.[0]?.textContent?.trim() ?? t.param)}: ${esc(v)}`);
+    }
     for (const s of selects) {
       const v = state.selects.get(s.param);
       if (!v || v === (s.defaultValue ?? '')) continue;
@@ -215,7 +287,7 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     }
     for (const f of facets) {
       const sel = [...(state.facets.get(f.param) as Set<string>)];
-      if (sel.length) parts.push(`${esc(f.title ?? f.param)}: ${sel.map(esc).join('、')}`);
+      if (sel.length) parts.push(`${esc(f.title ?? f.param)}: ${sel.map((v) => esc(f.summaryText ? f.summaryText(v) : v)).join('、')}`);
     }
     o.summaryEl.innerHTML = parts.length
       ? parts.map((x) => `<span class="chip max-w-full !cursor-default whitespace-normal !py-0.5 hover:!border-stone-300 hover:!bg-white hover:!text-stone-600">${x}</span>`).join('')
@@ -304,6 +376,7 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
   let rendered = false;
 
   function render(scrollToTop = false): void {
+    syncDynamic();
     const sort = o.sorts.find((s) => s.value === state.sort) ?? o.sorts[0];
     const list = prepared.filter((r) => matches(r)).map((r) => r.item).sort(sort.compare);
     const totalPages = o.progressive ? 1 : Math.max(1, Math.ceil(list.length / o.pageSize));
@@ -348,6 +421,13 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     state.page = 1;
     render();
   });
+  for (const t of texts) {
+    t.el.addEventListener('input', () => {
+      state.texts.set(t.param, t.el.value.trim());
+      state.page = 1;
+      render();
+    });
+  }
   o.sortEl?.addEventListener('change', () => {
     state.sort = (o.sortEl as HTMLSelectElement).value;
     state.page = 1;
@@ -398,6 +478,10 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     state.hidden.clear();
     for (const s of selects) state.selects.set(s.param, s.defaultValue ?? '');
     for (const set of state.facets.values()) set.clear();
+    for (const t of texts) {
+      state.texts.set(t.param, '');
+      t.el.value = '';
+    }
     o.searchEl.value = '';
     if (o.sortEl) o.sortEl.value = defaultSort;
     for (const s of selects) s.el.value = s.defaultValue ?? '';

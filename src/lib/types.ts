@@ -32,6 +32,8 @@ export interface CallTableCharacter {
   age: number | null;
   ageLabel?: string;
   type?: string;
+  /** 読み (任意。キーワード検索の対象。ひらがな・カタカナは区別しない) */
+  reading?: string;
   thumb?: string;
   /** キャラクター既定の呼称パターン / 敬称パターン (行側に値が無いときの絞り込み用。任意) */
   callPattern?: string;

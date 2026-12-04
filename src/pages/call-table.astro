@@ -22,8 +22,8 @@ const iconSvg = (name: string): string =>
   >
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2">
       <div class="min-w-0 basis-full sm:basis-0 sm:flex-1">
-        <label for="ct-search" class="sr-only">キーワード</label>
-        <input id="ct-search" type="search" class="field !py-1.5" placeholder="キーワード(呼び方・一人称・グループ名・備考など / ひらがな・カタカナ可)" autocomplete="off" />
+        <label for="ct-search" class="sr-only">呼称キーワード</label>
+        <input id="ct-search" type="search" class="field !py-1.5" placeholder="呼称キーワード(呼び方・一人称・備考)" autocomplete="off" />
       </div>
       <button
         id="ct-filter-toggle"
@@ -39,49 +39,62 @@ const iconSvg = (name: string): string =>
       <button id="ct-reset" type="button" class="btn-outline !px-3 !py-1.5 text-xs" aria-label="検索条件をリセット"><span><span class="hidden sm:inline">検索条件を</span>リセット</span></button>
       <div id="ct-summary" class="flex min-w-0 basis-full flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 [&>span]:shrink-0" aria-label="適用中の絞り込み"></div>
     </div>
+    <div id="ct-banner" class="hidden flex flex-wrap items-center gap-1.5 px-3 pb-2"></div>
 
     <div id="ct-filter-body" hidden class="max-h-[min(45vh,26rem)] space-y-4 overflow-y-auto overscroll-contain border-t border-stone-200 p-3">
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <div id="ct-brand-wrap" class="hidden">
-        <label for="ct-brand" class="mb-1 block text-xs font-medium text-stone-600">ブランド</label>
-        <select id="ct-brand" class="field"></select>
+    <div class="grid gap-x-4 gap-y-3 sm:grid-cols-2" role="group" aria-label="呼ぶ側・呼ばれる側の絞り込み">
+      <p class="order-1 rounded-md bg-accent-50 px-2.5 py-1 text-xs font-bold text-accent-800 sm:order-none">呼ぶ側</p>
+      <p class="order-6 rounded-md bg-stone-100 px-2.5 py-1 text-xs font-bold text-stone-700 sm:order-none">呼ばれる側</p>
+
+      <div data-ct-brand-field class="order-2 hidden sm:order-none">
+        <label for="ct-caller-brand" class="mb-1 block text-xs font-medium text-stone-600"><span class="sr-only">呼ぶ側の</span>ブランド</label>
+        <select id="ct-caller-brand" class="field"></select>
       </div>
-      <div>
-        <label for="ct-caller" class="mb-1 block text-xs font-medium text-stone-600">呼ぶキャラ</label>
+      <div data-ct-brand-field class="order-7 hidden sm:order-none">
+        <label for="ct-target-brand" class="mb-1 block text-xs font-medium text-stone-600"><span class="sr-only">呼ばれる側の</span>ブランド</label>
+        <select id="ct-target-brand" class="field"></select>
+      </div>
+
+      <div data-ct-unit-field class="order-3 hidden sm:order-none">
+        <p class="mb-1 text-xs font-medium text-stone-600"><span class="sr-only">呼ぶ側の</span>ユニット<span class="font-normal text-stone-500">(選択中のブランド別・複数選択可・いずれかに該当)</span></p>
+        <div id="ct-caller-units" class="flex flex-wrap gap-x-1.5 gap-y-2" role="group" aria-label="呼ぶ側のユニット複数選択フィルタ"></div>
+      </div>
+      <div data-ct-unit-field class="order-8 hidden sm:order-none">
+        <p class="mb-1 text-xs font-medium text-stone-600"><span class="sr-only">呼ばれる側の</span>ユニット<span class="font-normal text-stone-500">(選択中のブランド別・複数選択可・いずれかに該当)</span></p>
+        <div id="ct-target-units" class="flex flex-wrap gap-x-1.5 gap-y-2" role="group" aria-label="呼ばれる側のユニット複数選択フィルタ"></div>
+      </div>
+
+      <div class="order-4 sm:order-none">
+        <label for="ct-caller" class="mb-1 block text-xs font-medium text-stone-600"><span class="sr-only">呼ぶ側の</span>キャラクター</label>
         <select id="ct-caller" class="field"><option value="">すべて</option></select>
       </div>
-      <div>
-        <label for="ct-target" class="mb-1 block text-xs font-medium text-stone-600">呼ばれるキャラ / グループ</label>
+      <div class="order-9 sm:order-none">
+        <label for="ct-target" class="mb-1 block text-xs font-medium text-stone-600"><span class="sr-only">呼ばれる側の</span>キャラクター / グループ</label>
         <select id="ct-target" class="field"><option value="">すべて</option></select>
+      </div>
+
+      <div class="order-5 sm:order-none">
+        <label for="ct-caller-q" class="mb-1 block text-xs font-medium text-stone-600">呼ぶ側キーワード</label>
+        <input id="ct-caller-q" type="search" class="field" placeholder="キャラ名・読み・ユニット名など" autocomplete="off" />
+      </div>
+      <div class="order-10 sm:order-none">
+        <label for="ct-target-q" class="mb-1 block text-xs font-medium text-stone-600">呼ばれる側キーワード</label>
+        <input id="ct-target-q" type="search" class="field" placeholder="キャラ名・グループ名・読み・ユニット名など" autocomplete="off" />
       </div>
     </div>
 
     <div id="ct-patterns-wrap" class="hidden">
-     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <div id="ct-call-pattern-wrap" class="hidden">
-        <label for="ct-call-pattern" class="mb-1 block text-xs font-medium text-stone-600">呼称パターン</label>
-        <select id="ct-call-pattern" class="field"><option value="">すべて</option></select>
-      </div>
-      <div id="ct-honorific-pattern-wrap" class="hidden">
-        <label for="ct-honorific-pattern" class="mb-1 block text-xs font-medium text-stone-600">敬称パターン</label>
-        <select id="ct-honorific-pattern" class="field"><option value="">すべて</option></select>
-      </div>
-     </div>
-    </div>
-
-    <div id="ct-units-wrap" class="hidden">
-      <div class="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p class="text-xs font-medium text-stone-600">ユニット(複数選択可・いずれかに該当)</p>
-        <div class="flex items-center gap-1.5">
-          <label for="ct-unit-role" class="text-xs font-medium text-stone-600">対象</label>
-          <select id="ct-unit-role" class="field !w-auto !py-1 !text-xs">
-            <option value="">呼ぶ側・呼ばれる側どちらか</option>
-            <option value="caller">呼ぶ側のユニット</option>
-            <option value="target">呼ばれる側のユニット</option>
-          </select>
+      <p class="mb-2 rounded-md bg-stone-100 px-2.5 py-1 text-xs font-bold text-stone-700">呼称<span class="ml-1 font-normal text-stone-500">(「呼称キーワード」は上の検索欄)</span></p>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div id="ct-call-pattern-wrap" class="hidden">
+          <label for="ct-call-pattern" class="mb-1 block text-xs font-medium text-stone-600">呼称パターン</label>
+          <select id="ct-call-pattern" class="field"><option value="">すべて</option></select>
+        </div>
+        <div id="ct-honorific-pattern-wrap" class="hidden">
+          <label for="ct-honorific-pattern" class="mb-1 block text-xs font-medium text-stone-600">敬称パターン</label>
+          <select id="ct-honorific-pattern" class="field"><option value="">すべて</option></select>
         </div>
       </div>
-      <div id="ct-units" class="flex flex-wrap gap-1.5" role="group" aria-label="ユニット複数選択フィルタ"></div>
     </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 text-sm">

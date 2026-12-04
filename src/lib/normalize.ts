@@ -166,6 +166,7 @@ function normalizeCharacters(raw: unknown): CallTableCharacter[] {
       const type = str(r.type);
       const callPattern = str(pickField(r, ['callPattern', '呼称パターン']));
       const honorificPattern = str(pickField(r, ['honorificPattern', '敬称パターン']));
+      const reading = str(pickField(r, ['reading', '読み', 'kana', 'yomi']));
       const rawAge = toFiniteNum(r.age);
       return {
         id: str(r.id),
@@ -174,6 +175,7 @@ function normalizeCharacters(raw: unknown): CallTableCharacter[] {
         age: rawAge !== null && rawAge > 0 ? rawAge : null,
         ...(ageLabel ? { ageLabel } : {}),
         ...(type ? { type } : {}),
+        ...(reading ? { reading } : {}),
         ...(thumb ? { thumb } : {}),
         ...(callPattern ? { callPattern } : {}),
         ...(honorificPattern ? { honorificPattern } : {}),

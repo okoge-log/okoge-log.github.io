@@ -35,6 +35,7 @@ const CALLTABLE_CHAR_COLS = {
   AGE: '年齢',
   AGE_LABEL: '年齢（特殊表記）',
   TYPE: 'キャラクタータイプ',
+  READING: '読み',
   BRAND_IDS: 'ブランドID',
   UNIT_IDS: 'ユニットID',
   THUMB_FILE: 'サムネイル（ファイル名）',
@@ -254,6 +255,7 @@ function buildCallTablePayload_() {
       const thumb = thumbBase && thumbFile ? thumbBase + '/' + thumbFile : '';
       const ageLabel = ctStr_(r[CALLTABLE_CHAR_COLS.AGE_LABEL]);
       const type = ctStr_(r[CALLTABLE_CHAR_COLS.TYPE]);
+      const reading = ctStr_(r[CALLTABLE_CHAR_COLS.READING]);
       const rawAge = ctNum_(r[CALLTABLE_CHAR_COLS.AGE]);
       const item = {
         id: ctStr_(r[CALLTABLE_CHAR_COLS.ID]),
@@ -266,6 +268,7 @@ function buildCallTablePayload_() {
       };
       if (ageLabel) item.ageLabel = ageLabel;
       if (type) item.type = type;
+      if (reading) item.reading = reading;
       return item;
     })
     .filter(function (c) {
