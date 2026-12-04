@@ -1,5 +1,8 @@
 import { createMediaHandler } from 'next-tinacms-s3/dist/handlers.js';
 
+/** Tina のメディアとして扱う R2 のプレフィックス (npm run img の保存先 blog/ と同じ) */
+export const MEDIA_ROOT = 'blog';
+
 export interface R2MediaEnv {
   R2_ACCOUNT_ID?: string;
   R2_ACCESS_KEY_ID?: string;
@@ -14,7 +17,7 @@ export interface R2MediaOptions {
   env: R2MediaEnv;
   /** バケット内でこのプレフィックス配下だけを Tina のメディアとして扱う */
   mediaRoot?: string;
-  /** 認可。ローカル編集では true、本番では TinaCloud のトークン検証などに差し替える */
+  /** 認可。dev ルートはローカル編集のみ許可、本番 (Pages Functions) は TinaCloud のトークン検証 */
   authorized: (request: Request) => boolean | Promise<boolean>;
 }
 

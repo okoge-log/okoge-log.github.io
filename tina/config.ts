@@ -76,11 +76,20 @@ const metaFields: Collection['fields'] = [
   { type: 'image', name: 'thumbnail', label: 'サムネイル画像' },
 ];
 
+// 本番は TinaCloud (tinacms build)。clientId / branch は管理画面 (ブラウザ) にも埋め込まれるため、
+// TinaCMS が管理画面に渡す接頭辞 (NEXT_PUBLIC_ / TINA_PUBLIC_) の変数だけを使う。
+// TINA_TOKEN (読み取り専用トークン) はビルド時だけ使われ、管理画面には出ない。
+// ローカル編集 (npm run tina:dev) はローカルモードで動くため、これらは未設定でよい。
+const branch = process.env.NEXT_PUBLIC_TINA_BRANCH || process.env.HEAD || 'main';
+
 export default defineConfig({
-  // ローカル編集 (tinacms dev) 専用の試作。TinaCloud / セルフホストのバックエンドは未接続。
+  branch,
+  clientId: process.env.NEXT_PUBLIC_TINA_CLIENT_ID,
+  token: process.env.TINA_TOKEN,
   build: { outputFolder: 'admin', publicFolder: 'public' },
   media: {
-    // Cloudflare R2 (S3 互換)。サーバー側は tina/media/ (Astro の /api/s3/* ルート) が担当する。
+    // Cloudflare R2 (S3 互換)。サーバー側は、本番が functions/api/s3/[[media]].ts (Cloudflare Pages Functions、
+    // TinaCloud 認証つき)、ローカル編集が tina/media/s3-route.ts (Astro 開発サーバー) の /api/s3/*。
     loadCustomStore: async () => {
       const pack = await import('next-tinacms-s3');
       return pack.TinaCloudS3MediaStore;

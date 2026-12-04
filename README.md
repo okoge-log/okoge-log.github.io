@@ -395,12 +395,14 @@ git add -A && git commit -m "語録まとめを更新" && git push
 
 `.pages.yml` は `.md` 記事を対象にしています(`.mdx` は直接編集してください)。
 
-## TinaCMS の試作(ローカルのみ・本番未接続)
+## TinaCMS の試作(ローカル編集)
+
+本番 (TinaCloud + Cloudflare Pages) の接続は、下の「[本番セットアップ](#本番セットアップ-tinacloud--cloudflare-pages)」を参照してください。ここはローカルで編集画面を試す手順です。
 
 1. `.env` に `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` / `PUBLIC_R2_BASE_URL` を設定します(値はコミットしない)。
 2. `npm run tina:dev` を実行し、`http://localhost:4321/admin/index.html` を開きます。
 3. 「ブログ記事 (Tina 用 / MDX)」から `src/content/blog/tina/*.mdx` を作成・編集します。目次は `toc`、独自ブロックは `Figure` / `ImageRow` / `Details` / `Big` です。
-4. 画像は `/api/s3/*`(`tina/media/`)経由で R2 にアップロードされます。このルートは dev 時のみ有効で、静的ビルドには含まれません。
+4. 画像は `/api/s3/*`(`tina/media/s3-route.ts`)経由で R2 にアップロードされます。このルートは `npm run tina:dev` のときだけ有効で、静的ビルドには含まれません(本番は `functions/api/s3/[[media]].ts`)。
 
 「既存ブログ記事 (.md)」は閲覧確認用です。Tina で保存すると `pubDate` の形式と箇条書き記号が書き換わるため、保存しないでください。
 
@@ -446,6 +448,82 @@ e は、ブラウザ(Tina の管理画面)が署名付き URL へ直接 PUT す�
 3. 反映まで数十秒かかることがあります。`npm run r2:check` を再実行して e が OK になることを確認します。
 
 メモ: Tina の画像アップロード(`next-tinacms-s3`)がブラウザから送るのは `Content-Type` ヘッダだけなので、`AllowedHeaders` は `Content-Type` で足ります。ダッシュボードの入力形式(上の配列)や、S3 API / wrangler で設定する場合の形式(`{"CORSRules": [...]}`)は、実際の R2 では未確認です。ダッシュボードの案内に合わせてください。
+
+## 本番セットアップ (TinaCloud + Cloudflare Pages)
+
+編集者 1 人の想定で、TinaCloud の無料プランを使います。記事は GitHub 上の Markdown / MDX、画像は R2 に保存します。ブラウザや手元で行う手順は次のとおりです(値はコミットしない。ここには項目名だけを書きます)。
+
+### 全体の構成
+
+| 役割 | どこで動くか |
+|---|---|
+| 編集画面 `/admin` | `npm run build:cf` が `public/admin` に静的 SPA を生成し、サイトと一緒に配信 |
+| 記事の読み書き | TinaCloud が、連携した GitHub リポジトリの `main` を読み書き(保存すると `main` にコミットされる) |
+| 画像のアップロード | 編集画面 → 同じオリジンの `/api/s3/*` (Cloudflare Pages Functions: `functions/api/s3/[[media]].ts`) → R2 |
+| 画像 API の認可 | TinaCloud のログイン済みユーザーのトークンだけ許可 (`tina/media/tinacloud-auth.ts`)。トークン無し・不正・Client ID 未設定は 401 |
+
+編集画面と `/api/s3/*` は同じオリジンから配信する必要があります(管理画面は相対パスで呼びます)。そのため、**編集に使うのは Cloudflare Pages 側のドメイン**です。既存の GitHub Pages のデプロイ(`.github/workflows/deploy.yml`、`npm run build`)は変更しておらず、そちらには `/admin` の本番接続も `/api/s3/*` もありません。
+
+### 1. TinaCloud(ブラウザ)
+
+1. [app.tina.io](https://app.tina.io) にアカウントを作成してログインします(GitHub でのログインが簡単です)。
+2. **Create project** で、GitHub の連携を許可し、このリポジトリと `main` ブランチを選びます。
+3. プロジェクトの **Overview** で **Client ID** を控えます。
+4. **Tokens** タブで **Read Only Token** を作成して控えます(このトークンはビルド時だけ使います)。
+5. **Configuration → Site URLs** に、編集画面を開くオリジンをすべて登録します(例: `http://localhost:4321` と Cloudflare Pages のドメイン。公式ドキュメントでワイルドカードの記載あり)。登録していないオリジンではログインできません。
+6. `tina/tina-lock.json` は**コミットして `main` に push 済みであること**が必要です(TinaCloud が GitHub 上のスキーマを参照するため)(スキーマを変えたときは `npm run tina:dev` か `npx tinacms build` が更新するので、再コミットしてください)。
+
+### 2. Cloudflare Pages(ブラウザ)
+
+Cloudflare ダッシュボード → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** でこのリポジトリを選び、次を設定します。
+
+- **ビルドコマンド**: `npm run build:cf`(`tinacms build && astro build`)
+- **ビルド出力ディレクトリ**: `dist`
+- **Node バージョン**: ビルドに Node 22 以上が必要なので、環境変数 `NODE_VERSION` で指定します。
+- **Settings → Variables and Secrets** に次の項目を登録します(ビルドと Functions の両方で使うため、Production(必要ならプレビューも)に登録)。値を書くのは Cloudflare の画面だけです。
+
+| 項目名 | 用途 | 秘匿 |
+|---|---|---|
+| `NEXT_PUBLIC_TINA_CLIENT_ID` | TinaCloud の Client ID。管理画面に埋め込まれ、画像 API の認可にも使う | 公開可 |
+| `TINA_TOKEN` | TinaCloud の Read Only Token。ビルド時だけ使う | Secret |
+| `NEXT_PUBLIC_TINA_BRANCH` | Tina が読み書きするブランチ。未設定なら `main` | 公開可 |
+| `R2_ACCOUNT_ID` / `R2_BUCKET` | 画像 API (Functions) が R2 に接続する | 公開可 |
+| `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | 同上 | Secret |
+| `PUBLIC_R2_BASE_URL` | アップロードした画像の公開 URL の接頭辞(ビルドにも使用) | 公開可 |
+| `SITE_URL` | サイトの URL。未設定だと `https://okoge-log.github.io` になるため、Cloudflare のドメインで公開するときに設定(`BASE_PATH` は未設定のまま) | 公開可 |
+| `NODE_VERSION` | Node 22 以上(例: `22`) | 公開可 |
+
+- **Settings → Functions → Compatibility flags** に `nodejs_compat` を **Production と Preview の両方**で追加します。これが無いと画像 API が起動しません(AWS SDK が `node:` モジュールを使うため。`wrangler pages dev` で、無しだと起動失敗・有りだと動作を確認)。
+- リポジトリには `wrangler.toml` / `wrangler.jsonc` を置いていません。置くとダッシュボードの設定よりファイルが優先されるためです。
+
+### 3. R2 の CORS(ブラウザと手元)
+
+管理画面は署名付き URL へブラウザから直接 PUT するので、バケットの CORS に**Cloudflare Pages のドメイン**も必要です。「R2 接続確認 → CORS の設定手順」の JSON の `AllowedOrigins` に、本番のオリジン(`https://<プロジェクト名>.pages.dev` や独自ドメイン)を追加し、手元で確認します。
+
+```bash
+npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
+```
+
+### 4. 初回のビルドと動作確認
+
+1. `tina/tina-lock.json` を含めて `main` に push します(TinaCloud の索引化を待ってから 2 へ)。
+2. Cloudflare Pages でデプロイします。ビルド中の `tinacms build` が TinaCloud にスキーマを照合するため、TinaCloud 側のプロジェクト・索引が未完了だと失敗します(ログに表示されます)。
+3. `https://<Cloudflare Pages のドメイン>/admin/index.html` を開き、TinaCloud でログインします。記事の編集と、画像のアップロード・一覧・削除ができることを確認します。
+4. 画像 API は、ログイン無しの場合は 401 を返します: `curl -i https://<ドメイン>/api/s3/media`
+
+### ローカルでのビルド確認
+
+`.env` に `NEXT_PUBLIC_TINA_CLIENT_ID` / `TINA_TOKEN` を入れて `npm run build:cf` を実行すると、本番と同じ手順(TinaCloud との照合を含む)を試せます。TinaCloud と接続せずに管理画面だけ生成するときは `npx tinacms build --skip-cloud-checks` を使います。ローカルで編集する場合は、従来どおり `npm run tina:dev`(ローカルモード。TinaCloud 不要)です。
+
+### 公式ドキュメントで確認できなかった点
+
+実際の TinaCloud / Cloudflare のアカウントでは検証していません。次の点は、公開されている公式ドキュメントとローカルの検証(`wrangler pages dev` + S3 互換モック)の範囲です。
+
+- Tina の公式ドキュメントは Astro の本番を Cloudflare **Workers** で説明しており、**Pages Functions でのメディアハンドラーの記載はありません**。ここでの構成は Cloudflare 側のドキュメントと実機に近いローカル検証に基づく推定です。
+- Pages のダッシュボードの変数が `context.env` として Functions に渡ること、`nodejs_compat` のダッシュボード設定の画面名は、実環境では未確認です。
+- 認可は `@tinacms/auth` の `isAuthorized`(公式のメディアハンドラー例と同じ仕組み)を使い、`verified` の確認に加えて `enabled: false` の拒否を独自に足しています。有効なトークンでの成功は実アカウントでは未確認です。
+- 無料プランの制限(ユーザー数・プロジェクト数)は、料金ページで最新を確認してください。
+- プレビュー環境(`main` 以外のブランチのビルド)の扱いは設定していません。Tina が読み書きするブランチは `NEXT_PUBLIC_TINA_BRANCH` (未設定なら `main`) です。
 
 ## GitHub Pages への公開手順
 
