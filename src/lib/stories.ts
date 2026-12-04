@@ -153,10 +153,15 @@ export const loadSeriesClient = async () => {
 export { MEDIA_ORDER };
 export const mediaLabel = (media: string): string => media || '媒体不明';
 
+/** 外部リンクの注意書き (ストーリー詳細・シリーズ詳細で共通) */
+export const EXTERNAL_LINK_NOTICE =
+  '外部サイトへ移動します。リンク先は第三者が運営しているため、内容が変わったり、終了したりして、見られなくなることがあります。';
+export const EXTERNAL_RIGHTS_NOTICE = '動画・画像・本文などの権利は、それぞれの権利者のものです。';
+
 export const LINK_LABELS: Record<StoryLinkKind, { label: string; note: string; thirdParty: boolean }> = {
   official: { label: '公式ページ', note: '公式サイト', thirdParty: true },
-  detail: { label: 'アーカイブ詳細', note: 'アソビストア アーカイブ(公式)', thirdParty: true },
-  play: { label: '再生・閲覧', note: 'アーカイブ/YouTube などの外部サービス', thirdParty: true },
+  detail: { label: '詳細ページ', note: 'アソビストア アーカイブ(公式)', thirdParty: true },
+  play: { label: '最初から再生', note: 'アーカイブ/YouTube などの外部サービス', thirdParty: true },
   magazine: { label: '関連雑誌', note: 'アソビストア アーカイブ(公式)', thirdParty: true },
   other: { label: 'その他ページ', note: '外部サイト', thirdParty: true },
   wiki: { label: '非公式まとめ', note: '非公式のまとめサイト (第三者)', thirdParty: true },

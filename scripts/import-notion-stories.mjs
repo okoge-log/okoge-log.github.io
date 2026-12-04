@@ -5,7 +5,7 @@
  * 2つのDBは相互にリレーションで繋がっているため、1回の実行で両方を取り込む。
  *
  * 出力:
- *   src/data/stories.json        ストーリー一覧 (配列。GAS API のレスポンスと同じ形)
+ *   src/data/stories.json        ストーリーの一覧 (配列。GAS API のレスポンスと同じ形)
  *   src/data/series.json         シリーズ一覧 (配列)
  *   src/data/stories.meta.json   列の扱い一覧 (移植/派生/無視)・件数・取得日時・除外した行
  *

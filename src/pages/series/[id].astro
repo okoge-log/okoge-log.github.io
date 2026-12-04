@@ -7,7 +7,7 @@ import MangaList from '../../components/MangaList.astro';
 import { loadMangaAtBuild } from '../../lib/manga-bundled';
 import { loadCardsAtBuild } from '../../lib/cards-bundled';
 import { loadCostumesAtBuild } from '../../lib/costumes-bundled';
-import { LINK_LABELS, formatDate, hostOf, mediaLabel } from '../../lib/stories';
+import { EXTERNAL_LINK_NOTICE, LINK_LABELS, formatDate, hostOf, mediaLabel } from '../../lib/stories';
 import { compareStoriesOldest } from '../../lib/story-sort';
 import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { richText, stripLinks } from '../../lib/rich-text';
@@ -103,7 +103,7 @@ const LABEL = { wiki: '非公式まとめ(Wiki)', detail: 'アーカイブ', oth
             ))}
           </ul>
           <p class="mt-2 text-xs leading-relaxed text-stone-500">
-            外部サイトへ移動します。リンク先は第三者が運営しており、内容の変更・終了により閲覧できなくなる場合があります。
+            {EXTERNAL_LINK_NOTICE}
           </p>
         </section>
       )
@@ -115,7 +115,7 @@ const LABEL = { wiki: '非公式まとめ(Wiki)', detail: 'アーカイブ', oth
         stories.length > 0 ? (
           <>
             <StoryList stories={stories as any} limit={60} />
-            <p class="mt-2 text-sm"><a href={withBase(`/stories/?series=${entry.id}&kind=all`)}>ストーリー一覧で絞り込む &rarr;</a></p>
+            <p class="mt-2 text-sm"><a href={withBase(`/stories/?series=${entry.id}&kind=all`)}>ストーリーの一覧で絞り込む &rarr;</a></p>
           </>
         ) : (
           <p class="text-sm text-stone-500">このシリーズに登録されているストーリーはまだありません。</p>

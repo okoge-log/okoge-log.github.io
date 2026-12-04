@@ -1,8 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import StoryList from '../../components/StoryList.astro';
-import { loadCharactersAtBuild } from '../../lib/characters';
-import { LINK_LABELS, formatDate, hostOf, linksOf, mediaLabel, siblingsOf } from '../../lib/stories';
+import { loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
+import { EXTERNAL_LINK_NOTICE, EXTERNAL_RIGHTS_NOTICE, LINK_LABELS, formatDate, hostOf, linksOf, mediaLabel, siblingsOf } from '../../lib/stories';
 import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { compareStoriesOldest } from '../../lib/story-sort';
 import { richText, stripLinks } from '../../lib/rich-text';
@@ -11,25 +11,29 @@ import { withBase } from '../../lib/url';
 import { categoryStyle } from '../../lib/category-color';
 
 export async function getStaticPaths() {
-  const [stories, series, characters] = await Promise.all([loadStoriesAtBuild(), loadSeriesAtBuild(), loadCharactersAtBuild()]);
+  const [stories, series, characters, units] = await Promise.all([loadStoriesAtBuild(), loadSeriesAtBuild(), loadCharactersAtBuild(), loadUnitsAtBuild()]);
   const storyById = new Map(stories.map((s) => [s.id, s]));
   const seriesById = new Map(series.map((s) => [s.id, s]));
   const charId = new Map(characters.map((c) => [c.name, c.id]));
-  return stories.map((entry) => ({ params: { id: entry.id }, props: { entry, series, seriesById, storyById, charId } }));
+  const unitId = new Map(units.map((u) => [u.name, u.id]));
+  return stories.map((entry) => ({ params: { id: entry.id }, props: { entry, series, seriesById, storyById, charId, unitId } }));
 }
 
-const { entry, series, seriesById, storyById, charId } = Astro.props;
+const { entry, series, seriesById, storyById, charId, unitId } = Astro.props;
 const links = linksOf(entry, seriesById);
 const siblings = siblingsOf(entry, series, storyById).sort(compareStoriesOldest);
 const related = entry.relatedIds.map((id) => storyById.get(id)).filter((s) => !!s);
 const entrySeries = entry.seriesIds.map((id) => seriesById.get(id)).filter((s) => !!s);
 const description = stripLinks(entry.synopsis).replace(/\s+/g, ' ').slice(0, 120) || `${entry.name} (${mediaLabel(entry.media)})`;
 const storyFilter = (key: string, value: string) => withBase(`/stories/?${key}=${encodeURIComponent(value)}`);
+/** キャラ・ユニットのチップの行き先はプロフィール(詳細)ページ。ページが無い名前だけ従来どおりストーリーの一覧の絞り込みにする */
+const characterHref = (name: string) => (charId.get(name) ? withBase(`/characters/${encodeURIComponent(charId.get(name)!)}/`) : storyFilter('character', name));
+const unitHref = (name: string) => (unitId.get(name) ? withBase(`/units/${encodeURIComponent(unitId.get(name)!)}/`) : storyFilter('unit', name));
 ---
 
 <BaseLayout title={entry.name} description={description}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/stories/')} id="s-back">&larr; ストーリー一覧へ戻る</a></p>
+    <p class="mb-4 text-sm"><a href={withBase('/stories/')} id="s-back">&larr; ストーリーの一覧へ戻る</a></p>
 
     <header class="mb-8">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
@@ -51,7 +55,14 @@ const storyFilter = (key: string, value: string) => withBase(`/stories/?${key}=$
         )
       }
       {entry.synopsis && <p class="mt-4 whitespace-pre-line leading-relaxed text-stone-700" set:html={richText(entry.synopsis)} />}
-      {entry.note && <p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-stone-600" set:html={richText(entry.note)} />}
+      {
+        entry.note && (
+          <section class="mt-5" aria-labelledby="note-heading">
+            <h2 id="note-heading" class="mb-1 text-sm font-bold text-stone-700">備考 & 解説</h2>
+            <p class="whitespace-pre-line text-sm leading-relaxed text-stone-600" set:html={richText(entry.note)} />
+          </section>
+        )
+      }
     </header>
 
     <dl class="card mb-8 grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">
@@ -74,19 +85,16 @@ const storyFilter = (key: string, value: string) => withBase(`/stories/?${key}=$
       {
         entry.characters.length > 0 && (
           <div class="sm:col-span-2">
-            <dt class="mb-1 text-xs font-medium text-stone-500">登場キャラクター<span class="ml-1 font-normal">(タップでそのキャラのストーリー一覧)</span></dt>
+            <dt class="mb-1 text-xs font-medium text-stone-500">登場キャラクター<span class="ml-1 font-normal">(タップでプロフィール)</span></dt>
             <dd>
               <ul class="flex flex-wrap gap-1.5">
                 {entry.characters.map((name) => (
                   <li class="inline-flex items-center gap-1">
-                    <a href={storyFilter('character', name)} class="chip gap-1.5 !pl-1.5 no-underline">
+                    <a href={characterHref(name)} class="chip gap-1.5 !pl-1.5 no-underline">
                       {thumbnailByName(name) && <img src={thumbnailByName(name)} alt="" width="20" height="20" loading="lazy" class="h-5 w-5 rounded-full bg-white object-cover" />}
                       {name}
                       {entry.pickupCharacters.includes(name) && <span class="text-[10px] text-accent-700">ピックアップ</span>}
                     </a>
-                    {charId.get(name) && (
-                      <a href={withBase(`/characters/${encodeURIComponent(charId.get(name)!)}/`)} class="text-[11px]" aria-label={`${name}のプロフィール`}>プロフィール</a>
-                    )}
                   </li>
                 ))}
               </ul>
@@ -97,8 +105,8 @@ const storyFilter = (key: string, value: string) => withBase(`/stories/?${key}=$
       {
         entry.units.length > 0 && (
           <div>
-            <dt class="mb-1 text-xs font-medium text-stone-500">ユニット</dt>
-            <dd class="flex flex-wrap gap-1.5">{entry.units.map((u) => <a href={storyFilter('unit', u)} class="chip no-underline">{u}</a>)}</dd>
+            <dt class="mb-1 text-xs font-medium text-stone-500">登場ユニット<span class="ml-1 font-normal">(タップでプロフィール)</span></dt>
+            <dd class="flex flex-wrap gap-1.5">{entry.units.map((u) => <a href={unitHref(u)} class="chip no-underline">{u}</a>)}</dd>
           </div>
         )
       }
@@ -142,8 +150,8 @@ const storyFilter = (key: string, value: string) => withBase(`/stories/?${key}=$
             ))}
           </ul>
           <p class="mt-2 text-xs leading-relaxed text-stone-500">
-            外部サイトへ移動します。リンク先は第三者が運営しており、内容の変更・終了により閲覧できなくなる場合があります。
-            動画・画像・本文などの権利は各権利者に帰属します。
+            {EXTERNAL_LINK_NOTICE}
+            {EXTERNAL_RIGHTS_NOTICE}
           </p>
         </section>
       )
