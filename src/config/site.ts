@@ -65,11 +65,13 @@ const archiveNav: readonly NavItem[] = [
   },
   {
     label: 'ユニット',
+    icon: '/icons/unit.svg',
     href: '/units/',
     description: 'ユニットとメンバーを一覧できます。',
   },
   {
     label: 'ストーリー',
+    icon: '/icons/story.svg',
     href: '/stories/',
     description: 'ストーリー・イベントをキャラクターやシリーズ、媒体で探せます。',
   },
