@@ -117,7 +117,10 @@ import { withBase } from '../../lib/url';
   <ul id="s-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
   <p id="s-empty" class="hidden py-12 text-center text-stone-500">条件に一致するストーリーはありません。</p>
 
-  <nav id="s-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+  <div id="s-more" class="mt-8 hidden text-center [overflow-anchor:none]" aria-busy="false">
+    <p id="s-more-status" class="mb-2 text-xs text-stone-500" role="status" aria-live="polite"></p>
+    <button id="s-more-btn" type="button" class="btn-outline">さらに表示</button>
+  </div>
 
   <dialog
     id="s-dialog"
@@ -135,7 +138,7 @@ import { withBase } from '../../lib/url';
     </div>
   </dialog>
 
-  <p class="mt-10 text-xs leading-relaxed text-stone-500" id="s-config" data-page-size={siteConfig.storiesPageSize}>
+  <p class="mt-10 text-xs leading-relaxed text-stone-500" id="s-config" data-page-size={siteConfig.storiesPageSize} data-mobile-page-size={siteConfig.storiesMobilePageSize}>
     非公式の個人まとめです。ストーリーの内容・名称・画像などの権利は各権利者に帰属します。外部サイトへのリンクは、リンク先の都合で閲覧できなくなっている場合があります。
   </p>
 </BaseLayout>

@@ -6,6 +6,7 @@ import { compareStoriesNewest, compareStoriesOldest } from '../lib/story-sort';
 import { categoryStyle, colorDot } from '../lib/category-color';
 import { detailColor, detailLabels, detailLabelOf, detailsOf, majorColor, majorNames, majorsOf } from '../lib/story-categories';
 import { YES_NO_OPTIONS, cardSynopsis, hasArchive, hasStill, matchYesNo, relatedLabel, searchText, seriesSearchWords, sortPaidTypes } from '../lib/story-search';
+import { pickCount } from '../lib/progressive-list';
 import { initStoryOpener } from './story-open';
 import { categoryClass } from '../lib/notion-colors';
 import { thumbnailByName } from '../lib/thumbnail';
@@ -117,9 +118,16 @@ export async function initStories(): Promise<void> {
 </li>`;
   };
 
+  const cfg = $('s-config').dataset;
+  const loadCount = pickCount(
+    window.matchMedia('(min-width: 640px)').matches,
+    Number(cfg.pageSize) || siteConfig.storiesPageSize,
+    Number(cfg.mobilePageSize) || siteConfig.storiesMobilePageSize,
+  );
+
   createListPage<PreparedStory>({
     items: stories,
-    pageSize: Number($('s-config').dataset.pageSize) || siteConfig.storiesPageSize,
+    pageSize: loadCount,
     haystack: (s) => searchable.get(s.id) ?? s.haystack,
     renderItem: cardHtml,
     searchEl: $<HTMLInputElement>('s-search'),
@@ -202,7 +210,13 @@ export async function initStories(): Promise<void> {
     countLabel: (m, t, info) => (m === t ? `全 ${t} 件${info}` : `${m} 件ヒット(全 ${t} 件)${info}`),
     gridEl: $('s-grid'),
     emptyEl: $('s-empty'),
-    pagerEl: $('s-pagination'),
+    progressive: {
+      initial: loadCount,
+      step: loadCount,
+      footerEl: $('s-more'),
+      statusEl: $('s-more-status'),
+      moreEl: $<HTMLButtonElement>('s-more-btn'),
+    },
     copyEl: $<HTMLButtonElement>('s-copy'),
     resetEl: $('s-reset'),
   });
