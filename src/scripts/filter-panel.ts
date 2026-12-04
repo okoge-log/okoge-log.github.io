@@ -4,7 +4,7 @@ import { $ } from './list-ui';
  * 固定表示 (sticky) の絞り込み欄を、1 つのボタンで開閉する。
  * 狭い画面 (スマホ) では結果が隠れないよう、最初は閉じておく。閉じても、開閉ボタン・適用中の条件の要約・件数は残る。
  */
-export function initFilterPanel(): void {
+export function initFilterPanel(opts: { defaultOpen?: boolean } = {}): void {
   const toggle = $<HTMLButtonElement>('s-filter-toggle');
   const body = $('s-filter-body');
   const label = $('s-filter-toggle-label');
@@ -17,6 +17,6 @@ export function initFilterPanel(): void {
     mark.innerHTML = open ? '&#9650;' : '&#9660;';
   };
 
-  set(window.matchMedia('(min-width: 640px)').matches);
+  set(opts.defaultOpen ?? window.matchMedia('(min-width: 640px)').matches);
   toggle.addEventListener('click', () => set(body.hidden));
 }

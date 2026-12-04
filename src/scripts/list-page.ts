@@ -33,6 +33,8 @@ export interface ChipFacet<T> {
   title?: string;
   /** false にすると、チップに件数を表示しない (件数 0 のチップを選べなくする挙動は変わらない) */
   showCount?: boolean;
+  /** チップに足す class (余白の調整など) */
+  chipClass?: string;
 }
 export interface HiddenFilter<T> {
   param: string;
@@ -176,7 +178,7 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
             `data-facet="${esc(f.param)}" data-value="${esc(v)}" ${disabled ? 'disabled' : ''}`,
             f.showCount === false ? label : `${label}<span class="ml-1 text-[10px] opacity-60">${n}</span>`,
             sel.has(v),
-            disabled ? 'pointer-events-none opacity-35' : '',
+            `${f.chipClass ?? ''} ${disabled ? 'pointer-events-none opacity-35' : ''}`,
           );
         })
         .join('');
