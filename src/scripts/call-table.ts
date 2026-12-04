@@ -259,7 +259,7 @@ export async function initCallTable(): Promise<void> {
   };
 
   const copyButtonHtml = (text: string): string =>
-    `<span class="group/copy relative ml-1 inline-flex align-middle"><button type="button" data-copy-text="${esc(text)}" data-copied="0" class="inline-flex h-8 w-8 select-none items-center [-webkit-touch-callout:none] justify-center rounded-md border border-stone-300 bg-white text-stone-600 hover:border-accent-500 hover:text-accent-800 focus-visible:border-accent-500 focus-visible:text-accent-800 data-[copied=1]:border-accent-500 data-[copied=1]:bg-accent-50 data-[copied=1]:text-accent-700 sm:h-7 sm:w-7" aria-label="${esc(text)} を${COPY_LABEL}"><span data-copy-icon class="inline-flex">${copyIconHtml}</span><span data-copy-tip role="tooltip" class="pointer-events-none absolute bottom-full left-0 z-30 mb-1 hidden whitespace-nowrap rounded bg-stone-900 px-2 py-1 text-[11px] font-medium leading-none text-white shadow group-hover/copy:block group-focus-within/copy:block group-data-[tip=1]/copy:block">${COPY_LABEL}</span></button></span>`;
+    `<span class="group/copy relative inline-flex align-middle"><button type="button" data-copy-text="${esc(text)}" data-copied="0" class="inline-flex h-7 w-7 select-none items-center justify-center rounded border border-transparent text-stone-500 [-webkit-touch-callout:none] hover:border-accent-500 hover:text-accent-800 focus-visible:border-accent-500 focus-visible:text-accent-800 data-[copied=1]:border-accent-500 data-[copied=1]:bg-accent-50 data-[copied=1]:text-accent-700 sm:h-6 sm:w-6" aria-label="${esc(text)} を${COPY_LABEL}"><span data-copy-icon class="inline-flex">${copyIconHtml}</span><span data-copy-tip role="tooltip" class="pointer-events-none absolute bottom-full left-0 z-30 mb-1 hidden whitespace-nowrap rounded bg-stone-900 px-2 py-1 text-[11px] font-medium leading-none text-white shadow group-hover/copy:block group-focus-within/copy:block group-data-[tip=1]/copy:block">${COPY_LABEL}</span></button></span>`;
 
   /** いま有効な呼称単位の条件 (呼称パターン・敬称パターン・キーワード) に合う呼称を、組ごとに求める */
   const matchedNames = (p: PreparedCall): Set<PreparedName> | null =>
@@ -280,47 +280,42 @@ export async function initCallTable(): Promise<void> {
         : `${faceHtml(e.target, 'h-5 w-5')}<span class="font-medium text-stone-900">${esc(e.target)}</span>`;
     const members = e.targetGroup ? (e.targetMembers ?? []) : [];
     const memberHtml = members.length
-      ? `<span class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] text-stone-600"><span class="flex shrink-0 -space-x-1.5" aria-hidden="true">${members
+      ? `<span class="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] text-stone-600"><span class="flex shrink-0 -space-x-1.5" aria-hidden="true">${members
           .slice(0, MEMBER_ICON_LIMIT)
           .map((n) => faceHtml(n, 'h-5 w-5', 'ring-1 ring-white'))
           .join('')}</span><span class="min-w-0">対象: ${esc(members.join('・'))}</span></span>`
       : '';
     const reverseHtml = p.reverse.length
-      ? `<p class="mt-1 text-[11px] leading-relaxed text-stone-600"><span class="font-medium text-stone-700">対象からの呼ばれ方</span> ${p.reverse
-          .map((r) => `<span class="mr-2 inline-block">${esc(r.name)}：<span class="font-medium text-stone-900">${esc(r.calls.join('、'))}</span></span>`)
+      ? `<p class="mt-0.5 text-[11px] leading-snug text-stone-600"><span class="font-medium text-stone-700">対象からの呼ばれ方</span> ${p.reverse
+          .map((r) => `<span class="mr-1.5 inline-block">${esc(r.name)}：<span class="font-medium text-stone-900">${esc(r.calls.join('、'))}</span></span>`)
           .join('')}</p>`
       : '';
     const matched = matchedNames(p);
+    const showCopy = toggleCopyEl.checked;
     const namesHtml = p.names
-      .map((n) => {
-        const patterns = [
-          n.callPatterns.length ? `呼称パターン: ${esc(n.callPatterns.join(' / '))}` : '',
-          n.honorificPatterns.length ? `敬称パターン: ${esc(n.honorificPatterns.join(' / '))}` : '',
-        ].filter(Boolean);
+      .map((n, i) => {
         const isHit = matched?.has(n) ?? false;
-        const stateCls = matched ? (isHit ? ' rounded-md bg-accent-50 ring-1 ring-accent-200' : ' opacity-55') : '';
+        const stateCls = matched ? (isHit ? ' rounded bg-accent-50 px-1 ring-1 ring-accent-200' : ' opacity-55') : '';
         const hitMark = isHit ? '<span class="sr-only">(条件に一致)</span>' : '';
-        const copyBtn = toggleCopyEl.checked ? copyButtonHtml(n.entry.callName) : '';
+        const name = n.entry.callName;
         const note = n.entry.note?.trim() ?? '';
-        const nameHtml = note
-          ? `<span data-note-trigger="1" data-note-title="${esc(n.entry.callName)}" data-note-body="${esc(note)}" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="ct-note-pop" class="cursor-help rounded-sm underline decoration-accent-600 decoration-dotted decoration-2 underline-offset-4 hover:text-accent-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500">${esc(n.entry.callName)}<span class="sr-only">(備考あり)</span></span>`
-          : esc(n.entry.callName);
-        return `<li class="px-1.5 py-1${stateCls}"${isHit ? ' data-hit="1"' : ''}>
-        <p class="text-base font-bold leading-snug text-accent-800" data-call-name="1">${nameHtml}${hitMark}${copyBtn}</p>
-        ${patterns.length ? `<p class="mt-0.5 text-[11px] text-stone-500">${patterns.join(' ・ ')}</p>` : ''}
-      </li>`;
+        const hasDetail = n.callPatterns.length > 0 || n.honorificPatterns.length > 0 || n.entry.priority !== undefined || note !== '';
+        const nameHtml = hasDetail
+          ? `<span data-note-trigger="1" data-note-title="${esc(name)}" data-note-call="${esc(n.callPatterns.join(' / '))}" data-note-honorific="${esc(n.honorificPatterns.join(' / '))}" data-note-priority="${n.entry.priority !== undefined ? esc(String(n.entry.priority)) : ''}" data-note-body="${esc(note)}" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="ct-note-pop" class="cursor-help rounded-sm underline decoration-accent-600 decoration-dotted decoration-2 underline-offset-4 hover:text-accent-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500">${esc(name)}<span class="sr-only">(詳細あり)</span></span>`
+          : esc(name);
+        const sep = i < p.names.length - 1 ? `<span class="${showCopy ? 'ml-0.5' : ''} mr-1 text-stone-500" aria-hidden="true">、</span>` : '';
+        return `<li class="inline-flex items-center${stateCls}"${isHit ? ' data-hit="1"' : ''}><span class="text-sm font-bold leading-6 text-accent-800" data-call-name="1">${nameHtml}${hitMark}</span>${showCopy ? copyButtonHtml(name) : ''}${sep}</li>`;
       })
       .join('');
-    const ageHtml = p.ageDiff !== '—' ? `<p class="mt-0.5 text-[11px] text-stone-500" data-age-diff="1">年齢差: ${esc(p.ageDiff)}</p>` : '';
+    const ageHtml = p.ageDiff !== '—' ? `<span class="ml-auto shrink-0 pl-2 text-[11px] leading-5 text-stone-500" data-age-diff="1">年齢差: ${esc(p.ageDiff)}</span>` : '';
     return `<li>
-  <div class="card flex h-full items-start gap-2.5 px-3 py-2.5">
+  <div class="card flex h-full items-start gap-2 px-2.5 py-1.5">
     ${faceHtml(e.caller, 'h-8 w-8', 'mt-0.5')}
     <div class="min-w-0 flex-1">
-      <p class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-stone-600"><span class="font-medium text-stone-900">${esc(e.caller)}</span><span aria-hidden="true">→</span><span class="sr-only">が呼ぶ相手:</span>${targetHtml}</p>
+      <p class="flex flex-wrap items-center gap-x-1.5 gap-y-0 text-xs leading-5 text-stone-600"><span class="font-medium text-stone-900">${esc(e.caller)}</span><span aria-hidden="true">→</span><span class="sr-only">が呼ぶ相手:</span>${targetHtml}</p>
       ${memberHtml}
-      <ul class="mt-1 -mx-1.5 ${p.names.length > 1 ? 'space-y-0.5' : ''}" aria-label="呼び方">${namesHtml}</ul>
+      <div class="flex flex-wrap items-center"><ul class="flex min-w-0 flex-wrap items-center" aria-label="呼び方(優先度順)">${namesHtml}</ul>${ageHtml}</div>
       ${reverseHtml}
-      ${ageHtml}
     </div>
   </div>
 </li>`;
@@ -480,12 +475,10 @@ export async function initCallTable(): Promise<void> {
     if (returnFocus && trigger.isConnected) trigger.focus();
   }
 
-  const renderNoteBody = (body: string): void => {
-    if (!notePopBodyEl) return;
-    notePopBodyEl.textContent = '';
-    for (const part of splitLinks(body)) {
+  const appendLinkedText = (parent: HTMLElement, text: string): void => {
+    for (const part of splitLinks(text)) {
       if (part.type === 'text') {
-        notePopBodyEl.append(document.createTextNode(part.text));
+        parent.append(document.createTextNode(part.text));
         continue;
       }
       const a = document.createElement('a');
@@ -494,7 +487,31 @@ export async function initCallTable(): Promise<void> {
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
       a.className = 'break-all text-accent-300 underline underline-offset-2 hover:text-white';
-      notePopBodyEl.append(a);
+      parent.append(a);
+    }
+  };
+
+  const renderNoteBody = (t: HTMLElement): void => {
+    if (!notePopBodyEl) return;
+    notePopBodyEl.textContent = '';
+    const rows: [string, string][] = [
+      ['呼称パターン', t.dataset.noteCall ?? ''],
+      ['敬称パターン', t.dataset.noteHonorific ?? ''],
+      ['優先度', t.dataset.notePriority ?? ''],
+      ['備考', t.dataset.noteBody ?? ''],
+    ];
+    for (const [label, value] of rows) {
+      if (!value) continue;
+      const row = document.createElement('div');
+      row.className = 'mt-1 first:mt-0';
+      const dt = document.createElement('div');
+      dt.className = 'text-[10px] font-medium text-stone-400';
+      dt.textContent = label;
+      const dd = document.createElement('div');
+      dd.className = 'whitespace-pre-wrap break-words leading-relaxed text-stone-100';
+      appendLinkedText(dd, value);
+      row.append(dt, dd);
+      notePopBodyEl.append(row);
     }
   };
 
@@ -504,8 +521,8 @@ export async function initCallTable(): Promise<void> {
     if (noteTrigger && noteTrigger !== trigger) noteTrigger.setAttribute('aria-expanded', 'false');
     if (noteTrigger !== trigger) {
       noteTrigger = trigger;
-      notePopTitleEl.textContent = `備考（${trigger.dataset.noteTitle ?? ''}）`;
-      renderNoteBody(trigger.dataset.noteBody ?? '');
+      notePopTitleEl.textContent = trigger.dataset.noteTitle ?? '';
+      renderNoteBody(trigger);
     }
     notePinned = notePinned || pin;
     trigger.setAttribute('aria-expanded', 'true');

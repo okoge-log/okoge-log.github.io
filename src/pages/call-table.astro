@@ -104,21 +104,21 @@ const iconSvg = (name: string): string =>
   <nav id="ct-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
 
   <p id="ct-config" class="mt-10 text-xs leading-relaxed text-stone-500" data-page-size={siteConfig.callTablePageSize}>
-    各カードは「呼ぶキャラ → 呼ばれるキャラ / グループ」の組で、同じ組の呼称は優先度の高い順にまとめて表示します。呼称パターン・敬称パターンやキーワードで絞り込んだときは、条件に合う呼称を強調表示します。備考のある呼称には点線の下線が付き、ホバー・フォーカス・タップで備考(URLはリンク)を表示します。年齢差のかっこ内は呼ばれる側から見た関係です。「対象からの呼ばれ方」は、呼ばれる側のキャラが呼ぶ側を何と呼ぶか(逆方向の呼称)です。
+    各カードは「呼ぶキャラ → 呼ばれるキャラ / グループ」の組で、同じ組の呼称は優先度の高い順にまとめて表示します。呼称パターン・敬称パターンやキーワードで絞り込んだときは、条件に合う呼称を強調表示します。呼称パターン・敬称パターン・優先度・備考のある呼称には点線の下線が付き、ホバー・フォーカス・タップでそれらをまとめて表示します(備考内のURLはリンク)。年齢差のかっこ内は呼ばれる側から見た関係です。「対象からの呼ばれ方」は、呼ばれる側のキャラが呼ぶ側を何と呼ぶか(逆方向の呼称)です。
   </p>
 
   <div
     id="ct-note-pop"
     role="dialog"
-    aria-label="備考・ソース"
+    aria-label="呼称の詳細"
     tabindex="-1"
     class="fixed z-50 hidden max-h-[60vh] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-xl border border-stone-700 bg-stone-900 p-3 text-xs text-white shadow-xl focus:outline-none"
   >
     <div class="mb-1 flex items-start justify-between gap-3">
-      <strong id="ct-note-pop-title" class="min-w-0 break-words font-semibold text-accent-300">備考・ソース</strong>
-      <button id="ct-note-pop-close" type="button" class="-mr-1 -mt-0.5 rounded px-1.5 py-0.5 text-stone-300 hover:bg-stone-800 hover:text-white" aria-label="備考を閉じる">×</button>
+      <strong id="ct-note-pop-title" class="min-w-0 break-words font-semibold text-accent-300"></strong>
+      <button id="ct-note-pop-close" type="button" class="-mr-1 -mt-0.5 rounded px-1.5 py-0.5 text-stone-300 hover:bg-stone-800 hover:text-white" aria-label="詳細を閉じる">×</button>
     </div>
-    <p id="ct-note-pop-body" class="whitespace-pre-wrap break-words leading-relaxed text-stone-100"></p>
+    <div id="ct-note-pop-body"></div>
   </div>
 
   <div
