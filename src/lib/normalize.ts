@@ -76,6 +76,18 @@ const toPriority = (v: unknown): number | undefined => {
   return n === null ? undefined : n;
 };
 
+const isTruthyFlag = (v: unknown): boolean => {
+  if (v === true) return true;
+  const s = str(v).toLowerCase();
+  return s === 'true' || s === '1' || s === 'yes' || s === '○' || s === '✓' || s === 'はい';
+};
+
+/** 数値のリスト。配列・数値・"0,6,14" 形式のどれでも受け付け、数値でない要素は捨てる */
+const toNumList = (v: unknown): number[] => {
+  const parts = Array.isArray(v) ? v : typeof v === 'number' ? [v] : str(v).split(/[,、，\s]+/);
+  return parts.map(toFiniteNum).filter((n): n is number => n !== null);
+};
+
 const toStringArray = (v: unknown): string[] => {
   if (Array.isArray(v)) return [...new Set(v.map(str).filter(Boolean))];
   return [...new Set(str(v).split(/[,、，\n]/).map((s) => s.trim()).filter(Boolean))];
@@ -218,6 +230,10 @@ export function normalizeCallTable(raw: unknown, charById?: Map<string, CallTabl
       const callPattern = str(pickField(r, ['callPattern', '呼称パターン']));
       const honorificPattern = str(pickField(r, ['honorificPattern', '敬称パターン']));
       const priority = toPriority(pickField(r, ['priority', '優先度']));
+      const callerIsGroup = isTruthyFlag(pickField(r, ['callerIsGroup', 'メイン：グループ単位']));
+      const otherCategoryNos = toNumList(pickField(r, ['otherCategoryNos', 'otherCategoryNo', 'その他キャラカテゴリNo']));
+      const relatedNos = toNumList(pickField(r, ['relatedNos', 'relatedNo', '関連キャラクターNo']));
+      const subNos = toNumList(pickField(r, ['subNos', 'subNo', 'サブキャラクターNo']));
       const note = str(pickField(r, ['note', '備考・ソース', '備考']));
       const isSelf =
         Boolean(r.isSelf) ||
@@ -239,6 +255,10 @@ export function normalizeCallTable(raw: unknown, charById?: Map<string, CallTabl
         ...(callPattern ? { callPattern } : {}),
         ...(honorificPattern ? { honorificPattern } : {}),
         ...(isSelf ? { isSelf: true } : {}),
+        ...(callerIsGroup ? { callerIsGroup: true } : {}),
+        ...(otherCategoryNos.length > 0 ? { otherCategoryNos } : {}),
+        ...(relatedNos.length > 0 ? { relatedNos } : {}),
+        ...(subNos.length > 0 ? { subNos } : {}),
       };
       return { entry, index };
     })

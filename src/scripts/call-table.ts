@@ -1,5 +1,6 @@
 import { siteConfig } from '../config/site';
 import sampleCallTable from '../data/call-table.sample.json';
+import { callSortKey, compareCallSortKey, type CallSortKey } from '../lib/call-table-sort';
 import { formatCallAgeDiff, normalizeCallTableDataset } from '../lib/normalize';
 import { thumbnailByName } from '../lib/thumbnail';
 import type { CallEntry, CallTableCharacter, CallTableDataset } from '../lib/types';
@@ -10,6 +11,12 @@ const GROUP_PREFIX = 'group:';
 const SAFE_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
 const MEMBER_ICON_LIMIT = 4;
 const ALL_BRANDS = 'all';
+const SORT_NO_FALLBACK_BASE = 1_000_000;
+
+/** Notion の複数選択は "a,b" の形で渡ってくるため、カンマ区切りを個別の値に分けて扱う */
+const splitPatterns = (v: string | undefined): string[] => [
+  ...new Set((v ?? '').split(/[,、，]/).map((t) => t.trim()).filter(Boolean)),
+];
 
 const defaultBrandId = (brands: { id: string; name: string; shortName?: string }[]): string =>
   brands.find((b) => /side-?m/i.test(`${b.name} ${b.shortName ?? ''}`))?.id ?? '';
@@ -17,14 +24,13 @@ const defaultBrandId = (brands: { id: string; name: string; shortName?: string }
 interface PreparedCall {
   entry: CallEntry;
   index: number;
-  callerOrder: number;
-  targetOrder: number;
+  sortKey: CallSortKey;
   isGroup: boolean;
   brandIds: string[];
   callerUnitIds: string[];
   targetUnitIds: string[];
-  callPattern: string;
-  honorificPattern: string;
+  callPatterns: string[];
+  honorificPatterns: string[];
   reverse: { name: string; calls: string[] }[];
   ageDiff: string;
   haystack: string;
@@ -109,6 +115,13 @@ export async function initCallTable(): Promise<void> {
     history.replaceState(null, '', `${location.pathname}?${q.toString()}`);
   }
 
+  // 並び順用: マスタに No が無いキャラは、データ内の出現順を No の後ろに続ける
+  const resolveSortChar = (id?: string, name?: string): { no: number | null } | undefined => {
+    const c = resolveChar(id, name);
+    if (c?.no !== null && c?.no !== undefined) return { no: c.no };
+    return name && charOrder.has(name) ? { no: SORT_NO_FALLBACK_BASE + (charOrder.get(name) as number) } : undefined;
+  };
+
   const thumbOf = (name: string): string => thumbnailByName(name, charByName.get(name)?.thumb);
 
   const prepared: PreparedCall[] = entries.map((e, index) => {
@@ -130,14 +143,13 @@ export async function initCallTable(): Promise<void> {
     return {
       entry: e,
       index,
-      callerOrder: charOrder.get(e.caller) ?? 0,
-      targetOrder: isSelf ? -1 : e.targetGroup ? 0 : (charOrder.get(e.target) ?? 0),
+      sortKey: callSortKey(e, resolveSortChar),
       isGroup: Boolean(e.targetGroup),
       brandIds,
       callerUnitIds: callerMeta?.unitIds ?? [],
       targetUnitIds: [...new Set([targetMeta, ...memberMetas].flatMap((c) => c?.unitIds ?? []))],
-      callPattern: e.callPattern || callerMeta?.callPattern || '',
-      honorificPattern: e.honorificPattern || callerMeta?.honorificPattern || '',
+      callPatterns: splitPatterns(e.callPattern || callerMeta?.callPattern),
+      honorificPatterns: splitPatterns(e.honorificPattern || callerMeta?.honorificPattern),
       reverse,
       ageDiff,
       haystack: [e.caller, e.target, e.targetGroup ?? '', ...(e.targetMembers ?? []), e.callName, e.firstPerson ?? '', e.note ?? ''].join(' '),
@@ -225,7 +237,10 @@ export async function initCallTable(): Promise<void> {
           .map((r) => `<span class="mr-2 inline-block">${esc(r.name)}：<span class="font-medium text-stone-900">${esc(r.calls.join('、'))}</span></span>`)
           .join('')}</p>`
       : '';
-    const patterns = [p.callPattern ? `呼称パターン: ${esc(p.callPattern)}` : '', p.honorificPattern ? `敬称パターン: ${esc(p.honorificPattern)}` : ''].filter(Boolean);
+    const patterns = [
+      p.callPatterns.length ? `呼称パターン: ${esc(p.callPatterns.join(' / '))}` : '',
+      p.honorificPatterns.length ? `敬称パターン: ${esc(p.honorificPatterns.join(' / '))}` : '',
+    ].filter(Boolean);
     const meta = [...patterns, p.ageDiff !== '—' ? `<span data-age-diff="1">年齢差: ${esc(p.ageDiff)}</span>` : ''].filter(Boolean);
     return `<li>
   <div class="card flex h-full items-start gap-2.5 px-3 py-2.5">
@@ -244,10 +259,10 @@ export async function initCallTable(): Promise<void> {
 
   if (brands.length > 0) brandWrapEl.classList.remove('hidden');
   if (units.length > 0) unitsWrapEl.classList.remove('hidden');
-  const patternValues = (pick: (p: PreparedCall) => string): string[] =>
-    [...new Set(prepared.map(pick).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ja'));
-  const callPatterns = patternValues((p) => p.callPattern);
-  const honorificPatterns = patternValues((p) => p.honorificPattern);
+  const patternValues = (pick: (p: PreparedCall) => string[]): string[] =>
+    [...new Set(prepared.flatMap(pick))].sort((a, b) => a.localeCompare(b, 'ja'));
+  const callPatterns = patternValues((p) => p.callPatterns);
+  const honorificPatterns = patternValues((p) => p.honorificPatterns);
   if (callPatterns.length > 0) $('ct-call-pattern-wrap').classList.remove('hidden');
   if (honorificPatterns.length > 0) $('ct-honorific-pattern-wrap').classList.remove('hidden');
   if (callPatterns.length > 0 || honorificPatterns.length > 0) $('ct-patterns-wrap').classList.remove('hidden');
@@ -267,8 +282,7 @@ export async function initCallTable(): Promise<void> {
     sorts: [
       {
         value: 'caller',
-        compare: (a, b) =>
-          a.callerOrder - b.callerOrder || Number(a.isGroup) - Number(b.isGroup) || a.targetOrder - b.targetOrder || a.index - b.index,
+        compare: (a, b) => compareCallSortKey(a.sortKey, b.sortKey) || a.index - b.index,
       },
     ],
     selects: [
@@ -298,13 +312,13 @@ export async function initCallTable(): Promise<void> {
         param: 'callPattern',
         el: $<HTMLSelectElement>('ct-call-pattern'),
         options: callPatterns.map((v) => ({ value: v, label: patternLabel(v) })),
-        test: (p, v) => p.callPattern === v,
+        test: (p, v) => p.callPatterns.includes(v),
       },
       {
         param: 'honorificPattern',
         el: $<HTMLSelectElement>('ct-honorific-pattern'),
         options: honorificPatterns.map((v) => ({ value: v, label: patternLabel(v) })),
-        test: (p, v) => p.honorificPattern === v,
+        test: (p, v) => p.honorificPatterns.includes(v),
       },
       {
         param: 'unitRole',

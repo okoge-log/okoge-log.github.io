@@ -62,6 +62,17 @@ export interface CallEntry {
   honorificPattern?: string;
   /** 一人称レコード (caller === target / callerId === targetId) */
   isSelf?: boolean;
+  /**
+   * 既定の並び順 (Notion ビュー「メイン閲覧用」の並べ替え) 用の任意フィールド。
+   * メイン/対象キャラクターNo はキャラクターマスタの `no` から引くため、ここには持たない。
+   * - callerIsGroup: 「メイン：グループ単位」(呼ぶ側が複数キャラのレコード)
+   * - otherCategoryNos: 「その他キャラカテゴリ」の並び位置 (選択肢順の数値。複数タグは先頭から)
+   * - relatedNos: 「関連キャラクターNo」 / subNos: 「サブキャラクターNo」 (複数値になり得る)
+   */
+  callerIsGroup?: boolean;
+  otherCategoryNos?: number[];
+  relatedNos?: number[];
+  subNos?: number[];
 }
 
 export interface CallTableDataset {
