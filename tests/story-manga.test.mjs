@@ -35,6 +35,19 @@ test('漫画以外の種別の表記は 1 か所の定数で、「ストーリ�
   assert.doesNotMatch(script, /'ストーリー(のみ|タグ)'|>ストーリー<|「ストーリー」/, '一覧スクリプトに種別名の直書きがない');
 });
 
+test('カードと詳細ページには、種別の見える文字バッジを出さない (種別はアイコンで示し、読み上げ用の隠しテキストだけ残す)', () => {
+  const script = read('src/scripts/stories.ts');
+  assert.doesNotMatch(script, /KIND_BADGE/);
+  assert.match(script, /KIND_SR/);
+  assert.doesNotMatch(script, /bg-sky-100 px-1\.5 py-0\.5 text-\[10px\] font-bold/, 'ストーリーカードの種別バッジ');
+  assert.doesNotMatch(script, /bg-violet-600 px-1\.5 py-0\.5 text-\[10px\] font-bold/, '漫画カードの種別バッジ');
+  assert.match(script, /class="sr-only">\$\{esc\(ENTRY_KIND_LABEL\.story\)\}/);
+  const detail = read('src/pages/manga/[id].astro');
+  assert.doesNotMatch(detail, /bg-violet-600[^"]*"[^>]*>漫画</, '漫画詳細の種別バッジ');
+  assert.match(detail, /<span class="sr-only">\{ENTRY_KIND_LABEL\.manga\}<\/span>/);
+  assert.doesNotMatch(read('src/pages/stories/[id].astro'), /ENTRY_KIND_LABEL|STORY_KIND_LABEL/, 'ストーリー詳細に種別バッジは無い');
+});
+
 test('種別の絞り込み: すべて / メイン (漫画以外) / 漫画', () => {
   assert.deepEqual(
     ENTRY_TYPES.map((t) => [t.value, t.label]),

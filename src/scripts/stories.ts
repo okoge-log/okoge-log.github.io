@@ -23,9 +23,10 @@ const MANGA_TAG_BADGE = 'inline-flex items-center rounded-full border border-vio
 /** カードのタイトル先頭に置く種別アイコンの大きさ (1行目の文字の高さに合わせる) */
 const TITLE_ICON = 'mt-[0.2rem] h-4 w-4';
 
-const KIND_BADGE: Record<EntryKind, string> = {
-  story: `<span class="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-800">${esc(ENTRY_KIND_LABEL.story)}</span>`,
-  manga: `<span class="rounded bg-violet-600 px-1.5 py-0.5 text-[10px] font-bold text-white">${esc(ENTRY_KIND_LABEL.manga)}</span>`,
+/** 種別は見た目のバッジにせず、スクリーンリーダー向けの隠しテキストだけ残す (種別はタイトル横のアイコンで見分ける) */
+const KIND_SR: Record<EntryKind, string> = {
+  story: `<span class="sr-only">${esc(ENTRY_KIND_LABEL.story)}</span>`,
+  manga: `<span class="sr-only">${esc(ENTRY_KIND_LABEL.manga)}</span>`,
 };
 
 /** 一覧の1件 (ストーリーまたは漫画)。絞り込みに使う共通の項目を持ち、元の項目は story / manga に残す */
@@ -195,7 +196,7 @@ export async function initStories(): Promise<void> {
       : '';
     return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow" data-kind="story">
   <a href="${esc(detailHref)}" data-story-open data-story-name="${esc(s.name)}" class="block flex-1 p-4 no-underline">
-    <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${KIND_BADGE.story}<span>${esc(s.date ? formatDate(s.date) : '日付不明')}</span>${media}${ep}</span>
+    <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${KIND_SR.story}<span>${esc(s.date ? formatDate(s.date) : '日付不明')}</span>${media}${ep}</span>
     <span class="mt-1 flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800">${storyIcon(s.categories, TITLE_ICON)}<span class="min-w-0">${esc(s.name)}${s.episodeNo !== null && s.isEpisode ? `<span class="ml-1 text-xs font-normal text-stone-500">第${s.episodeNo}話</span>` : ''}</span></span>
     <span class="mt-1.5 flex flex-wrap gap-1">${cats}</span>
     ${synopsis ? `<span class="mt-2 line-clamp-4 block whitespace-pre-line text-xs leading-relaxed text-stone-600">${esc(synopsis)}</span>` : ''}
@@ -219,7 +220,7 @@ export async function initStories(): Promise<void> {
     const synopsis = cardSynopsis(m.text);
     return `<li class="card group flex h-full flex-col border-l-4 !border-l-violet-400 transition hover:border-accent-300 hover:shadow" data-kind="manga">
   <a href="${esc(detailHref)}" data-story-open data-story-name="${esc(m.name)}" class="block flex-1 p-4 no-underline">
-    <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${KIND_BADGE.manga}<span>${esc(m.date ? mangaDateLabel(m.date) : '日付不明')}</span>${media}</span>
+    <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${KIND_SR.manga}<span>${esc(m.date ? mangaDateLabel(m.date) : '日付不明')}</span>${media}</span>
     <span class="mt-1 flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800">${mangaIcon(TITLE_ICON)}<span class="min-w-0">${esc(m.name)}</span></span>
     ${seriesLine.length ? `<span class="mt-1 line-clamp-2 block text-[11px] leading-snug text-stone-500">シリーズ: ${esc(seriesLine.join('、'))}</span>` : ''}
     ${badges ? `<span class="mt-1.5 flex flex-wrap gap-1">${badges}</span>` : ''}
