@@ -56,10 +56,10 @@ test('キャラ別: 登場するものだけ。ピックアップ対象は core'
   assert.deepEqual(years[0].rows.map((r) => r.seq), [1, 2]);
 });
 
-test('ユニット別: メンバーが1人でも出れば対象、全員出れば core', () => {
+test('ユニット別: メンバーのいずれかが出ていれば対象 (全員揃わなくてよい)', () => {
   const scope = { kind: 'unit', members: ['A', 'B', 'C'] };
   assert.deepEqual(scopeMatch(scope, s('1', { characters: ['A', 'B', 'C', 'D'] })), { match: true, core: true });
-  assert.deepEqual(scopeMatch(scope, s('2', { characters: ['A', 'B'] })), { match: true, core: false });
+  assert.deepEqual(scopeMatch(scope, s('2', { characters: ['A', 'B'] })), { match: true, core: true });
   assert.deepEqual(scopeMatch(scope, s('3', { characters: ['D'] })), { match: false, core: false });
   assert.deepEqual(scopeMatch({ kind: 'unit', members: [] }, s('4', { characters: ['A'] })), { match: false, core: false });
 });

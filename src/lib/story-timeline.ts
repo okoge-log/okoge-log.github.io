@@ -16,7 +16,7 @@ export interface TimelineRow<T extends TimelineStory> {
   story: T;
   /** 古い順の連番 (1 始まり。この絞り込みの中での通し番号) */
   seq: number;
-  /** その絞り込みで「中心」のストーリーか (キャラ別=ピックアップ対象 / ユニット別=メンバー全員が登場) */
+  /** その絞り込みで「中心」のストーリーか (キャラ別=ピックアップ対象。ユニット別・全体は絞り込みに合うもの全て) */
   core: boolean;
 }
 
@@ -43,8 +43,8 @@ export function scopeMatch(scope: TimelineScope, story: TimelineStory): { match:
     return { match, core: match && story.pickupCharacters.includes(scope.name) };
   }
   if (scope.kind === 'unit') {
-    const hit = scope.members.filter((n) => story.characters.includes(n)).length;
-    return { match: hit > 0, core: scope.members.length > 0 && hit === scope.members.length };
+    const hit = scope.members.filter((n) => story.characters.includes(n)).length; // メンバーのいずれかが出ていれば対象 (全員揃わなくてよい)
+    return { match: hit > 0, core: hit > 0 };
   }
   return { match: true, core: true };
 }
