@@ -13,6 +13,7 @@ import {
   visibleByBrand,
 } from '../lib/call-table-filter';
 import { groupCallEntries, hasNameWithPatterns, matchCallNames } from '../lib/call-table-group';
+import { decodeCallNameInfo, encodeCallNameInfo, isFirstPersonName, splitPatterns } from '../lib/call-table-patterns';
 import { callNameDetailRows, characterProfileRows, profileIndex, profileKey, type DetailRow } from '../lib/call-table-profile';
 import {
   DETAIL_PARAMS,
@@ -29,6 +30,7 @@ import { splitLinks } from '../lib/linkify';
 import { pickCount } from '../lib/progressive-list';
 import { callSortKey, compareCallSortKey, type CallSortKey } from '../lib/call-table-sort';
 import { formatCallAgeDiff, normalizeCallTableDataset } from '../lib/normalize';
+import { categoryClass } from '../lib/notion-colors';
 import { thumbnailByName } from '../lib/thumbnail';
 import type { CallEntry, CallTableCharacter, CallTableDataset, CharacterEntry } from '../lib/types';
 import { withBase } from '../lib/url';
@@ -40,11 +42,6 @@ const SAFE_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
 const MEMBER_ICON_LIMIT = 4;
 const SORT_NO_FALLBACK_BASE = 1_000_000;
 
-/** Notion の複数選択は "a,b" の形で渡ってくるため、カンマ区切りを個別の値に分けて扱う */
-const splitPatterns = (v: string | undefined): string[] => [
-  ...new Set((v ?? '').split(/[,、，]/).map((t) => t.trim()).filter(Boolean)),
-];
-
 const defaultBrandId = (brands: { id: string; name: string; shortName?: string }[]): string =>
   brands.find((b) => /side-?m/i.test(`${b.name} ${b.shortName ?? ''}`))?.id ?? '';
 
@@ -53,6 +50,9 @@ interface PreparedName {
   entry: CallEntry;
   callPatterns: string[];
   honorificPatterns: string[];
+  firstPersonPatterns: string[];
+  /** 一人称の呼称 (ポップアップには一人称パターンだけを出す) */
+  isFirstPerson: boolean;
   haystack: string;
 }
 
@@ -208,12 +208,17 @@ export async function initCallTable(): Promise<void> {
     const callerUnitIds = unitIdsOf(callerChars);
     const targetUnitIds = unitIdsOf(targetSide);
     const targetNames = e.targetGroup ? (e.targetMembers ?? []) : isSelf ? [e.caller] : [e.target];
-    const names: PreparedName[] = members.map(({ entry: m }) => ({
-      entry: m,
-      callPatterns: splitPatterns(m.callPattern || callerMeta?.callPattern),
-      honorificPatterns: splitPatterns(m.honorificPattern || callerMeta?.honorificPattern),
-      haystack: [m.callName, m.firstPerson ?? '', m.note ?? ''].join(' '),
-    }));
+    const names: PreparedName[] = members.map(({ entry: m }) => {
+      const callPatterns = splitPatterns(m.callPattern || callerMeta?.callPattern);
+      return {
+        entry: m,
+        callPatterns,
+        honorificPatterns: splitPatterns(m.honorificPattern || callerMeta?.honorificPattern),
+        firstPersonPatterns: splitPatterns(m.firstPersonPattern),
+        isFirstPerson: isFirstPersonName({ isSelf: m.isSelf, callPatterns }),
+        haystack: [m.callName, m.firstPerson ?? '', m.note ?? ''].join(' '),
+      };
+    });
     // 並び順は組の中で最も前に来る呼称のキーを使う (絞り込みで変わらない)
     const sortKey = members
       .map(({ entry: m }) => callSortKey(m, resolveSortChar))
@@ -371,7 +376,7 @@ export async function initCallTable(): Promise<void> {
         const hitMark = isHit ? '<span class="sr-only">(条件に一致)</span>' : '';
         const name = n.entry.callName;
         const note = n.entry.note?.trim() ?? '';
-        const nameHtml = `<span data-note-trigger="1" data-pop-kind="call" data-note-title="${esc(name)}" data-note-call="${esc(n.callPatterns.join(' / '))}" data-note-honorific="${esc(n.honorificPatterns.join(' / '))}" data-note-body="${esc(note)}" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="ct-note-pop" class="cursor-help rounded-sm underline decoration-accent-600 decoration-dotted decoration-2 underline-offset-4 hover:text-accent-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500">${esc(name)}<span class="sr-only">(詳細)</span></span>`;
+        const nameHtml = `<span data-note-trigger="1" data-pop-kind="call" data-note-title="${esc(name)}" data-note-info="${esc(encodeCallNameInfo({ firstPerson: n.isFirstPerson, call: n.callPatterns, honorific: n.honorificPatterns, firstPersonPatterns: n.firstPersonPatterns }))}" data-note-body="${esc(note)}" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="ct-note-pop" class="cursor-help rounded-sm underline decoration-accent-600 decoration-dotted decoration-2 underline-offset-4 hover:text-accent-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500">${esc(name)}<span class="sr-only">(詳細)</span></span>`;
         const sep = i < p.names.length - 1 ? `<span class="${showCopy ? 'ml-0.5' : ''} mr-1 text-stone-500" aria-hidden="true">、</span>` : '';
         return `<li class="inline-flex items-center${stateCls}"${isHit ? ' data-hit="1"' : ''}><span class="text-sm font-bold leading-6 text-accent-800" data-call-name="1">${nameHtml}${hitMark}</span>${showCopy ? copyButtonHtml(name) : ''}${sep}</li>`;
       })
@@ -821,7 +826,18 @@ export async function initCallTable(): Promise<void> {
       dt.textContent = r.label;
       const dd = document.createElement('div');
       dd.className = 'whitespace-pre-wrap break-words leading-relaxed text-stone-100';
-      if (r.linked) appendLinkedText(dd, r.value);
+      if (r.chips) {
+        dd.className = 'flex flex-wrap gap-1';
+        dd.setAttribute('role', 'list');
+        dd.setAttribute('aria-label', r.label);
+        for (const chip of r.chips) {
+          const span = document.createElement('span');
+          span.setAttribute('role', 'listitem');
+          span.className = `inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] leading-none ${categoryClass(chip.color)}`;
+          span.textContent = chip.text;
+          dd.append(span);
+        }
+      } else if (r.linked) appendLinkedText(dd, r.value);
       else dd.textContent = r.value;
       row.append(dt, dd);
       notePopBodyEl.append(row);
@@ -903,13 +919,16 @@ export async function initCallTable(): Promise<void> {
       renderCharBody(t);
     } else {
       notePopTitleEl.textContent = t.dataset.noteTitle ?? '';
+      const info = decodeCallNameInfo(t.dataset.noteInfo);
       appendRows(
         callNameDetailRows({
-          callPatterns: [t.dataset.noteCall ?? ''].filter(Boolean),
-          honorificPatterns: [t.dataset.noteHonorific ?? ''].filter(Boolean),
+          callPatterns: info.call,
+          honorificPatterns: info.honorific,
+          firstPerson: info.firstPerson,
+          firstPersonPatterns: info.firstPersonPatterns,
           note: t.dataset.noteBody,
         }),
-        '呼称パターン・敬称パターン・備考は登録されていません。',
+        info.firstPerson ? '一人称パターンは登録されていません。' : '呼称パターン・敬称パターン・備考は登録されていません。',
       );
     }
     renderNoteActions(t);

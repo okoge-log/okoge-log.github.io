@@ -62,6 +62,8 @@ export interface CallEntry {
   /** 呼称パターン / 敬称パターン (絞り込み用の分類値。任意) */
   callPattern?: string;
   honorificPattern?: string;
+  /** 一人称パターン (Notion の複数選択。一人称の呼称のホバー表示用。任意) */
+  firstPersonPattern?: string;
   /** 一人称レコード (caller === target / callerId === targetId) */
   isSelf?: boolean;
   /**

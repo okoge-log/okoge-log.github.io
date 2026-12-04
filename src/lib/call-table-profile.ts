@@ -1,3 +1,4 @@
+import { patternChips, type PatternChip, type PatternKind } from './call-table-patterns.ts';
 import type { CallTableCharacter, CharacterEntry } from './types.ts';
 
 /** ポップアップに出す 1 行 (ラベルと値)。値は常にテキストとして描画する (HTML にしない) */
@@ -6,13 +7,35 @@ export interface DetailRow {
   value: string;
   /** 備考のように URL をリンクにしたい値 */
   linked?: boolean;
+  /** パターンのように、選択肢を色付きのチップで表示する値 (value は文字だけにしたときの表記) */
+  chips?: PatternChip[];
 }
 
-/** 呼称名ポップアップ: 呼称パターン・敬称パターン・備考 (あるものだけ。優先度は出さない) */
-export function callNameDetailRows(o: { callPatterns: string[]; honorificPatterns: string[]; note?: string }): DetailRow[] {
+const chipRow = (label: string, kind: PatternKind, values: string[]): DetailRow => ({
+  label,
+  value: values.join(' / '),
+  chips: patternChips(kind, values),
+});
+
+/**
+ * 呼称名ポップアップの内容 (あるものだけ。優先度は出さない)。
+ * - 一人称の呼称: 一人称パターンだけ (呼称パターン・敬称パターン・備考は出さない)
+ * - それ以外: 呼称パターン・敬称パターン・備考 (一人称パターンは出さない)
+ */
+export function callNameDetailRows(o: {
+  callPatterns: string[];
+  honorificPatterns: string[];
+  firstPerson?: boolean;
+  firstPersonPatterns?: string[];
+  note?: string;
+}): DetailRow[] {
+  if (o.firstPerson) {
+    const fp = o.firstPersonPatterns ?? [];
+    return fp.length > 0 ? [chipRow('一人称パターン', 'firstPerson', fp)] : [];
+  }
   const rows: DetailRow[] = [];
-  if (o.callPatterns.length > 0) rows.push({ label: '呼称パターン', value: o.callPatterns.join(' / ') });
-  if (o.honorificPatterns.length > 0) rows.push({ label: '敬称パターン', value: o.honorificPatterns.join(' / ') });
+  if (o.callPatterns.length > 0) rows.push(chipRow('呼称パターン', 'call', o.callPatterns));
+  if (o.honorificPatterns.length > 0) rows.push(chipRow('敬称パターン', 'honorific', o.honorificPatterns));
   const note = o.note?.trim() ?? '';
   if (note) rows.push({ label: '備考', value: note, linked: true });
   return rows;
