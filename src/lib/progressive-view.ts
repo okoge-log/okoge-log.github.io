@@ -15,6 +15,8 @@ export interface ProgressiveOptions {
   footerEl: HTMLElement;
   statusEl: HTMLElement;
   moreEl: HTMLButtonElement;
+  /** 状態表示の数え方 (既定は「件」。人・曲など、件数表示に合わせる) */
+  unit?: string;
   /** 末尾の何 px 手前で次を読み込むか (既定 400) */
   prefetchPx?: number;
 }
@@ -47,7 +49,7 @@ export function createProgressiveView(o: ProgressiveOptions, gridEl: HTMLElement
 
   function update(): void {
     const more = state.hasMore();
-    o.statusEl.textContent = loadMoreStatus(state.shown, state.total);
+    o.statusEl.textContent = loadMoreStatus(state.shown, state.total, o.unit);
     o.footerEl.classList.toggle('hidden', !more);
     o.moreEl.disabled = !more;
     o.footerEl.setAttribute('aria-busy', 'false');

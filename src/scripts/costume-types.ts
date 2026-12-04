@@ -83,7 +83,7 @@ export async function initCostumeTypes(): Promise<void> {
     countLabel: (m, t) => (m === t ? `全 ${t} 種類` : `${m} 種類ヒット(全 ${t} 件)`),
     gridEl: $('t-grid'),
     emptyEl: $('t-empty'),
-    progressive: progressiveOptions('t', Number($('t-config').dataset.pageSize) || siteConfig.costumeTypesPageSize),
+    progressive: progressiveOptions('t', Number($('t-config').dataset.pageSize) || siteConfig.costumeTypesPageSize, { unit: '種類' }),
     copyEl: $<HTMLButtonElement>('t-copy'),
     resetEl: $('t-reset'),
   });

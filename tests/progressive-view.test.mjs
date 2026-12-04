@@ -121,3 +121,14 @@ test('1回の件数は広い画面で wide、狭い画面で narrow (省略時�
   assert.equal(loadCountFor(false, 50, 30), 30);
   assert.equal(loadCountFor(false, 1), 1);
 });
+
+test('状態表示の数え方 (unit) は件数表示に合わせて変えられる', () => {
+  const statusEl = fakeEl();
+  const footerEl = fakeEl();
+  const moreEl = fakeEl();
+  globalThis.IntersectionObserver = undefined;
+  const view = createProgressiveView({ initial: 2, step: 2, unit: '人', footerEl, statusEl, moreEl }, fakeEl(), () => {});
+  view.reset(5);
+  view.update();
+  assert.match(statusEl.textContent, /^2 \/ 5 人を表示中/);
+});

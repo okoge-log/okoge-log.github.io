@@ -89,7 +89,7 @@ export async function initUnits(): Promise<void> {
 
   let currentList: PreparedUnit[] = [];
   const view = createProgressiveView(
-    progressiveOptions('u', Number($('u-config').dataset.pageSize) || siteConfig.unitsPageSize),
+    progressiveOptions('u', Number($('u-config').dataset.pageSize) || siteConfig.unitsPageSize, { unit: 'ユニット' }),
     gridEl,
     (from, to) => gridEl.insertAdjacentHTML('beforeend', currentList.slice(from, to).map(cardHtml).join('')),
   );

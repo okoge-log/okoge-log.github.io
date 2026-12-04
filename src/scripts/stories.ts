@@ -118,7 +118,7 @@ export async function initStories(): Promise<void> {
   };
 
   const cfg = $('s-config').dataset;
-  const progressive = progressiveOptions('s', Number(cfg.pageSize) || siteConfig.storiesPageSize, Number(cfg.mobilePageSize) || siteConfig.storiesMobilePageSize);
+  const progressive = progressiveOptions('s', Number(cfg.pageSize) || siteConfig.storiesPageSize, { narrow: Number(cfg.mobilePageSize) || siteConfig.storiesMobilePageSize });
 
   createListPage<PreparedStory>({
     items: stories,

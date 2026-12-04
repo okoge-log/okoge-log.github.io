@@ -28,13 +28,14 @@ export const toggleSet = (set: Set<string>, value: string): void => {
 
 /**
  * 段階的読み込みの設定を、ページ共通の末尾要素 (`${prefix}-more` / `-more-status` / `-more-btn`。ProgressiveFooter.astro) から作る。
- * 1回の件数は、広い画面が wide、狭い画面が narrow (省略時は wide の半分)。
+ * 1回の件数は、広い画面が wide、狭い画面が narrow (省略時は wide の半分)。unit は件数表示の数え方 (既定は「件」)。
  */
-export function progressiveOptions(prefix: string, wide: number, narrow?: number): ProgressiveOptions {
-  const count = loadCountFor(window.matchMedia('(min-width: 640px)').matches, wide, narrow);
+export function progressiveOptions(prefix: string, wide: number, extra: { narrow?: number; unit?: string } = {}): ProgressiveOptions {
+  const count = loadCountFor(window.matchMedia('(min-width: 640px)').matches, wide, extra.narrow);
   return {
     initial: count,
     step: count,
+    unit: extra.unit,
     footerEl: $(`${prefix}-more`),
     statusEl: $(`${prefix}-more-status`),
     moreEl: $<HTMLButtonElement>(`${prefix}-more-btn`),

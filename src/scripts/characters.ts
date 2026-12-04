@@ -278,7 +278,7 @@ export async function initCharacters(): Promise<void> {
 
   let currentList: PreparedCharacter[] = [];
   const view = createProgressiveView(
-    progressiveOptions('c', Number($('c-config').dataset.pageSize) || siteConfig.charactersPageSize),
+    progressiveOptions('c', Number($('c-config').dataset.pageSize) || siteConfig.charactersPageSize, { unit: '人' }),
     gridEl,
     (from, to) => gridEl.insertAdjacentHTML('beforeend', currentList.slice(from, to).map(cardHtml).join('')),
   );

@@ -466,7 +466,7 @@ export async function initCallTable(): Promise<void> {
   const unitsWithBrand = units.map((u) => ({ id: u.id, brandIds: effectiveUnitBrandIds(u, charMaster) }));
 
   const cfg = $('ct-config').dataset;
-  const progressive = progressiveOptions('ct', Number(cfg.pageSize) || siteConfig.callTablePageSize, Number(cfg.mobilePageSize) || siteConfig.callTableMobilePageSize);
+  const progressive = progressiveOptions('ct', Number(cfg.pageSize) || siteConfig.callTablePageSize, { narrow: Number(cfg.mobilePageSize) || siteConfig.callTableMobilePageSize });
 
   const { render, setState } = createListPage<PreparedCall>({
     items: prepared,

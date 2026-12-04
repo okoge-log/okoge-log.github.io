@@ -52,7 +52,7 @@ export async function initMusicCreators(): Promise<void> {
     countLabel: (m, t) => (m === t ? `全 ${t.toLocaleString()} 名` : `${m.toLocaleString()} 名ヒット(全 ${t.toLocaleString()} 名)`),
     gridEl: $('c-grid'),
     emptyEl: $('c-empty'),
-    progressive: progressiveOptions('c', Number(cfg.pageSize) || siteConfig.musicCreatorsPageSize),
+    progressive: progressiveOptions('c', Number(cfg.pageSize) || siteConfig.musicCreatorsPageSize, { unit: '名' }),
     copyEl: $<HTMLButtonElement>('c-copy'),
     resetEl: $('c-reset'),
   });

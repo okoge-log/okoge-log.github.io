@@ -125,7 +125,7 @@ export async function initSongs(): Promise<void> {
     countLabel: (m, t) => (m === t ? `全 ${t.toLocaleString()} 曲` : `${m.toLocaleString()} 曲ヒット(全 ${t.toLocaleString()} 曲)`),
     gridEl: $('s-grid'),
     emptyEl: $('s-empty'),
-    progressive: progressiveOptions('s', Number(cfg.pageSize) || siteConfig.songsPageSize),
+    progressive: progressiveOptions('s', Number(cfg.pageSize) || siteConfig.songsPageSize, { unit: '曲' }),
     copyEl: $<HTMLButtonElement>('s-copy'),
     resetEl: $('s-reset'),
   });
