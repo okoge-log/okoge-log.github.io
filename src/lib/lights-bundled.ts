@@ -15,7 +15,7 @@ export const lightsVersion = (): string => (lightsMeta as { fetchedAt?: string }
 export const lightItemsVersion = (): string => (lightItemsMeta as { fetchedAt?: string }).fetchedAt ?? '';
 
 export const loadLightsAtBuild = (): Promise<LightEntry[]> =>
-  loadFromApi(siteConfig.lightsApiUrl, normalizeLights, LIGHTS, 'ライト');
+  loadFromApi(siteConfig.lightsApiUrl, normalizeLights, LIGHTS, '公式コンサートライト');
 
 export const loadLightItemsAtBuild = (): Promise<LightItemEntry[]> =>
   loadFromApi(siteConfig.lightItemsApiUrl, normalizeLightItems, LIGHT_ITEMS, '個別ライト');

@@ -37,11 +37,12 @@ const { entry, type, siblings, charId, seriesList } = Astro.props;
 const q = (k: string, v: string) => withBase(`/costumes/?${k}=${encodeURIComponent(v)}`);
 const face = thumbnailByName(entry.character);
 const title = type?.name ? `${type.name} / ${entry.character || entry.name}` : entry.name;
+import { archiveOfficialTitle } from '../../config/site';
 ---
 
-<BaseLayout title={title} description={`${entry.name}の衣装・立ち絵の情報`}>
+<BaseLayout title={title} description={`${entry.name}の衣装＆立ち絵の情報`}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/costumes/')}>&larr; 衣装・立ち絵一覧へ戻る</a></p>
+    <p class="mb-4 text-sm"><a href={withBase('/costumes/')}>&larr; {archiveOfficialTitle('/costumes/')}へ戻る</a></p>
 
     <header class="mb-6">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
@@ -109,7 +110,7 @@ const title = type?.name ? `${type.name} / ${entry.character || entry.name}` : e
       }
       {entry.note && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">備考</dt><dd class="whitespace-pre-line">{entry.note}</dd></div>}
       {entry.imageCredit && <div><dt class="mb-1 text-xs font-medium text-stone-500">画像提供</dt><dd>{entry.imageCredit}</dd></div>}
-      {entry.cardIds.length > 0 && <div><dt class="mb-1 text-xs font-medium text-stone-500">関連フォト&amp;カード</dt><dd><a href={withBase(`/cards/?costume=${encodeURIComponent(entry.id)}`)}>{entry.cardIds.length}件のカードを見る</a></dd></div>}
+      {entry.cardIds.length > 0 && <div><dt class="mb-1 text-xs font-medium text-stone-500">関連フォト＆カード</dt><dd><a href={withBase(`/cards/?costume=${encodeURIComponent(entry.id)}`)}>{entry.cardIds.length}件のカードを見る</a></dd></div>}
       {
         /^https?:\/\//.test(entry.wikiUrl) && (
           <div class="sm:col-span-2">

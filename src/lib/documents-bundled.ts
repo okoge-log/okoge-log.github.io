@@ -8,4 +8,4 @@ import type { DocumentEntry } from './types';
 /** ビルド時 (Astro サーバー側) 専用。クライアントのバンドルには含めない */
 const DOCUMENTS = normalizeDocuments(documentsJson);
 export const documentsVersion = (): string => (documentsMeta as { fetchedAt?: string }).fetchedAt ?? '';
-export const loadDocumentsAtBuild = (): Promise<DocumentEntry[]> => loadFromApi(siteConfig.documentsApiUrl, normalizeDocuments, DOCUMENTS, '資料');
+export const loadDocumentsAtBuild = (): Promise<DocumentEntry[]> => loadFromApi(siteConfig.documentsApiUrl, normalizeDocuments, DOCUMENTS, '雑録');

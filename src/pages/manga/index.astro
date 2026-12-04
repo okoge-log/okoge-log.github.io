@@ -1,17 +1,17 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import { siteConfig } from '../../config/site';
+import { archiveOfficialTitle, siteConfig } from '../../config/site';
 import { mangaVersion } from '../../lib/manga-bundled';
 import { withBase } from '../../lib/url';
 ---
 
 <BaseLayout
-  title="漫画"
+  title={archiveOfficialTitle('/manga/')}
   description="モバエム・サイスタ・ポプマスなどの漫画・コミックを、媒体・作者・シリーズ・キャラクター・ユニット・場面で絞り込み、キーワード検索できます。"
 >
   <SectionHeading
-    title="漫画"
+    title={archiveOfficialTitle('/manga/')}
     lead="アイドルマスター SideM の漫画のまとめです。作品本体は公式アーカイブ(外部サイト)へのリンクで、このサイトには掲載していません。"
   />
   <p class="-mt-4 mb-6 text-sm"><a href={withBase('/manga-authors/')}>漫画作者の一覧へ &rarr;</a></p>

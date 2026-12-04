@@ -1,16 +1,16 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import { siteConfig } from '../../config/site';
+import { archiveOfficialTitle, siteConfig } from '../../config/site';
 import { withBase } from '../../lib/url';
 ---
 
 <BaseLayout
-  title="ストーリー"
+  title={archiveOfficialTitle('/stories/')}
   description="ストーリー・イベントを、キャラクター・シリーズ・媒体・カテゴリ・年などで絞り込み、キーワード検索できるリンク集です。"
 >
   <SectionHeading
-    title="ストーリー"
+    title={archiveOfficialTitle('/stories/')}
     lead="ストーリー・イベントのまとめです。キャラクターやシリーズ、媒体、カテゴリなどで絞り込めます。各ストーリーの詳細から、公式アーカイブなどの外部ページへ移動できます。"
   />
   <p class="-mt-3 mb-6 text-sm"><a href={withBase('/stories/timeline/')}>古い順の年表で見る(キャラクター別・ユニット別の履修ページ)&rarr;</a></p>

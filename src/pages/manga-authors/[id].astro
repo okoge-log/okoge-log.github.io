@@ -21,6 +21,7 @@ export async function getStaticPaths() {
 
 const { entry, charId, works } = Astro.props;
 const limit = 60;
+import { archiveOfficialTitle } from '../../config/site';
 ---
 
 <BaseLayout title={`${entry.name}(漫画作者)`} description={`${entry.name}の担当ユニット・キャラクターと漫画一覧(${works.length}作品)`}>
@@ -58,7 +59,7 @@ const limit = 60;
         works.length > 0 ? (
           <>
             <MangaList manga={works} limit={limit} />
-            <p class="mt-2 text-sm"><a href={withBase(`/manga/?author=${entry.id}`)}>漫画一覧で絞り込む{works.length > limit ? `(全${works.length}件)` : ''} &rarr;</a></p>
+            <p class="mt-2 text-sm"><a href={withBase(`/manga/?author=${entry.id}`)}>{archiveOfficialTitle('/manga/')}で絞り込む{works.length > limit ? `(全${works.length}件)` : ''} &rarr;</a></p>
           </>
         ) : (
           <p class="text-sm text-stone-500">この作者に紐づく漫画はまだありません。</p>

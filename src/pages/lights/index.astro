@@ -1,18 +1,18 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import { siteConfig } from '../../config/site';
+import { archiveOfficialTitle, siteConfig } from '../../config/site';
 import { lightItemsVersion, lightsVersion } from '../../lib/lights-bundled';
 ---
 
 <BaseLayout
-  title="公式ライト・必要電池"
-  description="SideM のライブで使われた公式ライト(コンサートライト・リングライト・バングルライト・マルチカラーライト)の必要電池一覧と、持ち出すライトからの電池集計ツールです。"
+  title={archiveOfficialTitle('/lights/')}
+  description="SideM のライブで使われた公式コンサートライト(リングライト・バングルライト・マルチカラーライトを含む)の必要電池一覧と、持ち出すライトからの電池集計ツールです。"
 >
   <div class="no-print">
   <SectionHeading
-    title="公式ライト・必要電池"
-    lead="公式ライトの必要電池(型番・個数)の確認と、ライブに持ち出すライトを選んで必要な電池の集計・持ち物リスト出力(CSV / 印刷用PNG / 印刷)ができます。"
+    title={archiveOfficialTitle('/lights/')}
+    lead="公式コンサートライトの必要電池(型番・個数)の確認と、ライブに持ち出すライトを選んで必要な電池の集計・持ち物リスト出力(CSV / 印刷用PNG / 印刷)ができます。"
   />
 
   <div role="tablist" aria-label="表示モード" class="mb-6 inline-flex flex-wrap gap-1.5 rounded-xl border border-stone-200 bg-white p-1.5 shadow-sm">

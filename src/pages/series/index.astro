@@ -1,15 +1,15 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import { siteConfig } from '../../config/site';
+import { archiveOfficialTitle, siteConfig } from '../../config/site';
 ---
 
 <BaseLayout
-  title="シリーズ"
+  title={archiveOfficialTitle('/series/')}
   description="ストーリーやイベントをまとめたシリーズを、媒体・カテゴリ・キャラクター・年などで絞り込み、キーワード検索できます。"
 >
   <SectionHeading
-    title="シリーズ"
+    title={archiveOfficialTitle('/series/')}
     lead="イベント・企画などのシリーズ一覧です。シリーズを開くと、含まれるストーリーを一覧できます。"
   />
 

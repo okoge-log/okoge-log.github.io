@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHeading from '../components/SectionHeading.astro';
+import { archiveOfficialTitle } from '../config/site';
 ---
 
-<BaseLayout title="呼称表" description="キャラクター同士の一人称・二人称・呼び方を検索・一覧できる呼称表です。">
-  <SectionHeading title="呼称表" lead="キャラクター同士の呼び方を、マトリクスまたはリストで確認できます。" />
+<BaseLayout title={archiveOfficialTitle('/call-table/')} description="キャラクター同士の一人称・二人称・呼び方を検索・一覧できるアイマス パッション呼称表です。">
+  <SectionHeading title={archiveOfficialTitle('/call-table/')} lead="キャラクター同士の呼び方を、マトリクスまたはリストで確認できます。" />
 
   <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

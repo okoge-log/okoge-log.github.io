@@ -1,17 +1,17 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import { siteConfig } from '../../config/site';
+import { archiveOfficialTitle, siteConfig } from '../../config/site';
 import { cardsVersion } from '../../lib/cards-bundled';
 import { costumesVersion } from '../../lib/costumes-bundled';
 ---
 
 <BaseLayout
-  title="フォト&カード"
-  description="フォト&カード(約8,000枚)を、レアリティ・媒体・キャラクター・ユニット・シリーズ(イベント・ガシャ)で絞り込み、キーワード検索できます。"
+  title={archiveOfficialTitle('/cards/')}
+  description="SideM フォト＆カードデータベース(約8,000枚)を、レアリティ・媒体・キャラクター・ユニット・シリーズ(イベント・ガシャ)で絞り込み、キーワード検索できます。"
 >
   <SectionHeading
-    title="フォト&カード"
+    title={archiveOfficialTitle('/cards/')}
     lead="エムステ・モバエム・サイスタ・ツアマスのカードのまとめです。画像は個人用のため公開サイトでは表示されません(情報のみ閲覧できます)。イベント・ガシャ単位で見るときは「シリーズ」ページの各シリーズから辿れます。"
   />
 

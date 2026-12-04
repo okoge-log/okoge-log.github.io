@@ -21,11 +21,12 @@ export async function getStaticPaths() {
 
 const { entry, charId, sameCategory } = Astro.props;
 const q = (k: string, v: string) => withBase(`/documents/?${k}=${encodeURIComponent(v)}`);
+import { archiveOfficialTitle } from '../../config/site';
 ---
 
-<BaseLayout title={entry.name} description={entry.text.replace(/\s+/g, ' ').slice(0, 120) || `${entry.name}の資料`}>
+<BaseLayout title={entry.name} description={entry.text.replace(/\s+/g, ' ').slice(0, 120) || `${entry.name}の雑録`}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/documents/')}>&larr; 資料一覧へ戻る</a></p>
+    <p class="mb-4 text-sm"><a href={withBase('/documents/')}>&larr; {archiveOfficialTitle('/documents/')}へ戻る</a></p>
 
     <header class="mb-6">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
@@ -83,6 +84,6 @@ const q = (k: string, v: string) => withBase(`/documents/?${k}=${encodeURICompon
 
     <CostumeGallery db="documents" id={entry.id} publicImages={entry.publicImages} alt={entry.name} />
 
-    <p class="text-xs leading-relaxed text-stone-500">非公式の個人まとめです。資料名・テキスト・画像などの権利は各権利者に帰属します。</p>
+    <p class="text-xs leading-relaxed text-stone-500">非公式の個人まとめです。雑録名・テキスト・画像などの権利は各権利者に帰属します。</p>
   </article>
 </BaseLayout>

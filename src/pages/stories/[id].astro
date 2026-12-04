@@ -29,11 +29,12 @@ const storyFilter = (key: string, value: string) => withBase(`/stories/?${key}=$
 /** キャラ・ユニットのチップの行き先はプロフィール(詳細)ページ。ページが無い名前だけ従来どおりストーリーの一覧の絞り込みにする */
 const characterHref = (name: string) => (charId.get(name) ? withBase(`/characters/${encodeURIComponent(charId.get(name)!)}/`) : storyFilter('character', name));
 const unitHref = (name: string) => (unitId.get(name) ? withBase(`/units/${encodeURIComponent(unitId.get(name)!)}/`) : storyFilter('unit', name));
+import { archiveOfficialTitle } from '../../config/site';
 ---
 
 <BaseLayout title={entry.name} description={description}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/stories/')} id="s-back">&larr; ストーリーの一覧へ戻る</a></p>
+    <p class="mb-4 text-sm"><a href={withBase('/stories/')} id="s-back">&larr; {archiveOfficialTitle('/stories/')}へ戻る</a></p>
 
     <header class="mb-8">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">

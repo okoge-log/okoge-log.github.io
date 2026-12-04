@@ -55,11 +55,12 @@ const placeholder = withBase('/images/placeholder.svg');
 const image = entry.image ? resolveImageUrl(entry.image) : '';
 const batteryText = entry.batteries.map(batteryLabel).join(' + ');
 const variantSummary = [...new Set(children.map((c) => c.variantType))];
+import { archiveOfficialTitle } from '../../config/site';
 ---
 
 <BaseLayout title={entry.name} description={`${entry.name}の必要電池: ${batteryText || '不明'}`}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/lights/')}>&larr; ライト一覧へ戻る</a></p>
+    <p class="mb-4 text-sm"><a href={withBase('/lights/')}>&larr; {archiveOfficialTitle('/lights/')}へ戻る</a></p>
 
     <header class="mb-6">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">

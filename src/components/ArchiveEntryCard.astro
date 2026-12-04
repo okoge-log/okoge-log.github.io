@@ -1,0 +1,75 @@
+---
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { NavItem } from '../config/site';
+import { withBase } from '../lib/url';
+
+interface Props {
+  item: NavItem;
+  variant?: 'hero' | 'normal' | 'sub';
+}
+
+const { item, variant = 'normal' } = Astro.props;
+
+const iconSvg = item.icon
+  ? readFileSync(join(process.cwd(), 'public', item.icon), 'utf8').replace(
+      '<svg ',
+      '<svg class="h-6 w-6 shrink-0" width="24" height="24" aria-hidden="true" focusable="false" ',
+    )
+  : undefined;
+
+const title = item.officialTitle ?? item.label;
+
+const baseCls = 'group no-underline transition hover:border-slate-500';
+const variantCls = {
+  hero: 'flex h-full flex-col justify-between rounded-xl border border-slate-300 bg-white p-6 shadow-sm hover:-translate-y-0.5 hover:shadow sm:p-8',
+  normal:
+    'flex h-full flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-2xs hover:-translate-y-0.5 hover:shadow',
+  sub: 'flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 hover:bg-white',
+}[variant];
+---
+
+<a href={withBase(item.href)} class={`${baseCls} ${variantCls}`}>
+  {
+    variant === 'sub' ? (
+      <>
+        {iconSvg && (
+          <span aria-hidden="true" class="text-slate-500 transition group-hover:text-slate-800" set:html={iconSvg} />
+        )}
+        <span class="text-sm font-bold text-slate-800 group-hover:text-slate-950">{title}</span>
+        <span aria-hidden="true" class="ml-auto text-sm text-slate-400 transition group-hover:text-slate-700">
+          &rarr;
+        </span>
+      </>
+    ) : (
+      <div>
+        {iconSvg && (
+          <span
+            aria-hidden="true"
+            class="mb-2 block h-6 w-6 text-slate-500 transition group-hover:text-slate-800"
+            set:html={iconSvg}
+          />
+        )}
+        <span
+          class:list={[
+            'flex items-center justify-between gap-2 font-bold text-slate-900 group-hover:text-slate-700',
+            variant === 'hero' ? 'text-xl sm:text-2xl' : 'text-base',
+          ]}
+        >
+          <span>{title}</span>
+          <span
+            aria-hidden="true"
+            class="text-sm text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-700"
+          >
+            &rarr;
+          </span>
+        </span>
+        {item.description && (
+          <p class:list={['mt-2 leading-relaxed text-slate-600', variant === 'hero' ? 'text-sm' : 'text-xs']}>
+            {item.description}
+          </p>
+        )}
+      </div>
+    )
+  }
+</a>

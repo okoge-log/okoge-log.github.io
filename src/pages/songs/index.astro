@@ -3,16 +3,16 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import MusicTabs from '../../components/MusicTabs.astro';
 import MusicNotice from '../../components/MusicNotice.astro';
-import { siteConfig } from '../../config/site';
+import { archiveOfficialTitle, siteConfig } from '../../config/site';
 import { albumsVersion, songsVersion } from '../../lib/music-bundled';
 ---
 
 <BaseLayout
-  title="楽曲"
+  title={archiveOfficialTitle('/songs/')}
   description="SideM の楽曲(約870曲)を、キャラクター・ユニット・シリーズ・作詞作曲編曲者で絞り込み、キーワード検索できます。"
 >
   <SectionHeading
-    title="楽曲"
+    title={archiveOfficialTitle('/songs/')}
     lead="SideM の楽曲のまとめです。キャラクター・ユニット・シリーズ・クレジットで絞り込めます。サムネイルは視聴動画・通販・公式サイトへのリンクです(歌詞とジャケットは個人用のため公開していません)。"
   />
   <MusicTabs current="songs" />

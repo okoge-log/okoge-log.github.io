@@ -156,7 +156,7 @@ npm run build
 
 **キャラクターのサムネイル**: `public/images/icons/` の公式アイコン(`01.webp`〜`54.webp`、`99.webp`)を `characters.json` の `thumbnail` として持ち、`src/lib/thumbnail.ts` 経由で各ページのキャラ表示に共通利用します。差し替えはファイルを置き換えて `npm run thumbnails`。
 
-### 衣装・立ち絵(`/costumes/`)・衣装の種類(`/costume-types/`)
+### 衣装＆立ち絵(`/costumes/`)・衣装の種類(`/costume-types/`)
 
 Notion の衣装＆立ち絵DB(1,492件)・衣装種類DB(406件)のメタデータを取り込んだ別ページです。列の扱い・公開用/個人用の判定ルール・R2 へのアップロード手順は [`docs/databases.md`](docs/databases.md) を参照してください。
 
@@ -169,7 +169,7 @@ npm run images:costumes          # 画像を全件取得して WebP 化 → 出�
 npm run build && npm run verify:private   # ビルドと「個人用画像が混入していないか」の検査
 ```
 
-### 資料(`/documents/`)
+### 雑録(`/documents/`)
 
 Notion の資料関係DB(676件。背景・設定資料・アイテム・称号・LINK画面など)を取り込んだ別ページです。列の扱い・区分(シリーズ列)の扱い・画像の見積もりは [`docs/databases.md`](docs/databases.md) を参照してください。
 
@@ -181,7 +181,7 @@ npm run images:documents:sample   # 画像を20行だけ取得して試す
 npm run images:documents          # 画像を全件取得 → 出力先 (R2 へアップロード)
 ```
 
-### フォト&カード(`/cards/`)
+### フォト＆カード(`/cards/`)
 
 Notion のフォト&カードDB(7,944件)を取り込んだページです。列の扱い・衣装との紐づけ・データサイズは [`docs/databases.md`](docs/databases.md) を参照してください。
 
@@ -205,7 +205,7 @@ npm run import:manga -- --csv <漫画DB.csv>    # 公開ビューに無い行・
 npm run images:manga                          # 画像を取得 → 出力先 (常に個人用)
 ```
 
-### ライト(`/lights/`)
+### 公式コンサートライト(`/lights/`)
 
 Notion の「SideM公式ライト・必要電池リスト」(大種別DB・37件)と、Google スプレッドシート(+GAS)で管理する個別ライトDB(ユニット別・アイドル別・属性別・その他)の2DB構成です。詳細ページでは親ライトに紐づく個別ライト一覧とキャラクター/ユニット詳細への相互リンクを表示します。スプレッドシートの列構成・GAS例・CSV取り込み手順は [`docs/databases.md`](docs/databases.md) を参照してください。
 
@@ -228,7 +228,7 @@ npm run import:light-items -- --csv <file.csv>   # 個別ライト CSV から静
 | 個人用 | **個人用バケット**(`PUBLIC_R2_PRIVATE_BASE_URL`) | 自分専用ビルドだけが持つ索引 + `PUBLIC_R2_PRIVATE_BASE_URL` | Cloudflare Access でログインした自分だけ |
 | 未配置・取得失敗・個人用で閲覧不可 | - | プレースホルダー(`public/images/placeholder.svg`) | - |
 
-フォト&カード・漫画の画像は常に個人用です。それ以外(衣装・資料)は、`src/data/image-visibility.json` で公開してよいと指定した画像だけが公開用で、**指定がなければ個人用**(安全側)です。判定ルールは [`docs/databases.md`](docs/databases.md#画像の公開用--個人用の判定ルール) を参照してください。
+フォト＆カード・漫画の画像は常に個人用です。それ以外(衣装＆立ち絵・雑録)は、`src/data/image-visibility.json` で公開してよいと指定した画像だけが公開用で、**指定がなければ個人用**(安全側)です。判定ルールは [`docs/databases.md`](docs/databases.md#画像の公開用--個人用の判定ルール) を参照してください。
 
 #### 個人用画像の置き場所とアクセス保護(Cloudflare R2 + Zero Trust Access)
 
@@ -268,7 +268,7 @@ rclone copy "${IMAGE_OUT_DIR:-image-out}/private/" r2:okoge-private/ --progress
 
 #### 個人用画像の出力先を変える(`IMAGE_OUT_DIR` / `--out`)
 
-画像の取得スクリプト(衣装・資料・カード・漫画・ライト・アルバムのジャケット)は共通で、出力先を `--out <dir>` または環境変数 `IMAGE_OUT_DIR` で変えられます(既定は `image-out/`)。**リポジトリの外**(例: `~/private-images`)に置くと、画像の総数や中身が git の作業ツリーに一切現れません。
+画像の取得スクリプト(衣装＆立ち絵・雑録・フォト＆カード・漫画・公式コンサートライト・アルバムのジャケット)は共通で、出力先を `--out <dir>` または環境変数 `IMAGE_OUT_DIR` で変えられます(既定は `image-out/`)。**リポジトリの外**(例: `~/private-images`)に置くと、画像の総数や中身が git の作業ツリーに一切現れません。
 
 ```bash
 export IMAGE_OUT_DIR=~/private-images          # public/ private/ manifest.*.json report.*.json .private-salt がここに出る

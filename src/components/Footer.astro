@@ -39,7 +39,7 @@ const year = new Date().getFullYear();
           {siteConfig.archiveNav.map((item) => (
             <li>
               <a href={withBase(item.href)} class="text-slate-600 no-underline hover:text-slate-900">
-                {item.label}
+                {item.officialTitle ?? item.label}
               </a>
             </li>
           ))}

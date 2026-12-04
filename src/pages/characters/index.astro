@@ -1,18 +1,18 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import { siteConfig } from '../../config/site';
+import { archiveOfficialTitle, siteConfig } from '../../config/site';
 import { loadCharacterMeta } from '../../lib/characters';
 
 const meta = loadCharacterMeta();
 ---
 
 <BaseLayout
-  title="キャラクター"
+  title={archiveOfficialTitle('/characters/')}
   description={`${meta.title}。キャラクターを名前・読み・ユニット・属性・誕生日などで絞り込み、キーワード検索できる個人まとめです。`}
 >
   <SectionHeading
-    title="キャラクター"
+    title={archiveOfficialTitle('/characters/')}
     lead="キャラクターのプロフィールを、五十音・ユニット・属性・誕生月・キーワードで探せます。カードを開くと詳しいプロフィールと関連情報を見られます。"
   />
 
