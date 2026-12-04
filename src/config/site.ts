@@ -41,7 +41,7 @@ const sections = {
   archive: {
     title: archiveTitle,
     badge: 'DATA ARCHIVE',
-    href: '/#archive',
+    href: '/archive/',
     lead: '作者の所管を含まない、キャラクター・ストーリー・衣装・楽曲・資料などの事実データベース群です。',
   },
 } as const;
@@ -120,11 +120,11 @@ const archiveNav: readonly NavItem[] = [
   },
 ];
 
-/** データまとめエリアとして扱う URL パス接頭辞 (サブ一覧・詳細を含む) */
-const archivePathPrefixes: readonly string[] = archiveNav.flatMap((item) => [
-  item.href,
-  ...(item.matchPrefixes ?? []),
-]);
+/** データまとめエリアとして扱う URL パス接頭辞 (入口ページ・サブ一覧・詳細を含む) */
+const archivePathPrefixes: readonly string[] = [
+  sections.archive.href,
+  ...archiveNav.flatMap((item) => [item.href, ...(item.matchPrefixes ?? [])]),
+];
 
 export const siteConfig = {
   title: siteTitle,

@@ -97,6 +97,29 @@ const metaFields: Collection['fields'] = [
   { type: 'image', name: 'thumbnail', label: 'サムネイル画像', description: imageFieldDescription },
 ];
 
+// 新着一覧へのオプトイン項目。誤字修正などで自動掲載しないよう、既存記事の既定は OFF、新規作成時のみ ON にする。
+const newsFields: Collection['fields'] = [
+  {
+    type: 'boolean',
+    name: 'showInNews',
+    label: '新着に載せる',
+    description: 'ON にするとトップページの新着一覧に掲載します (誤字修正だけの更新では OFF のままにしてください)',
+  },
+  {
+    type: 'datetime',
+    name: 'newsAt',
+    label: '新着掲載日',
+    description: '新着の並び順に使う日付です。誤字修正では書き換えないでください (未入力時は公開日を使用)',
+    ui: { dateFormat: 'YYYY-MM-DD', parse: toDateOnly },
+  },
+  {
+    type: 'string',
+    name: 'newsText',
+    label: '新着用の短い文 (任意)',
+    description: '空欄のときは記事タイトルをそのまま新着に表示します',
+  },
+];
+
 // 本番は TinaCloud (tinacms build)。clientId / branch は管理画面 (ブラウザ) にも埋め込まれるため、
 // TinaCMS が管理画面に渡す接頭辞 (NEXT_PUBLIC_ / TINA_PUBLIC_) の変数だけを使う。
 // TINA_TOKEN (読み取り専用トークン) はビルド時だけ使われ、管理画面には出ない。
@@ -124,7 +147,10 @@ export default defineConfig({
         path: 'src/content/blog/tina',
         format: 'mdx',
         ui: {
-          defaultItem: () => ({ pubDate: toDateOnly(new Date()), toc: false }),
+          defaultItem: () => {
+            const today = toDateOnly(new Date());
+            return { pubDate: today, toc: false, showInNews: true, newsAt: today };
+          },
           // 日本語タイトルだけの場合は ASCII のスラッグが空になるため、日時で補う
           filename: {
             slugify: (values) => {
@@ -144,7 +170,87 @@ export default defineConfig({
             label: '目次を表示する',
             description: '本文の見出し (h2〜h3) から自動生成します',
           },
+          ...newsFields,
           bodyField(bodyTemplates),
+        ],
+      },
+      {
+        name: 'updates',
+        label: '新着・更新履歴 (DB追加・お知らせ等)',
+        path: 'src/data/updates',
+        format: 'json',
+        ui: {
+          allowedActions: { create: false, delete: false },
+        },
+        fields: [
+          {
+            type: 'object',
+            name: 'items',
+            label: '新着項目一覧',
+            list: true,
+            ui: {
+              defaultItem: () => ({
+                showInNews: true,
+                newsAt: toDateOnly(new Date()),
+                kind: 'database',
+                scope: 'auto',
+              }),
+              itemProps: (item) => ({
+                label: `${item?.showInNews === false ? '[非表示] ' : ''}${item?.newsAt || '日付未設定'} | ${item?.newsText || item?.title || '(無題)'}`,
+              }),
+            },
+            fields: [
+              {
+                type: 'boolean',
+                name: 'showInNews',
+                label: '新着に載せる',
+                description: 'OFF にすると一覧から一時的に非表示にできます',
+              },
+              {
+                type: 'datetime',
+                name: 'newsAt',
+                label: '新着掲載日',
+                required: true,
+                ui: { dateFormat: 'YYYY-MM-DD', parse: toDateOnly },
+              },
+              {
+                type: 'string',
+                name: 'kind',
+                label: '種別',
+                required: true,
+                options: [
+                  { value: 'database', label: 'DB追加' },
+                  { value: 'quote', label: '語録追加' },
+                  { value: 'blog', label: 'ブログ記事追加' },
+                  { value: 'manual', label: '手動更新・お知らせ' },
+                ],
+              },
+              { type: 'string', name: 'title', label: 'タイトル', required: true },
+              {
+                type: 'string',
+                name: 'newsText',
+                label: '新着用の短い文 (任意)',
+                description: '空欄のときは上のタイトルをそのまま表示します',
+              },
+              {
+                type: 'string',
+                name: 'href',
+                label: 'リンク先 (任意)',
+                description: 'サイト内パス (例: /stories/ や /quotes/) または外部 URL',
+              },
+              {
+                type: 'string',
+                name: 'scope',
+                label: '表示先',
+                options: [
+                  { value: 'auto', label: '自動 (語録・記事→トップ / DB・更新→両方)' },
+                  { value: 'both', label: 'トップとアーカイブ両方' },
+                  { value: 'top', label: 'トップのみ' },
+                  { value: 'archive', label: 'アーカイブ (/archive/) のみ' },
+                ],
+              },
+            ],
+          },
         ],
       },
       {

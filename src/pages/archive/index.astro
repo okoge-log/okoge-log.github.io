@@ -1,0 +1,78 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import UpdateList from '../../components/UpdateList.astro';
+import { siteConfig } from '../../config/site';
+import { loadPageUpdates } from '../../lib/updates-loader';
+import { withBase } from '../../lib/url';
+
+const { archive } = siteConfig.sections;
+const updates = await loadPageUpdates('archive', 6);
+---
+
+<BaseLayout title={archive.title} description={archive.lead}>
+  {/* 入口ヘッダー (ダークスレート調) */}
+  <section class="overflow-hidden rounded-2xl bg-slate-900 px-6 py-9 text-white shadow-sm sm:px-10 sm:py-11">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="rounded bg-slate-700 px-2 py-0.5 text-[11px] font-semibold tracking-wider text-slate-200">
+          {archive.badge}
+        </span>
+        <span class="text-xs text-slate-400">作者の所管を含まないデータベース領域</span>
+      </div>
+      <a
+        href={withBase('/')}
+        class="text-xs text-slate-300 no-underline transition hover:text-white"
+      >
+        &larr; {siteConfig.title} トップへ戻る
+      </a>
+    </div>
+
+    <h1 class="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">{archive.title}</h1>
+    <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+      {archive.lead}検索や絞り込み・相互リンクで、各データベースを横断しながら閲覧できます。
+    </p>
+  </section>
+
+  {/* データまとめ側の新着 (統一 1 行形式) */}
+  <section class="mt-10" aria-labelledby="archive-updates-heading">
+    <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+      <h2 id="archive-updates-heading" class="text-lg font-bold text-slate-900">新着・更新情報</h2>
+      <p class="text-xs text-slate-500">DB の追加や大きな更新があったときに掲載します</p>
+    </div>
+    <UpdateList items={updates} theme="archive" emptyText="現在、掲載中の新着情報はありません。" />
+  </section>
+
+  {/* 12 DB 入口グリッド */}
+  <section class="mt-10" aria-labelledby="archive-dbs-heading">
+    <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+      <h2 id="archive-dbs-heading" class="text-lg font-bold text-slate-900">データベース一覧</h2>
+      <span class="text-xs text-slate-500">全 {siteConfig.archiveNav.length} 種</span>
+    </div>
+
+    <ul class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      {siteConfig.archiveNav.map((item) => (
+        <li>
+          <a
+            href={withBase(item.href)}
+            class="group flex h-full flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 no-underline shadow-2xs transition hover:-translate-y-0.5 hover:border-slate-500 hover:shadow"
+          >
+            <div>
+              <span class="flex items-center justify-between gap-2 text-base font-bold text-slate-900 group-hover:text-slate-700">
+                <span>{item.label}</span>
+                <span
+                  aria-hidden="true"
+                  class="text-sm text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-700"
+                >
+                  &rarr;
+                </span>
+              </span>
+              {item.description && (
+                <p class="mt-2 text-xs leading-relaxed text-slate-600">{item.description}</p>
+              )}
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</BaseLayout>

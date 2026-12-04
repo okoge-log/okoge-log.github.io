@@ -11,6 +11,12 @@ const blog = defineCollection({
     tags: z.array(z.string()).default([]),
     thumbnail: z.string().optional(),
     toc: z.boolean().default(false),
+    /** 新着一覧への掲載オプトイン。既定 false にして誤字修正などの既存更新で自動掲載されないようにする */
+    showInNews: z.boolean().default(false),
+    /** 新着に載せた日付 (YYYY-MM-DD)。未指定時は pubDate にフォールバック */
+    newsAt: z.coerce.date().optional(),
+    /** 新着一覧用の短い文 (任意)。未指定時は title を表示 */
+    newsText: z.string().optional(),
   }),
 });
 
