@@ -1,17 +1,17 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import { siteConfig } from '../../config/site';
+import { archiveOfficialTitle, siteConfig } from '../../config/site';
 import { withBase } from "../../lib/url";
 import { costumesVersion } from '../../lib/costumes-bundled';
 ---
 
 <BaseLayout
-  title="衣装＆立ち絵"
+  title={archiveOfficialTitle('/costumes/')}
   description="アイドルの衣装と立ち絵・SDキャラ・表情集のまとめを、キャラクター・ユニット・衣装の種類・媒体などで絞り込み、キーワード検索できます。"
 >
   <SectionHeading
-    title="衣装＆立ち絵"
+    title={archiveOfficialTitle('/costumes/')}
     lead="衣装ごとの立ち絵・SDキャラ・表情集の一覧です。画像は個人用のため、公開サイトでは表示されません(情報のみ閲覧できます)。"
   />
   <p class="-mt-4 mb-4 text-sm">

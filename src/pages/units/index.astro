@@ -1,15 +1,15 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import { siteConfig } from '../../config/site';
+import { archiveOfficialTitle, siteConfig } from '../../config/site';
 ---
 
 <BaseLayout
-  title="ユニット"
+  title={archiveOfficialTitle('/units/')}
   description="ユニットを名前・読み・メンバーで検索できる個人まとめです。メンバーのプロフィールにも移動できます。"
 >
   <SectionHeading
-    title="ユニット"
+    title={archiveOfficialTitle('/units/')}
     lead="ユニットを、五十音・メンバー名・キーワードで探せます。カードを開くとメンバー一覧とキャラクターのプロフィールへ移動できます。"
   />
 

@@ -1,16 +1,16 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import { siteConfig } from '../../config/site';
+import { archiveOfficialTitle, siteConfig } from '../../config/site';
 import { documentsVersion } from '../../lib/documents-bundled';
 ---
 
 <BaseLayout
-  title="雑録"
+  title={archiveOfficialTitle('/documents/')}
   description="背景・設定資料・アイテム・称号・LINK画面などの雑録を、タグ・媒体・キャラクター・ユニットで絞り込み、キーワード検索できます。"
 >
   <SectionHeading
-    title="雑録"
+    title={archiveOfficialTitle('/documents/')}
     lead="背景・設定資料やアイテム・称号などのまとめです。画像は個人用のため、公開サイトでは表示されません(情報のみ閲覧できます)。"
   />
 

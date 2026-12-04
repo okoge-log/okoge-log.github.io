@@ -11,6 +11,8 @@ export interface NavItem {
   readonly shortLabel?: string;
   readonly href: string;
   readonly description?: string;
+  /** 各ページの document title と h1 に使う正式名称 (label はタブ・フッター・入口カードなどの縮小名) */
+  readonly officialTitle?: string;
   /** public/ 配下のアイコン SVG パス (base を含まない。装飾用で currentColor 塗り) */
   readonly icon?: string;
   /** このナビ項目をアクティブ表示する追加のパス接頭辞 */
@@ -61,36 +63,42 @@ const archiveNav: readonly NavItem[] = [
     label: 'キャラクター',
     icon: '/icons/character.svg',
     href: '/characters/',
+    officialTitle: 'SideM キャラクターデータベース',
     description: 'プロフィールを五十音・ユニット・属性・誕生月などで探せます。',
   },
   {
     label: 'ユニット',
     icon: '/icons/unit.svg',
     href: '/units/',
+    officialTitle: 'SideM ユニットデータベース',
     description: 'ユニットとメンバーを一覧できます。',
   },
   {
     label: 'ストーリー',
     icon: '/icons/story.svg',
     href: '/stories/',
+    officialTitle: 'SideM ストーリーリンク集',
     description: 'ストーリー・イベントをキャラクターやシリーズ、媒体で探せます。',
   },
   {
     label: 'シリーズ',
     icon: '/icons/series.svg',
     href: '/series/',
+    officialTitle: 'SideM シリーズデータベース',
     description: 'イベント・企画ごとのシリーズと収録ストーリーを一覧できます。',
   },
   {
     label: '呼称表',
     icon: '/icons/call-table.svg',
     href: '/call-table/',
+    officialTitle: 'アイマス パッション呼称表',
     description: 'キャラクター同士の呼び方をマトリクスで一覧できます。',
   },
   {
     label: '衣装＆立ち絵',
     icon: '/icons/costume.svg',
     href: '/costumes/',
+    officialTitle: 'SideM 衣装＆立ち絵データベース',
     description: '衣装と衣装種別をキャラクターや媒体別に探せます。',
     matchPrefixes: ['/costume-types/'],
   },
@@ -98,18 +106,21 @@ const archiveNav: readonly NavItem[] = [
     label: '雑録',
     icon: '/icons/document.svg',
     href: '/documents/',
+    officialTitle: 'SideM 雑録データベース',
     description: '背景・設定資料・アイテム・称号などの雑録一覧です。',
   },
   {
     label: 'フォト＆カード',
     icon: '/icons/card.svg',
     href: '/cards/',
+    officialTitle: 'SideM フォト＆カードデータベース',
     description: 'カード情報をレアリティ・媒体・キャラクター別に探せます。',
   },
   {
     label: '漫画',
     icon: '/icons/manga.svg',
     href: '/manga/',
+    officialTitle: 'SideM 漫画データベース',
     description: 'コミック・4コマなどの収録情報を媒体・作家別に探せます。',
     matchPrefixes: ['/manga-authors/'],
   },
@@ -117,12 +128,14 @@ const archiveNav: readonly NavItem[] = [
     label: '公式コンサートライト',
     icon: '/icons/light.svg',
     href: '/lights/',
+    officialTitle: 'SideM 公式コンサートライトデータベース',
     description: '公式コンサートライトの種類・電池と持ち物リストを確認できます。',
   },
   {
     label: '楽曲',
     icon: '/icons/music.svg',
     href: '/songs/',
+    officialTitle: 'SideM 楽曲データベース',
     description: '楽曲・アルバム・クリエイター情報を横断して探せます。',
     matchPrefixes: ['/albums/', '/music-creators/'],
   },
@@ -166,6 +179,13 @@ const archivePathPrefixes: readonly string[] = [
   sections.archive.href,
   ...archiveNav.flatMap((item) => [item.href, ...(item.matchPrefixes ?? [])]),
 ];
+
+/** archiveNav の href から、そのページの正式名称 (未設定なら label) を返す */
+export const archiveOfficialTitle = (href: string): string => {
+  const item = archiveNav.find((nav) => nav.href === href);
+  if (!item) throw new Error(`archiveNav に ${href} がありません`);
+  return item.officialTitle ?? item.label;
+};
 
 export const siteConfig = {
   title: siteTitle,
