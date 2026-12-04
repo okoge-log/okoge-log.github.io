@@ -260,7 +260,7 @@ export interface SeriesEntry {
   order: number;
   /** order 列の素の値 (未設定は null) */
   orderValue: number | null;
-  /** 他DB(フォト&カード・衣装&立ち絵・漫画)への関連。短いIDで保持 (それぞれのPRで結合に使う) */
+  /** 他DB(フォト＆カード・衣装＆立ち絵・漫画)への関連。短いIDで保持 (それぞれのPRで結合に使う) */
   refs: { cards: string[]; costumes: string[]; manga: string[] };
 }
 
@@ -341,7 +341,7 @@ export interface DocumentEntry {
   publicImages: Record<string, string>;
 }
 
-/** フォト&カードDB。画像は常に個人用 (公開用のパスはデータに持たない) */
+/** フォト＆カードDB。画像は常に個人用 (公開用のパスはデータに持たない) */
 export interface CardEntry {
   id: string;
   name: string;

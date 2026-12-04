@@ -115,7 +115,7 @@ export async function initCards(): Promise<void> {
     ],
     hidden: [
       { param: 'series', test: (c, id) => c.seriesIds.includes(id), describe: (id) => `シリーズ: ${esc(seriesNameById.get(id) ?? id)}` },
-      { param: 'costume', test: (c, id) => c.costumeIds.includes(id), describe: () => '衣装・立ち絵に紐づくカード' },
+      { param: 'costume', test: (c, id) => c.costumeIds.includes(id), describe: () => '衣装＆立ち絵に紐づくカード' },
       { param: 'costumeType', test: (c, id) => c.costumeTypeIds.includes(id), describe: (id) => `衣装: ${esc(typeNameById.get(id) ?? id)}` },
     ],
     bannerEl: $('k-banner'),

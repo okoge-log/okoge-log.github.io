@@ -44,7 +44,7 @@ const sections = {
     title: archiveTitle,
     badge: 'DATA ARCHIVE',
     href: '/archive/',
-    lead: '作者の所管を含まない、キャラクター・ストーリー・衣装・楽曲・資料などの事実データベース群です。',
+    lead: '作者の所管を含まない、キャラクター・ストーリー・衣装＆立ち絵・楽曲・雑録などの事実データベース群です。',
   },
 } as const;
 
@@ -88,20 +88,20 @@ const archiveNav: readonly NavItem[] = [
     description: 'キャラクター同士の呼び方をマトリクスで一覧できます。',
   },
   {
-    label: '衣装',
+    label: '衣装＆立ち絵',
     icon: '/icons/costume.svg',
     href: '/costumes/',
     description: '衣装と衣装種別をキャラクターや媒体別に探せます。',
     matchPrefixes: ['/costume-types/'],
   },
   {
-    label: '資料',
+    label: '雑録',
     icon: '/icons/document.svg',
     href: '/documents/',
-    description: '背景・設定資料・アイテム・称号などの資料一覧です。',
+    description: '背景・設定資料・アイテム・称号などの雑録一覧です。',
   },
   {
-    label: 'カード',
+    label: 'フォト＆カード',
     icon: '/icons/card.svg',
     href: '/cards/',
     description: 'カード情報をレアリティ・媒体・キャラクター別に探せます。',
@@ -114,10 +114,10 @@ const archiveNav: readonly NavItem[] = [
     matchPrefixes: ['/manga-authors/'],
   },
   {
-    label: 'ライト',
+    label: '公式コンサートライト',
     icon: '/icons/light.svg',
     href: '/lights/',
-    description: '公式ライトの種類・電池と持ち物リストを確認できます。',
+    description: '公式コンサートライトの種類・電池と持ち物リストを確認できます。',
   },
   {
     label: '楽曲',
@@ -146,7 +146,7 @@ export interface ArchiveEntrySection {
 /**
  * アーカイブ入口 (/archive/) の DB カードの並びとグループ分け。
  * ヘッダー・フッターなどが使う archiveNav の並びとは独立している。
- * セクション 3 の資料は、漫画と同じ大きさのカードを漫画の下の行 (右列) に置く。
+ * セクション 3 の雑録は、漫画と同じ大きさのカードを漫画の下の行 (右列) に置く。
  */
 const archiveEntrySections: readonly ArchiveEntrySection[] = [
   {

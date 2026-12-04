@@ -327,7 +327,7 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
 - ユニット: キャラクターのユニットから算出(`units`)
 - 初出日: 「初出(手動入力)」があればそれ、無ければ関連シリーズの最も早い初出日で補います(1106/1492 行・衣装種類は 287/406)
 - フォト&カードDBへの関連 `cardIds`(1091行)は短IDのまま保持。フォト&カードDB移植時の結合用です
-- シリーズ詳細ページ(`/series/<id>/`)に「関連する衣装・立ち絵」を表示します(`series.refs.costumes` ではなく衣装種類の `seriesIds` から逆引き)
+- シリーズ詳細ページ(`/series/<id>/`)に「関連する衣装＆立ち絵」を表示します(`series.refs.costumes` ではなく衣装種類の `seriesIds` から逆引き)
 
 ### 一覧の標準の並び順 (`src/lib/costume-sort.ts`)
 
@@ -599,7 +599,7 @@ rclone copy "$IMAGE_OUT_DIR/private/" r2:okoge-private/ --progress
 
 - `/cards/`(一覧) / `/cards/<カードID>/`(詳細)。一覧は一覧ページを開いたときに `/data/cards.json` を遅延取得します(詳細は静的HTML)。`PUBLIC_GAS_CARDS_API_URL` を設定すればAPI優先・失敗時は静的JSONに戻ります(画像パスはデータに含みません)
 - 一覧のクエリ: `q` / `sort`(new・old・series・rarity・chara・name) / `rarity` / `media` / `character` / `unit`(複数指定はカンマ区切り) / `withImages=1`(同上) / `withCostume=1` / `withRole=1` / `series=<シリーズID>` / `costume=<立ち絵ID>` / `costumeType=<衣装種類ID>` / `page`
-- イベント・ガシャ単位の表示: シリーズ詳細ページ(`/series/<ID>/`)に「関連するフォト&カード」を追加し、`/cards/?series=<ID>` で絞り込めます。カード詳細からは所属シリーズへ、衣装の種類ページからは `/cards/?costumeType=<ID>` へ辿れます
+- イベント・ガシャ単位の表示: シリーズ詳細ページ(`/series/<ID>/`)に「関連するフォト＆カード」を追加し、`/cards/?series=<ID>` で絞り込めます。カード詳細からは所属シリーズへ、衣装の種類ページからは `/cards/?costumeType=<ID>` へ辿れます
 
 ### 外部リンク・第三者著作物
 

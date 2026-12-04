@@ -136,9 +136,9 @@ const LABEL = { wiki: '非公式まとめ(Wiki)', detail: 'アーカイブ', oth
     {
       cards.length > 0 && (
         <section class="mb-8" aria-labelledby="cards-heading">
-          <h2 id="cards-heading" class="mb-2 text-lg font-bold text-stone-900">関連するフォト&amp;カード <span class="text-sm font-normal text-stone-500">({cards.length}件)</span></h2>
+          <h2 id="cards-heading" class="mb-2 text-lg font-bold text-stone-900">関連するフォト＆カード <span class="text-sm font-normal text-stone-500">({cards.length}件)</span></h2>
           <CardList cards={cards} limit={24} />
-          <p class="mt-2 text-sm"><a href={withBase(`/cards/?series=${entry.id}`)}>カード一覧で絞り込む{cards.length > 24 ? `(全${cards.length}件)` : ''} &rarr;</a></p>
+          <p class="mt-2 text-sm"><a href={withBase(`/cards/?series=${entry.id}`)}>フォト＆カード一覧で絞り込む{cards.length > 24 ? `(全${cards.length}件)` : ''} &rarr;</a></p>
         </section>
       )
     }
@@ -146,9 +146,9 @@ const LABEL = { wiki: '非公式まとめ(Wiki)', detail: 'アーカイブ', oth
     {
       costumes.length > 0 && (
         <section class="mb-8" aria-labelledby="costumes-heading">
-          <h2 id="costumes-heading" class="mb-2 text-lg font-bold text-stone-900">関連する衣装・立ち絵 <span class="text-sm font-normal text-stone-500">({costumes.length}件)</span></h2>
+          <h2 id="costumes-heading" class="mb-2 text-lg font-bold text-stone-900">関連する衣装＆立ち絵 <span class="text-sm font-normal text-stone-500">({costumes.length}件)</span></h2>
           <CostumeList costumes={costumes} limit={24} />
-          <p class="mt-2 text-sm"><a href={withBase(`/costumes/?series=${entry.id}`)}>衣装・立ち絵一覧で絞り込む &rarr;</a></p>
+          <p class="mt-2 text-sm"><a href={withBase(`/costumes/?series=${entry.id}`)}>衣装＆立ち絵一覧で絞り込む &rarr;</a></p>
         </section>
       )
     }
