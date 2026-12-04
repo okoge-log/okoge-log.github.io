@@ -1,6 +1,7 @@
 import { siteConfig } from '../config/site';
 import sampleCallTable from '../data/call-table.sample.json';
 import { groupCallEntries, hasNameWithPatterns, matchCallNames } from '../lib/call-table-group';
+import { splitLinks } from '../lib/linkify';
 import { callSortKey, compareCallSortKey, type CallSortKey } from '../lib/call-table-sort';
 import { formatCallAgeDiff, normalizeCallTableDataset } from '../lib/normalize';
 import { thumbnailByName } from '../lib/thumbnail';
@@ -300,10 +301,13 @@ export async function initCallTable(): Promise<void> {
         const stateCls = matched ? (isHit ? ' rounded-md bg-accent-50 ring-1 ring-accent-200' : ' opacity-55') : '';
         const hitMark = isHit ? '<span class="sr-only">(条件に一致)</span>' : '';
         const copyBtn = toggleCopyEl.checked ? copyButtonHtml(n.entry.callName) : '';
+        const note = n.entry.note?.trim() ?? '';
+        const nameHtml = note
+          ? `<span data-note-trigger="1" data-note-title="${esc(n.entry.callName)}" data-note-body="${esc(note)}" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="ct-note-pop" class="cursor-help rounded-sm underline decoration-accent-600 decoration-dotted decoration-2 underline-offset-4 hover:text-accent-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500">${esc(n.entry.callName)}<span class="sr-only">(備考あり)</span></span>`
+          : esc(n.entry.callName);
         return `<li class="px-1.5 py-1${stateCls}"${isHit ? ' data-hit="1"' : ''}>
-        <p class="text-base font-bold leading-snug text-accent-800" data-call-name="1">${esc(n.entry.callName)}${hitMark}${copyBtn}</p>
+        <p class="text-base font-bold leading-snug text-accent-800" data-call-name="1">${nameHtml}${hitMark}${copyBtn}</p>
         ${patterns.length ? `<p class="mt-0.5 text-[11px] text-stone-500">${patterns.join(' ・ ')}</p>` : ''}
-        ${n.entry.note ? `<p class="mt-0.5 whitespace-pre-wrap break-words text-[11px] leading-relaxed text-stone-600">備考: ${esc(n.entry.note)}</p>` : ''}
       </li>`;
       })
       .join('');
@@ -432,6 +436,164 @@ export async function initCallTable(): Promise<void> {
 
   toggleCopyEl.checked = false;
   toggleCopyEl.addEventListener('change', () => render());
+  // --- 備考ポップアップ: マウスはホバーで表示(ポップアップ上に移動しても消えない)、クリック/タップ/Enterで固定。
+  //     Esc・外側クリック・×で閉じる。本文は textContent / createElement のみで組み立て、リンクは http(s) に限る ---
+  const notePopEl = document.getElementById('ct-note-pop');
+  const notePopTitleEl = document.getElementById('ct-note-pop-title');
+  const notePopBodyEl = document.getElementById('ct-note-pop-body');
+  const notePopCloseEl = document.getElementById('ct-note-pop-close');
+  const HOVER_OPEN_MS = 120;
+  const HOVER_CLOSE_MS = 260;
+  let noteTrigger: HTMLElement | null = null;
+  let notePinned = false;
+  let noteTimer: number | null = null;
+
+  const clearNoteTimer = (): void => {
+    if (noteTimer !== null) window.clearTimeout(noteTimer);
+    noteTimer = null;
+  };
+
+  const placeNotePop = (): void => {
+    if (!notePopEl || !noteTrigger) return;
+    const rect = noteTrigger.getBoundingClientRect();
+    if (rect.bottom < 0 || rect.top > window.innerHeight) {
+      closeNotePop();
+      return;
+    }
+    const popW = notePopEl.offsetWidth;
+    const popH = notePopEl.offsetHeight;
+    const left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - popW - 8));
+    let top = rect.bottom + 4;
+    if (top + popH > window.innerHeight - 8) top = Math.max(8, rect.top - popH - 4);
+    notePopEl.style.left = `${left}px`;
+    notePopEl.style.top = `${top}px`;
+  };
+
+  function closeNotePop(returnFocus = false): void {
+    clearNoteTimer();
+    if (!notePopEl || !noteTrigger) return;
+    const trigger = noteTrigger;
+    notePopEl.classList.add('hidden');
+    trigger.setAttribute('aria-expanded', 'false');
+    noteTrigger = null;
+    notePinned = false;
+    if (returnFocus && trigger.isConnected) trigger.focus();
+  }
+
+  const renderNoteBody = (body: string): void => {
+    if (!notePopBodyEl) return;
+    notePopBodyEl.textContent = '';
+    for (const part of splitLinks(body)) {
+      if (part.type === 'text') {
+        notePopBodyEl.append(document.createTextNode(part.text));
+        continue;
+      }
+      const a = document.createElement('a');
+      a.href = part.href;
+      a.textContent = part.text;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.className = 'break-all text-accent-300 underline underline-offset-2 hover:text-white';
+      notePopBodyEl.append(a);
+    }
+  };
+
+  const openNotePop = (trigger: HTMLElement, pin: boolean): void => {
+    if (!notePopEl || !notePopTitleEl) return;
+    clearNoteTimer();
+    if (noteTrigger && noteTrigger !== trigger) noteTrigger.setAttribute('aria-expanded', 'false');
+    if (noteTrigger !== trigger) {
+      noteTrigger = trigger;
+      notePopTitleEl.textContent = `備考（${trigger.dataset.noteTitle ?? ''}）`;
+      renderNoteBody(trigger.dataset.noteBody ?? '');
+    }
+    notePinned = notePinned || pin;
+    trigger.setAttribute('aria-expanded', 'true');
+    notePopEl.classList.remove('hidden');
+    placeNotePop();
+  };
+
+  const scheduleNoteClose = (): void => {
+    if (notePinned) return;
+    clearNoteTimer();
+    noteTimer = window.setTimeout(() => closeNotePop(), HOVER_CLOSE_MS);
+  };
+
+  const noteTriggerOf = (ev: Event): HTMLElement | null =>
+    (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-note-trigger]') ?? null;
+
+  const gridEl = $('ct-grid');
+  gridEl.addEventListener('pointerover', (ev) => {
+    if ((ev as PointerEvent).pointerType !== 'mouse') return;
+    const t = noteTriggerOf(ev);
+    if (!t || t === noteTrigger) {
+      if (t) clearNoteTimer();
+      return;
+    }
+    clearNoteTimer();
+    noteTimer = window.setTimeout(() => openNotePop(t, false), HOVER_OPEN_MS);
+  });
+  gridEl.addEventListener('pointerout', (ev) => {
+    if ((ev as PointerEvent).pointerType !== 'mouse') return;
+    const t = noteTriggerOf(ev);
+    if (!t) return;
+    const to = (ev as PointerEvent).relatedTarget as Node | null;
+    if (to && (t.contains(to) || notePopEl?.contains(to))) return;
+    if (noteTrigger === t) scheduleNoteClose();
+    else clearNoteTimer();
+  });
+  gridEl.addEventListener('focusin', (ev) => {
+    const t = noteTriggerOf(ev);
+    if (t) openNotePop(t, false);
+  });
+  gridEl.addEventListener('focusout', (ev) => {
+    const t = noteTriggerOf(ev);
+    if (!t || notePinned) return;
+    const to = (ev as FocusEvent).relatedTarget as Node | null;
+    if (to && notePopEl?.contains(to)) return;
+    scheduleNoteClose();
+  });
+  gridEl.addEventListener('click', (ev) => {
+    const t = noteTriggerOf(ev);
+    if (!t) return;
+    if (noteTrigger === t && notePinned) {
+      closeNotePop();
+      return;
+    }
+    openNotePop(t, true);
+  });
+  gridEl.addEventListener('keydown', (ev) => {
+    const t = noteTriggerOf(ev);
+    if (!t || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+    ev.preventDefault();
+    openNotePop(t, true);
+    notePopEl?.focus();
+  });
+  notePopEl?.addEventListener('pointerenter', clearNoteTimer);
+  notePopEl?.addEventListener('pointerleave', (ev) => {
+    if (ev.pointerType === 'mouse') scheduleNoteClose();
+  });
+  notePopEl?.addEventListener('focusout', (ev) => {
+    const to = ev.relatedTarget as Node | null;
+    if (notePinned || (to && (notePopEl.contains(to) || noteTrigger?.contains(to)))) return;
+    scheduleNoteClose();
+  });
+  notePopCloseEl?.addEventListener('click', () => closeNotePop(true));
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && noteTrigger) closeNotePop(true);
+  });
+  document.addEventListener('click', (ev) => {
+    if (!noteTrigger) return;
+    const target = ev.target as HTMLElement | null;
+    if (target && (notePopEl?.contains(target) || target.closest('[data-note-trigger]'))) return;
+    closeNotePop();
+  });
+  window.addEventListener('scroll', placeNotePop, { passive: true });
+  window.addEventListener('resize', placeNotePop);
+  new MutationObserver(() => {
+    if (noteTrigger && !noteTrigger.isConnected) closeNotePop();
+  }).observe(gridEl, { childList: true, subtree: true });
+
   const LONG_PRESS_MS = 450;
   const TIP_VISIBLE_MS = 1600;
   let pressTimer: number | null = null;
