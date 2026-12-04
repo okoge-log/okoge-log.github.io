@@ -150,6 +150,8 @@ export interface ArchiveEntryBlock {
   readonly hero?: boolean;
   /** 2 列グリッドで右列 (直前のカードの下) に置く */
   readonly rightColumn?: boolean;
+  /** 2 列グリッドで右列の 1 行目に置く (DOM 順では後ろでも、先頭行の右に並べる) */
+  readonly topRight?: boolean;
 }
 
 export interface ArchiveEntrySection {
@@ -164,8 +166,9 @@ export interface ArchiveEntrySection {
 const archiveEntrySections: readonly ArchiveEntrySection[] = [
   {
     blocks: [
-      { main: '/characters/', subs: ['/units/'], hero: true },
-      { main: '/stories/', subs: ['/series/'] },
+      { main: '/characters/', hero: true },
+      { main: '/units/' },
+      { main: '/stories/', subs: ['/series/'], topRight: true },
     ],
   },
   { blocks: [{ main: '/costumes/' }, { main: '/call-table/' }] },

@@ -73,7 +73,7 @@ const intro =
           ]}
         >
           {section.blocks.map((block) => (
-            <div class:list={['flex min-w-0 flex-col gap-2.5', block.rightColumn && 'sm:col-start-2']}>
+            <div class:list={['flex min-w-0 flex-col gap-2.5', block.rightColumn && 'sm:col-start-2', block.topRight && 'sm:col-start-2 sm:row-start-1']}>
               <div class="flex-1">
                 <ArchiveEntryCard item={cardOf(block.main)} variant={block.hero ? 'hero' : 'normal'} />
               </div>
