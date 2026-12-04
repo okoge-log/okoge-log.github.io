@@ -46,11 +46,12 @@ const extraLinks = [
   entry.shop ? { label: '通販', href: entry.shop } : null,
   ...albums.filter((a) => a!.url).map((a) => ({ label: `公式サイト(${a!.name})`, href: a!.url })),
 ].filter((l) => !!l);
+import { archiveOfficialTitle } from '../../config/site';
 ---
 
 <BaseLayout title={entry.name} description={`${entry.name}(${entry.unitCredit || entry.units.join('・') || entry.characters.join('・') || 'SideM'})の収録アルバム・クレジット`}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/songs/')}>&larr; 楽曲一覧へ戻る</a></p>
+    <p class="mb-4 text-sm"><a href={withBase('/songs/')}>&larr; {archiveOfficialTitle('/songs/')}へ戻る</a></p>
 
     <header class="mb-6 flex items-start gap-4">
       {

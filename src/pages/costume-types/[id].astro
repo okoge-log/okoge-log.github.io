@@ -28,6 +28,7 @@ export async function getStaticPaths() {
 
 const { entry, rows, related, seriesList, cardCount } = Astro.props;
 const q = (k: string, v: string) => withBase(`/costume-types/?${k}=${encodeURIComponent(v)}`);
+import { archiveOfficialTitle } from '../../config/site';
 ---
 
 <BaseLayout title={entry.name} description={entry.summary || entry.description.replace(/\s+/g, ' ').slice(0, 120) || `${entry.name}の衣装情報`}>
@@ -88,7 +89,7 @@ const q = (k: string, v: string) => withBase(`/costume-types/?${k}=${encodeURICo
     {
       cardCount > 0 && (
         <p class="mb-6 text-sm">
-          この衣装が登場するフォト＆カード: <a href={withBase(`/cards/?costumeType=${entry.id}`)}>{cardCount}件を一覧で見る &rarr;</a>
+          この衣装が登場するフォト＆カード: <a href={withBase(`/cards/?costumeType=${entry.id}`)}>{archiveOfficialTitle('/cards/')}で{cardCount}件を見る &rarr;</a>
         </p>
       )
     }
@@ -99,7 +100,7 @@ const q = (k: string, v: string) => withBase(`/costume-types/?${k}=${encodeURICo
         rows.length > 0 ? (
           <>
             <CostumeList costumes={rows} limit={60} byCharacter />
-            <p class="mt-2 text-sm"><a href={withBase(`/costumes/?type=${entry.id}`)}>一覧で絞り込む(画像の有無・表示種別など) &rarr;</a></p>
+            <p class="mt-2 text-sm"><a href={withBase(`/costumes/?type=${entry.id}`)}>{archiveOfficialTitle('/costumes/')}で絞り込む(画像の有無・表示種別など) &rarr;</a></p>
           </>
         ) : (
           <p class="text-sm text-stone-500">この衣装の立ち絵はまだ登録されていません。</p>

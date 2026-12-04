@@ -1,4 +1,5 @@
 ---
+import { archiveOfficialTitle } from '../config/site';
 import { withBase } from '../lib/url';
 
 interface Props {
@@ -6,7 +7,7 @@ interface Props {
 }
 const { current } = Astro.props;
 const tabs = [
-  { id: 'songs', label: '楽曲', href: '/songs/' },
+  { id: 'songs', label: archiveOfficialTitle('/songs/'), href: '/songs/' },
   { id: 'albums', label: 'アルバム', href: '/albums/' },
   { id: 'creators', label: '作詞・作曲・編曲', href: '/music-creators/' },
 ] as const;

@@ -25,6 +25,7 @@ export async function getStaticPaths() {
 
 const { name, reading, members, years, seriesNames } = Astro.props;
 const total = years.reduce((n, y) => n + y.rows.length, 0);
+import { archiveOfficialTitle } from '../../../../config/site';
 ---
 
 <BaseLayout title={`${name}のストーリー年表(古い順)`} description={`${name}のメンバーが登場するストーリーを、初出の古い順に並べた履修ページです(${total}件)。`}>
@@ -36,7 +37,7 @@ const total = years.reduce((n, y) => n + y.rows.length, 0);
   <div class="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
     {reading && <span class="text-xs text-stone-500">{reading}</span>}
     <a href={withBase(`/units/${encodeURIComponent(Astro.params.id!)}/`)}>ユニットの紹介を見る</a>
-    <a href={withBase(`/stories/?unit=${encodeURIComponent(name)}`)}>ストーリーの一覧で絞り込む</a>
+    <a href={withBase(`/stories/?unit=${encodeURIComponent(name)}`)}>{archiveOfficialTitle('/stories/')}で絞り込む</a>
     {members.filter((m) => m.id).map((m) => <a href={withBase(timelinePath({ kind: 'character', id: m.id }))}>{m.name}の年表</a>)}
   </div>
   <StoryTimeline years={years} seriesNames={seriesNames} showCast castNames={members.map((m) => m.name)} />

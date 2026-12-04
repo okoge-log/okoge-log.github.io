@@ -23,11 +23,12 @@ const related = entry.relatedIds.map((id) => cardById.get(id)).filter((c) => !!c
 const costumeTypes = entry.costumeTypeIds.map((id) => typeById.get(id)).filter((t) => !!t);
 const costumes = entry.costumeIds.map((id) => costumeById.get(id)).filter((c) => !!c);
 const tourLabel = [entry.tourType, entry.tourNo1, entry.tourNo2].filter(Boolean).join(' / ');
+import { archiveOfficialTitle } from '../../config/site';
 ---
 
 <BaseLayout title={entry.name} description={entry.text.replace(/\s+/g, ' ').slice(0, 120) || `${entry.name}のフォト＆カード`}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/cards/')}>&larr; フォト＆カード一覧へ戻る</a></p>
+    <p class="mb-4 text-sm"><a href={withBase('/cards/')}>&larr; {archiveOfficialTitle('/cards/')}へ戻る</a></p>
 
     <header class="mb-6">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
@@ -48,7 +49,7 @@ const tourLabel = [entry.tourType, entry.tourNo1, entry.tourNo2].filter(Boolean)
               {entry.seriesIds.map((id, i) => (
                 <p>
                   <a href={withBase(`/series/${encodeURIComponent(id)}/`)}>{entry.seriesNames[i] || id}</a>
-                  <a class="ml-2 text-[11px]" href={q('series', id)}>このシリーズのフォト＆カード一覧</a>
+                  <a class="ml-2 text-[11px]" href={q('series', id)}>{archiveOfficialTitle('/cards/')}でこのシリーズを見る</a>
                 </p>
               ))}
             </dd>

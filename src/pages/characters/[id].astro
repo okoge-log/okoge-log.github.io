@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { siteConfig } from '../../config/site';
+import { archiveOfficialTitle, siteConfig } from '../../config/site';
 import {
   KIND_LABELS,
   formatBirthday,
@@ -50,7 +50,7 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
 
 <BaseLayout title={entry.name} description={description}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/characters/')} id="c-back">&larr; キャラクター一覧へ戻る</a></p>
+    <p class="mb-4 text-sm"><a href={withBase('/characters/')} id="c-back">&larr; {archiveOfficialTitle('/characters/')}へ戻る</a></p>
 
     <header class="mb-8 grid gap-6 sm:grid-cols-[11rem_1fr]">
       <div class="mx-auto w-36 sm:w-full">
@@ -180,8 +180,8 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
             ))}
           </dl>
           <p class="mt-2 flex flex-wrap gap-3 text-sm">
-            <a href={callQuery('caller')}>呼称表で「{entry.name}」の呼び方を見る &rarr;</a>
-            <a href={callQuery('target')}>呼称表で「{entry.name}」が呼ばれ方を見る &rarr;</a>
+            <a href={callQuery('caller')}>{archiveOfficialTitle('/call-table/')}で「{entry.name}」の呼び方を見る &rarr;</a>
+            <a href={callQuery('target')}>{archiveOfficialTitle('/call-table/')}で「{entry.name}」が呼ばれ方を見る &rarr;</a>
           </p>
         </section>
       )
@@ -214,15 +214,15 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
           <h2 id="c-stories" class="mb-2 text-base font-bold text-stone-900">関連するストーリー(初出が新しい順)</h2>
           <StoryList stories={latestStories} limit={10} />
           <p class="mt-2 text-sm">
-            <a href={withBase(`/stories/?character=${encodeURIComponent(entry.name)}`)}>ストーリーの一覧で「{entry.name}」が登場するストーリーを見る({stories.length}件) &rarr;</a>
+            <a href={withBase(`/stories/?character=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/stories/')}で「{entry.name}」が登場するストーリーを見る({stories.length}件) &rarr;</a>
           </p>
         </section>
       )
     }
 
     <div class="mb-8 flex flex-col gap-2 text-sm">
-      <p><a href={withBase(`/songs/?character=${encodeURIComponent(entry.name)}`)}>楽曲一覧で「{entry.name}」が歌う楽曲を見る &rarr;</a></p>
-      <p><a href={withBase(`/lights/?character=${encodeURIComponent(entry.name)}`)}>公式コンサートライト一覧で「{entry.name}」のライトを見る &rarr;</a></p>
+      <p><a href={withBase(`/songs/?character=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/songs/')}で「{entry.name}」が歌う楽曲を見る &rarr;</a></p>
+      <p><a href={withBase(`/lights/?character=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/lights/')}で「{entry.name}」のライトを見る &rarr;</a></p>
     </div>
 
     {

@@ -22,6 +22,7 @@ export async function getStaticPaths() {
 
 const { entry, byRole } = Astro.props;
 const roles = (['lyricist', 'composer', 'arranger'] as const).filter((r) => byRole[r].length > 0);
+import { archiveOfficialTitle } from '../../config/site';
 ---
 
 <BaseLayout title={entry.name} description={`${entry.name}の担当楽曲(${entry.counts.songs}曲)`}>
@@ -35,7 +36,7 @@ const roles = (['lyricist', 'composer', 'arranger'] as const).filter((r) => byRo
       <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-stone-600">
         <span>担当 {entry.counts.songs} 曲</span>
         {roles.map((r) => <span class="chip !py-0 !text-[11px]">{ROLE_LABELS[r]} {byRole[r].length}</span>)}
-        <a href={withBase(`/songs/?creator=${encodeURIComponent(entry.id)}`)} class="text-xs">楽曲一覧で絞り込む &rarr;</a>
+        <a href={withBase(`/songs/?creator=${encodeURIComponent(entry.id)}`)} class="text-xs">{archiveOfficialTitle('/songs/')}で絞り込む &rarr;</a>
       </p>
     </header>
 
