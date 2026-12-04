@@ -111,6 +111,14 @@
     @apply mt-2 text-center text-sm text-stone-500;
   }
 
+  /* 見出し h4: h3 (1.25em) より一段小さく、本文より目立つよう太字 + 左の縦線で区別 */
+  & h4 {
+    @apply mt-7 mb-2 border-l-4 border-accent-300 pl-3 text-[1.0625em] leading-snug font-bold text-stone-800;
+  }
+  & h3 + h4 {
+    @apply mt-2;
+  }
+
   /* 蛍光ペン風マーカー */
   & mark,
   & .marker {

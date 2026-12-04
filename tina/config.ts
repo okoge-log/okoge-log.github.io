@@ -57,6 +57,11 @@ const bodyField = (templates?: RichTextTemplate[]): RichTextField => ({
   name: 'body',
   label: '本文',
   isBody: true,
+  overrides: {
+    // 既定のスラッシュメニューは h1〜h3 のみ。h4 を足すとツールバーの見出しドロップダウン・
+    // スラッシュメニュー・Markdown 記法 (####) のすべてで h4 が選べる。目次 (h2〜h3) には影響しない。
+    headingLevels: ['h1', 'h2', 'h3', 'h4'],
+  },
   ...(templates ? { templates } : {}),
 });
 
