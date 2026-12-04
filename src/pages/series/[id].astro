@@ -8,6 +8,7 @@ import { loadMangaAtBuild } from '../../lib/manga-bundled';
 import { loadCardsAtBuild } from '../../lib/cards-bundled';
 import { loadCostumesAtBuild } from '../../lib/costumes-bundled';
 import { LINK_LABELS, formatDate, hostOf, mediaLabel } from '../../lib/stories';
+import { compareStoriesOldest } from '../../lib/story-sort';
 import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { richText, stripLinks } from '../../lib/rich-text';
 import { thumbnailByName } from '../../lib/thumbnail';
@@ -31,7 +32,7 @@ const { entry, storyById, seriesById, costumes, cards, manga } = Astro.props;
 const stories = entry.storyIds
   .map((id) => storyById.get(id))
   .filter((s) => !!s)
-  .sort((a, b) => (a!.date || '9999').localeCompare(b!.date || '9999') || a!.order - b!.order);
+  .sort((a, b) => compareStoriesOldest(a!, b!));
 const related = entry.relatedIds.map((id) => seriesById.get(id)).filter((s) => !!s);
 const description = stripLinks(entry.text).replace(/\s+/g, ' ').slice(0, 120) || `${entry.name}のシリーズ`;
 const external = [

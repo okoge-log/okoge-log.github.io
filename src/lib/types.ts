@@ -222,7 +222,12 @@ export interface StoryEntry {
   timelineHidden: boolean;
   timelineOnly: boolean;
   archiveMissing: boolean;
+  /** 同日内の並び順。元データに無いときは配列位置で補った値 (並べ替えには orderValue を使う) */
   order: number;
+  /** order 列の素の値 (未設定は null)。ソート (story-sort.ts) 専用 */
+  orderValue: number | null;
+  /** order(シリーズ): 先頭シリーズの order。シリーズなし・未設定は null */
+  seriesOrder: number | null;
   relatedIds: string[];
   /** アーカイブサイト側の識別ID (リンク生成用の素の値) */
   sourceId: string;
@@ -253,6 +258,8 @@ export interface SeriesEntry {
   portalId: string;
   isSerial: boolean;
   order: number;
+  /** order 列の素の値 (未設定は null) */
+  orderValue: number | null;
   /** 他DB(フォト&カード・衣装&立ち絵・漫画)への関連。短いIDで保持 (それぞれのPRで結合に使う) */
   refs: { cards: string[]; costumes: string[]; manga: string[] };
 }

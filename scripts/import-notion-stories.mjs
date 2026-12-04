@@ -35,6 +35,7 @@ import {
   propText,
 } from './lib/notion-public.mjs';
 import { buildStoryLinks } from '../src/lib/story-links.ts';
+import { compareStoriesNewest, seriesOrderOf } from '../src/lib/story-sort.ts';
 import { DATA_DIR, describeProperties, parseArgs, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
 
 const { option } = parseArgs();
@@ -53,13 +54,13 @@ const todayJst = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slic
 
 const STORY_MAP = {
   名前: { status: 'migrated', field: 'name', note: 'タイトル列' },
-  初出: { status: 'migrated', field: 'date', note: '日付。一覧の並び順に使用' },
-  order: { status: 'migrated', field: 'order', note: '同日内の並び順' },
+  初出: { status: 'migrated', field: 'date', note: '日付。並び順の第1キー' },
+  order: { status: 'migrated', field: 'order', note: '並び順 (第4キー)。値が無い行は空のまま保持' },
   識別ID: { status: 'migrated', field: 'sourceId', note: 'リンク生成の元 (asobistory のID)' },
   あらすじ: { status: 'migrated', field: 'synopsis' },
   '解説＆備考': { status: 'migrated', field: 'note' },
   エピソード数: { status: 'migrated', field: 'episodeCount' },
-  エピソード番号: { status: 'migrated', field: 'episodeNo', note: '再生URL生成にも使用' },
+  エピソード番号: { status: 'migrated', field: 'episodeNo', note: '再生URL生成にも使用。並び順の第5キー' },
   スチル枚数: { status: 'migrated', field: 'stillCount' },
   エピソード数表示オプション: { status: 'migrated', field: 'episodeLabel', note: '「◯日目」などの単位表示' },
   タグ: { status: 'migrated', field: 'tags' },
@@ -98,11 +99,11 @@ const STORY_MAP = {
   ピックアップ対象アイドル: { status: 'derived', field: 'pickupCharacters', note: 'ロールアップ。リレーションから再計算' },
   ピックアップ対象ユニット: { status: 'ignored', field: '-', note: 'ロールアップ。ピックアップ対象アイドルから算出できる' },
   カテゴリ: { status: 'derived', field: 'categories', note: 'ロールアップ。カテゴリ詳細リレーションから再計算' },
-  '初出メディア': { status: 'derived', field: 'media', note: 'ロールアップ。カテゴリDBの初出メディアから再計算' },
+  '初出メディア': { status: 'derived', field: 'media', note: 'ロールアップ。カテゴリDBの初出メディアから再計算 (並び順の第2キー)' },
   'カテゴリ（詳細）': { status: 'ignored', field: '-', note: 'ロールアップ (カテゴリ名の重複)' },
   'order（カテゴリ）': { status: 'ignored', field: '-', note: 'ロールアップ (カテゴリDBの並び順。メディア/カテゴリの並びは meta に保持)' },
   'order（キャラクター） ': { status: 'ignored', field: '-', note: 'ロールアップ (キャラクターの並び順)' },
-  'order（シリーズ）': { status: 'ignored', field: '-', note: 'ロールアップ (シリーズの並び順)' },
+  'order（シリーズ）': { status: 'derived', field: 'seriesOrder', note: 'ロールアップ。先頭シリーズの order から再計算 (並び順の第3キー)' },
   'order（タイムライン）': { status: 'ignored', field: '-', note: 'ロールアップ (タイムライン用の並び順)' },
   'シリーズ名（検索用）': { status: 'ignored', field: '-', note: 'ロールアップ (シリーズ名 + 補足ワード)。シリーズDBを参照' },
   '初出（シリーズ）': { status: 'ignored', field: '-', note: 'ロールアップ (シリーズの初出)。シリーズDBを参照' },
@@ -346,8 +347,13 @@ async function main() {
     }
   }
 
-  /* 並び順: 初出の新しい順 → order の大きい順 (Notion ビューの並びに準拠) */
-  out.sort((a, b) => b.date.localeCompare(a.date) || (b.order ?? 0) - (a.order ?? 0));
+  /* order(シリーズ): 先頭シリーズの order (Notion のロールアップ相当。ソートキーとして保持) */
+  const seriesOrderById = new Map(seriesOut.map((s) => [s.id, s.order]));
+  for (const s of out) s.seriesOrder = seriesOrderOf(s.seriesIds, seriesOrderById);
+
+  /* 並び順は Notion ビューのソート指定どおり (src/lib/story-sort.ts) */
+  const sortKey = (s) => ({ ...s, orderValue: s.order ?? null, seriesOrder: s.seriesOrder ?? null, episodeNo: s.episodeNo ?? null });
+  out.sort((a, b) => compareStoriesNewest(sortKey(a), sortKey(b)));
   seriesOut.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.order ?? 0) - (a.order ?? 0));
 
   const meta = {

@@ -3,6 +3,7 @@ import storyCategories from '../data/story-categories.json';
 import { loadClientLazy } from './data-source';
 import { normalizeText } from './kana';
 import { str, toArray, toTags } from './normalize';
+import { MEDIA_ORDER, seriesOrderOf } from './story-sort';
 import { type StoryLink, type StoryLinkKind, buildStoryLinks } from './story-links';
 import type { SeriesEntry, StoryEntry, StoryMeta } from './types';
 import { withBase } from './url';
@@ -47,6 +48,8 @@ export function normalizeStories(raw: unknown): StoryEntry[] {
       timelineOnly: bool(r.timelineOnly),
       archiveMissing: bool(r.archiveMissing),
       order: num(r.order) ?? i,
+      orderValue: num(r.order),
+      seriesOrder: num(r.seriesOrder),
       relatedIds: toTags(r.relatedIds),
       sourceId: str(r.sourceId),
       videoId: str(r.videoId),
@@ -55,6 +58,12 @@ export function normalizeStories(raw: unknown): StoryEntry[] {
       otherUrl: str(r.otherUrl),
       magazineId: str(r.magazineId),
     }));
+}
+
+/** seriesOrder が無いストーリー(同梱JSON・GAS APIが未対応のとき)に、シリーズの order から order(シリーズ) を補う */
+export function withSeriesOrder(stories: StoryEntry[], series: SeriesEntry[]): StoryEntry[] {
+  const orderById = new Map(series.map((s) => [s.id, s.orderValue]));
+  return stories.map((s) => (s.seriesOrder === null ? { ...s, seriesOrder: seriesOrderOf(s.seriesIds, orderById) } : s));
 }
 
 export function normalizeSeries(raw: unknown): SeriesEntry[] {
@@ -82,6 +91,7 @@ export function normalizeSeries(raw: unknown): SeriesEntry[] {
         portalId: str(r.portalId),
         isSerial: bool(r.isSerial),
         order: num(r.order) ?? i,
+        orderValue: num(r.order),
         refs: { cards: toTags(refs.cards), costumes: toTags(refs.costumes), manga: toTags(refs.manga) },
       };
     });
@@ -140,7 +150,7 @@ export const loadSeriesClient = async () => {
   return { series: r.items, error: r.error };
 };
 
-export const MEDIA_ORDER = ['モバエム', 'エムステ', 'サイスタ', 'ポータル'];
+export { MEDIA_ORDER };
 export const mediaLabel = (media: string): string => media || '媒体不明';
 
 export const LINK_LABELS: Record<StoryLinkKind, { label: string; note: string; thirdParty: boolean }> = {
