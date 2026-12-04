@@ -2,7 +2,7 @@ import { siteConfig } from '../config/site';
 import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
 import { MEDIA_ORDER, type PreparedStory, formatDate, loadSeriesClient, loadStoriesClient, loadStoryMeta, mediaLabel, prepareStories } from '../lib/stories';
 import { compareStoriesNewest, compareStoriesOldest } from '../lib/story-sort';
-import { categoryDot, categoryStyle } from '../lib/category-color';
+import { categoryStyle } from '../lib/category-color';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { stripLinks } from '../lib/rich-text';
@@ -49,10 +49,6 @@ export async function initStories(): Promise<void> {
   const years = [...new Set(stories.map((s) => s.year).filter(Boolean))].sort().reverse();
   const medias = [...MEDIA_ORDER.filter((m) => present('media').has(m)), ...[...present('media')].filter((m) => m && !MEDIA_ORDER.includes(m))];
   const hasNoMedia = stories.some((s) => !s.media);
-  const charIcon = (n: string) => {
-    const src = thumbnailByName(n);
-    return src ? `<img src="${esc(src)}" alt="" width="20" height="20" loading="lazy" class="mr-1 h-5 w-5 rounded-full bg-white object-cover" />` : '';
-  };
 
   const cardHtml = (s: PreparedStory): string => {
     const cats = s.categories.map((c) => `<span class="${BADGE}" style="${esc(categoryStyle(c))}">${esc(c)}</span>`).join('');
@@ -117,10 +113,10 @@ export async function initStories(): Promise<void> {
       },
     ],
     facets: [
-      { param: 'category', el: $('s-categories'), values: categories, get: (s) => s.categories, label: (n) => `${categoryDot(n)}${esc(n)}` },
-      { param: 'paid', el: $('s-paid'), values: paidTypes, get: (s) => s.paidTypes },
-      { param: 'character', el: $('s-characters'), values: charNames, get: (s) => s.characters, mode: 'all', label: (n) => `${charIcon(n)}${esc(n)}` },
-      { param: 'unit', el: $('s-units'), values: unitNames, get: (s) => s.units },
+      { param: 'category', el: $('s-categories'), values: categories, get: (s) => s.categories, title: 'カテゴリ', showCount: false },
+      { param: 'paid', el: $('s-paid'), values: paidTypes, get: (s) => s.paidTypes, title: '有償/無償', showCount: false },
+      { param: 'character', el: $('s-characters'), values: charNames, get: (s) => s.characters, mode: 'all', title: 'キャラクター', showCount: false },
+      { param: 'unit', el: $('s-units'), values: unitNames, get: (s) => s.units, title: 'ユニット', showCount: false },
     ],
     hidden: [
       {
@@ -130,6 +126,7 @@ export async function initStories(): Promise<void> {
       },
     ],
     bannerEl: $('s-banner'),
+    summaryEl: $('s-summary'),
     countEl: $('s-count'),
     countLabel: (m, t, info) => (m === t ? `全 ${t} 件${info}` : `${m} 件ヒット(全 ${t} 件)${info}`),
     gridEl: $('s-grid'),
