@@ -10,10 +10,12 @@ import { initStoryOpener } from './story-open';
 import { categoryClass } from '../lib/notion-colors';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
+import { normalizeXPostUrl } from '../lib/x-post';
 import { stripLinks } from '../lib/rich-text';
 import { $, collator, esc } from './list-ui';
 import { createListPage } from './list-page';
 
+const NONE = '__none';
 const BADGE = 'inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700';
 
 export async function initStories(): Promise<void> {
@@ -53,6 +55,7 @@ export async function initStories(): Promise<void> {
   ];
   const years = [...new Set(stories.map((s) => s.year).filter(Boolean))].sort().reverse();
   const medias = [...MEDIA_ORDER.filter((m) => present('media').has(m)), ...[...present('media')].filter((m) => m && !MEDIA_ORDER.includes(m))];
+  const hasNoMedia = stories.some((s) => !s.media);
   const storyById = new Map(stories.map((st) => [st.id, st]));
   const searchable = new Map(
     stories.map((st) => [
@@ -96,6 +99,10 @@ export async function initStories(): Promise<void> {
     const synopsis = cardSynopsis(stripLinks(s.synopsis));
     const related = relatedLabel(s.relatedIds.map((id) => storyById.get(id)?.name ?? ''));
     const detailHref = withBase(`/stories/${encodeURIComponent(s.id)}/`);
+    const xPostUrl = normalizeXPostUrl(s.xPostUrl);
+    const xPostRow = xPostUrl
+      ? `<div class="border-t border-stone-100 px-4 py-2 text-[11px]"><a href="${esc(xPostUrl)}" target="_blank" rel="noopener noreferrer" class="font-medium text-stone-700">X の公式告知<span aria-hidden="true"> ↗</span><span class="sr-only">(別タブで開きます)</span></a></div>`
+      : '';
     return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow">
   <a href="${esc(detailHref)}" data-story-open data-story-name="${esc(s.name)}" class="block flex-1 p-4 no-underline">
     <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500"><span>${esc(s.date ? formatDate(s.date) : '日付不明')}</span>${media}${ep}</span>
@@ -106,7 +113,7 @@ export async function initStories(): Promise<void> {
     ${faces ? `<span class="mt-3 flex items-center -space-x-1.5">${faces}${more}</span>` : ''}
     ${s.note.trim() ? '<span class="mt-2 block text-[10px] text-stone-400">解説＆備考あり</span>' : ''}
   </a>
-  ${renderViewLinks(s, detailHref)}
+  ${renderViewLinks(s, detailHref)}${xPostRow}
 </li>`;
   };
 
@@ -126,8 +133,8 @@ export async function initStories(): Promise<void> {
       {
         param: 'media',
         el: $<HTMLSelectElement>('s-media'),
-        options: medias.map((m) => ({ value: m, label: m })),
-        test: (s, v) => s.media === v,
+        options: [...medias.map((m) => ({ value: m, label: m })), ...(hasNoMedia ? [{ value: NONE, label: 'メディア未指定' }] : [])],
+        test: (s, v) => (v === NONE ? !s.media : s.media === v),
       },
       {
         param: 'year',

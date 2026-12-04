@@ -1,0 +1,31 @@
+---
+import { normalizeXPostUrl } from '../lib/x-post';
+
+interface Props {
+  url: string;
+}
+
+const { url } = Astro.props;
+const statusUrl = normalizeXPostUrl(url);
+---
+
+{
+  statusUrl && (
+    <section class="mb-8" aria-labelledby="x-embed-heading">
+      <h2 id="x-embed-heading" class="mb-2 text-lg font-bold text-stone-900">
+        関連ポスト（X）
+      </h2>
+      <div class="x-post-embed max-w-[550px] overflow-hidden rounded-xl border border-stone-200 bg-white p-2 sm:p-3">
+        <blockquote class="twitter-tweet" data-dnt="true" data-theme="light">
+          <a href={statusUrl}></a>
+        </blockquote>
+      </div>
+      <p class="mt-2 text-sm">
+        <a href={statusUrl} target="_blank" rel="noopener noreferrer" class="font-medium">
+          この投稿を X で開く<span aria-hidden="true"> ↗</span>
+        </a>
+      </p>
+      <script is:inline async src="https://platform.x.com/widgets.js" charset="utf-8"></script>
+    </section>
+  )
+}

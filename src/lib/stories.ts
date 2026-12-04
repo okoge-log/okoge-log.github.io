@@ -7,6 +7,7 @@ import { MEDIA_ORDER, seriesOrderOf } from './story-sort';
 import { type StoryLink, type StoryLinkKind, buildStoryLinks } from './story-links';
 import type { SeriesEntry, StoryEntry, StoryMeta } from './types';
 import { withBase } from './url';
+import { normalizeXPostUrl } from './x-post';
 
 const num = (v: unknown): number | null => {
   const text = str(v);
@@ -56,6 +57,7 @@ export function normalizeStories(raw: unknown): StoryEntry[] {
       videoStart: num(r.videoStart),
       officialUrl: str(r.officialUrl),
       otherUrl: str(r.otherUrl),
+      xPostUrl: normalizeXPostUrl(r.xPostUrl),
       magazineId: str(r.magazineId),
     }));
 }
@@ -151,7 +153,10 @@ export const loadSeriesClient = async () => {
 };
 
 export { MEDIA_ORDER };
-export const mediaLabel = (media: string): string => media || '媒体不明';
+/** 表示用ラベル。媒体が未指定のときは空文字 (一覧・詳細で「媒体不明」は出さない) */
+export const mediaLabel = (media: string): string => media.trim();
+
+export const hasStoryMedia = (media: string): boolean => Boolean(media.trim());
 
 /** 外部リンクの注意書き (ストーリー詳細・シリーズ詳細で共通) */
 export const EXTERNAL_LINK_NOTICE =
@@ -160,11 +165,11 @@ export const EXTERNAL_RIGHTS_NOTICE = '動画・画像・本文などの権利�
 
 export const LINK_LABELS: Record<StoryLinkKind, { label: string; note: string; thirdParty: boolean }> = {
   official: { label: '公式ページ', note: '公式サイト', thirdParty: true },
-  detail: { label: '詳細ページ', note: 'アソビストア アーカイブ(公式)', thirdParty: true },
-  play: { label: '最初から再生', note: 'アーカイブ/YouTube などの外部サービス', thirdParty: true },
-  magazine: { label: '関連雑誌', note: 'アソビストア アーカイブ(公式)', thirdParty: true },
+  detail: { label: '詳細ページ', note: 'ASOBI STORY', thirdParty: true },
+  play: { label: '最初から再生', note: '外部リンク', thirdParty: true },
+  magazine: { label: '関連雑誌', note: 'ASOBI STORY', thirdParty: true },
   other: { label: 'その他ページ', note: '外部サイト', thirdParty: true },
-  wiki: { label: '非公式まとめ', note: '非公式のまとめサイト (第三者)', thirdParty: true },
+  wiki: { label: '非公式まとめ', note: 'ユーザーWiki', thirdParty: true },
 };
 
 /** シリーズ1つ目の Wiki URL を補ってリンクを組み立てる (元DBの数式と同じ規則) */

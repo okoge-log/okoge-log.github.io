@@ -15,6 +15,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DATA_DIR, parseArgs } from './lib/notion-import.mjs';
 import { appendSummaryFile } from './lib/diff-summary.mjs';
+import { normalizeXPostUrl } from '../src/lib/x-post.ts';
 
 const args = parseArgs();
 const STRICT = args.flag('--strict');
@@ -181,6 +182,7 @@ async function main() {
     for (const u of [s.officialUrl, s.otherUrl]) {
       if (u && !isHttpUrl(u)) badStoryUrls.push(`${s.id}:${u}`);
     }
+    if (s.xPostUrl && !normalizeXPostUrl(s.xPostUrl)) badStoryUrls.push(`${s.id}:xPostUrl:${s.xPostUrl}`);
   }
   summarizeMisses('ストーリー→未登録シリーズID', storyMissingSeries);
   summarizeMisses('ストーリー→未登録キャラクター名', storyMissingChar);

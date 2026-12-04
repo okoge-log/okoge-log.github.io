@@ -71,9 +71,11 @@ const castOf = (row: TimelineRow<StoryEntry>) => (castNames.length ? castNames.f
             <h2 id={`${yearId(y.year)}-h`} class="border-l-4 border-accent-500 pl-3 text-xl font-bold text-stone-900">{y.year ? `${y.year}年` : '初出不明'}</h2>
             <p class="tl-year-count text-xs text-stone-500" data-year-total={y.rows.length}>{y.rows.length} 件</p>
             <ul class="flex flex-wrap gap-1.5 text-[11px]" aria-label="初出メディア別の件数">
-              {y.mediaCounts.map((mc) => (
-                <li class={`rounded-full border px-2 py-0.5 ${mediaClass(mc.media)}`}>{mediaLabel(mc.media)} {mc.count}</li>
-              ))}
+              {y.mediaCounts
+                .filter((mc) => mc.media)
+                .map((mc) => (
+                  <li class={`rounded-full border px-2 py-0.5 ${mediaClass(mc.media)}`}>{mediaLabel(mc.media)} {mc.count}</li>
+                ))}
             </ul>
           </header>
           <ol class="relative ml-1 border-l-2 border-stone-200 pl-4 sm:ml-[4.75rem] sm:pl-6">
@@ -92,7 +94,7 @@ const castOf = (row: TimelineRow<StoryEntry>) => (castNames.length ? castNames.f
                   <a href={withBase(`/stories/${encodeURIComponent(s.id)}/`)} class="card group block px-3 py-2.5 no-underline transition hover:border-accent-300 hover:shadow">
                     <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">
                       <span class="tabular-nums text-stone-400">#{row.seq}</span>
-                      <span class={`rounded-full border px-1.5 ${mediaClass(s.media)}`}>{mediaLabel(s.media)}</span>
+                      {s.media && <span class={`rounded-full border px-1.5 ${mediaClass(s.media)}`}>{mediaLabel(s.media)}</span>}
                       {s.categories[0] && <span class="rounded-full border border-stone-300 bg-stone-100 px-1.5 text-stone-700" style={categoryStyle(s.categories[0])}>{s.categories[0]}</span>}
                       {s.isEpisode && <span class="rounded bg-accent-50 px-1.5 text-accent-800">個別エピソード{s.episodeNo !== null ? ` 第${s.episodeNo}話` : ''}</span>}
                       {!row.core && coreLabel && <span class="rounded border border-stone-200 px-1.5 text-stone-500">一部のみ</span>}

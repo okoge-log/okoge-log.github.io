@@ -235,6 +235,8 @@ export interface StoryEntry {
   videoStart: number | null;
   officialUrl: string;
   otherUrl: string;
+  /** X のステータス URL（公式告知の埋め込み用。Notion 未連携時は JSON で手動保持） */
+  xPostUrl: string;
   magazineId: string;
 }
 
