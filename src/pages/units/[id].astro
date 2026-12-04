@@ -27,11 +27,12 @@ const memberCard = (c: (typeof characters)[number]) => ({
   name: c.name,
   sub: [c.attribute, c.cv ? `CV ${stripLinks(c.cv)}` : ''].filter(Boolean).join(' / '),
 });
+import { archiveOfficialTitle } from '../../config/site';
 ---
 
 <BaseLayout title={entry.name} description={description}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/units/')} id="u-back">&larr; ユニット一覧へ戻る</a></p>
+    <p class="mb-4 text-sm"><a href={withBase('/units/')} id="u-back">&larr; {archiveOfficialTitle('/units/')}へ戻る</a></p>
 
     <header class="mb-8">
       {
@@ -93,12 +94,12 @@ const memberCard = (c: (typeof characters)[number]) => ({
     <div class="mb-8 flex flex-col gap-2 text-sm">
       {
         storyCount > 0 && (
-          <p><a href={withBase(`/stories/?unit=${encodeURIComponent(entry.name)}`)}>ストーリーの一覧で「{entry.name}」のメンバーが登場するストーリーを見る({storyCount}件) &rarr;</a></p>
+          <p><a href={withBase(`/stories/?unit=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/stories/')}で「{entry.name}」のメンバーが登場するストーリーを見る({storyCount}件) &rarr;</a></p>
         )
       }
-      <p><a href={withBase(`/characters/?unit=${encodeURIComponent(entry.name)}`)}>キャラクター一覧で「{entry.name}」を絞り込む &rarr;</a></p>
-      <p><a href={withBase(`/songs/?unit=${encodeURIComponent(entry.name)}`)}>楽曲一覧で「{entry.name}」の楽曲を見る &rarr;</a></p>
-      <p><a href={withBase(`/lights/?unit=${encodeURIComponent(entry.name)}`)}>公式コンサートライト一覧で「{entry.name}」のライトを見る &rarr;</a></p>
+      <p><a href={withBase(`/characters/?unit=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/characters/')}で「{entry.name}」を絞り込む &rarr;</a></p>
+      <p><a href={withBase(`/songs/?unit=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/songs/')}で「{entry.name}」の楽曲を見る &rarr;</a></p>
+      <p><a href={withBase(`/lights/?unit=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/lights/')}で「{entry.name}」のライトを見る &rarr;</a></p>
     </div>
 
     <nav class="mt-10 grid grid-cols-2 gap-3 text-sm" aria-label="前後のユニット">

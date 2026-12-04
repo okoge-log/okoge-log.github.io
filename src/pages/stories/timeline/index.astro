@@ -11,10 +11,11 @@ const { stories, seriesNames, characters, units, characterCounts, unitCounts, bu
 const years = buildTimeline(stories);
 const castLinks = characters.filter((c) => (characterCounts.get(c.id) ?? 0) > 0);
 const unitLinks = units.filter((u) => (unitCounts.get(u.id) ?? 0) > 0);
+import { archiveOfficialTitle } from '../../../config/site';
 ---
 
 <BaseLayout title="ストーリー年表(古い順)" description="ストーリーを初出の古い順に並べた年表です。全体のほか、キャラクター別・ユニット別の履修ページがあり、URLで共有できます。">
-  <p class="mb-4 text-sm"><a href={withBase('/stories/')}>&larr; ストーリーの一覧へ戻る</a></p>
+  <p class="mb-4 text-sm"><a href={withBase('/stories/')}>&larr; {archiveOfficialTitle('/stories/')}へ戻る</a></p>
   <SectionHeading
     title="ストーリー年表(古い順)"
     lead="初出の古い順にストーリーを並べた年表です。同じ初出の中は、媒体・シリーズ・エピソードが自然な順(昇順)に並びます。キャラクター別・ユニット別のページをURLで共有して、履修の順番として使えます。"

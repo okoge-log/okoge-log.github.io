@@ -41,11 +41,12 @@ const external = [
   { kind: 'other' as const, url: entry.otherUrl },
 ].filter((l) => /^https?:\/\//.test(l.url));
 const LABEL = { wiki: '非公式まとめ(Wiki)', detail: 'アーカイブ', other: 'その他ページ' } as const;
+import { archiveOfficialTitle } from '../../config/site';
 ---
 
 <BaseLayout title={entry.name} description={description}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/series/')} id="r-back">&larr; シリーズ一覧へ戻る</a></p>
+    <p class="mb-4 text-sm"><a href={withBase('/series/')} id="r-back">&larr; {archiveOfficialTitle('/series/')}へ戻る</a></p>
 
     <header class="mb-8">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
@@ -115,7 +116,7 @@ const LABEL = { wiki: '非公式まとめ(Wiki)', detail: 'アーカイブ', oth
         stories.length > 0 ? (
           <>
             <StoryList stories={stories as any} limit={60} />
-            <p class="mt-2 text-sm"><a href={withBase(`/stories/?series=${entry.id}&kind=all`)}>ストーリーの一覧で絞り込む &rarr;</a></p>
+            <p class="mt-2 text-sm"><a href={withBase(`/stories/?series=${entry.id}&kind=all`)}>{archiveOfficialTitle('/stories/')}で絞り込む &rarr;</a></p>
           </>
         ) : (
           <p class="text-sm text-stone-500">このシリーズに登録されているストーリーはまだありません。</p>
@@ -128,7 +129,7 @@ const LABEL = { wiki: '非公式まとめ(Wiki)', detail: 'アーカイブ', oth
         <section class="mb-8" aria-labelledby="manga-heading">
           <h2 id="manga-heading" class="mb-2 text-lg font-bold text-stone-900">関連する漫画 <span class="text-sm font-normal text-stone-500">({manga.length}件)</span></h2>
           <MangaList manga={manga} limit={24} />
-          <p class="mt-2 text-sm"><a href={withBase(`/manga/?series=${entry.id}`)}>漫画一覧で絞り込む{manga.length > 24 ? `(全${manga.length}件)` : ''} &rarr;</a></p>
+          <p class="mt-2 text-sm"><a href={withBase(`/manga/?series=${entry.id}`)}>{archiveOfficialTitle('/manga/')}で絞り込む{manga.length > 24 ? `(全${manga.length}件)` : ''} &rarr;</a></p>
         </section>
       )
     }
@@ -138,7 +139,7 @@ const LABEL = { wiki: '非公式まとめ(Wiki)', detail: 'アーカイブ', oth
         <section class="mb-8" aria-labelledby="cards-heading">
           <h2 id="cards-heading" class="mb-2 text-lg font-bold text-stone-900">関連するフォト＆カード <span class="text-sm font-normal text-stone-500">({cards.length}件)</span></h2>
           <CardList cards={cards} limit={24} />
-          <p class="mt-2 text-sm"><a href={withBase(`/cards/?series=${entry.id}`)}>フォト＆カード一覧で絞り込む{cards.length > 24 ? `(全${cards.length}件)` : ''} &rarr;</a></p>
+          <p class="mt-2 text-sm"><a href={withBase(`/cards/?series=${entry.id}`)}>{archiveOfficialTitle('/cards/')}で絞り込む{cards.length > 24 ? `(全${cards.length}件)` : ''} &rarr;</a></p>
         </section>
       )
     }
@@ -148,7 +149,7 @@ const LABEL = { wiki: '非公式まとめ(Wiki)', detail: 'アーカイブ', oth
         <section class="mb-8" aria-labelledby="costumes-heading">
           <h2 id="costumes-heading" class="mb-2 text-lg font-bold text-stone-900">関連する衣装＆立ち絵 <span class="text-sm font-normal text-stone-500">({costumes.length}件)</span></h2>
           <CostumeList costumes={costumes} limit={24} />
-          <p class="mt-2 text-sm"><a href={withBase(`/costumes/?series=${entry.id}`)}>衣装＆立ち絵一覧で絞り込む &rarr;</a></p>
+          <p class="mt-2 text-sm"><a href={withBase(`/costumes/?series=${entry.id}`)}>{archiveOfficialTitle('/costumes/')}で絞り込む &rarr;</a></p>
         </section>
       )
     }

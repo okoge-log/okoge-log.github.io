@@ -9,11 +9,12 @@ const [authors, manga] = await Promise.all([loadMangaAuthorsAtBuild(), loadManga
 const count = new Map<string, number>();
 for (const m of manga) for (const id of m.authorIds) count.set(id, (count.get(id) ?? 0) + 1);
 const sorted = [...authors].sort((a, b) => (count.get(b.id) ?? 0) - (count.get(a.id) ?? 0) || a.reading.localeCompare(b.reading, 'ja'));
+import { archiveOfficialTitle } from '../../config/site';
 ---
 
 <BaseLayout title="漫画作者" description="SideM の漫画を描いた作者の一覧です。担当ユニット・キャラクターと、作品数を確認できます。">
   <SectionHeading title="漫画作者" lead="漫画を担当した作者のまとめです。作者名から、その作者の漫画一覧に移動できます。" />
-  <p class="-mt-4 mb-6 text-sm"><a href={withBase('/manga/')}>&larr; 漫画一覧へ</a></p>
+  <p class="-mt-4 mb-6 text-sm"><a href={withBase('/manga/')}>&larr; {archiveOfficialTitle('/manga/')}へ</a></p>
 
   <ul class="grid gap-3 sm:grid-cols-2">
     {

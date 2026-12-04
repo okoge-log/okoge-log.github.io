@@ -155,7 +155,7 @@ const { quotes, blog, archive } = siteConfig.sections;
             >
               <div>
                 <span class="flex items-center justify-between gap-2 text-base font-bold text-slate-900 group-hover:text-slate-700">
-                  <span>{item.label}</span>
+                  <span>{item.officialTitle ?? item.label}</span>
                   <span aria-hidden="true" class="text-sm text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-700">
                     &rarr;
                   </span>

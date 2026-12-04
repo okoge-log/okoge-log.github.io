@@ -29,6 +29,7 @@ const links = [
   entry.shop ? { label: '通販', href: entry.shop } : null,
   entry.url ? { label: '公式サイト', href: entry.url } : null,
 ].filter((l) => !!l);
+import { archiveOfficialTitle } from '../../config/site';
 ---
 
 <BaseLayout title={entry.name} description={`${entry.name}の収録曲(${entry.songIds.length}曲)・リリース日・シリーズ`}>
@@ -121,7 +122,7 @@ const links = [
               </li>
             ))}
           </ol>
-          <p class="mt-2 text-sm"><a href={withBase(`/songs/?album=${encodeURIComponent(entry.id)}&sort=track`)}>楽曲一覧で見る &rarr;</a></p>
+          <p class="mt-2 text-sm"><a href={withBase(`/songs/?album=${encodeURIComponent(entry.id)}&sort=track`)}>{archiveOfficialTitle('/songs/')}で見る &rarr;</a></p>
         </section>
       )
     }

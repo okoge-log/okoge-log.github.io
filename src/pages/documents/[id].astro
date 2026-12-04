@@ -21,11 +21,12 @@ export async function getStaticPaths() {
 
 const { entry, charId, sameCategory } = Astro.props;
 const q = (k: string, v: string) => withBase(`/documents/?${k}=${encodeURIComponent(v)}`);
+import { archiveOfficialTitle } from '../../config/site';
 ---
 
 <BaseLayout title={entry.name} description={entry.text.replace(/\s+/g, ' ').slice(0, 120) || `${entry.name}の雑録`}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/documents/')}>&larr; 雑録一覧へ戻る</a></p>
+    <p class="mb-4 text-sm"><a href={withBase('/documents/')}>&larr; {archiveOfficialTitle('/documents/')}へ戻る</a></p>
 
     <header class="mb-6">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">

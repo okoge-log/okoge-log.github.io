@@ -1,14 +1,14 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import { siteConfig } from '../../config/site';
+import { archiveOfficialTitle, siteConfig } from '../../config/site';
 import { costumesVersion } from '../../lib/costumes-bundled';
 import { withBase } from '../../lib/url';
 ---
 
 <BaseLayout title="衣装の種類" description="ユニット衣装・イベント衣装・個人衣装などの衣装の種類を、タグ・媒体・キャラクターなどで絞り込み、キーワード検索できます。">
   <SectionHeading title="衣装の種類" lead="衣装そのもの(ユニット衣装・イベント衣装など)の一覧です。開くと、その衣装の立ち絵・SDキャラを一覧できます。" />
-  <p class="-mt-4 mb-4 text-sm"><a href={withBase('/costumes/')}>&larr; 衣装＆立ち絵の一覧へ</a></p>
+  <p class="-mt-4 mb-4 text-sm"><a href={withBase('/costumes/')}>&larr; {archiveOfficialTitle('/costumes/')}へ</a></p>
 
   <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_9rem_11rem]">
