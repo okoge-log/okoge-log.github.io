@@ -402,6 +402,8 @@ git add -A && git commit -m "語録まとめを更新" && git push
 1. `.env` に `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` / `PUBLIC_R2_BASE_URL` を設定します(値はコミットしない)。
 2. `npm run tina:dev` を実行し、`http://localhost:4321/admin/index.html` を開きます。
 3. 「ブログ記事 (Tina 用 / MDX)」から `src/content/blog/tina/*.mdx` を作成・編集します。目次は `toc`、独自ブロックは `Figure` / `ImageRow` / `Details` / `Big` です。
+   - 見出しは H1〜H4 を選べます(ツールバーの見出しドロップダウン、`/` のスラッシュメニュー、行頭の `#### ` のどれでも H4 にできます)。設定は `tina/config.ts` の本文フィールド `overrides.headingLevels` です。H4 の見た目は `src/styles/global.css` の `.post-body h4` です。
+   - 目次 (`toc`) は H2〜H3 だけから作られ、H4 は載りません。本文の見出しは、記事タイトルが H1 なので H2 から使うのがおすすめです。
 4. 画像は `/api/s3/*`(`tina/media/s3-route.ts`)経由で R2 にアップロードされます。このルートは `npm run tina:dev` のときだけ有効で、静的ビルドには含まれません(本番は `functions/api/s3/[[media]].ts`)。
 
 「既存ブログ記事 (.md)」は閲覧確認用です。Tina で保存すると `pubDate` の形式と箇条書き記号が書き換わるため、保存しないでください。
