@@ -1,0 +1,169 @@
+---
+import type { StoryEntry } from '../lib/types';
+import type { TimelineRow, TimelineYear } from '../lib/story-timeline';
+import { isFirstOfDate } from '../lib/story-timeline';
+import { formatDate, mediaLabel } from '../lib/stories';
+import { categoryStyle } from '../lib/category-color';
+import { thumbnailByName } from '../lib/thumbnail';
+import { withBase } from '../lib/url';
+
+interface Props {
+  years: TimelineYear<StoryEntry>[];
+  /** シリーズ名を出すための索引 */
+  seriesNames: Record<string, string>;
+  /** 中心のストーリーだけに絞るチェックボックスの文言 (全体では出さない) */
+  coreLabel?: string;
+  /** 登場キャラのアイコンを出すか (キャラ別・ユニット別。全体は軽量化のため出さない) */
+  showCast?: boolean;
+  /** アイコンに出すキャラ (絞り込みの対象メンバー) */
+  castNames?: string[];
+}
+
+const { years, seriesNames, coreLabel, showCast = false, castNames = [] } = Astro.props;
+const total = years.reduce((n, y) => n + y.rows.length, 0);
+
+/** 文字でも媒体が分かるようにしたうえで、色は補助として付ける */
+const MEDIA_STYLE: Record<string, string> = {
+  モバエム: 'border-sky-300 bg-sky-50 text-sky-800',
+  エムステ: 'border-emerald-300 bg-emerald-50 text-emerald-800',
+  サイスタ: 'border-amber-300 bg-amber-50 text-amber-800',
+  ポータル: 'border-violet-300 bg-violet-50 text-violet-800',
+};
+const DOT_STYLE: Record<string, string> = {
+  モバエム: 'bg-sky-500',
+  エムステ: 'bg-emerald-500',
+  サイスタ: 'bg-amber-500',
+  ポータル: 'bg-violet-500',
+};
+const mediaClass = (m: string) => MEDIA_STYLE[m] ?? 'border-stone-300 bg-stone-100 text-stone-700';
+const dotClass = (m: string) => DOT_STYLE[m] ?? 'bg-stone-400';
+const yearId = (y: string) => `y${y || 'unknown'}`;
+const castOf = (row: TimelineRow<StoryEntry>) => (castNames.length ? castNames.filter((n) => row.story.characters.includes(n)) : row.story.characters).slice(0, 6);
+---
+
+<div id="tl-root" data-has-core={coreLabel ? '1' : '0'}>
+  <nav aria-label="年へ移動" class="mb-4 flex flex-wrap gap-1.5">
+    {years.map((y) => <a href={`#${yearId(y.year)}`} class="chip">{y.year ? `${y.year}年` : '初出不明'}<span class="ml-1 text-stone-400">{y.rows.length}</span></a>)}
+  </nav>
+
+  <div class="card mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-3 text-sm">
+    <ul class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-600" aria-label="初出メディアの凡例">
+      {['モバエム', 'エムステ', 'サイスタ', 'ポータル'].map((m) => (
+        <li class="inline-flex items-center gap-1.5"><span class={`inline-block h-2.5 w-2.5 rounded-full ${dotClass(m)}`} aria-hidden="true"></span>{m}</li>
+      ))}
+    </ul>
+    <div class="flex flex-wrap items-center gap-3">
+      {coreLabel && (
+        <label class="inline-flex items-center gap-1.5 text-xs text-stone-700"><input type="checkbox" id="tl-core" />{coreLabel}</label>
+      )}
+      <span id="tl-count" class="text-xs text-stone-600" role="status" aria-live="polite" data-total={total}>全 {total} 件</span>
+      <button id="tl-copy" type="button" class="btn-outline !px-3 !py-1.5 text-xs">このページのURLをコピー</button>
+    </div>
+  </div>
+
+  {total === 0 && <p class="py-12 text-center text-stone-500">該当するストーリーはありません。</p>}
+
+  <div class="space-y-10">
+    {
+      years.map((y) => (
+        <section id={yearId(y.year)} aria-labelledby={`${yearId(y.year)}-h`} class="tl-year scroll-mt-20" style="content-visibility:auto;contain-intrinsic-size:auto 600px">
+          <header class="sticky top-[3.75rem] z-20 -mx-4 mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-stone-200 bg-stone-50/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
+            <h2 id={`${yearId(y.year)}-h`} class="border-l-4 border-accent-500 pl-3 text-xl font-bold text-stone-900">{y.year ? `${y.year}年` : '初出不明'}</h2>
+            <p class="tl-year-count text-xs text-stone-500" data-year-total={y.rows.length}>{y.rows.length} 件</p>
+            <ul class="flex flex-wrap gap-1.5 text-[11px]" aria-label="初出メディア別の件数">
+              {y.mediaCounts.map((mc) => (
+                <li class={`rounded-full border px-2 py-0.5 ${mediaClass(mc.media)}`}>{mediaLabel(mc.media)} {mc.count}</li>
+              ))}
+            </ul>
+          </header>
+          <ol class="relative ml-1 border-l-2 border-stone-200 pl-4 sm:ml-[4.75rem] sm:pl-6">
+            {y.rows.map((row, i) => {
+              const s = row.story;
+              const first = isFirstOfDate(y.rows, i);
+              const seriesName = s.seriesIds.map((id) => seriesNames[id]).filter(Boolean)[0];
+              return (
+                <li class="tl-row relative pb-3" data-core={row.core ? '1' : '0'} data-year={y.year}>
+                  <span class={`absolute -left-[1.4rem] top-3 h-3 w-3 rounded-full border-2 border-white sm:-left-[1.9rem] ${dotClass(s.media)}`} aria-hidden="true" />
+                  {first && (
+                    <time datetime={s.date} class="mb-1 block text-xs font-medium text-stone-600 sm:absolute sm:-left-[6.6rem] sm:top-2 sm:mb-0 sm:w-[4.2rem] sm:text-right sm:leading-tight">
+                      {s.date ? formatDate(s.date).replace(/^\d{4}年/, '') : '日付不明'}
+                    </time>
+                  )}
+                  <a href={withBase(`/stories/${encodeURIComponent(s.id)}/`)} class="card group block px-3 py-2.5 no-underline transition hover:border-accent-300 hover:shadow">
+                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">
+                      <span class="tabular-nums text-stone-400">#{row.seq}</span>
+                      <span class={`rounded-full border px-1.5 ${mediaClass(s.media)}`}>{mediaLabel(s.media)}</span>
+                      {s.categories[0] && <span class="rounded-full border border-stone-300 bg-stone-100 px-1.5 text-stone-700" style={categoryStyle(s.categories[0])}>{s.categories[0]}</span>}
+                      {s.isEpisode && <span class="rounded bg-accent-50 px-1.5 text-accent-800">個別エピソード{s.episodeNo !== null ? ` 第${s.episodeNo}話` : ''}</span>}
+                      {!row.core && coreLabel && <span class="rounded border border-stone-200 px-1.5 text-stone-500">一部のみ</span>}
+                    </span>
+                    <span class="mt-0.5 block text-sm font-bold leading-snug text-stone-900 group-hover:text-accent-800">{s.name}</span>
+                    {seriesName && <span class="mt-0.5 block text-[11px] text-stone-500">シリーズ: {seriesName}</span>}
+                    {showCast && castOf(row).length > 0 && (
+                      <span class="mt-1.5 flex items-center -space-x-1.5">
+                        {castOf(row).map((n) =>
+                          thumbnailByName(n) ? (
+                            <img src={thumbnailByName(n)} alt={n} title={n} width="24" height="24" loading="lazy" decoding="async" class="h-6 w-6 rounded-full border-2 border-white bg-stone-100 object-cover" />
+                          ) : (
+                            <span class="inline-flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-white bg-stone-200 px-1 text-[10px]" title={n}>{n.slice(0, 1)}</span>
+                          ),
+                        )}
+                      </span>
+                    )}
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  const root = document.getElementById('tl-root');
+  if (root) {
+    const core = document.getElementById('tl-core') as HTMLInputElement | null;
+    const count = document.getElementById('tl-count');
+    const copy = document.getElementById('tl-copy') as HTMLButtonElement | null;
+
+    const apply = () => {
+      const only = !!core?.checked;
+      let shown = 0;
+      root.querySelectorAll<HTMLElement>('.tl-year').forEach((sec) => {
+        let n = 0;
+        sec.querySelectorAll<HTMLElement>('.tl-row').forEach((li) => {
+          const hide = only && li.dataset.core !== '1';
+          li.hidden = hide;
+          if (!hide) n++;
+        });
+        sec.hidden = n === 0;
+        const c = sec.querySelector('.tl-year-count');
+        if (c) c.textContent = `${n} 件`;
+        shown += n;
+      });
+      const total = Number(count?.dataset.total ?? 0);
+      if (count) count.textContent = shown === total ? `全 ${total} 件` : `${shown} 件を表示(全 ${total} 件)`;
+      const url = new URL(location.href);
+      if (only) url.searchParams.set('core', '1');
+      else url.searchParams.delete('core');
+      history.replaceState(null, '', url);
+    };
+
+    if (core) {
+      core.checked = new URLSearchParams(location.search).get('core') === '1';
+      core.addEventListener('change', apply);
+      apply();
+    }
+    copy?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        copy.textContent = 'コピーしました';
+      } catch {
+        copy.textContent = 'コピーできませんでした';
+      }
+      setTimeout(() => (copy.textContent = 'このページのURLをコピー'), 2000);
+    });
+  }
+</script>
