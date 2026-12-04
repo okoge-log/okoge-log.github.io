@@ -40,10 +40,10 @@ test('カードと詳細ページには、種別の見える文字バッジを�
   assert.doesNotMatch(script, /KIND_BADGE/);
   assert.match(script, /KIND_SR/);
   assert.doesNotMatch(script, /bg-sky-100 px-1\.5 py-0\.5 text-\[10px\] font-bold/, 'ストーリーカードの種別バッジ');
-  assert.doesNotMatch(script, /bg-violet-600 px-1\.5 py-0\.5 text-\[10px\] font-bold/, '漫画カードの種別バッジ');
+  assert.doesNotMatch(script, /bg-(?:violet|manga)-600 px-1\.5 py-0\.5 text-\[10px\] font-bold/, '漫画カードの種別バッジ');
   assert.match(script, /class="sr-only">\$\{esc\(ENTRY_KIND_LABEL\.story\)\}/);
   const detail = read('src/pages/manga/[id].astro');
-  assert.doesNotMatch(detail, /bg-violet-600[^"]*"[^>]*>漫画</, '漫画詳細の種別バッジ');
+  assert.doesNotMatch(detail, /bg-(?:violet|manga)-600[^"]*"[^>]*>漫画</, '漫画詳細の種別バッジ');
   assert.match(detail, /<span class="sr-only">\{ENTRY_KIND_LABEL\.manga\}<\/span>/);
   assert.doesNotMatch(read('src/pages/stories/[id].astro'), /ENTRY_KIND_LABEL|STORY_KIND_LABEL/, 'ストーリー詳細に種別バッジは無い');
 });
