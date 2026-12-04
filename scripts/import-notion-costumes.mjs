@@ -7,6 +7,7 @@
  *   src/data/costumes.json            衣装＆立ち絵 (1行 = 1キャラ×1衣装×1表示種別)。公開範囲が public の画像パスのみ含む
  *   src/data/costume-types.json       衣装種類
  *   src/data/costumes.meta.json       列の扱い・件数・画像の集計
+ *   src/data/costume-sort-options.json 並び順 (src/lib/costume-sort.ts) が使う選択肢の定義順 (メディア・タグ・通常/アナザー・表示種別)
  *   src/data/private/*.images.json    個人用画像のパス索引 (.gitignore。公開サイト・リポジトリに入れない)
  *   docs/manifests/*.public.json      公開用 R2 へアップロードする画像の一覧 (キーのみ)
  *   image-out/                        (.gitignore) 画像実体・個人用マニフェスト
@@ -16,6 +17,7 @@
  *   node scripts/import-notion-costumes.mjs --images sample  代表行だけダウンロード・圧縮して容量を見積もる (--sample 12)
  *   node scripts/import-notion-costumes.mjs --images all     全画像をダウンロード・圧縮 (大容量・長時間)
  *   node scripts/import-notion-costumes.mjs --images-only   データJSONは更新せず画像の取得・変換だけ行う (npm run images:costumes)
+ *   node scripts/import-notion-costumes.mjs --sort-options-only 並び順の選択肢 (src/data/costume-sort-options.json) だけ更新する
  *   node scripts/import-notion-costumes.mjs --no-page-images 本文の画像ブロックを調べない (画像の取得ができなくなるので通常は使わない)
  *
  * 方針:
@@ -55,6 +57,7 @@ const OPT = {
   sample: Number(option('--sample', '12')),
   pageImages: !flag('--no-page-images'),
   imagesOnly: flag('--images-only'),
+  sortOptionsOnly: flag('--sort-options-only'),
 };
 
 const COSTUME_MAP = {
@@ -114,6 +117,9 @@ const TYPE_MAP = {
   'キャラクター（入力用）': { status: 'ignored', field: '-', note: '入力用の予備列 (全行空)' },
 };
 
+/** Notion の選択肢の定義順 (選択・複数選択列は、ビューのソートでもこの順に並ぶ) */
+const optionNames = (schema, key) => (schema[key]?.options ?? []).map((o) => o.value);
+
 const warnings = [];
 const warn = (m) => {
   warnings.push(m);
@@ -131,6 +137,18 @@ async function main() {
 
   const ck = (n) => schemaKey(costumes.schema, n);
   const tk = (n) => schemaKey(types.schema, n);
+
+  const sortOptions = {
+    media: optionNames(costumes.schema, ck('メディア')),
+    tags: optionNames(types.schema, tk('タグ')),
+    variant: optionNames(costumes.schema, ck('通常 / アナザー')),
+    kinds: optionNames(costumes.schema, ck('表示種別')),
+  };
+  await writeJson(path.join(DATA_DIR, 'costume-sort-options.json'), sortOptions, { pretty: true });
+  if (OPT.sortOptionsOnly) {
+    console.log('並び順の選択肢のみ更新しました (src/data/costume-sort-options.json)');
+    return;
+  }
 
   const characters = await readJson(path.join(DATA_DIR, 'characters.json'), []);
   const series = await readJson(path.join(DATA_DIR, 'series.json'), []);
@@ -268,7 +286,7 @@ async function main() {
   attach(rowOut, 'costumes');
   attach(typeOut, 'costume-types');
 
-  /* 並び順: 衣装種類は order → 名前、立ち絵は初出の新しい順 → order */
+  /* 並び順 (データ上の並び): 衣装種類は order → 名前、立ち絵は初出の新しい順 → order。一覧ページの標準の並びは src/lib/costume-sort.ts */
   rowOut.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name, 'ja'));
   typeOut.sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999) || a.name.localeCompare(b.name, 'ja'));
 
