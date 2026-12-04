@@ -5,12 +5,11 @@ import StoryXEmbed from '../../components/StoryXEmbed.astro';
 import { loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
 import {
   formatDate,
-  hostOf,
   linksOf,
   mediaLabel,
   siblingsOf,
 } from '../../lib/stories';
-import { partitionStoryLinks, storyDetailLinkLabel } from '../../lib/story-view-link';
+import { partitionStoryLinks, storyDetailLinkHostLine, storyDetailLinkLabel } from '../../lib/story-view-link';
 import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { compareStoriesOldest } from '../../lib/story-sort';
 import { richText, stripLinks } from '../../lib/rich-text';
@@ -176,7 +175,7 @@ import { archiveOfficialTitle } from '../../config/site';
                       <a href={l.url} target="_blank" rel="noopener noreferrer" class="font-medium">
                         {storyDetailLinkLabel(l.kind, l.url)}<span aria-hidden="true"> ↗</span>
                       </a>
-                      <span class="ml-2 text-xs text-stone-500">{hostOf(l.url)}</span>
+                      <span class="ml-2 text-xs text-stone-500">{storyDetailLinkHostLine(l.kind, l.url)}</span>
                     </li>
                   ))}
                 </ul>
@@ -193,7 +192,7 @@ import { archiveOfficialTitle } from '../../config/site';
                       <a href={l.url} target="_blank" rel="noopener noreferrer" class="font-medium">
                         {storyDetailLinkLabel(l.kind, l.url)}<span aria-hidden="true"> ↗</span>
                       </a>
-                      <span class="ml-2 text-xs text-stone-500">{hostOf(l.url)}</span>
+                      <span class="ml-2 text-xs text-stone-500">{storyDetailLinkHostLine(l.kind, l.url)}</span>
                     </li>
                   ))}
                 </ul>

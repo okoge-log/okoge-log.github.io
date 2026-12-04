@@ -58,6 +58,43 @@ export function storyDetailLinkLabel(kind: StoryLinkKind, url: string): string {
   return DETAIL_KIND_LABEL[kind];
 }
 
+export function displayHostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./i, '');
+  } catch {
+    return '';
+  }
+}
+
+function isAsobiStoryHost(host: string): boolean {
+  const h = host.toLowerCase();
+  return h === 'asobistory.asobistore.jp' || h.startsWith('asobistory.');
+}
+
+function isYouTubeHost(host: string): boolean {
+  const h = host.toLowerCase();
+  return matchesDomain(h, 'youtube.com') || matchesDomain(h, 'youtu.be');
+}
+
+/** ストーリー詳細のリンク行に付けるホスト注記 (括弧付き) */
+export function storyDetailLinkHostSuffix(kind: StoryLinkKind, url: string): string {
+  const host = hostnameOf(url);
+  if (!host) return '';
+  if (isAsobiStoryHost(host)) return '(ASOBI STORY)';
+  if (isYouTubeHost(host)) return '(YouTube)';
+  if (matchesDomain(host, 'wikiwiki.jp')) return '(ユーザーWiki)';
+  const origin = classifyLink(kind, url);
+  if (origin === 'unofficial' || kind === 'wiki') return '(外部 非公式サイト)';
+  return '(外部 公式サイト)';
+}
+
+/** ストーリー詳細: ホスト名と注記を1行で (例: asobistory.asobistore.jp (ASOBI STORY)) */
+export function storyDetailLinkHostLine(kind: StoryLinkKind, url: string): string {
+  const host = displayHostOf(url);
+  const suffix = storyDetailLinkHostSuffix(kind, url);
+  return host ? `${host} ${suffix}` : suffix;
+}
+
 export function hostnameOf(url: string): string {
   try {
     return new URL(url).hostname.toLowerCase().replace(/\.$/, '').replace(/^www\./, '');

@@ -7,7 +7,8 @@ import MangaList from '../../components/MangaList.astro';
 import { loadMangaAtBuild } from '../../lib/manga-bundled';
 import { loadCardsAtBuild } from '../../lib/cards-bundled';
 import { loadCostumesAtBuild } from '../../lib/costumes-bundled';
-import { EXTERNAL_LINK_NOTICE, LINK_LABELS, formatDate, hostOf, mediaLabel } from '../../lib/stories';
+import { EXTERNAL_LINK_NOTICE, formatDate, mediaLabel } from '../../lib/stories';
+import { storyDetailLinkHostLine } from '../../lib/story-view-link';
 import { compareStoriesOldest } from '../../lib/story-sort';
 import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { richText, stripLinks } from '../../lib/rich-text';
@@ -99,7 +100,7 @@ import { archiveOfficialTitle } from '../../config/site';
             {external.map((l) => (
               <li class="px-4 py-2.5 text-sm">
                 <a href={l.url} target="_blank" rel="noopener noreferrer" class="font-medium">{LABEL[l.kind]}<span aria-hidden="true"> ↗</span></a>
-                <span class="ml-2 text-xs text-stone-500">{hostOf(l.url)}({LINK_LABELS[l.kind].note})</span>
+                <span class="ml-2 text-xs text-stone-500">{storyDetailLinkHostLine(l.kind, l.url)}</span>
               </li>
             ))}
           </ul>
