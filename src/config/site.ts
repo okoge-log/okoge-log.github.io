@@ -224,7 +224,9 @@ export const siteConfig = {
   quotesPageSize: 20,
   charactersPageSize: 24,
   unitsPageSize: 12,
+  /** ストーリー検索: 最初の表示件数と、1回の追加件数 (広い画面 / 狭い画面) */
   storiesPageSize: 30,
+  storiesMobilePageSize: 15,
   seriesPageSize: 24,
   costumesPageSize: 24,
   costumeTypesPageSize: 24,
