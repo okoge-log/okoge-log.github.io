@@ -4,18 +4,20 @@ import { loadCharactersAtBuild, loadUnitsAtBuild, unitCast } from '../../lib/cha
 import { resolveImageUrl } from '../../lib/image';
 import { categoryClass } from '../../lib/notion-colors';
 import { stripLinks } from '../../lib/rich-text';
+import { loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { withBase } from '../../lib/url';
 
 export async function getStaticPaths() {
   const units = await loadUnitsAtBuild();
   const characters = await loadCharactersAtBuild();
+  const allStories = (await loadStoriesAtBuild()).filter((s) => !s.isEpisode);
   return units.map((entry, i) => ({
     params: { id: entry.id },
-    props: { entry, characters, prev: units[i - 1] ?? null, next: units[i + 1] ?? null },
+    props: { entry, characters, storyCount: allStories.filter((s) => s.units.includes(entry.name)).length, prev: units[i - 1] ?? null, next: units[i + 1] ?? null },
   }));
 }
 
-const { entry, characters, prev, next } = Astro.props;
+const { entry, characters, storyCount, prev, next } = Astro.props;
 const { members, associates } = unitCast(entry, characters);
 const description = [entry.catchCopy, entry.members.join('、')].map(stripLinks).filter(Boolean).join(' / ') || entry.name;
 
@@ -89,6 +91,11 @@ const memberCard = (c: (typeof characters)[number]) => ({
     }
 
     <div class="mb-8 flex flex-col gap-2 text-sm">
+      {
+        storyCount > 0 && (
+          <p><a href={withBase(`/stories/?unit=${encodeURIComponent(entry.name)}`)}>ストーリーの一覧で「{entry.name}」のメンバーが登場するストーリーを見る({storyCount}件) &rarr;</a></p>
+        )
+      }
       <p><a href={withBase(`/characters/?unit=${encodeURIComponent(entry.name)}`)}>キャラクター一覧で「{entry.name}」を絞り込む &rarr;</a></p>
       <p><a href={withBase(`/songs/?unit=${encodeURIComponent(entry.name)}`)}>楽曲一覧で「{entry.name}」の楽曲を見る &rarr;</a></p>
       <p><a href={withBase(`/lights/?unit=${encodeURIComponent(entry.name)}`)}>公式ライト一覧で「{entry.name}」のライトを見る &rarr;</a></p>
