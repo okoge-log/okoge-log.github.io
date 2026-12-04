@@ -1,0 +1,22 @@
+import { $ } from './list-ui';
+
+/**
+ * 固定表示 (sticky) の絞り込み欄を、1 つのボタンで開閉する。
+ * 狭い画面 (スマホ) では結果が隠れないよう、最初は閉じておく。閉じても、開閉ボタン・適用中の条件の要約・件数は残る。
+ */
+export function initFilterPanel(): void {
+  const toggle = $<HTMLButtonElement>('s-filter-toggle');
+  const body = $('s-filter-body');
+  const label = $('s-filter-toggle-label');
+  const mark = $('s-filter-toggle-mark');
+
+  const set = (open: boolean) => {
+    body.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    label.textContent = open ? '絞り込みを閉じる' : '絞り込みを開く';
+    mark.innerHTML = open ? '&#9650;' : '&#9660;';
+  };
+
+  set(window.matchMedia('(min-width: 640px)').matches);
+  toggle.addEventListener('click', () => set(body.hidden));
+}

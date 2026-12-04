@@ -29,6 +29,10 @@ export interface ChipFacet<T> {
   mode?: 'any' | 'all';
   /** チップの中身 (HTML)。既定は値のエスケープ */
   label?: (value: string) => string;
+  /** 条件の要約に出す項目名 */
+  title?: string;
+  /** false にすると、チップに件数を表示しない (件数 0 のチップを選べなくする挙動は変わらない) */
+  showCount?: boolean;
 }
 export interface HiddenFilter<T> {
   param: string;
@@ -56,6 +60,8 @@ export interface ListPageOptions<T> {
   facets?: ChipFacet<T>[];
   hidden?: HiddenFilter<T>[];
   bannerEl?: HTMLElement;
+  /** 適用中の条件 (キーワード・単一選択・チップ) の要約の出力先。折りたたんだ絞り込みでも見せる用 */
+  summaryEl?: HTMLElement;
   countEl: HTMLElement;
   countLabel: (matched: number, total: number, pageInfo: string) => string;
   gridEl: HTMLElement;
@@ -168,13 +174,48 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
           const label = f.label ? f.label(v) : esc(v);
           return chip(
             `data-facet="${esc(f.param)}" data-value="${esc(v)}" ${disabled ? 'disabled' : ''}`,
-            `${label}<span class="ml-1 text-[10px] opacity-60">${n}</span>`,
+            f.showCount === false ? label : `${label}<span class="ml-1 text-[10px] opacity-60">${n}</span>`,
             sel.has(v),
             disabled ? 'pointer-events-none opacity-35' : '',
           );
         })
         .join('');
     }
+  }
+
+  function renderSummary(): void {
+    if (!o.summaryEl) return;
+    const parts: string[] = [];
+    if (state.q) parts.push(`キーワード: ${esc(state.q)}`);
+    for (const s of selects) {
+      const v = state.selects.get(s.param);
+      if (!v || v === (s.defaultValue ?? '')) continue;
+      const name = s.el.labels?.[0]?.textContent?.trim() ?? s.param;
+      parts.push(`${esc(name)}: ${esc(s.options.find((op) => op.value === v)?.label ?? v)}`);
+    }
+    for (const t of toggles) {
+      if (state.toggles.has(t.param)) parts.push(esc(t.el.labels?.[0]?.textContent?.trim() ?? t.param));
+    }
+    for (const f of facets) {
+      const sel = [...(state.facets.get(f.param) as Set<string>)];
+      if (sel.length) parts.push(`${esc(f.title ?? f.param)}: ${sel.map(esc).join('、')}`);
+    }
+    o.summaryEl.innerHTML = parts.length
+      ? parts.map((x) => `<span class="chip max-w-full !cursor-default whitespace-normal !py-0.5 hover:!border-stone-300 hover:!bg-white hover:!text-stone-600">${x}</span>`).join('')
+      : '<span class="text-xs text-stone-500">絞り込み条件なし</span>';
+  }
+
+  /** 絞り込み欄が固定表示 (sticky) のときは、その下に結果の先頭が来る位置へスクロールする */
+  function scrollToList(): void {
+    const section = o.searchEl.closest('section');
+    if (!section) return;
+    if (getComputedStyle(section).position !== 'sticky') {
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    const stuckTop = Number.parseFloat(getComputedStyle(section).top) || 0;
+    const y = o.gridEl.getBoundingClientRect().top + window.scrollY - stuckTop - section.getBoundingClientRect().height - 12;
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
   }
 
   function render(scrollToTop = false): void {
@@ -200,6 +241,7 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
       .join('');
     o.emptyEl.classList.toggle('hidden', list.length > 0);
     renderFacets();
+    renderSummary();
     renderPager(o.pagerEl, state.page, totalPages);
     if (o.bannerEl) {
       o.bannerEl.innerHTML = hidden
@@ -213,7 +255,7 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     }
     const qs = buildQuery();
     history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}`);
-    if (scrollToTop) o.searchEl.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (scrollToTop) scrollToList();
   }
 
   o.searchEl.addEventListener('input', () => {
