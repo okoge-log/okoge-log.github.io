@@ -2,11 +2,15 @@
 interface Props {
   title: string;
   lead?: string;
+  /** 見出しの左に置く装飾アイコン (HTML。entry-icon-view の summaryIcon など) */
+  iconHtml?: string;
 }
-const { title, lead } = Astro.props;
+const { title, lead, iconHtml } = Astro.props;
 ---
 
 <div class="mb-6">
-  <h1 class="border-l-4 border-accent-500 pl-3 text-2xl font-bold text-stone-900 sm:text-3xl">{title}</h1>
+  <h1 class="border-l-4 border-accent-500 pl-3 text-2xl font-bold text-stone-900 sm:text-3xl">
+    {iconHtml ? <span class="flex items-center gap-2"><Fragment set:html={iconHtml} /><span class="min-w-0">{title}</span></span> : title}
+  </h1>
   {lead && <p class="mt-2 text-sm text-stone-600 sm:text-base">{lead}</p>}
 </div>

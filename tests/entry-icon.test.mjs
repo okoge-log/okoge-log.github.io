@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { ENTRY_ICON_PATH, STORY_SUMMARY_ICON_PATH, entryIconHtml, storyIconKey } from '../src/lib/entry-icon.ts';
+
+const stories = JSON.parse(readFileSync(new URL('../src/data/stories.json', import.meta.url), 'utf8'));
+
+test('雑誌カテゴリは漫画アイコン、リアルイベントは公演アイコン、それ以外はストーリーアイコン', () => {
+  assert.equal(storyIconKey(['雑誌']), 'manga');
+  assert.equal(storyIconKey(['リアルイベント']), 'performance');
+  assert.equal(storyIconKey(['サイスタ・メインストーリー']), 'story');
+  assert.equal(storyIconKey(['アイドルたちの1コマ']), 'story');
+  assert.equal(storyIconKey(['Other（その他ストーリー）']), 'story');
+  assert.equal(storyIconKey([]), 'story');
+});
+
+test('複数カテゴリでもリアルイベント・雑誌を判定する', () => {
+  assert.equal(storyIconKey(['SideMemories', 'リアルイベント']), 'performance');
+  assert.equal(storyIconKey(['日常での１コマ', '雑誌']), 'manga');
+});
+
+test('実データ: 雑誌・リアルイベントのストーリーが期待のアイコンになる', () => {
+  const mag = stories.filter((s) => (s.categories || []).includes('雑誌'));
+  const ev = stories.filter((s) => (s.categories || []).includes('リアルイベント'));
+  assert.ok(mag.length > 0 && ev.length > 0);
+  assert.ok(mag.every((s) => storyIconKey(s.categories) === 'manga'));
+  assert.ok(ev.every((s) => storyIconKey(s.categories) === 'performance'));
+  const others = stories.filter((s) => !(s.categories || []).some((c) => c === '雑誌' || c === 'リアルイベント'));
+  assert.ok(others.every((s) => storyIconKey(s.categories) === 'story'));
+});
+
+test('アイコンのSVGは存在し、固定色を持たず currentColor 対応', () => {
+  for (const p of [...Object.values(ENTRY_ICON_PATH), STORY_SUMMARY_ICON_PATH]) {
+    const f = new URL(`../public${p}`, import.meta.url);
+    assert.ok(existsSync(f), p);
+    const svg = readFileSync(f, 'utf8');
+    assert.match(svg, /viewBox="0 0 512 512"/);
+    assert.match(svg, /fill="currentColor"/);
+    assert.doesNotMatch(svg, /fill="#|fill:\s*#|rgb\(|style=|<style/i);
+  }
+  assert.equal(ENTRY_ICON_PATH.performance, '/icons/performance.svg');
+  assert.equal(STORY_SUMMARY_ICON_PATH, '/icons/dictionary.svg');
+  assert.ok(!existsSync(new URL('../public/icons/tokyo-dome.svg', import.meta.url)));
+});
+
+test('アイコンHTMLは装飾用 (aria-hidden) で、不正な色・パスを無害化する', () => {
+  const h = entryIconHtml('/icons/manga.svg', '#7c3aed');
+  assert.match(h, /aria-hidden="true"/);
+  assert.match(h, /color:#7c3aed/);
+  assert.match(h, /mask:url\(&quot;\/icons\/manga\.svg&quot;\)/);
+  const bad = entryIconHtml('/x"onload="a.svg', 'red;background:url(x)');
+  assert.doesNotMatch(bad, /onload="/);
+  assert.match(bad, /color:currentColor/);
+});
+
+test('ナビの assignments: ストーリーまとめは辞書、漫画は漫画アイコン', () => {
+  const site = readFileSync(new URL('../src/config/site.ts', import.meta.url), 'utf8');
+  assert.match(site, /icon: '\/icons\/dictionary\.svg',\s*href: '\/stories\/'/);
+  assert.match(site, /icon: '\/icons\/manga\.svg',\s*href: MANGA_LIST_HREF/);
+});

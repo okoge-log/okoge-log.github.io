@@ -1,6 +1,7 @@
 ---
 import type { MangaEntry } from '../lib/types';
 import { thumbnailByName } from '../lib/thumbnail';
+import { mangaIcon } from '../lib/entry-icon-view';
 import { withBase } from '../lib/url';
 
 interface Props {
@@ -24,7 +25,10 @@ const shown = limit ? manga.slice(0, limit) : manga;
               <span class="h-8 w-8 shrink-0 rounded-full bg-stone-200" aria-hidden="true" />
             )}
             <span class="min-w-0">
-              <span class="block truncate text-sm font-medium text-stone-900">{m.name}</span>
+              <span class="flex items-center gap-1.5 text-sm font-medium text-stone-900">
+                <Fragment set:html={mangaIcon('h-3.5 w-3.5')} />
+                <span class="min-w-0 truncate">{m.name}</span>
+              </span>
               <span class="block truncate text-[11px] text-stone-500">{[m.date.slice(0, 7), m.media.join('・'), m.authorNames.length ? `漫画作者: ${m.authorNames.join('、')}` : ''].filter(Boolean).join(' ・ ')}</span>
             </span>
           </a>

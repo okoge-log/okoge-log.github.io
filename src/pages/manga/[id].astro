@@ -6,6 +6,7 @@ import { safeExternalUrl } from '../../lib/manga';
 import { loadMangaAtBuild } from '../../lib/manga-bundled';
 import { hostOf } from '../../lib/stories';
 import { thumbnailByName } from '../../lib/thumbnail';
+import { mangaIcon } from '../../lib/entry-icon-view';
 import { withBase } from '../../lib/url';
 
 export async function getStaticPaths() {
@@ -34,7 +35,10 @@ import { archiveOfficialTitle } from '../../config/site';
         {entry.tags.map((t) => <a href={q('mangaTag', t)} class="rounded border border-violet-300 bg-violet-50 px-1.5 py-0.5 text-violet-800 no-underline">{t}</a>)}
         {date && <span>初出 {date}</span>}
       </p>
-      <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+      <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
+        <Fragment set:html={mangaIcon('mt-[0.3rem] h-5 w-5 sm:mt-[0.4rem] sm:h-6 sm:w-6')} />
+        <span class="min-w-0">{entry.name}</span>
+      </h1>
     </header>
 
     <dl class="card mb-8 grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">

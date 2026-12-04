@@ -4,6 +4,7 @@ import { type PreparedManga, loadMangaClient, prepareManga } from '../lib/manga'
 import { MEDIA_ORDER, type PreparedStory, formatDate, loadSeriesClient, loadStoriesClient, prepareStories } from '../lib/stories';
 import { renderArchiveLink, renderViewLinks } from '../lib/story-view-link';
 import { categoryStyle, colorDot } from '../lib/category-color';
+import { mangaIcon, storyIcon } from '../lib/entry-icon-view';
 import { detailColor, detailLabels, detailLabelOf, detailsOf, majorColor, majorNames, majorsOf } from '../lib/story-categories';
 import { YES_NO_OPTIONS, cardSynopsis, hasArchive, hasStill, matchYesNo, relatedLabel, searchText, seriesSearchWords, sortPaidTypes } from '../lib/story-search';
 import { ENTRY_TYPES, type EntryKind, compareMixed, mangaHasArchive, matchesType, onlyFor, paramsDisabledFor } from '../lib/story-manga';
@@ -19,6 +20,9 @@ import { createListPage } from './list-page';
 const NONE = '__none';
 const BADGE = 'inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700';
 const MANGA_TAG_BADGE = 'inline-flex items-center rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-[10px] leading-none text-violet-800';
+/** カードのタイトル先頭に置く種別アイコンの大きさ (1行目の文字の高さに合わせる) */
+const TITLE_ICON = 'mt-[0.2rem] h-4 w-4';
+
 const KIND_BADGE: Record<EntryKind, string> = {
   story: '<span class="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-800">ストーリー</span>',
   manga: '<span class="rounded bg-violet-600 px-1.5 py-0.5 text-[10px] font-bold text-white">漫画</span>',
@@ -192,7 +196,7 @@ export async function initStories(): Promise<void> {
     return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow" data-kind="story">
   <a href="${esc(detailHref)}" data-story-open data-story-name="${esc(s.name)}" class="block flex-1 p-4 no-underline">
     <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${KIND_BADGE.story}<span>${esc(s.date ? formatDate(s.date) : '日付不明')}</span>${media}${ep}</span>
-    <span class="mt-1 block font-bold leading-snug text-stone-900 group-hover:text-accent-800">${esc(s.name)}${s.episodeNo !== null && s.isEpisode ? `<span class="ml-1 text-xs font-normal text-stone-500">第${s.episodeNo}話</span>` : ''}</span>
+    <span class="mt-1 flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800">${storyIcon(s.categories, TITLE_ICON)}<span class="min-w-0">${esc(s.name)}${s.episodeNo !== null && s.isEpisode ? `<span class="ml-1 text-xs font-normal text-stone-500">第${s.episodeNo}話</span>` : ''}</span></span>
     <span class="mt-1.5 flex flex-wrap gap-1">${cats}</span>
     ${synopsis ? `<span class="mt-2 line-clamp-4 block whitespace-pre-line text-xs leading-relaxed text-stone-600">${esc(synopsis)}</span>` : ''}
     ${related ? `<span class="mt-2 line-clamp-2 block text-[11px] leading-snug text-stone-500">${esc(related)}</span>` : ''}
@@ -216,7 +220,7 @@ export async function initStories(): Promise<void> {
     return `<li class="card group flex h-full flex-col border-l-4 !border-l-violet-400 transition hover:border-accent-300 hover:shadow" data-kind="manga">
   <a href="${esc(detailHref)}" data-story-open data-story-name="${esc(m.name)}" class="block flex-1 p-4 no-underline">
     <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${KIND_BADGE.manga}<span>${esc(m.date ? mangaDateLabel(m.date) : '日付不明')}</span>${media}</span>
-    <span class="mt-1 block font-bold leading-snug text-stone-900 group-hover:text-accent-800">${esc(m.name)}</span>
+    <span class="mt-1 flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800">${mangaIcon(TITLE_ICON)}<span class="min-w-0">${esc(m.name)}</span></span>
     ${seriesLine.length ? `<span class="mt-1 line-clamp-2 block text-[11px] leading-snug text-stone-500">シリーズ: ${esc(seriesLine.join('、'))}</span>` : ''}
     ${badges ? `<span class="mt-1.5 flex flex-wrap gap-1">${badges}</span>` : ''}
     ${synopsis ? `<span class="mt-2 line-clamp-3 block whitespace-pre-line text-xs leading-relaxed text-stone-600">${esc(synopsis)}</span>` : ''}

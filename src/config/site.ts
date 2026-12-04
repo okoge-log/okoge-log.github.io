@@ -81,7 +81,7 @@ const archiveNav: readonly NavItem[] = [
   },
   {
     label: 'ストーリー',
-    icon: '/icons/story.svg',
+    icon: '/icons/dictionary.svg',
     href: '/stories/',
     officialTitle: 'SideM ストーリーリンク集',
     description: 'ストーリー・イベントと漫画を、キャラクターやシリーズ、媒体で探せます。',
