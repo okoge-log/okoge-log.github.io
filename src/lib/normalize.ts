@@ -231,7 +231,6 @@ export function normalizeCallTable(raw: unknown, charById?: Map<string, CallTabl
       const honorificPattern = str(pickField(r, ['honorificPattern', '敬称パターン']));
       const priority = toPriority(pickField(r, ['priority', '優先度']));
       const callerIsGroup = isTruthyFlag(pickField(r, ['callerIsGroup', 'メイン：グループ単位']));
-      const otherCategoryNos = toNumList(pickField(r, ['otherCategoryNos', 'otherCategoryNo', 'その他キャラカテゴリNo']));
       const relatedNos = toNumList(pickField(r, ['relatedNos', 'relatedNo', '関連キャラクターNo']));
       const subNos = toNumList(pickField(r, ['subNos', 'subNo', 'サブキャラクターNo']));
       const note = str(pickField(r, ['note', '備考・ソース', '備考']));
@@ -256,7 +255,6 @@ export function normalizeCallTable(raw: unknown, charById?: Map<string, CallTabl
         ...(honorificPattern ? { honorificPattern } : {}),
         ...(isSelf ? { isSelf: true } : {}),
         ...(callerIsGroup ? { callerIsGroup: true } : {}),
-        ...(otherCategoryNos.length > 0 ? { otherCategoryNos } : {}),
         ...(relatedNos.length > 0 ? { relatedNos } : {}),
         ...(subNos.length > 0 ? { subNos } : {}),
       };

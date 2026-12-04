@@ -7,20 +7,18 @@ import type { CallEntry } from './types.ts';
  *   2. メインキャラクターNo (昇順)
  *   3. 対象：グループ単位 (チェックなし → あり)
  *   4. 対象キャラクターNo (昇順)
- *   5. その他キャラカテゴリ (昇順。選択肢の並び順)
- *   6. 関連キャラクターNo (昇順)
- *   7. サブキャラクターNo (昇順)
+ *   5. 関連キャラクターNo (昇順)
+ *   6. サブキャラクターNo (昇順)
  *
  * 数値は空欄を末尾に回す。グループ(複数キャラ)の No は先頭メンバーの No で比較する。
- * 5 と 7 は先頭の値だけで比べる。6 は複数値になり得るので先頭から順に比べる (先頭部分が同じなら短い方が先)。
- * 5〜7 の比べ方は、元データベースのビュー順 (3,773 件) と照合して決めた。
+ * 6 は先頭の値だけで比べる。5 は複数値になり得るので先頭から順に比べる (先頭部分が同じなら短い方が先)。
+ * 5・6 の比べ方は、元データベースのビュー順 (3,773 件) と照合して決めた。
  */
 export interface CallSortKey {
   callerIsGroup: boolean;
   callerNo: number | null;
   targetIsGroup: boolean;
   targetNo: number | null;
-  otherCategoryNos: number[];
   relatedNos: number[];
   subNos: number[];
 }
@@ -47,7 +45,6 @@ export function callSortKey(entry: CallEntry, resolve: CharNoResolver): CallSort
     callerNo,
     targetIsGroup,
     targetNo,
-    otherCategoryNos: finiteList(entry.otherCategoryNos),
     relatedNos: finiteList(entry.relatedNos),
     subNos: finiteList(entry.subNos),
   };
@@ -78,7 +75,6 @@ export function compareCallSortKey(a: CallSortKey, b: CallSortKey): number {
     cmpNum(a.callerNo, b.callerNo) ||
     cmpFlag(a.targetIsGroup, b.targetIsGroup) ||
     cmpNum(a.targetNo, b.targetNo) ||
-    cmpNum(a.otherCategoryNos[0] ?? null, b.otherCategoryNos[0] ?? null) ||
     cmpList(a.relatedNos, b.relatedNos) ||
     cmpNum(a.subNos[0] ?? null, b.subNos[0] ?? null)
   );

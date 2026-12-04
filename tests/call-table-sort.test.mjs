@@ -62,17 +62,18 @@ test('メイン：グループ単位 があるレコードは、個別のメイ�
   assert.deepEqual(sortEntries(list), ['solo', 'g']);
 });
 
-test('その他キャラカテゴリ → 関連キャラクターNo → サブキャラクターNo の順に比較し、空欄は末尾', () => {
+test('関連キャラクターNo → サブキャラクターNo の順に比較し、空欄は末尾', () => {
   const base = { callName: 'y' };
   const list = [
     entry('C1', 'C100', { ...base, id: 'blank' }),
-    entry('C1', 'C100', { ...base, id: 'cat2-sub1', otherCategoryNos: [2], subNos: [1] }),
-    entry('C1', 'C100', { ...base, id: 'cat1-sub9', otherCategoryNos: [1], subNos: [9] }),
-    entry('C1', 'C100', { ...base, id: 'cat1-sub2', otherCategoryNos: [1], subNos: [2] }),
-    entry('C1', 'C100', { ...base, id: 'cat1-rel1-sub5', otherCategoryNos: [1], relatedNos: [1], subNos: [5] }),
-    entry('C1', 'C100', { ...base, id: 'cat1-rel2', otherCategoryNos: [1], relatedNos: [2] }),
+    entry('C1', 'C100', { ...base, id: 'sub1', subNos: [1] }),
+    entry('C1', 'C100', { ...base, id: 'sub9', subNos: [9] }),
+    entry('C1', 'C100', { ...base, id: 'sub2', subNos: [2] }),
+    entry('C1', 'C100', { ...base, id: 'rel1-sub5', relatedNos: [1], subNos: [5] }),
+    entry('C1', 'C100', { ...base, id: 'rel2', relatedNos: [2] }),
+    entry('C1', 'C100', { ...base, id: 'rel1-sub3', relatedNos: [1], subNos: [3] }),
   ];
-  assert.deepEqual(sortEntries(list), ['cat1-rel1-sub5', 'cat1-rel2', 'cat1-sub2', 'cat1-sub9', 'cat2-sub1', 'blank']);
+  assert.deepEqual(sortEntries(list), ['rel1-sub3', 'rel1-sub5', 'rel2', 'sub1', 'sub2', 'sub9', 'blank']);
 });
 
 test('No が不明なキャラは末尾。キー同値は元の並び(優先度順)を保つ', () => {
@@ -92,14 +93,9 @@ test('フィルタ後の部分集合に同じ比較関数を使っても相対�
   assert.deepEqual(sub, all.filter((id) => subset.some((e) => e.id === id)));
 });
 
-test('複数値は 5(カテゴリ)・7(サブNo) が先頭の値、6(関連No) が先頭から順の比較(先頭部分が同じなら短い方が先)', () => {
+test('複数値は サブNo が先頭の値、関連No が先頭から順の比較(先頭部分が同じなら短い方が先)', () => {
   const base = { callName: 'z' };
   const mk = (id, extra) => entry('C1', 'C100', { ...base, id, ...extra });
-  // カテゴリは先頭タグだけで比べる: [0,6,14] と [0,6] は同順位 → 関連No で決まる
-  assert.deepEqual(
-    sortEntries([mk('plain', { otherCategoryNos: [0, 6] }), mk('related', { otherCategoryNos: [0, 6, 14], relatedNos: [41] })]),
-    ['related', 'plain'],
-  );
   // 関連No: [30] は [30,31] より先
   assert.deepEqual(sortEntries([mk('long', { relatedNos: [30, 31] }), mk('short', { relatedNos: [30] })]), ['short', 'long']);
   // サブNo: 先頭の値だけで比べ、同じなら元の並びを保つ
@@ -113,16 +109,14 @@ test('API の並び用フィールド(日本語見出し・英名・カンマ区
       { id: 'C100', name: '外部', no: 100 },
     ],
     items: [
-      { id: 'R1', callerId: 'C1', targetId: 'C100', callName: 'a', 'その他キャラカテゴリNo': '3', 関連キャラクターNo: 7, サブキャラクターNo: '2, 5', 'メイン：グループ単位': true },
-      { id: 'R2', callerId: 'C1', targetId: 'C100', callName: 'b', otherCategoryNos: [1, 2], relatedNo: '', subNo: 'x', callerIsGroup: false },
+      { id: 'R1', callerId: 'C1', targetId: 'C100', callName: 'a', 関連キャラクターNo: 7, サブキャラクターNo: '2, 5', 'メイン：グループ単位': true },
+      { id: 'R2', callerId: 'C1', targetId: 'C100', callName: 'b', relatedNo: '', subNo: 'x', callerIsGroup: false },
     ],
   });
   const [r1, r2] = ds.entries;
-  assert.deepEqual(r1.otherCategoryNos, [3]);
   assert.deepEqual(r1.relatedNos, [7]);
   assert.deepEqual(r1.subNos, [2, 5]);
   assert.equal(r1.callerIsGroup, true);
-  assert.deepEqual(r2.otherCategoryNos, [1, 2]);
   assert.equal('relatedNos' in r2, false);
   assert.equal('subNos' in r2, false);
   assert.equal('callerIsGroup' in r2, false);

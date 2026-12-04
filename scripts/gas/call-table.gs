@@ -69,7 +69,6 @@ const CALLTABLE_ADDR_COLS = {
   HONORIFIC_PATTERN: '敬称パターン', // 任意列 (無ければ出力しない)
   // 以下は既定の並び順 (Notion ビュー「メイン閲覧用」) 用の任意列。メイン/対象キャラクターNo はキャラクター列「No」を使う
   CALLER_IS_GROUP: 'メイン：グループ単位', // 任意列 (チェックボックス)
-  OTHER_CATEGORY_NO: 'その他キャラカテゴリNo', // 任意列 (数値。「その他キャラカテゴリ」の選択肢順。複数は "0,6,14" のようにカンマ区切り)
   RELATED_NO: '関連キャラクターNo', // 任意列 (数値。複数はカンマ区切り)
   SUB_NO: 'サブキャラクターNo', // 任意列 (数値。複数はカンマ区切り)
 };
@@ -310,10 +309,8 @@ function buildCallTablePayload_() {
     const honorificPattern = ctStr_(r[CALLTABLE_ADDR_COLS.HONORIFIC_PATTERN]);
     const sortFields = {};
     if (ctFlag_(r[CALLTABLE_ADDR_COLS.CALLER_IS_GROUP])) sortFields.callerIsGroup = true;
-    const otherCategoryNos = ctNumList_(r[CALLTABLE_ADDR_COLS.OTHER_CATEGORY_NO]);
     const relatedNos = ctNumList_(r[CALLTABLE_ADDR_COLS.RELATED_NO]);
     const subNos = ctNumList_(r[CALLTABLE_ADDR_COLS.SUB_NO]);
-    if (otherCategoryNos.length) sortFields.otherCategoryNos = otherCategoryNos;
     if (relatedNos.length) sortFields.relatedNos = relatedNos;
     if (subNos.length) sortFields.subNos = subNos;
 
