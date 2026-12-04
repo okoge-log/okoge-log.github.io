@@ -1,4 +1,5 @@
 ---
+import ProgressiveFooter from '../../components/ProgressiveFooter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import { archiveOfficialTitle, siteConfig } from '../../config/site';
@@ -71,7 +72,7 @@ import { archiveOfficialTitle, siteConfig } from '../../config/site';
   <ul id="r-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
   <p id="r-empty" class="hidden py-12 text-center text-stone-500">条件に一致するシリーズはありません。</p>
 
-  <nav id="r-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+  <ProgressiveFooter prefix="r" />
 
   <p class="mt-10 text-xs leading-relaxed text-stone-500" id="r-config" data-page-size={siteConfig.seriesPageSize}>
     非公式の個人まとめです。名称・内容などの権利は各権利者に帰属します。

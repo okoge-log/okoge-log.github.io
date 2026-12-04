@@ -6,7 +6,7 @@ import { coverOf, placeholderNote, privateImagesEnabled } from '../lib/image-vis
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { createListPage } from './list-page';
-import { $, collator, esc } from './list-ui';
+import { $, collator, esc, progressiveOptions } from './list-ui';
 
 const RARITY_STYLE: Record<string, string> = {
   N: 'bg-stone-200 text-stone-700',
@@ -89,7 +89,6 @@ export async function initCards(): Promise<void> {
 
   const page = createListPage<PreparedCard>({
     items: cards,
-    pageSize: Number($('k-config').dataset.pageSize) || siteConfig.cardsPageSize,
     haystack: (c) => c.haystack,
     renderItem: cardHtml,
     searchEl: $<HTMLInputElement>('k-search'),
@@ -120,10 +119,10 @@ export async function initCards(): Promise<void> {
     ],
     bannerEl: $('k-banner'),
     countEl: $('k-count'),
-    countLabel: (m, t, info) => (m === t ? `全 ${t.toLocaleString()} 件${info}` : `${m.toLocaleString()} 件ヒット(全 ${t.toLocaleString()} 件)${info}`),
+    countLabel: (m, t) => (m === t ? `全 ${t.toLocaleString()} 件` : `${m.toLocaleString()} 件ヒット(全 ${t.toLocaleString()} 件)`),
     gridEl: $('k-grid'),
     emptyEl: $('k-empty'),
-    pagerEl: $('k-pagination'),
+    progressive: progressiveOptions('k', Number($('k-config').dataset.pageSize) || siteConfig.cardsPageSize),
     copyEl: $<HTMLButtonElement>('k-copy'),
     resetEl: $('k-reset'),
   });

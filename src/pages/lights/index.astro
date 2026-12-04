@@ -1,4 +1,5 @@
 ---
+import ProgressiveFooter from '../../components/ProgressiveFooter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import { archiveOfficialTitle, siteConfig } from '../../config/site';
@@ -95,7 +96,7 @@ import { lightItemsVersion, lightsVersion } from '../../lib/lights-bundled';
     <div id="l-banner" class="mb-4 hidden flex-wrap items-center gap-2 rounded-lg border border-accent-200 bg-accent-50 px-4 py-2.5 text-sm text-accent-900"></div>
     <ul id="l-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
     <p id="l-empty" class="hidden py-12 text-center text-stone-500">条件に一致するライトはありません。</p>
-    <nav id="l-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+    <ProgressiveFooter prefix="l" />
   </div>
 
   <!-- モード2: ライト選択・電池集計 -->

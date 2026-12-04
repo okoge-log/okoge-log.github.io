@@ -15,7 +15,7 @@ import { withBase } from '../lib/url';
 import { initLightsCalc } from './lights-calc';
 import { initLightsExport } from './lights-export';
 import { createListPage } from './list-page';
-import { $, collator, esc } from './list-ui';
+import { $, collator, esc, progressiveOptions } from './list-ui';
 
 export async function initLights(): Promise<void> {
   const cfg = $('l-config');
@@ -74,7 +74,6 @@ export async function initLights(): Promise<void> {
 
   createListPage<PreparedLight>({
     items: lights,
-    pageSize: Number(cfg.dataset.pageSize) || siteConfig.lightsPageSize,
     haystack: (l) => l.haystack,
     renderItem: itemHtml,
     groupOf: (l, sort) => (sort === 'battery' ? firstBattery(l) || '電池の指定なし' : sort === 'kind' ? firstKind(l) || '種別の指定なし' : undefined),
@@ -105,10 +104,10 @@ export async function initLights(): Promise<void> {
     ],
     bannerEl: $('l-banner'),
     countEl: $('l-count'),
-    countLabel: (m, t, info) => (m === t ? `全 ${t} 件${info}` : `${m} 件ヒット(全 ${t} 件)${info}`),
+    countLabel: (m, t) => (m === t ? `全 ${t} 件` : `${m} 件ヒット(全 ${t} 件)`),
     gridEl: $('l-grid'),
     emptyEl: $('l-empty'),
-    pagerEl: $('l-pagination'),
+    progressive: progressiveOptions('l', Number(cfg.dataset.pageSize) || siteConfig.lightsPageSize),
     copyEl: $<HTMLButtonElement>('l-copy'),
     resetEl: $<HTMLButtonElement>('l-reset'),
   });

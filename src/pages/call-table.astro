@@ -1,4 +1,5 @@
 ---
+import ProgressiveFooter from '../components/ProgressiveFooter.astro';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -146,10 +147,7 @@ const iconSvg = (name: string): string =>
 
   <ul id="ct-grid" class="grid gap-2" aria-label="呼称リスト"></ul>
   <p id="ct-empty" class="hidden py-12 text-center text-stone-500">条件に一致する呼称はありません。</p>
-  <div id="ct-more" class="mt-8 hidden text-center [overflow-anchor:none]" aria-busy="false">
-    <p id="ct-more-status" class="mb-2 text-xs text-stone-500" role="status" aria-live="polite"></p>
-    <button id="ct-more-btn" type="button" class="btn-outline">さらに表示</button>
-  </div>
+  <ProgressiveFooter prefix="ct" />
 
   <p id="ct-config" class="mt-10 text-xs leading-relaxed text-stone-500" data-page-size={siteConfig.callTablePageSize} data-mobile-page-size={siteConfig.callTableMobilePageSize}>
     各カードは「呼ぶキャラ → 呼ばれるキャラ / グループ」の組で、同じ組の呼称は優先度の高い順にまとめて表示します。呼称パターン・敬称パターンやキーワードで絞り込んだときは、条件に合う呼称を強調表示します。呼び方にはホバー・フォーカス・タップで、呼称パターン・敬称パターン・備考(あれば。URLはリンク)を表示します。カード上のキャラクター名にも同様に、ブランド・ユニット・年齢・誕生日・身長・出身などのプロフィールを表示し、そこから「呼ぶ側で探す」「呼ばれる側で探す」に切り替えられます。年齢差のかっこ内は呼ばれる側から見た関係です。「対象からの呼ばれ方」は、呼ばれる側のキャラが呼ぶ側を何と呼ぶか(逆方向の呼称)です。一覧はスクロールに応じて続きを自動で追加表示します(件数はカードの数。「さらに表示」ボタンでも追加できます)。

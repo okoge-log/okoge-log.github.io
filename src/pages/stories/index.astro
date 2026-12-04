@@ -1,4 +1,5 @@
 ---
+import ProgressiveFooter from '../../components/ProgressiveFooter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import { archiveOfficialTitle, siteConfig } from '../../config/site';
@@ -121,10 +122,7 @@ import { withBase } from '../../lib/url';
   <ul id="s-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
   <p id="s-empty" class="hidden py-12 text-center text-stone-500">条件に一致するストーリーはありません。</p>
 
-  <div id="s-more" class="mt-8 hidden text-center [overflow-anchor:none]" aria-busy="false">
-    <p id="s-more-status" class="mb-2 text-xs text-stone-500" role="status" aria-live="polite"></p>
-    <button id="s-more-btn" type="button" class="btn-outline">さらに表示</button>
-  </div>
+  <ProgressiveFooter prefix="s" />
 
   <dialog
     id="s-dialog"

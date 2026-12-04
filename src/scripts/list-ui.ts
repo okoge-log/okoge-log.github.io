@@ -1,3 +1,4 @@
+import { loadCountFor, type ProgressiveOptions } from '../lib/progressive-view';
 import { INDEX_ROW_ORDER, KANA_ROWS, ROW_ALNUM, ROW_OTHER, type IndexRow } from '../lib/kana';
 
 /** 一覧ページ (キャラクター / ユニットなど) で共通利用する UI 部品 */
@@ -25,32 +26,36 @@ export const toggleSet = (set: Set<string>, value: string): void => {
   else set.add(value);
 };
 
-export function pageNumbers(current: number, total: number): (number | '…')[] {
-  const set = new Set([1, total, current - 1, current, current + 1].filter((n) => n >= 1 && n <= total));
-  const sorted = [...set].sort((a, b) => a - b);
-  const out: (number | '…')[] = [];
-  sorted.forEach((n, i) => {
-    if (i > 0 && n - sorted[i - 1] > 1) out.push('…');
-    out.push(n);
-  });
-  return out;
+/**
+ * 段階的読み込みの設定を、ページ共通の末尾要素 (`${prefix}-more` / `-more-status` / `-more-btn`。ProgressiveFooter.astro) から作る。
+ * 1回の件数は、広い画面が wide、狭い画面が narrow (省略時は wide の半分)。unit は件数表示の数え方 (既定は「件」)。
+ */
+export function progressiveOptions(prefix: string, wide: number, extra: { narrow?: number; unit?: string } = {}): ProgressiveOptions {
+  const count = loadCountFor(window.matchMedia('(min-width: 640px)').matches, wide, extra.narrow);
+  return {
+    initial: count,
+    step: count,
+    unit: extra.unit,
+    footerEl: $(`${prefix}-more`),
+    statusEl: $(`${prefix}-more-status`),
+    moreEl: $<HTMLButtonElement>(`${prefix}-more-btn`),
+  };
 }
 
-export function renderPager(el: HTMLElement, page: number, totalPages: number): void {
-  if (totalPages <= 1) {
-    el.innerHTML = '';
+/**
+ * 結果を下までスクロールした後に条件を変えたら、結果の先頭へ戻す。先頭付近にいる間は動かさない。
+ * 絞り込み欄が固定表示 (sticky) のときは、その直下に結果の先頭が来る位置へ。そうでなければ絞り込み欄の先頭へ
+ */
+export function returnToListTop(searchEl: HTMLElement, gridEl: HTMLElement): void {
+  const section = searchEl.closest('section');
+  if (!section) return;
+  if (getComputedStyle(section).position !== 'sticky') {
+    if (section.getBoundingClientRect().top < 0) section.scrollIntoView({ behavior: 'instant', block: 'start' });
     return;
   }
-  const btn = (label: string, target: number, opts: { current?: boolean; disabled?: boolean; aria?: string } = {}) =>
-    `<button type="button" class="chip !px-3 !py-1.5 ${opts.disabled ? 'pointer-events-none opacity-40' : ''}" data-page="${target}" ${
-      opts.current ? 'aria-current="page" aria-pressed="true"' : ''
-    } ${opts.disabled ? 'disabled' : ''} aria-label="${opts.aria ?? `${target}ページ目`}">${label}</button>`;
-  el.innerHTML =
-    btn('‹ 前へ', page - 1, { disabled: page <= 1, aria: '前のページ' }) +
-    pageNumbers(page, totalPages)
-      .map((n) => (n === '…' ? '<span class="px-1 text-stone-400">…</span>' : btn(String(n), n, { current: n === page })))
-      .join('') +
-    btn('次へ ›', page + 1, { disabled: page >= totalPages, aria: '次のページ' });
+  const stuckTop = Number.parseFloat(getComputedStyle(section).top) || 0;
+  const y = Math.max(0, gridEl.getBoundingClientRect().top + window.scrollY - stuckTop - section.getBoundingClientRect().height - 12);
+  if (window.scrollY > y) window.scrollTo({ top: y, behavior: 'instant' });
 }
 
 export interface IndexItem {

@@ -1,4 +1,5 @@
 ---
+import ProgressiveFooter from '../../components/ProgressiveFooter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import { archiveOfficialTitle, siteConfig } from '../../config/site';
@@ -83,7 +84,7 @@ import { costumesVersion } from '../../lib/costumes-bundled';
   <div id="c-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
   <ul id="c-grid" class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4"></ul>
   <p id="c-empty" class="hidden py-12 text-center text-stone-500">条件に一致する衣装＆立ち絵はありません。</p>
-  <nav id="c-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+  <ProgressiveFooter prefix="c" />
 
   <p class="mt-10 text-xs leading-relaxed text-stone-500" id="c-config" data-page-size={siteConfig.costumesPageSize} data-version={costumesVersion()}>
     非公式の個人まとめです。衣装名・キャラクター・画像などの権利は各権利者に帰属します。画像はゲーム等の公式スクリーンショットを個人が保存したもので、公開サイトには掲載していません。

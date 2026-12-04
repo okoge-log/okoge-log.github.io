@@ -56,8 +56,8 @@ export const pickCount = (isWide: boolean, wide: number, narrow: number): number
 
 const FOOTER_NOTE = '下へスクロールすると続きを自動で表示します';
 
-/** 一覧の末尾に出す状態表示 (「30 / 3316 件を表示中」)。全件表示済み・0件のときは空 */
-export function loadMoreStatus(shown: number, total: number): string {
+/** 一覧の末尾に出す状態表示 (「30 / 3316 件を表示中」)。unit は数え方 (人・曲など。既定は「件」)。全件表示済み・0件のときは空 */
+export function loadMoreStatus(shown: number, total: number, unit = '件'): string {
   if (total <= 0 || shown >= total) return '';
-  return `${shown} / ${total} 件を表示中(${FOOTER_NOTE})`;
+  return `${shown} / ${total} ${unit}を表示中(${FOOTER_NOTE})`;
 }

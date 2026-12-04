@@ -4,7 +4,7 @@ import { type PreparedManga, loadMangaClient, prepareManga } from '../lib/manga'
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { createListPage } from './list-page';
-import { $, collator, esc } from './list-ui';
+import { $, collator, esc, progressiveOptions } from './list-ui';
 
 const dateLabel = (d: string): string => (d ? `${d.slice(0, 7).replace('-', '年')}月` : '');
 
@@ -49,11 +49,11 @@ export async function initManga(): Promise<void> {
     const badges = [...m.tags, ...m.scene]
       .map((k) => `<span class="inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-1.5 py-0.5 text-[10px] leading-none text-stone-700">${esc(k)}</span>`)
       .join('');
-    return `<li>
+    return `<li class="min-w-0">
   <a href="${esc(withBase(`/manga/${encodeURIComponent(m.id)}/`))}" class="card flex h-full items-start gap-2.5 px-3 py-2.5 no-underline transition hover:border-accent-300 hover:shadow">
     ${face ? `<img src="${esc(face)}" alt="" width="32" height="32" loading="lazy" class="mt-0.5 h-8 w-8 shrink-0 rounded-full bg-white object-cover" />` : '<span class="mt-0.5 h-8 w-8 shrink-0 rounded-full bg-stone-200" aria-hidden="true"></span>'}
     <span class="min-w-0">
-      <span class="block text-sm font-medium leading-snug text-stone-900">${esc(m.name)}</span>
+      <span class="block break-words text-sm font-medium leading-snug text-stone-900">${esc(m.name)}</span>
       <span class="mt-0.5 block truncate text-[11px] text-stone-500">${esc(sub)}</span>
       ${m.authorNames.length ? `<span class="block truncate text-[11px] text-stone-600">作者: ${esc(m.authorNames.join('、'))}</span>` : ''}
       ${badges ? `<span class="mt-1 flex flex-wrap gap-1">${badges}</span>` : ''}
@@ -65,7 +65,6 @@ export async function initManga(): Promise<void> {
   const firstChar = (m: PreparedManga) => charOrder.get((m.mainCharacters[0] ?? m.characters[0]) ?? '') ?? 999;
   createListPage<PreparedManga>({
     items: manga,
-    pageSize: Number($('m-config').dataset.pageSize) || siteConfig.mangaPageSize,
     haystack: (m) => m.haystack,
     renderItem: itemHtml,
     searchEl: $<HTMLInputElement>('m-search'),
@@ -94,10 +93,10 @@ export async function initManga(): Promise<void> {
     hidden: [{ param: 'series', test: (m, id) => m.seriesIds.includes(id), describe: (id) => `シリーズ: ${esc(seriesNameById.get(id) ?? id)}` }],
     bannerEl: $('m-banner'),
     countEl: $('m-count'),
-    countLabel: (m, t, info) => (m === t ? `全 ${t.toLocaleString()} 件${info}` : `${m.toLocaleString()} 件ヒット(全 ${t.toLocaleString()} 件)${info}`),
+    countLabel: (m, t) => (m === t ? `全 ${t.toLocaleString()} 件` : `${m.toLocaleString()} 件ヒット(全 ${t.toLocaleString()} 件)`),
     gridEl: $('m-grid'),
     emptyEl: $('m-empty'),
-    pagerEl: $('m-pagination'),
+    progressive: progressiveOptions('m', Number($('m-config').dataset.pageSize) || siteConfig.mangaPageSize),
     copyEl: $<HTMLButtonElement>('m-copy'),
     resetEl: $('m-reset'),
   });

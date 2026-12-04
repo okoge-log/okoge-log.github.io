@@ -1,4 +1,5 @@
 ---
+import ProgressiveFooter from '../../components/ProgressiveFooter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import { archiveOfficialTitle, siteConfig } from '../../config/site';
@@ -48,7 +49,7 @@ import { archiveOfficialTitle, siteConfig } from '../../config/site';
 
   <ul id="u-grid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></ul>
   <p id="u-empty" class="hidden py-12 text-center text-stone-500">条件に一致するユニットはありません。</p>
-  <nav id="u-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+  <ProgressiveFooter prefix="u" />
 
   <p class="mt-10 text-xs leading-relaxed text-stone-500" id="u-config" data-page-size={siteConfig.unitsPageSize}>
     非公式の個人まとめです。ユニット画像・名称・設定などの権利は各権利者に帰属します。

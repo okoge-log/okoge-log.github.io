@@ -5,7 +5,7 @@ import { categoryDot, categoryStyle } from '../lib/category-color';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { stripLinks } from '../lib/rich-text';
-import { $, collator, esc } from './list-ui';
+import { $, collator, esc, progressiveOptions } from './list-ui';
 import { createListPage } from './list-page';
 
 export async function initSeries(): Promise<void> {
@@ -72,7 +72,6 @@ export async function initSeries(): Promise<void> {
 
   createListPage<PreparedSeries>({
     items: series,
-    pageSize: Number($('r-config').dataset.pageSize) || siteConfig.seriesPageSize,
     haystack: (s) => s.haystack,
     renderItem: cardHtml,
     searchEl: $<HTMLInputElement>('r-search'),
@@ -99,10 +98,10 @@ export async function initSeries(): Promise<void> {
       { param: 'unit', el: $('r-units'), values: unitNames, get: (s) => s.units },
     ],
     countEl: $('r-count'),
-    countLabel: (m, t, info) => (m === t ? `全 ${t} シリーズ${info}` : `${m} シリーズヒット(全 ${t} 件)${info}`),
+    countLabel: (m, t) => (m === t ? `全 ${t} シリーズ` : `${m} シリーズヒット(全 ${t} 件)`),
     gridEl: $('r-grid'),
     emptyEl: $('r-empty'),
-    pagerEl: $('r-pagination'),
+    progressive: progressiveOptions('r', Number($('r-config').dataset.pageSize) || siteConfig.seriesPageSize, { unit: 'シリーズ' }),
     copyEl: $<HTMLButtonElement>('r-copy'),
     resetEl: $('r-reset'),
   });

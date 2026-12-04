@@ -4,8 +4,9 @@ import { resolveImageUrl } from '../lib/image';
 import { characterThumbnail } from '../lib/thumbnail';
 import { INDEX_ROW_ORDER, normalizeText, type IndexRow } from '../lib/kana';
 import { categoryClass } from '../lib/notion-colors';
+import { createProgressiveView } from '../lib/progressive-view';
 import { withBase } from '../lib/url';
-import { $, collator, copyCurrentUrl, esc, readRowKana, renderKanaIndex, renderPager } from './list-ui';
+import { $, collator, copyCurrentUrl, esc, progressiveOptions, readRowKana, renderKanaIndex, returnToListTop } from './list-ui';
 
 type SortKey = 'no' | 'kana' | 'members';
 
@@ -19,9 +20,7 @@ export async function initUnits(): Promise<void> {
   const resetEl = $('u-reset');
   const gridEl = $('u-grid');
   const emptyEl = $('u-empty');
-  const pagerEl = $('u-pagination');
   const errorEl = $('u-error');
-  const pageSize = Number($('u-config').dataset.pageSize) || siteConfig.unitsPageSize;
 
   const [{ units: entries, error: uErr }, { characters, error: cErr }] = await Promise.all([
     loadUnitsClient(),
@@ -34,7 +33,7 @@ export async function initUnits(): Promise<void> {
   }
   const units = prepareUnits(entries);
   const charByName = new Map(characters.map((c) => [c.name, c]));
-  const state = { q: '', row: '' as IndexRow | '', kana: '', sort: 'no' as SortKey, page: 1 };
+  const state = { q: '', row: '' as IndexRow | '', kana: '', sort: 'no' as SortKey };
 
   function readUrl(): void {
     const p = new URLSearchParams(location.search);
@@ -42,7 +41,6 @@ export async function initUnits(): Promise<void> {
     Object.assign(state, readRowKana(p));
     const sort = p.get('sort') as SortKey | null;
     state.sort = sort && ['no', 'kana', 'members'].includes(sort) ? sort : 'no';
-    state.page = Math.max(1, Number.parseInt(p.get('page') ?? '1', 10) || 1);
     searchEl.value = state.q;
     sortEl.value = state.sort;
   }
@@ -53,7 +51,6 @@ export async function initUnits(): Promise<void> {
     if (state.row) p.set('index', state.row);
     if (state.kana) p.set('kana', state.kana);
     if (state.sort !== 'no') p.set('sort', state.sort);
-    if (state.page > 1) p.set('page', String(state.page));
     return p.toString();
   }
 
@@ -90,7 +87,15 @@ export async function initUnits(): Promise<void> {
 </li>`;
   }
 
-  function render(scrollToTop = false): void {
+  let currentList: PreparedUnit[] = [];
+  const view = createProgressiveView(
+    progressiveOptions('u', Number($('u-config').dataset.pageSize) || siteConfig.unitsPageSize, { unit: 'ユニット' }),
+    gridEl,
+    (from, to) => gridEl.insertAdjacentHTML('beforeend', currentList.slice(from, to).map(cardHtml).join('')),
+  );
+  let rendered = false;
+
+  function render(): void {
     const byNo = (a: PreparedUnit, b: PreparedUnit) => (a.no ?? 9999) - (b.no ?? 9999) || a.order - b.order;
     const list = units.filter((u) => matches(u));
     if (state.sort === 'kana') {
@@ -104,15 +109,13 @@ export async function initUnits(): Promise<void> {
       list.sort((a, b) => b.members.length - a.members.length || byNo(a, b));
     } else list.sort(byNo);
 
-    const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
-    state.page = Math.min(state.page, totalPages);
-    const start = (state.page - 1) * pageSize;
-    const pageInfo = totalPages > 1 ? `(${state.page} / ${totalPages} ページ)` : '';
     countEl.textContent =
       list.length === units.length
-        ? `全 ${units.length} ユニット${pageInfo}`
-        : `${list.length} ユニットがヒット(全 ${units.length})${pageInfo}`;
-    gridEl.innerHTML = list.slice(start, start + pageSize).map(cardHtml).join('');
+        ? `全 ${units.length} ユニット`
+        : `${list.length} ユニットがヒット(全 ${units.length})`;
+    gridEl.innerHTML = list.slice(0, view.reset(list.length)).map(cardHtml).join('');
+    currentList = list;
+    view.update();
     emptyEl.classList.toggle('hidden', list.length > 0);
     renderKanaIndex({
       indexEl,
@@ -123,20 +126,18 @@ export async function initUnits(): Promise<void> {
       matchesWithoutIndex: (u) => matches(u, { index: true }),
       matchesWithoutKana: (u) => matches(u, { kana: true }),
     });
-    renderPager(pagerEl, state.page, totalPages);
     const qs = buildQuery();
     history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}`);
-    if (scrollToTop) searchEl.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (rendered) returnToListTop(searchEl, gridEl);
+    rendered = true;
   }
 
   searchEl.addEventListener('input', () => {
     state.q = searchEl.value.trim();
-    state.page = 1;
     render();
   });
   sortEl.addEventListener('change', () => {
     state.sort = sortEl.value as SortKey;
-    state.page = 1;
     render();
   });
   indexEl.addEventListener('click', (e) => {
@@ -144,24 +145,16 @@ export async function initUnits(): Promise<void> {
     if (!btn) return;
     state.row = (btn.dataset.row ?? '') as IndexRow | '';
     state.kana = '';
-    state.page = 1;
     render();
   });
   kanaEl.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-kana]');
     if (!btn) return;
     state.kana = btn.dataset.kana ?? '';
-    state.page = 1;
     render();
   });
-  pagerEl.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-page]');
-    if (!btn || btn.disabled) return;
-    state.page = Number(btn.dataset.page) || 1;
-    render(true);
-  });
   resetEl.addEventListener('click', () => {
-    Object.assign(state, { q: '', row: '', kana: '', sort: 'no', page: 1 });
+    Object.assign(state, { q: '', row: '', kana: '', sort: 'no' });
     searchEl.value = '';
     sortEl.value = 'no';
     render();

@@ -1,4 +1,5 @@
 ---
+import ProgressiveFooter from '../../components/ProgressiveFooter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import MusicTabs from '../../components/MusicTabs.astro';
@@ -64,7 +65,7 @@ import { albumsVersion } from '../../lib/music-bundled';
   <div id="a-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
   <ul id="a-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
   <p id="a-empty" class="hidden py-12 text-center text-stone-500">条件に一致するアルバムはありません。</p>
-  <nav id="a-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+  <ProgressiveFooter prefix="a" />
 
   <div class="mt-10" id="a-config" data-page-size={siteConfig.albumsPageSize} data-version={albumsVersion()}>
     <MusicNotice />

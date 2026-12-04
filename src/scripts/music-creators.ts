@@ -2,7 +2,7 @@ import { siteConfig } from '../config/site';
 import { type PreparedMusicCreator, ROLE_LABELS, loadMusicCreatorsClient, prepareMusicCreators } from '../lib/music';
 import { withBase } from '../lib/url';
 import { createListPage } from './list-page';
-import { $, collator, esc } from './list-ui';
+import { $, collator, esc, progressiveOptions } from './list-ui';
 
 export async function initMusicCreators(): Promise<void> {
   const cfg = $('c-config').dataset;
@@ -30,7 +30,6 @@ export async function initMusicCreators(): Promise<void> {
 
   createListPage<PreparedMusicCreator>({
     items: creators,
-    pageSize: Number(cfg.pageSize) || siteConfig.musicCreatorsPageSize,
     haystack: (c) => c.haystack,
     renderItem: itemHtml,
     searchEl: $<HTMLInputElement>('c-search'),
@@ -50,10 +49,10 @@ export async function initMusicCreators(): Promise<void> {
     toggles: [],
     hidden: [],
     countEl: $('c-count'),
-    countLabel: (m, t, info) => (m === t ? `全 ${t.toLocaleString()} 名${info}` : `${m.toLocaleString()} 名ヒット(全 ${t.toLocaleString()} 名)${info}`),
+    countLabel: (m, t) => (m === t ? `全 ${t.toLocaleString()} 名` : `${m.toLocaleString()} 名ヒット(全 ${t.toLocaleString()} 名)`),
     gridEl: $('c-grid'),
     emptyEl: $('c-empty'),
-    pagerEl: $('c-pagination'),
+    progressive: progressiveOptions('c', Number(cfg.pageSize) || siteConfig.musicCreatorsPageSize, { unit: '名' }),
     copyEl: $<HTMLButtonElement>('c-copy'),
     resetEl: $('c-reset'),
   });

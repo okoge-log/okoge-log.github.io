@@ -14,6 +14,7 @@ import { resolveImageUrl } from '../lib/image';
 import { INDEX_ROW_ORDER, normalizeText, type IndexRow } from '../lib/kana';
 import { categoryClass } from '../lib/notion-colors';
 import { stripLinks } from '../lib/rich-text';
+import { createProgressiveView } from '../lib/progressive-view';
 import { withBase } from '../lib/url';
 import {
   $,
@@ -22,7 +23,8 @@ import {
   esc,
   readRowKana,
   renderKanaIndex,
-  renderPager,
+  progressiveOptions,
+  returnToListTop,
   toggleSet,
 } from './list-ui';
 
@@ -39,7 +41,6 @@ interface State {
   kind: CharacterKind | '';
   month: string;
   sort: SortKey;
-  page: number;
 }
 
 export async function initCharacters(): Promise<void> {
@@ -57,9 +58,7 @@ export async function initCharacters(): Promise<void> {
   const resetEl = $('c-reset');
   const gridEl = $('c-grid');
   const emptyEl = $('c-empty');
-  const pagerEl = $('c-pagination');
   const errorEl = $('c-error');
-  const pageSize = Number($('c-config').dataset.pageSize) || siteConfig.charactersPageSize;
 
   const [{ characters: entries, error: cErr }, { units: unitEntries, error: uErr }] = await Promise.all([
     loadCharactersClient(),
@@ -102,7 +101,6 @@ export async function initCharacters(): Promise<void> {
     kind: '',
     month: '',
     sort: 'no',
-    page: 1,
   };
 
   function readUrl(): void {
@@ -119,7 +117,6 @@ export async function initCharacters(): Promise<void> {
     state.month = months.map(String).includes(month) ? month : '';
     const sort = p.get('sort') as SortKey | null;
     state.sort = sort && SORTS.includes(sort) ? sort : 'no';
-    state.page = Math.max(1, Number.parseInt(p.get('page') ?? '1', 10) || 1);
     searchEl.value = state.q;
     kindEl.value = state.kind;
     monthEl.value = state.month;
@@ -138,7 +135,6 @@ export async function initCharacters(): Promise<void> {
     set('kind', state.kind);
     set('month', state.month);
     if (state.sort !== 'no') p.set('sort', state.sort);
-    if (state.page > 1) p.set('page', String(state.page));
     return p.toString();
   }
 
@@ -280,43 +276,45 @@ export async function initCharacters(): Promise<void> {
 </li>`;
   }
 
-  function render(scrollToTop = false): void {
+  let currentList: PreparedCharacter[] = [];
+  const view = createProgressiveView(
+    progressiveOptions('c', Number($('c-config').dataset.pageSize) || siteConfig.charactersPageSize, { unit: '人' }),
+    gridEl,
+    (from, to) => gridEl.insertAdjacentHTML('beforeend', currentList.slice(from, to).map(cardHtml).join('')),
+  );
+  let rendered = false;
+
+  function render(): void {
     const list = sortList(chars.filter((c) => matches(c)));
-    const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
-    state.page = Math.min(state.page, totalPages);
-    const start = (state.page - 1) * pageSize;
-    const pageInfo = totalPages > 1 ? `(${state.page} / ${totalPages} ページ)` : '';
     countEl.textContent =
       list.length === chars.length
-        ? `全 ${chars.length} 人${pageInfo}`
-        : `${list.length} 人ヒット(全 ${chars.length} 人)${pageInfo}`;
+        ? `全 ${chars.length} 人`
+        : `${list.length} 人ヒット(全 ${chars.length} 人)`;
 
-    gridEl.innerHTML = list.slice(start, start + pageSize).map(cardHtml).join('');
+    gridEl.innerHTML = list.slice(0, view.reset(list.length)).map(cardHtml).join('');
+    currentList = list;
+    view.update();
     emptyEl.classList.toggle('hidden', list.length > 0);
     renderFilters();
-    renderPager(pagerEl, state.page, totalPages);
     writeUrl();
-    if (scrollToTop) searchEl.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (rendered) returnToListTop(searchEl, gridEl);
+    rendered = true;
   }
 
   searchEl.addEventListener('input', () => {
     state.q = searchEl.value.trim();
-    state.page = 1;
     render();
   });
   kindEl.addEventListener('change', () => {
     state.kind = kindEl.value as CharacterKind | '';
-    state.page = 1;
     render();
   });
   monthEl.addEventListener('change', () => {
     state.month = monthEl.value;
-    state.page = 1;
     render();
   });
   sortEl.addEventListener('change', () => {
     state.sort = sortEl.value as SortKey;
-    state.page = 1;
     render();
   });
   indexEl.addEventListener('click', (e) => {
@@ -324,14 +322,12 @@ export async function initCharacters(): Promise<void> {
     if (!btn) return;
     state.row = (btn.dataset.row ?? '') as IndexRow | '';
     state.kana = '';
-    state.page = 1;
     render();
   });
   kanaEl.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-kana]');
     if (!btn) return;
     state.kana = btn.dataset.kana ?? '';
-    state.page = 1;
     render();
   });
   const bind = (el: HTMLElement, attr: string, pick: () => Set<string>) =>
@@ -340,18 +336,11 @@ export async function initCharacters(): Promise<void> {
       const value = btn?.dataset[attr];
       if (!value) return;
       toggleSet(pick(), value);
-      state.page = 1;
       render();
     });
   bind(attrsEl, 'attribute', () => state.attributes);
   bind(unitsEl, 'unit', () => state.units);
   bind(bloodsEl, 'blood', () => state.bloods);
-  pagerEl.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-page]');
-    if (!btn || btn.disabled) return;
-    state.page = Number(btn.dataset.page) || 1;
-    render(true);
-  });
   resetEl.addEventListener('click', () => {
     Object.assign(state, {
       q: '',
@@ -360,8 +349,7 @@ export async function initCharacters(): Promise<void> {
       kind: '',
       month: '',
       sort: 'no' as SortKey,
-      page: 1,
-    });
+      });
     state.attributes.clear();
     state.units.clear();
     state.bloods.clear();

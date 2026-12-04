@@ -14,7 +14,7 @@ import {
 } from '../lib/music';
 import { withBase } from '../lib/url';
 import { createListPage } from './list-page';
-import { $, collator, esc } from './list-ui';
+import { $, collator, esc, progressiveOptions } from './list-ui';
 
 export async function initSongs(): Promise<void> {
   const cfg = $('s-config').dataset;
@@ -89,7 +89,6 @@ export async function initSongs(): Promise<void> {
 
   createListPage<PreparedSong>({
     items: songs,
-    pageSize: Number(cfg.pageSize) || siteConfig.songsPageSize,
     haystack: (s) => s.haystack,
     renderItem: itemHtml,
     searchEl: $<HTMLInputElement>('s-search'),
@@ -123,10 +122,10 @@ export async function initSongs(): Promise<void> {
     ],
     bannerEl: $('s-banner'),
     countEl: $('s-count'),
-    countLabel: (m, t, info) => (m === t ? `全 ${t.toLocaleString()} 曲${info}` : `${m.toLocaleString()} 曲ヒット(全 ${t.toLocaleString()} 曲)${info}`),
+    countLabel: (m, t) => (m === t ? `全 ${t.toLocaleString()} 曲` : `${m.toLocaleString()} 曲ヒット(全 ${t.toLocaleString()} 曲)`),
     gridEl: $('s-grid'),
     emptyEl: $('s-empty'),
-    pagerEl: $('s-pagination'),
+    progressive: progressiveOptions('s', Number(cfg.pageSize) || siteConfig.songsPageSize, { unit: '曲' }),
     copyEl: $<HTMLButtonElement>('s-copy'),
     resetEl: $('s-reset'),
   });

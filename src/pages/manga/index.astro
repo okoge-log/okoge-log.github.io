@@ -1,4 +1,5 @@
 ---
+import ProgressiveFooter from '../../components/ProgressiveFooter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import { archiveOfficialTitle, siteConfig } from '../../config/site';
@@ -77,7 +78,7 @@ import { withBase } from '../../lib/url';
   <div id="m-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
   <ul id="m-grid" class="grid gap-2 sm:grid-cols-2"></ul>
   <p id="m-empty" class="hidden py-12 text-center text-stone-500">条件に一致する漫画はありません。</p>
-  <nav id="m-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
+  <ProgressiveFooter prefix="m" />
 
   <p class="mt-10 text-xs leading-relaxed text-stone-500" id="m-config" data-page-size={siteConfig.mangaPageSize} data-version={mangaVersion()}>
     非公式の個人まとめです。漫画の内容・タイトル・画像などの権利は各権利者に帰属します。「アーカイブ」リンクは外部の第三者サイト(主に公式アーカイブ)へ移動し、リンク先の変更・終了で閲覧できなくなる場合があります。

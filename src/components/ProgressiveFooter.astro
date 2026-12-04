@@ -1,0 +1,12 @@
+---
+/** 段階的読み込みの末尾 (状態表示と「さらに表示」ボタン)。id は `${prefix}-more` / `-more-status` / `-more-btn`。scripts/list-ui.ts の progressiveOptions と対 */
+interface Props {
+  prefix: string;
+}
+const { prefix } = Astro.props;
+---
+
+<div id={`${prefix}-more`} class="mt-8 hidden text-center [overflow-anchor:none]" aria-busy="false">
+  <p id={`${prefix}-more-status`} class="mb-2 text-xs text-stone-500" role="status" aria-live="polite"></p>
+  <button id={`${prefix}-more-btn`} type="button" class="btn-outline">さらに表示</button>
+</div>
