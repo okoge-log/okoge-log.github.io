@@ -76,6 +76,18 @@ const toPriority = (v: unknown): number | undefined => {
   return n === null ? undefined : n;
 };
 
+const isTruthyFlag = (v: unknown): boolean => {
+  if (v === true) return true;
+  const s = str(v).toLowerCase();
+  return s === 'true' || s === '1' || s === 'yes' || s === '○' || s === '✓' || s === 'はい';
+};
+
+/** 数値のリスト。配列・数値・"0,6,14" 形式のどれでも受け付け、数値でない要素は捨てる */
+const toNumList = (v: unknown): number[] => {
+  const parts = Array.isArray(v) ? v : typeof v === 'number' ? [v] : str(v).split(/[,、，\s]+/);
+  return parts.map(toFiniteNum).filter((n): n is number => n !== null);
+};
+
 const toStringArray = (v: unknown): string[] => {
   if (Array.isArray(v)) return [...new Set(v.map(str).filter(Boolean))];
   return [...new Set(str(v).split(/[,、，\n]/).map((s) => s.trim()).filter(Boolean))];
@@ -152,6 +164,9 @@ function normalizeCharacters(raw: unknown): CallTableCharacter[] {
       const thumb = sanitizePublicThumbUrl(r.thumb);
       const ageLabel = str(r.ageLabel);
       const type = str(r.type);
+      const callPattern = str(pickField(r, ['callPattern', '呼称パターン']));
+      const honorificPattern = str(pickField(r, ['honorificPattern', '敬称パターン']));
+      const reading = str(pickField(r, ['reading', '読み', 'kana', 'yomi']));
       const rawAge = toFiniteNum(r.age);
       return {
         id: str(r.id),
@@ -160,7 +175,10 @@ function normalizeCharacters(raw: unknown): CallTableCharacter[] {
         age: rawAge !== null && rawAge > 0 ? rawAge : null,
         ...(ageLabel ? { ageLabel } : {}),
         ...(type ? { type } : {}),
+        ...(reading ? { reading } : {}),
         ...(thumb ? { thumb } : {}),
+        ...(callPattern ? { callPattern } : {}),
+        ...(honorificPattern ? { honorificPattern } : {}),
         brandIds: toStringArray(r.brandIds ?? r.brandId),
         unitIds: toStringArray(r.unitIds ?? r.unitId),
       };
@@ -211,7 +229,12 @@ export function normalizeCallTable(raw: unknown, charById?: Map<string, CallTabl
 
       const callName = str(pickField(r, ['callName', '呼び方', '呼称']));
       const firstPerson = str(pickField(r, ['firstPerson', '一人称']));
+      const callPattern = str(pickField(r, ['callPattern', '呼称パターン']));
+      const honorificPattern = str(pickField(r, ['honorificPattern', '敬称パターン']));
       const priority = toPriority(pickField(r, ['priority', '優先度']));
+      const callerIsGroup = isTruthyFlag(pickField(r, ['callerIsGroup', 'メイン：グループ単位']));
+      const relatedNos = toNumList(pickField(r, ['relatedNos', 'relatedNo', '関連キャラクターNo']));
+      const subNos = toNumList(pickField(r, ['subNos', 'subNo', 'サブキャラクターNo']));
       const note = str(pickField(r, ['note', '備考・ソース', '備考']));
       const isSelf =
         Boolean(r.isSelf) ||
@@ -230,7 +253,12 @@ export function normalizeCallTable(raw: unknown, charById?: Map<string, CallTabl
         ...(firstPerson ? { firstPerson } : {}),
         ...(priority !== undefined ? { priority } : {}),
         ...(note ? { note } : {}),
+        ...(callPattern ? { callPattern } : {}),
+        ...(honorificPattern ? { honorificPattern } : {}),
         ...(isSelf ? { isSelf: true } : {}),
+        ...(callerIsGroup ? { callerIsGroup: true } : {}),
+        ...(relatedNos.length > 0 ? { relatedNos } : {}),
+        ...(subNos.length > 0 ? { subNos } : {}),
       };
       return { entry, index };
     })

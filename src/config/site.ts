@@ -237,6 +237,7 @@ export const siteConfig = {
   mangaApiUrl: clean(env.PUBLIC_GAS_MANGA_API_URL),
   mangaAuthorsApiUrl: clean(env.PUBLIC_GAS_MANGA_AUTHORS_API_URL),
   mangaPageSize: 30,
+  callTablePageSize: 50,
   lightsApiUrl: clean(env.PUBLIC_GAS_LIGHTS_API_URL),
   lightItemsApiUrl: clean(env.PUBLIC_GAS_LIGHT_ITEMS_API_URL),
   lightsPageSize: 40,

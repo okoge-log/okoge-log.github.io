@@ -5,11 +5,12 @@ import { $ } from './list-ui';
  * 共通ヘッダーの高さを CSS 変数に反映し、スクロール時に重ならないようにする。
  * 狭い画面 (スマホ) では結果が隠れないよう、最初は閉じておく。閉じても、開閉ボタン・適用中の条件の要約・件数は残る。
  */
-export function initFilterPanel(opts: { defaultOpen?: boolean } = {}): void {
-  const toggle = $<HTMLButtonElement>('s-filter-toggle');
-  const body = $('s-filter-body');
-  const label = $('s-filter-toggle-label');
-  const mark = $('s-filter-toggle-mark');
+export function initFilterPanel(opts: { defaultOpen?: boolean; idPrefix?: string } = {}): void {
+  const prefix = opts.idPrefix ?? 's';
+  const toggle = $<HTMLButtonElement>(`${prefix}-filter-toggle`);
+  const body = $(`${prefix}-filter-body`);
+  const label = $(`${prefix}-filter-toggle-label`);
+  const mark = $(`${prefix}-filter-toggle-mark`);
 
   const set = (open: boolean) => {
     body.hidden = !open;
