@@ -7,7 +7,7 @@ import { categoryStyle, colorDot } from '../lib/category-color';
 import { mangaIcon, storyIcon } from '../lib/entry-icon-view';
 import { detailColor, detailLabels, detailLabelOf, detailsOf, majorColor, majorNames, majorsOf } from '../lib/story-categories';
 import { YES_NO_OPTIONS, cardSynopsis, hasArchive, hasStill, matchYesNo, relatedLabel, searchText, seriesSearchWords, sortPaidTypes } from '../lib/story-search';
-import { ENTRY_TYPES, type EntryKind, compareMixed, mangaHasArchive, matchesType, onlyFor, paramsDisabledFor } from '../lib/story-manga';
+import { ENTRY_KIND_LABEL, ENTRY_TYPES, type EntryKind, compareMixed, mangaHasArchive, matchesType, onlyFor, onlyLabel, paramsDisabledFor } from '../lib/story-manga';
 import { initStoryOpener } from './story-open';
 import { categoryClass } from '../lib/notion-colors';
 import { thumbnailByName } from '../lib/thumbnail';
@@ -24,8 +24,8 @@ const MANGA_TAG_BADGE = 'inline-flex items-center rounded-full border border-vio
 const TITLE_ICON = 'mt-[0.2rem] h-4 w-4';
 
 const KIND_BADGE: Record<EntryKind, string> = {
-  story: '<span class="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-800">ストーリー</span>',
-  manga: '<span class="rounded bg-violet-600 px-1.5 py-0.5 text-[10px] font-bold text-white">漫画</span>',
+  story: `<span class="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-800">${esc(ENTRY_KIND_LABEL.story)}</span>`,
+  manga: `<span class="rounded bg-violet-600 px-1.5 py-0.5 text-[10px] font-bold text-white">${esc(ENTRY_KIND_LABEL.manga)}</span>`,
 };
 
 /** 一覧の1件 (ストーリーまたは漫画)。絞り込みに使う共通の項目を持ち、元の項目は story / manga に残す */
@@ -332,7 +332,7 @@ export async function initStories(): Promise<void> {
         chipClass: '!pl-2 gap-1.5',
         label: (v) => `<span aria-hidden="true" class="inline-block h-3 w-3 shrink-0 rounded-full border ${categoryClass(unitColor.get(v))}"></span>${esc(v)}`,
       },
-      { param: 'tag', el: $('s-tags'), values: tags, get: storyValues((s) => s.tags), title: 'ストーリータグ', showCount: false },
+      { param: 'tag', el: $('s-tags'), values: tags, get: storyValues((s) => s.tags), title: `${ENTRY_KIND_LABEL.story}タグ`, showCount: false },
       { param: 'mangaTag', el: $('s-manga-tags'), values: mangaTags, get: mangaValues((m) => m.tags), title: '漫画タグ', showCount: false },
     ],
     hidden: [
@@ -352,8 +352,8 @@ export async function initStories(): Promise<void> {
       const type = api.select('type');
       for (const b of typeButtons) b.setAttribute('aria-pressed', String((b.dataset.type ?? '') === type));
       for (const g of onlyGroups) g.disabled = Boolean(type) && g.dataset.only !== type;
-      const label = type === 'manga' ? 'ストーリーのみ' : type === 'story' ? '漫画のみ' : '';
-      onlyNote.textContent = label ? `種別が「${type === 'manga' ? '漫画' : 'ストーリー'}」のため、「${label}」の条件は使えません。種別を「すべて」に戻すと使えます。` : '';
+      const label = type === 'manga' ? onlyLabel('story') : type === 'story' ? onlyLabel('manga') : '';
+      onlyNote.textContent = label ? `種別が「${ENTRY_KIND_LABEL[type as EntryKind]}」のため、「${label}」の条件は使えません。種別を「すべて」に戻すと使えます。` : '';
       onlyNote.classList.toggle('hidden', !label);
     },
     bannerEl: $('s-banner'),

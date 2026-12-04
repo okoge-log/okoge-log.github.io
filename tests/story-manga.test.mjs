@@ -2,14 +2,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
+  ENTRY_KIND_LABEL,
   ENTRY_TYPES,
   MANGA_ONLY_PARAMS,
+  STORY_KIND_LABEL,
   STORY_ONLY_PARAMS,
   compareMixed,
   legacyMangaQuery,
   mangaHasArchive,
   matchesType,
   onlyFor,
+  onlyLabel,
   paramsDisabledFor,
 } from '../src/lib/story-manga.ts';
 import { compareStoriesNewest, compareStoriesOldest } from '../src/lib/story-sort.ts';
@@ -21,11 +24,22 @@ const story = (id, date, extra = {}) => {
 };
 const manga = (id, date, order = 0, name = id) => ({ kind: 'manga', id, date, name, order });
 
-test('種別の絞り込み: すべて / ストーリー / 漫画', () => {
+test('漫画以外の種別の表記は 1 か所の定数で、「ストーリー」と書かず定数から表示する', () => {
+  assert.equal(STORY_KIND_LABEL, 'メイン');
+  assert.equal(ENTRY_KIND_LABEL.story, STORY_KIND_LABEL);
+  assert.equal(onlyLabel('story'), `${STORY_KIND_LABEL}のみ`);
+  assert.equal(onlyLabel('manga'), '漫画のみ');
+  const page = read('src/pages/stories/index.astro');
+  const script = read('src/scripts/stories.ts');
+  assert.doesNotMatch(page, /ストーリー(のみ|タグ|\/漫画)|>ストーリー</, '一覧ページに種別名の直書きがない');
+  assert.doesNotMatch(script, /'ストーリー(のみ|タグ)'|>ストーリー<|「ストーリー」/, '一覧スクリプトに種別名の直書きがない');
+});
+
+test('種別の絞り込み: すべて / メイン (漫画以外) / 漫画', () => {
   assert.deepEqual(
     ENTRY_TYPES.map((t) => [t.value, t.label]),
     [
-      ['story', 'ストーリー'],
+      ['story', STORY_KIND_LABEL],
       ['manga', '漫画'],
     ],
   );
@@ -140,7 +154,7 @@ test('表示上の作者は「漫画作者」(漫画カード・詳細・一覧�
   const page = read('src/pages/stories/index.astro');
   assert.match(page, />漫画作者</);
   assert.match(page, /漫画タグ/);
-  assert.match(page, /ストーリータグ/);
+  assert.match(page, /ENTRY_KIND_LABEL\.story\}タグ/);
   assert.match(read('src/scripts/stories.ts'), /漫画作者: /);
   const detail = read('src/pages/manga/[id].astro');
   assert.match(detail, />漫画作者</);
