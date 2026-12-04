@@ -13,3 +13,7 @@ export function isActivePath(current: string, href: string): boolean {
   if (target === root) return cur === root;
   return cur === target || cur.startsWith(`${target}/`);
 }
+
+export function isAnyActivePath(current: string, hrefs: readonly string[]): boolean {
+  return hrefs.some((href) => isActivePath(current, href));
+}

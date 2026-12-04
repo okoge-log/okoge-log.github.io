@@ -1,3 +1,4 @@
+import { siteConfig } from '../config/site';
 import {
   type BatterySummary,
   batteryLabel,
@@ -445,7 +446,7 @@ export function renderPackingPagesToPng(summary: BatterySummary, opts: { title: 
 
     ctx.fillStyle = '#78716c';
     ctx.font = `400 16px ${FONT_FAMILY}`;
-    ctx.fillText('おこげログ - 公式ライト持ち物リスト', MARGIN, A4_H - 50);
+    ctx.fillText(`${siteConfig.title} - 公式ライト持ち物リスト`, MARGIN, A4_H - 50);
     ctx.textAlign = 'right';
     ctx.fillText(`${i + 1} / ${totalPages}`, A4_W - MARGIN, A4_H - 50);
     ctx.textAlign = 'left';

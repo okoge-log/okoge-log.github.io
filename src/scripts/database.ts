@@ -221,7 +221,7 @@ export async function initDatabase(): Promise<void> {
     modalTags.innerHTML = item.tags.map((t) => `<li><span class="chip">#${esc(t)}</span></li>`).join('');
     modalLocal.classList.toggle('hidden', !localImages.has(item.id));
     modalActions.innerHTML = item.relatedBlogSlug
-      ? `<a class="btn" href="${esc(withBase(`/blog/${encodeURIComponent(item.relatedBlogSlug)}/`))}">関連ブログ記事を読む</a>`
+      ? `<a class="btn" href="${esc(withBase(`/blog/${encodeURIComponent(item.relatedBlogSlug)}/`))}">関連${esc(siteConfig.sections.blog.title)}記事を読む</a>`
       : '';
     modalEl.classList.remove('hidden');
     modalEl.classList.add('flex');

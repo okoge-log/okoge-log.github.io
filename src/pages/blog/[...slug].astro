@@ -1,6 +1,7 @@
 ---
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../config/site';
 import { formatDate, getSortedPosts } from '../../lib/blog';
 import { resolveImageUrl } from '../../lib/image';
 import { withBase } from '../../lib/url';
@@ -23,11 +24,12 @@ export async function getStaticPaths() {
 const { post, newer, older } = Astro.props;
 const { Content, headings } = await render(post);
 const { title, pubDate, description, tags, thumbnail, toc } = post.data;
+const blogTitle = siteConfig.sections.blog.title;
 ---
 
 <BaseLayout title={title} description={description}>
   <article class="mx-auto max-w-3xl">
-    <p class="mb-4 text-sm"><a href={withBase('/blog/')}>&larr; ブログ一覧へ戻る</a></p>
+    <p class="mb-4 text-sm"><a href={withBase('/blog/')}>&larr; {blogTitle}一覧へ戻る</a></p>
 
     <header class="mb-6">
       <time datetime={pubDate.toISOString()} class="text-sm text-stone-500">{formatDate(pubDate)}</time>

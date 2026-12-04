@@ -1,0 +1,109 @@
+---
+import { siteConfig } from '../config/site';
+import type { UpdateItem, UpdateKind } from '../lib/updates';
+import { withBase } from '../lib/url';
+
+interface Props {
+  items: readonly UpdateItem[];
+  theme?: 'main' | 'archive';
+  emptyText?: string;
+}
+
+const { items, theme = 'main', emptyText = '新着情報はありません。' } = Astro.props;
+
+const badgeMeta: Record<UpdateKind, { label: string; cls: string }> = {
+  quote: {
+    label: '語録',
+    cls: 'border-accent-200 bg-accent-50 text-accent-800',
+  },
+  blog: {
+    label: siteConfig.sections.blog.title,
+    cls: 'border-teal-200 bg-teal-50 text-teal-800',
+  },
+  database: {
+    label: 'DB追加',
+    cls: 'border-slate-300 bg-slate-800 text-white',
+  },
+  manual: {
+    label: '更新',
+    cls: 'border-stone-300 bg-stone-100 text-stone-700',
+  },
+};
+
+const isExternal = (href: string): boolean => /^https?:\/\//i.test(href);
+const resolveHref = (href: string): string => (isExternal(href) ? href : withBase(href));
+
+const containerClass =
+  theme === 'archive'
+    ? 'rounded-xl border border-slate-200 bg-white shadow-2xs'
+    : 'card';
+const divideClass = theme === 'archive' ? 'divide-slate-200/80' : 'divide-stone-200/80';
+const hoverClass = theme === 'archive' ? 'hover:bg-slate-50' : 'hover:bg-accent-50/40';
+const titleHoverClass = theme === 'archive' ? 'group-hover:text-slate-950' : 'group-hover:text-accent-800';
+---
+
+{
+  items.length === 0 ? (
+    <p class:list={[containerClass, 'px-5 py-6 text-center text-sm text-stone-500']}>{emptyText}</p>
+  ) : (
+    <ul class:list={[containerClass, 'divide-y', divideClass]}>
+      {items.map((item) => {
+        const badge = badgeMeta[item.kind];
+        const external = item.href ? isExternal(item.href) : false;
+        const inner = (
+          <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+            <div class="flex shrink-0 items-center gap-2.5">
+              <time
+                datetime={item.date}
+                class="w-[5.75rem] shrink-0 font-mono text-xs tabular-nums text-stone-500"
+              >
+                {item.date}
+              </time>
+              <span
+                class:list={[
+                  'inline-flex min-w-[4.25rem] justify-center rounded-full border px-2 py-0.5 text-[11px] font-semibold',
+                  badge.cls,
+                ]}
+              >
+                {badge.label}
+              </span>
+            </div>
+            <span
+              class:list={[
+                'min-w-0 flex-1 text-sm font-medium leading-snug text-stone-800',
+                item.href && titleHoverClass,
+              ]}
+            >
+              {item.title}
+            </span>
+            {item.href && (
+              <span
+                aria-hidden="true"
+                class="hidden shrink-0 text-xs text-stone-400 transition group-hover:translate-x-0.5 group-hover:text-stone-700 sm:inline"
+              >
+                {external ? '↗' : '→'}
+              </span>
+            )}
+          </div>
+        );
+
+        return (
+          <li>
+            {item.href ? (
+              <a
+                href={resolveHref(item.href)}
+                target={external ? '_blank' : undefined}
+                rel={external ? 'noopener noreferrer' : undefined}
+                class:list={['group block px-4 py-3 no-underline transition sm:px-5', hoverClass]}
+              >
+                {inner}
+              </a>
+            ) : (
+              <div class="px-4 py-3 sm:px-5">{inner}</div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  )
+}

@@ -1,0 +1,49 @@
+{
+  "items": [
+    {
+      "showInNews": true,
+      "newsAt": "2026-12-04",
+      "kind": "manual",
+      "title": "サイト名を Okoge-Log に刷新し、アイマス パッションアーカイブ入口ページを開設しました",
+      "newsText": "",
+      "href": "/archive/",
+      "scope": "both"
+    },
+    {
+      "showInNews": true,
+      "newsAt": "2026-12-02",
+      "kind": "quote",
+      "title": "明日に使えるSideMパッション語録に50件の語録を収録しました",
+      "newsText": "",
+      "href": "/quotes/",
+      "scope": "auto"
+    },
+    {
+      "showInNews": true,
+      "newsAt": "2026-12-02",
+      "kind": "database",
+      "title": "楽曲・アルバム・クリエイターDBを追加しました",
+      "newsText": "",
+      "href": "/songs/",
+      "scope": "auto"
+    },
+    {
+      "showInNews": true,
+      "newsAt": "2026-12-01",
+      "kind": "database",
+      "title": "公式ライト・持ち物リストDBを追加しました",
+      "newsText": "",
+      "href": "/lights/",
+      "scope": "auto"
+    },
+    {
+      "showInNews": true,
+      "newsAt": "2026-11-30",
+      "kind": "database",
+      "title": "ストーリー・シリーズ・資料関係DBを追加しました",
+      "newsText": "",
+      "href": "/stories/",
+      "scope": "auto"
+    }
+  ]
+}
