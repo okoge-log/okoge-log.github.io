@@ -2,6 +2,7 @@ import { siteConfig } from '../config/site';
 import { loadClientLazy } from './data-source';
 import { normalizeText } from './kana';
 import { str, toArray, toTags } from './normalize';
+import { normalizeXPostUrl } from './x-post';
 import type { MangaAuthorEntry, MangaEntry } from './types';
 import { withBase } from './url';
 
@@ -33,6 +34,7 @@ export function normalizeManga(raw: unknown): MangaEntry[] {
       text: str(r.text),
       note: str(r.note),
       archiveUrl: str(r.archiveUrl),
+      xPostUrl: normalizeXPostUrl(r.xPostUrl),
       date: str(r.date),
       order: Number.isFinite(Number(r.order)) && str(r.order) !== '' ? Number(r.order) : 100000 + i,
     }));

@@ -1,8 +1,9 @@
 import { siteConfig } from '../config/site';
 import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
 import { type PreparedManga, loadMangaClient, prepareManga } from '../lib/manga';
+import { mangaXLinkView } from '../lib/manga-x-links';
 import { MEDIA_ORDER, type PreparedStory, formatDate, loadSeriesClient, loadStoriesClient, prepareStories } from '../lib/stories';
-import { renderArchiveLink, renderViewLinks } from '../lib/story-view-link';
+import { renderArchiveLink, renderMangaXLink, renderViewLinks } from '../lib/story-view-link';
 import { categoryStyle, colorDot } from '../lib/category-color';
 import { mangaIcon, storyIcon } from '../lib/entry-icon-view';
 import { detailColor, detailLabels, detailLabelOf, detailsOf, majorColor, majorNames, majorsOf } from '../lib/story-categories';
@@ -217,6 +218,7 @@ export async function initStories(): Promise<void> {
       ...m.scene.map((t) => `<span class="${BADGE}" title="場面">${esc(t)}</span>`),
     ].join('');
     const synopsis = cardSynopsis(m.text);
+    const xLink = mangaXLinkView(m);
     return `<li class="card group flex h-full flex-col border-l-4 !border-l-violet-400 transition hover:border-accent-300 hover:shadow" data-kind="manga">
   <a href="${esc(detailHref)}" data-story-open data-story-name="${esc(m.name)}" class="block flex-1 p-4 no-underline">
     <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${KIND_BADGE.manga}<span>${esc(m.date ? mangaDateLabel(m.date) : '日付不明')}</span>${media}</span>
@@ -228,7 +230,7 @@ export async function initStories(): Promise<void> {
     ${facesHtml(e.characters)}
     ${m.note.trim() ? '<span class="mt-2 block text-[10px] text-stone-400">備考あり</span>' : ''}
   </a>
-  ${renderArchiveLink(m.archiveUrl)}
+  ${renderMangaXLink(xLink.xUrl)}${xLink.showArchive ? renderArchiveLink(m.archiveUrl) : ''}
 </li>`;
   };
 

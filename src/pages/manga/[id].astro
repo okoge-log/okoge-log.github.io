@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import CostumeGallery from '../../components/CostumeGallery.astro';
 import { loadCharactersAtBuild } from '../../lib/characters';
 import { safeExternalUrl } from '../../lib/manga';
+import { mangaXLinkView } from '../../lib/manga-x-links';
 import { loadMangaAtBuild } from '../../lib/manga-bundled';
 import { hostOf } from '../../lib/stories';
 import { thumbnailByName } from '../../lib/thumbnail';
@@ -19,6 +20,7 @@ const { entry, charId } = Astro.props;
 /** ストーリーまとめを種別=漫画で絞り込んだ一覧へのリンク */
 const q = (k: string, v: string) => withBase(`/stories/?type=manga&${k}=${encodeURIComponent(v)}`);
 const link = safeExternalUrl(entry.archiveUrl);
+const xLink = mangaXLinkView(entry);
 const date = entry.date ? entry.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$1年$2月$3日').replace(/^(\d{4})-(\d{2})$/, '$1年$2月') : '';
 import { archiveOfficialTitle } from '../../config/site';
 ---
@@ -96,7 +98,18 @@ import { archiveOfficialTitle } from '../../config/site';
       {entry.text && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">あらすじ</dt><dd class="whitespace-pre-line rounded-lg bg-stone-50 p-3 leading-relaxed">{entry.text}</dd></div>}
       {entry.note && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">備考</dt><dd class="whitespace-pre-line">{entry.note}</dd></div>}
       {
-        link ? (
+        xLink.xUrl && (
+          <div class="sm:col-span-2" data-x-post-link>
+            <dt class="mb-1 text-xs font-medium text-stone-500">公式アカウントの投稿(X)</dt>
+            <dd>
+              <a href={xLink.xUrl} target="_blank" rel="noopener noreferrer" class="btn-outline no-underline">Xの投稿へ<span aria-hidden="true"> ↗</span><span class="sr-only">(別タブで開きます)</span></a>
+              <span class="ml-2 text-xs text-stone-500">X の公式アカウントのポストへのリンクです。画像・本文は転載していません。</span>
+            </dd>
+          </div>
+        )
+      }
+      {
+        !xLink.showArchive ? null : link ? (
           <div class="sm:col-span-2">
             <dt class="mb-1 text-xs font-medium text-stone-500">アーカイブ(外部サイト)</dt>
             <dd>

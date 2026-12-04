@@ -182,6 +182,12 @@ export function renderArchiveLink(url: string, label = 'アーカイブで読む
   return linkRow(viewLinkHtml(link));
 }
 
+/** 漫画カード下部の「Xの投稿へ」リンク行 (公式アカウントの漫画投稿へのリンクだけ。画像の転載はしない)。空・不正な URL は空文字 */
+export function renderMangaXLink(url: string, label = 'Xの投稿へ'): string {
+  if (!/^https:\/\/x\.com\/[A-Za-z0-9_]+\/status\/\d+$/.test(url.trim())) return '';
+  return `<div class="border-t border-stone-100 px-4 py-2 text-[11px]" data-x-post-link><a href="${esc(url.trim())}" target="_blank" rel="noopener noreferrer" class="font-medium text-stone-700">${esc(label)}<span aria-hidden="true"> ↗</span><span class="sr-only">(X の公式アカウントのポスト・別タブで開きます)</span></a></div>`;
+}
+
 const linkRow = (inner: string): string => `<div class="flex flex-wrap gap-x-2 gap-y-1.5 border-t border-stone-100 px-4 py-2.5" data-view-links>${inner}</div>`;
 
 function viewLinkHtml(l: ViewLink): string {
