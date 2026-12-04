@@ -1,0 +1,68 @@
+import type { CallTableCharacter, CharacterEntry } from './types.ts';
+
+/** ポップアップに出す 1 行 (ラベルと値)。値は常にテキストとして描画する (HTML にしない) */
+export interface DetailRow {
+  label: string;
+  value: string;
+  /** 備考のように URL をリンクにしたい値 */
+  linked?: boolean;
+}
+
+/** 呼称名ポップアップ: 呼称パターン・敬称パターン・備考 (あるものだけ。優先度は出さない) */
+export function callNameDetailRows(o: { callPatterns: string[]; honorificPatterns: string[]; note?: string }): DetailRow[] {
+  const rows: DetailRow[] = [];
+  if (o.callPatterns.length > 0) rows.push({ label: '呼称パターン', value: o.callPatterns.join(' / ') });
+  if (o.honorificPatterns.length > 0) rows.push({ label: '敬称パターン', value: o.honorificPatterns.join(' / ') });
+  const note = o.note?.trim() ?? '';
+  if (note) rows.push({ label: '備考', value: note, linked: true });
+  return rows;
+}
+
+/** 名前の照合キー。空白 (全角含む) の違いを無視する */
+export const profileKey = (name: string): string => name.replace(/[\s\u3000]+/g, '');
+
+export function profileIndex(chars: CharacterEntry[]): Map<string, CharacterEntry> {
+  const map = new Map<string, CharacterEntry>();
+  for (const c of chars) {
+    const key = profileKey(c.name);
+    if (key && !map.has(key)) map.set(key, c);
+  }
+  return map;
+}
+
+const birthdayOf = (c: CharacterEntry): string => {
+  if (!c.birthMonth) return '';
+  const day = c.birthDay ? `${c.birthMonth}月${c.birthDay}日` : `${c.birthMonth}月`;
+  return c.zodiac ? `${day} (${c.zodiac})` : day;
+};
+
+const joinNonEmpty = (parts: (string | undefined)[], sep: string): string => parts.filter(Boolean).join(sep);
+
+/**
+ * キャラクターのプロフィール行。呼称表のマスタ (ブランド・ユニット・年齢) と、キャラクターDB (詳細ページと同じデータ) を合わせ、
+ * 実際に値がある項目だけを返す。キャラクターDB に無いキャラでも、マスタ側の項目だけで返せる。
+ */
+export function characterProfileRows(o: {
+  meta?: Pick<CallTableCharacter, 'age' | 'ageLabel'>;
+  brandNames: string[];
+  unitNames: string[];
+  profile?: CharacterEntry;
+}): DetailRow[] {
+  const p = o.profile;
+  const age = p?.age ?? o.meta?.age ?? null;
+  const ageText = age !== null ? `${age}歳` : (o.meta?.ageLabel ?? '');
+  const units = o.unitNames.length > 0 ? o.unitNames : (p?.units ?? []);
+  const candidates: DetailRow[] = [
+    { label: 'ブランド', value: o.brandNames.join('、') },
+    { label: 'ユニット', value: units.join('、') },
+    { label: 'CV', value: p ? joinNonEmpty([p.cv, p.cv2], ' / ') : '' },
+    { label: '年齢', value: ageText },
+    { label: '誕生日', value: p ? birthdayOf(p) : '' },
+    { label: '身長', value: p?.height != null ? `${p.height}cm` : '' },
+    { label: '血液型', value: p?.bloodType ? `${p.bloodType}型` : '' },
+    { label: '出身地', value: p?.birthplace ?? '' },
+    { label: '趣味', value: p?.hobby ?? '' },
+    { label: '特技', value: p?.skill ?? '' },
+  ];
+  return candidates.filter((r) => r.value);
+}

@@ -19,6 +19,8 @@ export interface SelectFilter<T> {
    * visible が null なら全候補。いま選んでいる値が visible に無くなったら解除する
    */
   dynamic?: { visible: () => Set<string> | null; render: (visible: Set<string> | null) => string };
+  /** true のあいだは、この欄を URL と条件の要約に出さない (他の欄が空だと意味を持たない補助項目用) */
+  inactive?: () => boolean;
 }
 /** 追加のキーワード欄 (キーワード検索とは別に、項目ごとの文字列で絞り込む) */
 export interface TextFilter<T> {
@@ -106,7 +108,11 @@ export interface ListPageOptions<T> {
   resetEl: HTMLElement;
 }
 
-export function createListPage<T>(o: ListPageOptions<T>): { render: () => void } {
+export function createListPage<T>(o: ListPageOptions<T>): {
+  render: () => void;
+  /** 単一選択の値を外から設定し (選べない値は無視)、指定した複数選択を解除して、結果の先頭へ戻して描き直す */
+  setSelects: (values: Record<string, string>, clearFacets?: string[]) => void;
+} {
   const selects = o.selects ?? [];
   const texts = o.texts ?? [];
   const toggles = o.toggles ?? [];
@@ -169,7 +175,7 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     if (state.q) p.set('q', state.q);
     for (const s of selects) {
       const v = state.selects.get(s.param);
-      if (v && v !== (s.defaultValue ?? '')) p.set(s.param, v);
+      if (v && v !== (s.defaultValue ?? '') && !s.inactive?.()) p.set(s.param, v);
     }
     for (const t of texts) {
       const v = state.texts.get(t.param);
@@ -278,7 +284,7 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
     }
     for (const s of selects) {
       const v = state.selects.get(s.param);
-      if (!v || v === (s.defaultValue ?? '')) continue;
+      if (!v || v === (s.defaultValue ?? '') || s.inactive?.()) continue;
       const name = s.el.labels?.[0]?.textContent?.trim() ?? s.param;
       parts.push(`${esc(name)}: ${esc(s.options.find((op) => op.value === v)?.label ?? v)}`);
     }
@@ -495,5 +501,18 @@ export function createListPage<T>(o: ListPageOptions<T>): { render: () => void }
 
   readUrl();
   render();
-  return { render: () => render() };
+  return {
+    render: () => render(),
+    setSelects: (values, clearFacets = []) => {
+      for (const [param, value] of Object.entries(values)) {
+        const s = selects.find((x) => x.param === param);
+        if (!s || !(s.options.some((op) => op.value === value) || value === (s.defaultValue ?? ''))) continue;
+        state.selects.set(param, value);
+        s.el.value = value;
+      }
+      for (const param of clearFacets) state.facets.get(param)?.clear();
+      state.page = 1;
+      render(true);
+    },
+  };
 }

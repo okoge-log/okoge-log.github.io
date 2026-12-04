@@ -42,6 +42,20 @@ const iconSvg = (name: string): string =>
     <div id="ct-banner" class="hidden flex flex-wrap items-center gap-1.5 px-3 pb-2"></div>
 
     <div id="ct-filter-body" hidden class="max-h-[min(45vh,26rem)] space-y-4 overflow-y-auto overscroll-contain border-t border-stone-200 p-3">
+    <div class="grid gap-x-4 gap-y-2 sm:grid-cols-2" role="group" aria-label="キャラクター指定">
+      <p class="rounded-md bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900 sm:col-span-2">キャラクター指定<span class="ml-1 font-normal text-amber-800/80">(選んだキャラを、呼ぶ側・呼ばれる側のどちらで探すか切り替えられます)</span></p>
+      <div>
+        <label for="ct-char" class="mb-1 block text-xs font-medium text-stone-600">キャラクター</label>
+        <select id="ct-char" class="field"><option value="">指定しない</option></select>
+      </div>
+      <div>
+        <p id="ct-char-role-label" class="mb-1 text-xs font-medium text-stone-600">そのキャラクターの役割</p>
+        <div id="ct-char-role-chips" class="flex flex-wrap gap-1.5" role="group" aria-labelledby="ct-char-role-label"></div>
+        <label for="ct-char-role" class="sr-only">指定キャラクターの役割</label>
+        <select id="ct-char-role" class="hidden"></select>
+      </div>
+    </div>
+
     <div class="grid gap-x-4 gap-y-3 sm:grid-cols-2" role="group" aria-label="呼ぶ側・呼ばれる側の絞り込み">
       <p class="order-1 rounded-md bg-accent-50 px-2.5 py-1 text-xs font-bold text-accent-800 sm:order-none">呼ぶ側</p>
       <p class="order-6 rounded-md bg-stone-100 px-2.5 py-1 text-xs font-bold text-stone-700 sm:order-none">呼ばれる側</p>
@@ -117,13 +131,13 @@ const iconSvg = (name: string): string =>
   <nav id="ct-pagination" aria-label="ページネーション" class="mt-8 flex flex-wrap items-center justify-center gap-1.5"></nav>
 
   <p id="ct-config" class="mt-10 text-xs leading-relaxed text-stone-500" data-page-size={siteConfig.callTablePageSize}>
-    各カードは「呼ぶキャラ → 呼ばれるキャラ / グループ」の組で、同じ組の呼称は優先度の高い順にまとめて表示します。呼称パターン・敬称パターンやキーワードで絞り込んだときは、条件に合う呼称を強調表示します。呼称パターン・敬称パターン・優先度・備考のある呼称には点線の下線が付き、ホバー・フォーカス・タップでそれらをまとめて表示します(備考内のURLはリンク)。年齢差のかっこ内は呼ばれる側から見た関係です。「対象からの呼ばれ方」は、呼ばれる側のキャラが呼ぶ側を何と呼ぶか(逆方向の呼称)です。
+    各カードは「呼ぶキャラ → 呼ばれるキャラ / グループ」の組で、同じ組の呼称は優先度の高い順にまとめて表示します。呼称パターン・敬称パターンやキーワードで絞り込んだときは、条件に合う呼称を強調表示します。呼び方にはホバー・フォーカス・タップで、呼称パターン・敬称パターン・備考(あれば。URLはリンク)を表示します。カード上のキャラクター名にも同様に、ブランド・ユニット・年齢・誕生日・身長・出身などのプロフィールを表示し、そこから「呼ぶ側で探す」「呼ばれる側で探す」に切り替えられます。年齢差のかっこ内は呼ばれる側から見た関係です。「対象からの呼ばれ方」は、呼ばれる側のキャラが呼ぶ側を何と呼ぶか(逆方向の呼称)です。
   </p>
 
   <div
     id="ct-note-pop"
     role="dialog"
-    aria-label="呼称の詳細"
+    aria-label="詳細"
     tabindex="-1"
     class="fixed z-50 hidden max-h-[60vh] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-xl border border-stone-700 bg-stone-900 p-3 text-xs text-white shadow-xl focus:outline-none"
   >
@@ -132,6 +146,7 @@ const iconSvg = (name: string): string =>
       <button id="ct-note-pop-close" type="button" class="-mr-1 -mt-0.5 rounded px-1.5 py-0.5 text-stone-300 hover:bg-stone-800 hover:text-white" aria-label="詳細を閉じる">×</button>
     </div>
     <div id="ct-note-pop-body"></div>
+    <div id="ct-note-pop-actions" class="mt-2 hidden flex-wrap gap-1.5 border-t border-stone-700 pt-2"></div>
   </div>
 
   <div
@@ -145,6 +160,6 @@ const iconSvg = (name: string): string =>
 <script>
   import { initCallTable } from '../scripts/call-table';
   import { initFilterPanel } from '../scripts/filter-panel';
-  initFilterPanel({ defaultOpen: false, idPrefix: 'ct' });
+  initFilterPanel({ defaultOpen: true, idPrefix: 'ct' });
   initCallTable();
 </script>
