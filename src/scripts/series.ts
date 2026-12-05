@@ -123,7 +123,14 @@ export async function initSeries(): Promise<void> {
     facets: [
       // 表示順: キャラクター → ユニット → 媒体 → カテゴリ
       { param: 'character', el: $('r-characters'), values: charNames, get: (s) => s.characters, mode: 'all', label: (n) => `${charIcon(n)}${esc(n)}` },
-      { param: 'unit', el: $('r-units'), values: unitNames, get: (s) => s.units },
+      {
+        param: 'unit',
+        el: $('r-units'),
+        values: unitNames,
+        get: (s) => s.units,
+        label: (n) =>
+          `<span aria-hidden="true" class="mr-1 inline-block h-2.5 w-2.5 rounded-full border ${categoryClass(unitColor.get(n))}"></span>${esc(n)}`,
+      },
       { param: 'media', el: $('r-medias'), values: medias, get: (s) => s.media },
       { param: 'category', el: $('r-categories'), values: categories, get: (s) => s.categories, label: (n) => `${categoryDot(n)}${esc(n)}` },
     ],
