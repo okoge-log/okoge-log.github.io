@@ -41,6 +41,13 @@ const externalCompareHtml = externalLinkCardHtml({
   urlLabel: 'idolmaster-official.jp',
   image: compareImage || undefined,
 });
+const externalCaptionHtml = externalLinkCardHtml({
+  href: 'https://asobistory.asobistore.jp/comic/viewer/example/1',
+  title: '315 PASSION CONTENTS | 雑誌',
+  urlLabel: 'asobistory.asobistore.jp',
+  caption: '雑誌「スイートスマイル」より。カード下に控えめ表示するキャプション例。',
+  image: compareImage || undefined,
+});
 ---
 
 <BaseLayout
@@ -192,6 +199,13 @@ const externalCompareHtml = externalLinkCardHtml({
           <p class="mb-2 text-[11px] font-bold tracking-wide text-manga-600">外部 · .nb-ext-card</p>
           <div set:html={externalCompareHtml} />
         </div>
+      </div>
+      <div class="mt-6 max-w-xl">
+        <p class="mb-2 text-[11px] font-bold tracking-wide text-manga-600">外部 + キャプション · data-caption / .nb-ext-card-caption</p>
+        <p class="mb-2 text-[11px] leading-relaxed text-stone-500">
+          URL・タイトル・画像はそのまま。補足だけカード直下へ（仕様: <code class="rounded bg-stone-100 px-1">docs/quote-link-cards.md</code>）。
+        </p>
+        <div class="quote-body" set:html={externalCaptionHtml} />
       </div>
     </section>
 

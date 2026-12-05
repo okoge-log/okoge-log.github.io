@@ -24,10 +24,15 @@ export interface ArchiveLinkInfo {
 export interface ExternalLinkInfo {
   href: string;
   title: string;
-  /** 任意の説明文 */
+  /** 任意の説明文（カード内・OG description 相当） */
   description?: string;
-  /** 任意の表示用 URL / キャプション行 */
+  /** 任意の表示用 URL 行（ホスト名など）。キャプションとは別 */
   urlLabel?: string;
+  /**
+   * 任意の著者キャプション。カードの下（または横）に控えめに表示。
+   * マークアップは `data-caption` または `.nb-ext-card-caption` / 取り込み時 `.nb-card-caption`。
+   */
+  caption?: string;
   /** 任意のプレビュー画像 (サイト相対 or 絶対 URL)。表示は横カード右の小サムネ object-cover */
   image?: string;
   /** X(旧Twitter) 投稿など */
@@ -77,23 +82,61 @@ export function archiveLinkCardHtml(info: ArchiveLinkInfo): string {
   return `<a class="nb-archive-card" href="${esc(info.href)}" data-kind="${info.kind}">${image}<span class="nb-archive-card-body"><span class="nb-archive-card-kind">${KIND_LABEL[info.kind]}</span><span class="nb-archive-card-title">${esc(info.title)}</span>${meta}</span></a>`;
 }
 
+/**
+ * 旧取り込みで URL 行に混ざった「キャプション / https://…」を分離する。
+ * 明示の caption がある場合はそちらを優先。
+ */
+export function splitLegacyExtUrlLabel(
+  urlLabel: string | undefined,
+  href: string,
+  caption?: string,
+): { urlLabel?: string; caption?: string } {
+  const explicit = caption?.trim();
+  const raw = (urlLabel || '').trim();
+  if (!raw) {
+    return {
+      ...(explicit ? { caption: explicit } : {}),
+      urlLabel: externalHostLabel(href) || href,
+    };
+  }
+  const m = raw.match(/^(.*?)\s+\/\s+(https?:\/\/\S+)$/i);
+  if (m) {
+    const left = m[1].trim();
+    const right = m[2].trim();
+    const host = externalHostLabel(href) || externalHostLabel(right) || right;
+    return {
+      urlLabel: host,
+      caption: explicit || left || undefined,
+    };
+  }
+  return {
+    urlLabel: raw,
+    ...(explicit ? { caption: explicit } : {}),
+  };
+}
+
 export function externalLinkCardHtml(info: ExternalLinkInfo): string {
   const href = info.href.trim();
   const host = externalHostLabel(href);
   const isX = info.variant === 'x';
   const kicker = isX ? 'X の投稿' : '外部リンク';
   const hostBit = host ? ` · ${esc(host)}` : '';
+  const split = splitLegacyExtUrlLabel(info.urlLabel, href, info.caption);
+  const caption = split.caption?.trim() || '';
   const desc = info.description?.trim()
     ? `<span class="nb-ext-card-desc">${esc(info.description.trim())}</span>`
     : '';
-  const urlLabel = (info.urlLabel || href).trim();
+  const urlLabel = (split.urlLabel || host || href).trim();
   const url = urlLabel ? `<span class="nb-ext-card-url">${esc(urlLabel)}</span>` : '';
   const image = info.image?.trim()
     ? `<span class="nb-ext-card-media"><img src="${esc(info.image.trim())}" alt="" width="224" height="224" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></span>`
     : '';
   const cls = isX ? 'nb-ext-card nb-ext-card-x' : 'nb-ext-card';
-  // Notion bookmark 風: 本文左・サムネ右
-  return `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener noreferrer"><span class="nb-ext-card-body"><span class="nb-ext-card-kicker">${kicker}${hostBit}</span><span class="nb-ext-card-title">${esc(info.title)}</span>${desc}${url}</span>${image}</a>`;
+  const dataCap = caption ? ` data-caption="${esc(caption)}"` : '';
+  // Notion bookmark 風: 本文左・サムネ右。キャプションはカード外（下）に控えめ表示。
+  const card = `<a class="${cls}" href="${esc(href)}"${dataCap} target="_blank" rel="noopener noreferrer"><span class="nb-ext-card-body"><span class="nb-ext-card-kicker">${kicker}${hostBit}</span><span class="nb-ext-card-title">${esc(info.title)}</span>${desc}${url}</span>${image}</a>`;
+  if (!caption) return card;
+  return `<figure class="nb-ext-card-figure">${card}<figcaption class="nb-ext-card-caption">${esc(caption)}</figcaption></figure>`;
 }
 
 export interface EnhanceQuoteBodyOptions {
@@ -133,20 +176,41 @@ function infoFromHref(
   };
 }
 
+function attrValue(attrs: string, name: string): string | undefined {
+  const m = attrs.match(new RegExp(`\\b${name}\\s*=\\s*"([^"]*)"`, 'i'));
+  if (m) return m[1];
+  const m2 = attrs.match(new RegExp(`\\b${name}\\s*=\\s*'([^']*)'`, 'i'));
+  return m2?.[1];
+}
+
+function decodeBasicEntities(s: string): string {
+  return s
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
 function parseNbCardInner(inner: string): {
   title: string;
   description?: string;
   urlLabel?: string;
+  caption?: string;
   image?: string;
 } {
   const titleM = inner.match(/class="nb-card-title"[^>]*>([\s\S]*?)<\/span>/i);
   const descM = inner.match(/class="nb-card-desc"[^>]*>([\s\S]*?)<\/span>/i);
   const urlM = inner.match(/class="nb-card-url"[^>]*>([\s\S]*?)<\/span>/i);
+  const capM = inner.match(
+    /class="(?:nb-card-caption|nb-ext-card-caption)"[^>]*>([\s\S]*?)<\/(?:span|figcaption)>/i,
+  );
   const imgM = inner.match(/<img\b[^>]*\bsrc="([^"]+)"/i);
   return {
     title: stripTags(titleM?.[1] || ''),
     ...(descM ? { description: stripTags(descM[1]) } : {}),
     ...(urlM ? { urlLabel: stripTags(urlM[1]) } : {}),
+    ...(capM ? { caption: stripTags(capM[1]) } : {}),
     ...(imgM ? { image: imgM[1] } : {}),
   };
 }
@@ -163,10 +227,39 @@ const RELATED_CALLOUT =
 const NB_CARD =
   /<a class="nb-card((?:\s|[^"])*)"\s+href="([^"]+)"([^>]*)>([\s\S]*?)<\/a>/gi;
 
+/** 手書き・再編集で残った .nb-ext-card（figure 未ラップ） */
+const EXT_CARD =
+  /<a class="nb-ext-card((?:\s|[^"])*)"\s+href="([^"]+)"([^>]*)>([\s\S]*?)<\/a>/gi;
+
+function parseExtCardInner(inner: string): {
+  title: string;
+  description?: string;
+  urlLabel?: string;
+  image?: string;
+} {
+  const titleM = inner.match(/class="nb-ext-card-title"[^>]*>([\s\S]*?)<\/span>/i);
+  const descM = inner.match(/class="nb-ext-card-desc"[^>]*>([\s\S]*?)<\/span>/i);
+  const urlM = inner.match(/class="nb-ext-card-url"[^>]*>([\s\S]*?)<\/span>/i);
+  const imgM = inner.match(/<img\b[^>]*\bsrc="([^"]+)"/i);
+  return {
+    title: stripTags(titleM?.[1] || ''),
+    ...(descM ? { description: stripTags(descM[1]) } : {}),
+    ...(urlM ? { urlLabel: stripTags(urlM[1]) } : {}),
+    ...(imgM ? { image: imgM[1] } : {}),
+  };
+}
+
+function isAlreadyCaptionWrapped(full: string, offset: number, matchLen: number): boolean {
+  const before = full.slice(Math.max(0, offset - 96), offset);
+  const after = full.slice(offset + matchLen, offset + matchLen + 64);
+  return /nb-ext-card-figure[^>]*>\s*$/i.test(before) || /^\s*<figcaption\b/i.test(after);
+}
+
 /**
  * 語録本文を整形する。
  * - 参照行・関連語録 callout・サイト内 nb-card → `.nb-archive-card`
  * - 外部 nb-card / nb-card-x → `.nb-ext-card`（Notion bookmark 風）
+ * - 外部カードの caption（`data-caption` / `.nb-card-caption` / 旧 URL 行混在）を保持
  * - 文中のインラインリンクはそのまま残す
  */
 export function enhanceQuoteBody(html: string, opts: EnhanceQuoteBodyOptions = {}): string {
@@ -184,18 +277,38 @@ export function enhanceQuoteBody(html: string, opts: EnhanceQuoteBodyOptions = {
     return info ? archiveLinkCardHtml(info) : _m;
   });
 
-  out = out.replace(NB_CARD, (m, classExtra: string, href: string, _attrs: string, inner: string) => {
+  out = out.replace(NB_CARD, (m, classExtra: string, href: string, attrs: string, inner: string) => {
     const parsed = parseNbCardInner(inner);
     const title = parsed.title || stripTags(inner) || href;
     const archive = infoFromHref(href, title, resolve, base);
     if (archive) return archiveLinkCardHtml(archive);
 
     const isX = /\bnb-card-x\b/.test(classExtra) || /(?:^|\.)(x|twitter)\.com\//i.test(href);
+    const dataCap = attrValue(attrs, 'data-caption');
+    const caption = parsed.caption || (dataCap ? decodeBasicEntities(dataCap) : undefined);
     return externalLinkCardHtml({
       href,
       title,
       description: parsed.description,
       urlLabel: parsed.urlLabel,
+      caption,
+      image: parsed.image,
+      variant: isX ? 'x' : 'default',
+    });
+  });
+
+  out = out.replace(EXT_CARD, (m, classExtra: string, href: string, attrs: string, inner: string, offset: number) => {
+    const dataCap = attrValue(attrs, 'data-caption');
+    if (!dataCap?.trim()) return m;
+    if (isAlreadyCaptionWrapped(out, offset, m.length)) return m;
+    const parsed = parseExtCardInner(inner);
+    const isX = /\bnb-ext-card-x\b/.test(classExtra) || /(?:^|\.)(x|twitter)\.com\//i.test(href);
+    return externalLinkCardHtml({
+      href,
+      title: parsed.title || stripTags(inner) || href,
+      description: parsed.description,
+      urlLabel: parsed.urlLabel,
+      caption: decodeBasicEntities(dataCap),
       image: parsed.image,
       variant: isX ? 'x' : 'default',
     });
