@@ -1,0 +1,125 @@
+---
+/**
+ * ブログ詳細の記事本体。[...slug].astro と preview/[...slug].astro で共有。
+ */
+import { render } from 'astro:content';
+import { siteConfig } from '../../config/site';
+import { blogPreviewPath, blogPublicPath, formatDate, type BlogEntry } from '../../lib/blog';
+import { resolveImageUrl } from '../../lib/image';
+import { withBase } from '../../lib/url';
+import PostToc from './PostToc.astro';
+import { postComponents } from './index';
+
+interface Props {
+  post: BlogEntry;
+  newer?: BlogEntry;
+  older?: BlogEntry;
+  preview?: boolean;
+}
+
+const { post, newer, older, preview = false } = Astro.props;
+const { Content, headings } = await render(post);
+const { title, pubDate, tags, thumbnail, toc } = post.data;
+const isDraft = Boolean(post.data.draft);
+const blogTitle = siteConfig.sections.blog.title;
+const publicHref = withBase(blogPublicPath(post.id));
+---
+
+<article class="mx-auto max-w-3xl">
+  {
+    preview && (
+      <div
+        class="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+        role="status"
+      >
+        <p class="font-bold">{isDraft ? '下書きプレビュー（非公開）' : 'プレビュー（本番相当）'}</p>
+        <p class="mt-1 leading-relaxed">
+          {
+            isDraft ? (
+              <>
+                この URL は一覧・検索・新着に出ません。「下書き」を OFF にすると{' '}
+                <a href={publicHref} class="underline">
+                  {publicHref}
+                </a>{' '}
+                で公開されます。
+              </>
+            ) : (
+              <>
+                公開ページと同じ見た目の確認用です。公開 URL:{' '}
+                <a href={publicHref} class="underline">
+                  {publicHref}
+                </a>
+              </>
+            )
+          }
+        </p>
+      </div>
+    )
+  }
+
+  <p class="mb-4 text-sm"><a href={withBase('/blog/')}>&larr; {blogTitle}一覧へ戻る</a></p>
+
+  <header class="mb-6">
+    <time datetime={pubDate.toISOString()} class="text-sm text-stone-500">{formatDate(pubDate)}</time>
+    <h1 class="mt-1 text-2xl font-bold text-stone-900 sm:text-3xl">{title}</h1>
+    {
+      tags.length > 0 && (
+        <ul class="mt-3 flex flex-wrap gap-1.5">
+          {tags.map((tag) => (
+            <li>
+              <a href={withBase(`/blog/tags/${encodeURIComponent(tag)}/`)} class="chip">#{tag}</a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </header>
+
+  {
+    thumbnail && (
+      <img src={resolveImageUrl(thumbnail)} alt="" class="mb-6 w-full rounded-xl object-cover" />
+    )
+  }
+
+  {toc && <PostToc headings={headings} />}
+
+  <div class="prose prose-stone max-w-none post-body prose-a:text-accent-700 prose-headings:text-stone-900">
+    <Content components={postComponents} />
+  </div>
+
+  {
+    !preview && (
+      <nav aria-label="前後の記事" class="mt-12 grid gap-3 border-t border-stone-200 pt-6 sm:grid-cols-2">
+        {
+          older ? (
+            <a href={withBase(blogPublicPath(older.id))} class="card block p-4 no-underline hover:border-accent-300">
+              <span class="text-xs text-stone-500">&larr; 前の記事</span>
+              <span class="mt-1 block font-medium text-stone-800">{older.data.title}</span>
+            </a>
+          ) : (
+            <span></span>
+          )
+        }
+        {
+          newer && (
+            <a
+              href={withBase(blogPublicPath(newer.id))}
+              class="card block p-4 text-right no-underline hover:border-accent-300"
+            >
+              <span class="text-xs text-stone-500">次の記事 &rarr;</span>
+              <span class="mt-1 block font-medium text-stone-800">{newer.data.title}</span>
+            </a>
+          )
+        }
+      </nav>
+    )
+  }
+
+  {
+    preview && (
+      <p class="mt-10 border-t border-stone-200 pt-4 text-xs text-stone-500">
+        プレビュー専用 URL: <code class="rounded bg-stone-100 px-1">{blogPreviewPath(post.id)}</code>
+      </p>
+    )
+  }
+</article>

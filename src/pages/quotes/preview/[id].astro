@@ -1,0 +1,90 @@
+---
+/**
+ * 語録の専用プレビュー。下書き MDX も含め本番詳細と同じ見た目で確認できる。
+ * 一覧・検索・公開 `/quotes/<id>/` には出さない。noindex。
+ */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import QuoteArticle from '../../../components/quotes/QuoteArticle.astro';
+import { siteConfig } from '../../../config/site';
+import { loadQuotesAtBuild } from '../../../lib/quotes-build';
+import { loadQuoteMdxById, type QuoteMdxEntry } from '../../../lib/quotes-content';
+import { resolveQuoteOgImage } from '../../../lib/quote-cover';
+import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../../lib/stories-bundled';
+import { withBase } from '../../../lib/url';
+import type { QuoteEntry } from '../../../lib/types';
+
+export async function getStaticPaths() {
+  const [entries, stories, series, mdxById] = await Promise.all([
+    loadQuotesAtBuild({ includeDrafts: true }),
+    loadStoriesAtBuild(),
+    loadSeriesAtBuild(),
+    loadQuoteMdxById({ includeDrafts: true }),
+  ]);
+  const quoteById = new Map(entries.map((e) => [e.id, e]));
+  const storyById = new Map(stories.map((s) => [s.id, s]));
+  const seriesById = new Map(series.map((s) => [s.id, s]));
+  // Tina MDX (下書き含む) を必ずプレビュー生成。公開 JSON のみの語録も確認用に含める。
+  const ids = new Set([...entries.map((e) => e.id), ...mdxById.keys()]);
+  return [...ids].flatMap((id) => {
+    const entry = quoteById.get(id);
+    if (!entry) return [];
+    const mdx = mdxById.get(id) ?? null;
+    return [
+      {
+        params: { id },
+        props: {
+          entry,
+          quoteById,
+          storyById,
+          seriesById,
+          mdx,
+          isDraft: Boolean(mdx?.data.draft),
+        },
+      },
+    ];
+  });
+}
+
+const { entry, quoteById, storyById, seriesById, mdx, isDraft } = Astro.props as {
+  entry: QuoteEntry;
+  quoteById: Map<string, QuoteEntry>;
+  storyById: Map<string, { name?: string; media?: string }>;
+  seriesById: Map<string, { name?: string; media?: string[] }>;
+  mdx: QuoteMdxEntry | null;
+  isDraft: boolean;
+};
+
+const bodies = import.meta.glob('../../../data/quotes-body/*.html', { query: '?raw', import: 'default', eager: true }) as Record<
+  string,
+  string
+>;
+const rawBody = mdx ? '' : (bodies[`../../../data/quotes-body/${entry.id}.html`] ?? '');
+const coverPath = (path?: string) => {
+  if (!path?.trim()) return undefined;
+  const p = path.trim();
+  if (/^https?:\/\//i.test(p) || p.startsWith('//')) return p;
+  return withBase(p.startsWith('/') ? p : `/${p}`);
+};
+const ogSrc = coverPath(resolveQuoteOgImage(entry, rawBody)?.src) || '';
+const description = entry.summary || `${entry.title} - ${siteConfig.sections.quotes.title}`;
+const publicPath = `/quotes/${encodeURIComponent(entry.id)}/`;
+---
+
+<BaseLayout
+  title={`${entry.title}（プレビュー）`}
+  description={description}
+  image={ogSrc || undefined}
+  ogType="article"
+  noindex={true}
+  canonicalPath={isDraft ? undefined : publicPath}
+>
+  <QuoteArticle
+    entry={entry}
+    quoteById={quoteById}
+    storyById={storyById}
+    seriesById={seriesById}
+    mdx={mdx}
+    preview={true}
+    isDraft={isDraft}
+  />
+</BaseLayout>

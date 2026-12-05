@@ -417,21 +417,32 @@ git add -A && git commit -m "語録まとめを更新" && git push
 3. 左メニューから編集対象を選びます。
    - **パッション語録** … `src/content/quotes/*.mdx`。カバー / OGP・カテゴリ・関連リンクと、本文のリンクカードを編集できます。サンプルは `tina-sample-quote`（`/quotes/tina-sample-quote/`）。
    - **ブログ記事 / note (Tina 用 / MDX)** … `src/content/blog/tina/*.mdx`。目次は `toc`。
-   - **新着・更新履歴** … `src/data/updates/`（作成・削除は不可、項目の編集のみ）。
+   - **新着・更新履歴** … `src/data/updates/`（作成・削除は不可、項目の編集のみ。記事下書きとは別）。
 4. 本文の独自ブロックはスラッシュメニューには出ません。ツールバー右端の **Embed** から挿入し、カードをクリック(または `…` → **Edit**)して入力します。
    - 共通: `Figure` / `ImageRow` / `Details` / `Big` / `ExtLinkCard`(外部リンクカード・キャプション可) / `ArchiveLinkCard`(サイト内カード)
    - 見出しは H1〜H4（`tina/config.ts` の `overrides.headingLevels`）。ブログの目次 (`toc`) は H2〜H3 のみ。
    - 画像の差し替え: ① プレビューをクリックして Media Manager から選び直す、② プレビューへファイルをドロップ、③ ゴミ箱で外して再選択。
 5. 画像は `/api/s3/*`(`tina/media/s3-route.ts`)経由で R2 にアップロードされます。このルートは `npm run tina:dev` のときだけ有効で、静的ビルドには含まれません(本番は `functions/api/s3/[[media]].ts`)。
 
+### 下書きと専用プレビュー（語録・ブログ / note 共通）
+
+| 操作 | 語録 | ブログ / note |
+| --- | --- | --- |
+| 新規の既定 | 下書き ON | 下書き ON |
+| 専用プレビュー | `/quotes/preview/<id>/` | `/blog/preview/<Astro id>/`（Tina MDX は `tina/<ファイル名>`） |
+| 公開 URL | `/quotes/<id>/` | `/blog/<Astro id>/` |
+| 下書き中 | 一覧・公開 URL・新着に出ない（`noindex`） | 同左 |
+| サンプル下書き | `/quotes/preview/tina-draft-demo/` | `/blog/preview/tina/tina-draft-demo/` |
+
+Tina のプレビュー導線（`ui.router`）も上の専用プレビュー URL を指します。確認できたら **下書きを OFF** にして Save。
+
 ### パッション語録を Tina で追加・編集する
 
 1. `npm run tina:dev` → `http://localhost:4321/admin/index.html`
 2. 「パッション語録」→ **Create New**（または既存の `Tina語録サンプル` を開く）
 3. ファイル名が URL の id になります（`/quotes/<ファイル名>/`）。英数字タイトルならそこから、そうでなければ 12 桁 hex が付きます。既存語録を移すときはファイル名を JSON の id に合わせてください。
-4. カバー（一覧・リンクカード用）と OGP（任意）をセットします。詳細ページ上部にはカバーを出しません。
-5. ストーリーDBへ繋ぐときはサイドの **関連ストーリー** にストーリーIDを追加（詳細ではサイト内カード表示）。本文中なら **Embed → サイト内リンクカード**（種別=ストーリー）。外部URLは **関連リンク**。キャプションが必要なら外部カードの「キャプション」欄へ（URL 行に混ぜない）。
-6. **下書き** が ON のあいだはサイトに出ません。OFF にして Save。ローカルではファイルが `src/content/quotes/` に保存されます。本番 (TinaCloud) では `main` へコミットされ、デプロイ後に公開されます。
+4. カバー / OGP・本文を書き、**プレビュー**で確認 → 下書き OFF で公開。
+5. ストーリーDBへ繋ぐときは **関連ストーリー**。本文中なら Embed → サイト内リンクカード。外部URLは関連リンク。
 
 **既存の Notion 由来語録** (`src/data/quotes.json` + `quotes-body/*.html`) はそのまま動きます。同じファイル名 (= id) の MDX を公開（下書き OFF）すると MDX が優先されます。メタのひな形だけ作る場合:
 
@@ -439,7 +450,7 @@ git add -A && git commit -m "語録まとめを更新" && git push
 node scripts/scaffold-quote-mdx.mjs <id>   # draft: true で src/content/quotes/<id>.mdx を生成
 ```
 
-「既存ブログ記事 (.md)」は閲覧確認用です。Tina で保存すると `pubDate` の形式と箇条書き記号が書き換わるため、保存しないでください。
+「既存ブログ記事 (.md)」は原則閲覧確認用です。Tina で保存すると `pubDate` の形式と箇条書き記号が書き換わるため、本文の安易な保存は避けてください（下書きトグルとプレビュー導線は語録・Tina MDX と同様に使えます）。
 
 ### R2 接続確認
 

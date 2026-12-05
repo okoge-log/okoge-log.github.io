@@ -55,6 +55,44 @@ describe('mergeQuoteEntries', () => {
   });
 });
 
+describe('draft merge behaviour', () => {
+  it('下書き MDX を混ぜると同 id を上書きできる (プレビュー用)', () => {
+    const legacy = [
+      {
+        id: 'demo',
+        title: '公開側',
+        reading: '',
+        index: '',
+        categories: [],
+        characters: [],
+        summary: 'live',
+        aliases: '',
+        source: '',
+        firstAppearance: '',
+        addedAt: '2026-01-01',
+        updatedAt: '2026-01-01',
+        related: [],
+        links: [],
+        hasBody: true,
+        searchText: '',
+      },
+    ];
+    const draftMdx = [
+      {
+        id: 'demo',
+        data: { title: '下書き側', summary: 'draft', addedAt: '2026-12-05' },
+      },
+      {
+        id: 'only-draft',
+        data: { title: '新規下書き', addedAt: '2026-12-05' },
+      },
+    ];
+    const merged = mergeQuoteEntries(legacy, draftMdx);
+    assert.equal(merged.find((q) => q.id === 'demo')?.title, '下書き側');
+    assert.ok(merged.some((q) => q.id === 'only-draft'));
+  });
+});
+
 describe('quoteEntryFromMdx', () => {
   it('frontmatter を QuoteEntry に写す (id はファイル名)', () => {
     const q = quoteEntryFromMdx({

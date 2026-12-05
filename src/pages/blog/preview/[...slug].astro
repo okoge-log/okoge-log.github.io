@@ -1,0 +1,29 @@
+---
+/**
+ * ブログ / note の専用プレビュー。下書きも含め本番詳細と同じ見た目。
+ * 一覧・タグ・新着・公開 URL には出さない。noindex。
+ */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PostArticle from '../../../components/blog/PostArticle.astro';
+import { blogPublicPath, getSortedPosts } from '../../../lib/blog';
+
+export async function getStaticPaths() {
+  const posts = await getSortedPosts({ includeDrafts: true });
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { title, description, draft } = post.data;
+---
+
+<BaseLayout
+  title={`${title}（プレビュー）`}
+  description={description}
+  noindex={true}
+  canonicalPath={draft ? undefined : blogPublicPath(post.id)}
+>
+  <PostArticle post={post} preview={true} />
+</BaseLayout>

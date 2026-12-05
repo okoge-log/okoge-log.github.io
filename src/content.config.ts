@@ -11,6 +11,11 @@ const blog = defineCollection({
     tags: z.array(z.string()).default([]),
     thumbnail: z.string().optional(),
     toc: z.boolean().default(false),
+    /**
+     * 下書き。true のあいだは一覧・公開詳細・新着に出さない。
+     * 確認は /blog/preview/<id>/ 。既存記事は未指定=公開のまま。
+     */
+    draft: z.boolean().default(false),
     /** 新着一覧への掲載オプトイン。既定 false にして誤字修正などの既存更新で自動掲載されないようにする */
     showInNews: z.boolean().default(false),
     /** 新着に載せた日付 (YYYY-MM-DD)。未指定時は pubDate にフォールバック */

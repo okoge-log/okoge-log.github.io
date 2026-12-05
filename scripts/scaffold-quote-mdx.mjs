@@ -108,4 +108,5 @@ ${entry.notionUrl ? `notionUrl: ${yamlStr(entry.notionUrl)}\n` : ''}---
 mkdirSync(outDir, { recursive: true });
 writeFileSync(outFile, fm, 'utf8');
 console.log(`wrote ${outFile}`);
-console.log('draft: true のままなのでサイトにはまだ出ません。Tina で本文を書いて draft を外してください。');
+console.log('draft: true のままなので公開 URL には出ません。');
+console.log(`プレビュー: /quotes/preview/${id}/  （Tina で本文を書いて確認 → 下書き OFF で公開）`);

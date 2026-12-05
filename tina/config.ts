@@ -226,6 +226,20 @@ const newsFields: Collection['fields'] = [
   },
 ];
 
+const draftField: Collection['fields'][number] = {
+  type: 'boolean',
+  name: 'draft',
+  label: '下書き',
+  description:
+    'ON=非公開（一覧・公開URL・新着に出ない）。見た目確認は専用プレビュー URL。OFF で公開',
+};
+
+const tinaFilename = (document: { _sys?: { filename?: string; relativePath?: string } }) =>
+  document?._sys?.filename ||
+  String(document?._sys?.relativePath || '')
+    .replace(/^.*\//, '')
+    .replace(/\.(mdx?|md)$/i, '');
+
 // 本番は TinaCloud (tinacms build)。clientId / branch は管理画面 (ブラウザ) にも埋め込まれるため、
 // TinaCMS が管理画面に渡す接頭辞 (NEXT_PUBLIC_ / TINA_PUBLIC_) の変数だけを使う。
 // TINA_TOKEN (読み取り専用トークン) はビルド時だけ使われ、管理画面には出ない。
@@ -255,7 +269,8 @@ export default defineConfig({
         ui: {
           defaultItem: () => {
             const today = toDateOnly(new Date());
-            return { pubDate: today, toc: false, showInNews: true, newsAt: today };
+            // 新規は下書き。プレビューで確認してから OFF。公開時に新着へ載せたい場合は showInNews を残す
+            return { pubDate: today, toc: false, draft: true, showInNews: true, newsAt: today };
           },
           // 日本語タイトルだけの場合は ASCII のスラッグが空になるため、日時で補う
           filename: {
@@ -267,9 +282,16 @@ export default defineConfig({
               return slug || `post-${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}`;
             },
           },
+          // Astro id は content/blog 基準で tina/<filename>
+          router: ({ document }) => {
+            const file = tinaFilename(document);
+            if (!file) return undefined;
+            return `/blog/preview/tina/${file}`;
+          },
         },
         fields: [
           ...metaFields,
+          draftField,
           {
             type: 'boolean',
             name: 'toc',
@@ -299,7 +321,8 @@ export default defineConfig({
               firstAppearance: '',
               addedAt: today,
               updatedAt: today,
-              draft: false,
+              // 新規は下書き開始。プレビュー URL で確認してから OFF で公開
+              draft: true,
               related: [],
               relatedStories: [],
               links: [],
@@ -315,9 +338,26 @@ export default defineConfig({
               return fromTitle || newQuoteId();
             },
           },
+          // 管理画面から本番相当プレビューへ (下書きでも /quotes/preview/<id>/ で見える)
+          router: ({ document }) => {
+            const file =
+              document?._sys?.filename ||
+              String(document?._sys?.relativePath || '')
+                .replace(/^.*\//, '')
+                .replace(/\.mdx$/i, '');
+            if (!file) return undefined;
+            return `/quotes/preview/${file}`;
+          },
         },
         fields: [
           { type: 'string', name: 'title', label: '名前', isTitle: true, required: true },
+          {
+            type: 'boolean',
+            name: 'draft',
+            label: '下書き',
+            description:
+              'ON=非公開（一覧・/quotes/<id>/ に出ない）。見た目確認は /quotes/preview/<ファイル名>/ 。OFF で公開',
+          },
           { type: 'string', name: 'reading', label: '読み' },
           {
             type: 'string',
@@ -393,12 +433,6 @@ export default defineConfig({
             name: 'ogImage',
             label: 'OGP画像 (任意)',
             description: 'SNS共有用。未指定時はカバーを流用。推奨 1200×630',
-          },
-          {
-            type: 'boolean',
-            name: 'draft',
-            label: '下書き',
-            description: 'ON のあいだは一覧・詳細に出しません',
           },
           {
             type: 'object',
@@ -545,7 +579,18 @@ export default defineConfig({
         path: 'src/content/blog',
         format: 'md',
         match: { include: '*' },
-        fields: [...metaFields, bodyField()],
+        ui: {
+          router: ({ document }) => {
+            const file = tinaFilename(document);
+            if (!file) return undefined;
+            return `/blog/preview/${file}`;
+          },
+        },
+        fields: [
+          ...metaFields,
+          draftField,
+          bodyField(),
+        ],
       },
     ],
   },
