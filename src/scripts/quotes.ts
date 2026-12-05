@@ -292,18 +292,30 @@ export async function initQuotes(): Promise<void> {
           return `<span class="q-card-thumb"><img src="${esc(src)}" alt="" width="1200" height="675" loading="lazy" decoding="async" /></span>`;
         })()
       : '';
-    // 項目順: カバー → 読み → タイトル → カテゴリ → 概要 → キャラ → 初出
+    // 項目順: 読み → タイトル → カバー → 概要 → カテゴリ → キャラ → 初出
+    // カバーはカード幅フルブリード（タイトル下〜概要上）で隙間なく一体表示
+    const titleBlock = `${item.reading ? `<span class="block text-[11px] text-stone-500">${esc(item.reading)}</span>` : ''}
+    <span class="line-clamp-3 block text-base font-bold leading-snug text-stone-900 group-hover:text-accent-800">${esc(item.title)}</span>`;
+    const metaBlock = (gapBefore: boolean) => {
+      const sumCls = `${gapBefore ? 'mt-2 ' : ''}line-clamp-4 block whitespace-pre-line text-sm leading-relaxed text-stone-600`;
+      const badgeGap = summaryHtml || gapBefore ? 'mt-2 ' : '';
+      return `${summaryHtml ? `<span class="${sumCls}">${summaryHtml}</span>` : ''}
+    ${badges ? `<span class="${badgeGap}flex flex-wrap gap-1">${badges}</span>` : ''}
+    ${facesHtml(item.characters)}
+    ${first ? `<span class="mt-2 block text-[11px] text-stone-400">${first}</span>` : ''}`;
+    };
+    if (!cover) {
+      return `<li class="card group flex h-full flex-col overflow-hidden transition hover:border-accent-300 hover:shadow">
+  <a href="${esc(withBase(`/quotes/${encodeURIComponent(item.id)}/`))}" class="flex flex-1 flex-col no-underline">
+    <span class="block flex-1 p-4">${titleBlock}${metaBlock(true)}</span>
+  </a>
+</li>`;
+    }
     return `<li class="card group flex h-full flex-col overflow-hidden transition hover:border-accent-300 hover:shadow">
   <a href="${esc(withBase(`/quotes/${encodeURIComponent(item.id)}/`))}" class="flex flex-1 flex-col no-underline">
+    <span class="block px-4 pt-4 pb-3">${titleBlock}</span>
     ${cover}
-    <span class="block flex-1 p-4">
-    ${item.reading ? `<span class="block text-[11px] text-stone-500">${esc(item.reading)}</span>` : ''}
-    <span class="line-clamp-3 block text-base font-bold leading-snug text-stone-900 group-hover:text-accent-800">${esc(item.title)}</span>
-    ${badges ? `<span class="mt-1.5 flex flex-wrap gap-1">${badges}</span>` : ''}
-    ${summaryHtml ? `<span class="mt-2 line-clamp-4 block whitespace-pre-line text-sm leading-relaxed text-stone-600">${summaryHtml}</span>` : ''}
-    ${facesHtml(item.characters)}
-    ${first ? `<span class="mt-2 block text-[11px] text-stone-400">${first}</span>` : ''}
-    </span>
+    <span class="block flex-1 px-4 pt-3 pb-4">${metaBlock(false)}</span>
   </a>
 </li>`;
   }

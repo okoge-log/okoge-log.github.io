@@ -479,12 +479,15 @@
   @apply text-[10px] font-bold tracking-wide text-accent-700;
 }
 
-/** 語録一覧カードのサムネ */
+/**
+ * 語録一覧カードのカバー帯。
+ * タイトル直下〜概要直前にフルブリード配置し、上下テキストと隙間なく一体に見せる。
+ */
 .q-card-thumb {
-  @apply aspect-[16/9] w-full overflow-hidden rounded-t-[inherit] bg-stone-100;
+  @apply block aspect-[16/9] w-full shrink-0 overflow-hidden bg-stone-100;
 }
 .q-card-thumb img {
-  @apply h-full w-full object-cover transition duration-300 group-hover:scale-[1.02];
+  @apply block h-full w-full object-cover transition duration-300 group-hover:scale-[1.02];
 }
 
 /* カバープレビュー枠のラベルは pages/quotes/cover-preview.astro 側 */
