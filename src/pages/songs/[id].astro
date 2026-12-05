@@ -8,7 +8,7 @@ import { creditsOf, dateLabel, hostOf, pickLink, thumbHtml } from '../../lib/mus
 import { loadAlbumsAtBuild, loadMusicCreatorsAtBuild, loadSongsAtBuild } from '../../lib/music-bundled';
 import { thumbnailByName } from '../../lib/thumbnail';
 import { withBase } from '../../lib/url';
-import { pageIcon } from '../../lib/entry-icon-view';
+import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
   const [songs, albums, creators, characters, units] = await Promise.all([
@@ -68,7 +68,7 @@ import { archiveOfficialTitle } from '../../config/site';
           {entry.date && <span>{dateLabel(entry.date)}</span>}
           {entry.solo && <span class="rounded bg-stone-100 px-1.5 py-0.5">ソロ</span>}
         </p>
-        <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
+        <h1 class={DETAIL_TITLE_H1_CLASS}>
           <Fragment set:html={pageIcon('music')} />
           <span class="min-w-0">{entry.name}</span>
         </h1>

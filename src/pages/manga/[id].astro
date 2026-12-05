@@ -8,7 +8,7 @@ import { safeExternalUrl } from '../../lib/manga';
 import { mangaXLinkView } from '../../lib/manga-x-links';
 import { loadMangaAtBuild } from '../../lib/manga-bundled';
 import { hostOf } from '../../lib/stories';
-import { DETAIL_TITLE_ICON_CLASS, mangaIcon } from '../../lib/entry-icon-view';
+import { DETAIL_TITLE_H1_CLASS, DETAIL_TITLE_ICON_CLASS, mangaIcon } from '../../lib/entry-icon-view';
 import { ENTRY_KIND_LABEL } from '../../lib/story-manga';
 import { withBase } from '../../lib/url';
 
@@ -41,7 +41,7 @@ import { archiveOfficialTitle } from '../../config/site';
         {entry.tags.map((t) => <a href={q('mangaTag', t)} class="rounded border border-manga-300 bg-manga-100 px-1.5 py-0.5 text-manga-800 no-underline">{t}</a>)}
         {date && <span>初出 {date}</span>}
       </p>
-      <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
+      <h1 class={DETAIL_TITLE_H1_CLASS}>
         <Fragment set:html={mangaIcon(DETAIL_TITLE_ICON_CLASS)} />
         <span class="min-w-0">{entry.name}</span>
       </h1>

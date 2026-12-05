@@ -13,7 +13,7 @@ import {
 import { detailsOf } from './story-categories';
 import { withBase } from './url';
 
-export { DETAIL_TITLE_ICON_CLASS } from './entry-icon';
+export { DETAIL_TITLE_H1_CLASS, DETAIL_TITLE_ICON_CLASS } from './entry-icon';
 
 /** ストーリーの種別アイコン (HTML)。色は先頭の詳細カテゴリの色 (カテゴリのバッジと同じ色分け) */
 export function storyIcon(categories: readonly string[], sizeClass?: string): string {

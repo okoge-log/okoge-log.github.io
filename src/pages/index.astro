@@ -147,7 +147,7 @@ const { quotes, blog, archive } = siteConfig.sections;
 
     <div class="p-6 sm:p-8">
       <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {siteConfig.archiveNav.map((item) => (
+        {siteConfig.archiveNavLinks.map((item) => (
           <li>
             <a
               href={withBase(item.href)}

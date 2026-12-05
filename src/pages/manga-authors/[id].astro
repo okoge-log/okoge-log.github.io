@@ -5,7 +5,7 @@ import { loadCharactersAtBuild } from '../../lib/characters';
 import { loadMangaAtBuild, loadMangaAuthorsAtBuild } from '../../lib/manga-bundled';
 import { thumbnailByName } from '../../lib/thumbnail';
 import { withBase } from '../../lib/url';
-import { pageIcon } from '../../lib/entry-icon-view';
+import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
   const [authors, manga, characters] = await Promise.all([loadMangaAuthorsAtBuild(), loadMangaAtBuild(), loadCharactersAtBuild()]);
@@ -29,7 +29,7 @@ import { archiveOfficialTitle } from '../../config/site';
   <article class="mx-auto max-w-4xl">
     <p class="mb-4 text-sm"><a href={withBase('/manga-authors/')}>&larr; 漫画作者一覧へ戻る</a></p>
     <header class="mb-6">
-      <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
+      <h1 class={DETAIL_TITLE_H1_CLASS}>
         <Fragment set:html={pageIcon('manga')} />
         <span class="min-w-0">{entry.name}</span>
       </h1>

@@ -6,7 +6,7 @@ import { loadCharactersAtBuild } from '../../lib/characters';
 import { loadCostumeTypesAtBuild, loadCostumesAtBuild } from '../../lib/costumes-bundled';
 import { thumbnailByName } from '../../lib/thumbnail';
 import { withBase } from '../../lib/url';
-import { pageIcon } from '../../lib/entry-icon-view';
+import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
   const [cards, characters, costumes, types] = await Promise.all([loadCardsAtBuild(), loadCharactersAtBuild(), loadCostumesAtBuild(), loadCostumeTypesAtBuild()]);
@@ -38,7 +38,7 @@ import { archiveOfficialTitle } from '../../config/site';
         {entry.date && <span>{entry.date.slice(0, 7).replace('-', '年')}月</span>}
         {entry.playScene && <span class="rounded bg-stone-100 px-1.5 py-0.5">劇中劇の場面</span>}
       </p>
-      <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
+      <h1 class={DETAIL_TITLE_H1_CLASS}>
         <Fragment set:html={pageIcon('card')} />
         <span class="min-w-0">{entry.name}</span>
       </h1>

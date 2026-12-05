@@ -18,7 +18,7 @@ import { categoryStyle, colorStyle } from '../../lib/category-color';
 import { majorColor } from '../../lib/story-categories';
 import { categoryClass } from '../../lib/notion-colors';
 import { loadUnitsAtBuild } from '../../lib/characters';
-import { pageIcon } from '../../lib/entry-icon-view';
+import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
   const [stories, series, costumes, cards, manga, units] = await Promise.all([
@@ -89,7 +89,7 @@ import { archiveOfficialTitle } from '../../config/site';
         })}
         {entry.isSerial && <span class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800">連載・継続</span>}
       </p>
-      <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
+      <h1 class={DETAIL_TITLE_H1_CLASS}>
         <Fragment set:html={pageIcon('series')} />
         <span class="min-w-0">{entry.name}</span>
       </h1>

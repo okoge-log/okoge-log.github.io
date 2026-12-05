@@ -16,7 +16,7 @@ import { compareStoriesOldest } from '../../lib/story-sort';
 import { richText, stripLinks } from '../../lib/rich-text';
 import { withBase } from '../../lib/url';
 import { categoryStyle } from '../../lib/category-color';
-import { DETAIL_TITLE_ICON_CLASS, storyIcon } from '../../lib/entry-icon-view';
+import { DETAIL_TITLE_H1_CLASS, DETAIL_TITLE_ICON_CLASS, storyIcon } from '../../lib/entry-icon-view';
 import { spoilerEpisodeLabel } from '../../lib/story-spoiler';
 
 export async function getStaticPaths() {
@@ -62,7 +62,7 @@ import { archiveOfficialTitle } from '../../config/site';
         {entry.media && <a href={storyFilter('media', entry.media)}>{mediaLabel(entry.media)}</a>}
         {entry.isEpisode && <span class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800">個別エピソード{entry.episodeNo !== null ? ` 第${entry.episodeNo}話` : ''}</span>}
       </p>
-      <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
+      <h1 class={DETAIL_TITLE_H1_CLASS}>
         <Fragment set:html={storyIcon(entry.categories, DETAIL_TITLE_ICON_CLASS)} />
         <span class="min-w-0">{entry.name}</span>
       </h1>

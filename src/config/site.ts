@@ -60,9 +60,9 @@ const mainNav: readonly NavItem[] = [
 ];
 
 /**
- * 漫画の一覧はストーリーまとめに統合した。「漫画」はストーリーまとめを種別=漫画で絞り込んだ状態へのリンクで、
- * ヘッダー・フッターのナビには出さない (入口カードにだけ残す)。漫画の詳細 /manga/<id>/ と漫画作者のページでは、
- * ナビの「ストーリー」をアクティブ表示する
+ * 漫画の一覧はストーリーまとめに統合した (`/stories/?type=manga`)。
+ * トップ・/archive/ 入口カード・ヘッダー／フッターには出さず、ストーリーまとめ内の種別絞り込みと旧 URL 転送で案内する。
+ * 漫画の詳細 /manga/<id>/ と漫画作者のページでは、ナビの「ストーリー」をアクティブ表示する。
  */
 export const MANGA_LIST_HREF = '/stories/?type=manga';
 
@@ -96,14 +96,6 @@ const archiveNav: readonly NavItem[] = [
     href: '/series/',
     officialTitle: 'SideM シリーズアルバム',
     description: 'イベント・企画ごとのシリーズと収録ストーリーを一覧できます。',
-  },
-  {
-    label: '漫画',
-    icon: '/icons/manga.svg',
-    href: MANGA_LIST_HREF,
-    officialTitle: 'SideM 漫画(ストーリーリンク集)',
-    description: 'ストーリーリンク集を種別「漫画」で絞り込んで表示します。漫画作者の一覧もあります。',
-    entryCardOnly: true,
   },
   {
     label: '呼称表',
@@ -162,6 +154,8 @@ export interface ArchiveEntryBlock {
   readonly rightColumn?: boolean;
   /** 2 列グリッドで右列の 1 行目に置く (DOM 順では後ろでも、先頭行の右に並べる) */
   readonly topRight?: boolean;
+  /** 2 列グリッドで左右をまたいで全幅にする (キャラ＋ユニットの下にストーリーを置くなど) */
+  readonly fullWidth?: boolean;
 }
 
 export interface ArchiveEntrySection {
@@ -171,14 +165,14 @@ export interface ArchiveEntrySection {
 /**
  * アーカイブ入口 (/archive/) の DB カードの並びとグループ分け。
  * ヘッダー・フッターなどが使う archiveNav の並びとは独立している。
- * 漫画はストーリーまとめに統合したため、シリーズと並べてストーリーのサブ項目に置く。
+ * 先頭: キャラクターとユニットを横並び、その下にストーリー (シリーズをサブ) を同幅で置く。
  */
 const archiveEntrySections: readonly ArchiveEntrySection[] = [
   {
     blocks: [
-      { main: '/characters/', hero: true },
+      { main: '/characters/' },
       { main: '/units/' },
-      { main: '/stories/', subs: ['/series/', MANGA_LIST_HREF], topRight: true },
+      { main: '/stories/', subs: ['/series/'], fullWidth: true },
     ],
   },
   { blocks: [{ main: '/costumes/' }, { main: '/call-table/' }] },

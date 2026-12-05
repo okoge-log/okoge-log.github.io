@@ -55,6 +55,13 @@ export const PAGE_ICON_COLOR = '#78716c';
 /** 詳細ページのメインタイトル横アイコン用サイズ (stories/[id] と揃える) */
 export const DETAIL_TITLE_ICON_CLASS = 'mt-[0.3rem] h-5 w-5 sm:mt-[0.4rem] sm:h-6 sm:w-6';
 
+/**
+ * 詳細ページ h1 の共通クラス。
+ * 一覧の SectionHeading (SideM ストーリーリンク集など) と同じ左の accent バー + 種別アイコン + タイトル並び。
+ */
+export const DETAIL_TITLE_H1_CLASS =
+  'flex items-start gap-2 border-l-4 border-accent-500 pl-3 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl';
+
 export const MAGAZINE_MAJOR = '雑誌';
 export const REAL_EVENT_MAJOR = 'リアルイベント';
 

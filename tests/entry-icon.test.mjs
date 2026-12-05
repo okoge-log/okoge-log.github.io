@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import {
+  DETAIL_TITLE_H1_CLASS,
   DETAIL_TITLE_ICON_CLASS,
   ENTRY_ICON_PATH,
   PAGE_ICON_COLOR,
@@ -51,6 +52,7 @@ test('アイコンのSVGは存在し、固定色を持たず currentColor 対応
   assert.equal(PAGE_ICON_PATH.series, '/icons/series.svg');
   assert.equal(PAGE_ICON_COLOR, '#78716c');
   assert.match(DETAIL_TITLE_ICON_CLASS, /h-5 w-5/);
+  assert.match(DETAIL_TITLE_H1_CLASS, /border-l-4 border-accent-500/);
   assert.ok(!existsSync(new URL('../public/icons/tokyo-dome.svg', import.meta.url)));
 });
 
@@ -64,8 +66,12 @@ test('アイコンHTMLは装飾用 (aria-hidden) で、不正な色・パスを�
   assert.match(bad, /color:currentColor/);
 });
 
-test('ナビの assignments: ストーリーまとめは辞書、漫画は漫画アイコン', () => {
+test('ナビの assignments: ストーリーまとめは辞書アイコン。詳細 h1 は accent バー＋種別アイコン', () => {
   const site = readFileSync(new URL('../src/config/site.ts', import.meta.url), 'utf8');
   assert.match(site, /icon: '\/icons\/dictionary\.svg',\s*href: '\/stories\/'/);
-  assert.match(site, /icon: '\/icons\/manga\.svg',\s*href: MANGA_LIST_HREF/);
+  assert.doesNotMatch(site, /icon: '\/icons\/manga\.svg',\s*href: MANGA_LIST_HREF/);
+  const storyDetail = readFileSync(new URL('../src/pages/stories/[id].astro', import.meta.url), 'utf8');
+  const seriesDetail = readFileSync(new URL('../src/pages/series/[id].astro', import.meta.url), 'utf8');
+  assert.match(storyDetail, /DETAIL_TITLE_H1_CLASS/);
+  assert.match(seriesDetail, /DETAIL_TITLE_H1_CLASS/);
 });
