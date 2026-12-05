@@ -26,7 +26,7 @@ export interface StorySortable {
 export type SortDir = 'asc' | 'desc';
 
 /** 初出メディアの並び (Notion のセレクト選択肢順 = カテゴリDBの order 順)。ここに無い媒体は末尾側に回す */
-export const MEDIA_ORDER = ['モバエム', 'エムステ', 'サイスタ', 'ポータル'];
+export const MEDIA_ORDER = ['モバエム', 'エムステ', 'サイスタ', 'ポータル', 'ツアマス', 'その他'];
 
 export interface StorySortSpec {
   date: SortDir;
