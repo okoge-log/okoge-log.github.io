@@ -1,6 +1,7 @@
 import { siteConfig } from '../config/site';
 import { loadCharactersClient } from '../lib/characters';
 import { type PreparedCostumeType, loadCostumeTypesClient, loadCostumesClient, prepareCostumeTypes } from '../lib/costumes';
+import { renderWikiViewLinks } from '../lib/story-view-link';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { $, collator, esc, progressiveOptions } from './list-ui';
@@ -46,14 +47,16 @@ export async function initCostumeTypes(): Promise<void> {
     const faces = t.characters.length > 0 && t.characters.length <= 8
       ? t.characters.map((c) => (thumbnailByName(c) ? `<img src="${esc(thumbnailByName(c))}" alt="${esc(c)}" title="${esc(c)}" width="28" height="28" loading="lazy" class="h-7 w-7 rounded-full border-2 border-white bg-stone-100 object-cover" />` : '')).join('')
       : t.characters.length > 8 ? `<span class="text-[11px] text-stone-500">${t.characters.length}人</span>` : '';
-    return `<li>
-  <a href="${esc(withBase(`/costume-types/${encodeURIComponent(t.id)}/`))}" class="card group block h-full p-4 no-underline transition hover:border-accent-300 hover:shadow">
+    const detailHref = withBase(`/costume-types/${encodeURIComponent(t.id)}/`);
+    return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow">
+  <a href="${esc(detailHref)}" class="block flex-1 p-4 no-underline">
     <span class="flex items-center justify-between gap-2 text-[11px] text-stone-500"><span>${esc(t.date ? t.date.slice(0, 7).replace('-', '年') + '月' : '初出不明')}</span><span>立ち絵 ${n} 件</span></span>
     <span class="mt-1 block font-bold leading-snug text-stone-900 group-hover:text-accent-800">${esc(t.name)}</span>
     <span class="mt-1.5 flex flex-wrap gap-1">${badges}</span>
     ${text ? `<span class="mt-2 line-clamp-2 block text-xs leading-relaxed text-stone-600">${esc(text)}</span>` : ''}
     ${faces ? `<span class="mt-3 flex items-center -space-x-1.5">${faces}</span>` : ''}
   </a>
+  ${renderWikiViewLinks(t.wikiUrl, detailHref)}
 </li>`;
   };
   const byDate = (dir: 1 | -1) => (a: PreparedCostumeType, b: PreparedCostumeType) =>
