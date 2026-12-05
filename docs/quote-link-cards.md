@@ -132,3 +132,15 @@ Notion bookmark の **caption** 相当。カードの見た目（URL / タイト
 2. 公式・ニュース・Wiki など外部 → bookmark（外部カード）。可能なら Notion 側で OG 画像が付くリンクを使う
 3. 出典メモ・補足 → bookmark の caption（または `data-caption`）。URL 行に手書きで混ぜない
 4. 文中で軽く触れるだけ → インラインリンクのまま
+
+## Tina CMS から入れる場合
+
+語録・ブログ (note) の本文では **Embed** メニューから次を挿入する。
+
+| ブロック | 用途 | 主なフィールド |
+| --- | --- | --- |
+| `ExtLinkCard` | 外部リンクカード | `href` / `title` / `description` / `caption` / `image` / `x`(X投稿) |
+| `ArchiveLinkCard` | サイト内カード | `kind`(`quote`\|`story`\|`series`) / `id` / `title` / `meta` / `image` |
+
+Astro 実装: `src/components/quotes/ExtLinkCard.astro` / `ArchiveLinkCard.astro`。  
+Tina 定義: `tina/config.ts`。サンプル語録: `src/content/quotes/tina-sample-quote.mdx`。

@@ -67,6 +67,7 @@ export function normalizeQuotes(raw: unknown): QuoteEntry[] {
         addedAt: added,
         updatedAt: str(r.updatedAt) || added,
         related: toRelated(r.related),
+        ...(toRelated(r.relatedStories).length ? { relatedStories: toRelated(r.relatedStories) } : {}),
         links: toLinks(r.links),
         hasBody: r.hasBody === true || str(r.hasBody).toLowerCase() === 'true',
         searchText: str(r.searchText),
@@ -110,24 +111,6 @@ export function loadQuotesMeta(): QuoteMeta {
     categories: (m.categories ?? []).map((c) => (typeof c === 'string' ? { name: c, color: 'default' } : c)),
     characters: m.characters ?? [],
   };
-}
-
-/**
- * ビルド時 (詳細ページの生成用) に語録一覧を取得する。
- * PUBLIC_GAS_QUOTES_API_URL 未設定・取得失敗時は src/data/quotes.json を使い、ビルドを止めない。
- */
-export async function loadQuotesAtBuild(): Promise<QuoteEntry[]> {
-  if (siteConfig.quotesApiUrl) {
-    try {
-      const res = await fetch(siteConfig.quotesApiUrl);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const list = normalizeQuotes(await res.json());
-      if (list.length > 0) return list;
-    } catch (error) {
-      console.warn(`[okoge-log] 語録APIの取得に失敗したため同梱データを使用します: ${error}`);
-    }
-  }
-  return BUNDLED;
 }
 
 export { NOTION_COLOR_CLASSES, categoryClass };

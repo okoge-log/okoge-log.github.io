@@ -1,0 +1,69 @@
+---
+/**
+ * Tina MDX 用: 外部リンクカード (Notion bookmark 風)。
+ * キャプションはカード直下の figcaption。仕様は docs/quote-link-cards.md。
+ */
+import { externalHostLabel, splitLegacyExtUrlLabel } from '../../lib/quote-body';
+import { resolveImageUrl } from '../../lib/image';
+
+interface Props {
+  href: string;
+  title: string;
+  description?: string;
+  caption?: string;
+  image?: string;
+  /** X(旧Twitter) 投稿として表示 */
+  x?: boolean;
+}
+
+const { href, title, description, caption, image, x = false } = Astro.props;
+const host = externalHostLabel(href);
+const split = splitLegacyExtUrlLabel(undefined, href, caption);
+const urlLabel = (split.urlLabel || host || href).trim();
+const cap = split.caption?.trim() || '';
+const kicker = x ? 'X の投稿' : '外部リンク';
+const hostBit = host ? ` · ${host}` : '';
+const cls = x ? 'nb-ext-card nb-ext-card-x' : 'nb-ext-card';
+const img = image?.trim() ? resolveImageUrl(image) : '';
+---
+
+{
+  cap ? (
+    <figure class="nb-ext-card-figure">
+      <a class={cls} href={href} data-caption={cap} target="_blank" rel="noopener noreferrer">
+        <span class="nb-ext-card-body">
+          <span class="nb-ext-card-kicker">
+            {kicker}
+            {hostBit}
+          </span>
+          <span class="nb-ext-card-title">{title}</span>
+          {description?.trim() && <span class="nb-ext-card-desc">{description.trim()}</span>}
+          {urlLabel && <span class="nb-ext-card-url">{urlLabel}</span>}
+        </span>
+        {img && (
+          <span class="nb-ext-card-media">
+            <img src={img} alt="" width="224" height="224" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+          </span>
+        )}
+      </a>
+      <figcaption class="nb-ext-card-caption">{cap}</figcaption>
+    </figure>
+  ) : (
+    <a class={cls} href={href} target="_blank" rel="noopener noreferrer">
+      <span class="nb-ext-card-body">
+        <span class="nb-ext-card-kicker">
+          {kicker}
+          {hostBit}
+        </span>
+        <span class="nb-ext-card-title">{title}</span>
+        {description?.trim() && <span class="nb-ext-card-desc">{description.trim()}</span>}
+        {urlLabel && <span class="nb-ext-card-url">{urlLabel}</span>}
+      </span>
+      {img && (
+        <span class="nb-ext-card-media">
+          <img src={img} alt="" width="224" height="224" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+        </span>
+      )}
+    </a>
+  )
+}

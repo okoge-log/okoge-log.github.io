@@ -362,6 +362,7 @@ git add -A && git commit -m "語録まとめを更新" && git push
 - Notion のビュー「新着順」と同じく、「編集中」にチェックのある行と「追加日」が空の行は取り込みません。
 - 画像は長辺1280px・webp(q76)、GIF は mp4(長辺720px)に変換します。
 - 出力: `src/data/quotes.json`(一覧用の配列。GAS 用の形と同じ)、`src/data/quotes.meta.json`(DB名・説明・カテゴリ色・キャラクターアイコン)、`src/data/quotes-body/<id>.html`(解説本文。詳細ページ生成時のみ使用)。
+- **Tina 管理の語録**: `src/content/quotes/*.mdx`。同じ `id` があれば MDX が JSON+HTML より優先。新規追加は Tina から行う（手順は「TinaCMS の試作」節）。
 
 **カバー／共有画像** (`cover` / `ogImage`):
 
@@ -411,16 +412,45 @@ git add -A && git commit -m "語録まとめを更新" && git push
 
 本番 (TinaCloud + Cloudflare Pages) の接続は、下の「[本番セットアップ](#本番セットアップ-tinacloud--cloudflare-pages)」を参照してください。ここはローカルで編集画面を試す手順です。
 
-1. `.env` に `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` / `PUBLIC_R2_BASE_URL` を設定します(値はコミットしない)。
+1. `.env` に `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` / `PUBLIC_R2_BASE_URL` を設定します(値はコミットしない)。画像アップロードを試さないだけなら、この手順はスキップして 2 へ進んで構いません。
 2. `npm run tina:dev` を実行し、`http://localhost:4321/admin/index.html` を開きます。
-3. 「ブログ記事 (Tina 用 / MDX)」から `src/content/blog/tina/*.mdx` を作成・編集します。目次は `toc`、独自ブロックは `Figure` / `ImageRow` / `Details` / `Big` です。
-   - 見出しは H1〜H4 を選べます(ツールバーの見出しドロップダウン、`/` のスラッシュメニュー、行頭の `#### ` のどれでも H4 にできます)。設定は `tina/config.ts` の本文フィールド `overrides.headingLevels` です。H4 の見た目は `src/styles/global.css` の `.post-body h4` です。
-   - 目次 (`toc`) は H2〜H3 だけから作られ、H4 は載りません。本文の見出しは、記事タイトルが H1 なので H2 から使うのがおすすめです。
-   - 独自ブロック(`Figure` / `ImageRow` / `Details` / `Big`)はスラッシュメニューには出ません。本文ツールバー右端の **Embed** から挿入し、挿入されたカードをクリック(または右端の `…` → **Edit**)して中身を入力します。`Details`(ネタバレ折りたたみ)の「折りたたむ内容」でも、同じく **Embed** から `Figure` / `ImageRow` / `Big` を入れられます(`Details` 自身の入れ子は不可)。
-   - 設定済みの画像(サムネイル・`Figure`・`ImageRow`)を後から差し替える方法は 3 通りあります。① プレビュー画像をクリックして Media Manager から選び直す(**Insert**)、② プレビュー上に新しい画像ファイルを直接ドラッグ＆ドロップしてアップロードする、③ 右横のゴミ箱アイコンで外してから再選択する。
-4. 画像は `/api/s3/*`(`tina/media/s3-route.ts`)経由で R2 にアップロードされます。このルートは `npm run tina:dev` のときだけ有効で、静的ビルドには含まれません(本番は `functions/api/s3/[[media]].ts`)。
+3. 左メニューから編集対象を選びます。
+   - **パッション語録** … `src/content/quotes/*.mdx`。カバー / OGP・カテゴリ・関連リンクと、本文のリンクカードを編集できます。サンプルは `tina-sample-quote`（`/quotes/tina-sample-quote/`）。
+   - **ブログ記事 / note (Tina 用 / MDX)** … `src/content/blog/tina/*.mdx`。目次は `toc`。
+   - **新着・更新履歴** … `src/data/updates/`（作成・削除は不可、項目の編集のみ。記事下書きとは別）。
+4. 本文の独自ブロックはスラッシュメニューには出ません。ツールバー右端の **Embed** から挿入し、カードをクリック(または `…` → **Edit**)して入力します。
+   - 共通: `Figure` / `ImageRow` / `Details` / `Big` / `ExtLinkCard`(外部リンクカード・キャプション可) / `ArchiveLinkCard`(サイト内カード)
+   - 見出しは H1〜H4（`tina/config.ts` の `overrides.headingLevels`）。ブログの目次 (`toc`) は H2〜H3 のみ。
+   - 画像の差し替え: ① プレビューをクリックして Media Manager から選び直す、② プレビューへファイルをドロップ、③ ゴミ箱で外して再選択。
+5. 画像は `/api/s3/*`(`tina/media/s3-route.ts`)経由で R2 にアップロードされます。このルートは `npm run tina:dev` のときだけ有効で、静的ビルドには含まれません(本番は `functions/api/s3/[[media]].ts`)。
 
-「既存ブログ記事 (.md)」は閲覧確認用です。Tina で保存すると `pubDate` の形式と箇条書き記号が書き換わるため、保存しないでください。
+### 下書きと専用プレビュー（語録・ブログ / note 共通）
+
+| 操作 | 語録 | ブログ / note |
+| --- | --- | --- |
+| 新規の既定 | 下書き ON | 下書き ON |
+| 専用プレビュー | `/quotes/preview/<id>/` | `/blog/preview/<Astro id>/`（Tina MDX は `tina/<ファイル名>`） |
+| 公開 URL | `/quotes/<id>/` | `/blog/<Astro id>/` |
+| 下書き中 | 一覧・公開 URL・新着に出ない（`noindex`） | 同左 |
+| サンプル下書き | `/quotes/preview/tina-draft-demo/` | `/blog/preview/tina/tina-draft-demo/` |
+
+Tina のプレビュー導線（`ui.router`）も上の専用プレビュー URL を指します。確認できたら **下書きを OFF** にして Save。
+
+### パッション語録を Tina で追加・編集する
+
+1. `npm run tina:dev` → `http://localhost:4321/admin/index.html`
+2. 「パッション語録」→ **Create New**（または既存の `Tina語録サンプル` を開く）
+3. ファイル名が URL の id になります（`/quotes/<ファイル名>/`）。英数字タイトルならそこから、そうでなければ 12 桁 hex が付きます。既存語録を移すときはファイル名を JSON の id に合わせてください。
+4. カバー / OGP・本文を書き、**プレビュー**で確認 → 下書き OFF で公開。
+5. ストーリーDBへ繋ぐときは **関連ストーリー**。本文中なら Embed → サイト内リンクカード。外部URLは関連リンク。
+
+**既存の Notion 由来語録** (`src/data/quotes.json` + `quotes-body/*.html`) はそのまま動きます。同じファイル名 (= id) の MDX を公開（下書き OFF）すると MDX が優先されます。メタのひな形だけ作る場合:
+
+```bash
+node scripts/scaffold-quote-mdx.mjs <id>   # draft: true で src/content/quotes/<id>.mdx を生成
+```
+
+「既存ブログ記事 (.md)」は原則閲覧確認用です。Tina で保存すると `pubDate` の形式と箇条書き記号が書き換わるため、本文の安易な保存は避けてください（下書きトグルとプレビュー導線は語録・Tina MDX と同様に使えます）。
 
 ### R2 接続確認
 
@@ -493,7 +523,7 @@ e は、ブラウザ(Tina の管理画面)が署名付き URL へ直接 PUT す�
 
 Cloudflare ダッシュボード → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** でこのリポジトリを選び、次を設定します。
 
-- **ビルドコマンド**: `npm run build:cf`(`tinacms build && astro build`)
+- **ビルドコマンド**: `npm run build:cf`(`scripts/tina-cf-build.mjs` → `astro build`。production は TinaCloud 照合、プレビュー枝は `--skip-cloud-checks`)
 - **ビルド出力ディレクトリ**: `dist`
 - **Node バージョン**: ビルドに Node 22 以上が必要なので、環境変数 `NODE_VERSION` で指定します。
 - **Settings → Variables and Secrets** に次の項目を登録します(ビルドと Functions の両方で使うため、Production(必要ならプレビューも)に登録)。値を書くのは Cloudflare の画面だけです。

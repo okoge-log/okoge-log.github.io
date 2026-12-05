@@ -1,0 +1,47 @@
+---
+/**
+ * Tina MDX 用: サイト内アーカイブカード (語録 / ストーリー / シリーズ)。
+ */
+import type { ArchiveLinkKind } from '../../lib/quote-body';
+import { resolveImageUrl } from '../../lib/image';
+import { withBase } from '../../lib/url';
+
+interface Props {
+  kind: ArchiveLinkKind;
+  id: string;
+  title?: string;
+  meta?: string;
+  image?: string;
+  /** 省略時は /quotes|stories|series/<id>/ */
+  href?: string;
+}
+
+const KIND_LABEL: Record<ArchiveLinkKind, string> = {
+  quote: 'パッション語録',
+  story: 'ストーリー',
+  series: 'シリーズ',
+};
+
+const { kind, id, title, meta, image, href } = Astro.props;
+const path =
+  href?.trim() ||
+  `/${kind === 'quote' ? 'quotes' : kind === 'story' ? 'stories' : 'series'}/${encodeURIComponent(id)}/`;
+const resolvedHref = path.startsWith('http') ? path : withBase(path.startsWith('/') ? path : `/${path}`);
+const img = image?.trim() ? resolveImageUrl(image) : '';
+const label = title?.trim() || id;
+---
+
+<a class="nb-archive-card" href={resolvedHref} data-kind={kind}>
+  {
+    img && (
+      <span class="nb-archive-card-media">
+        <img src={img} alt="" width="1200" height="675" loading="lazy" decoding="async" />
+      </span>
+    )
+  }
+  <span class="nb-archive-card-body">
+    <span class="nb-archive-card-kind">{KIND_LABEL[kind]}</span>
+    <span class="nb-archive-card-title">{label}</span>
+    {meta?.trim() && <span class="nb-archive-card-meta">{meta.trim()}</span>}
+  </span>
+</a>

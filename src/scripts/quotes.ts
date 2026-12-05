@@ -35,16 +35,38 @@ const rowLabel = (row: IndexRow): string => (row === ROW_ALNUM ? '英数' : row 
 const rowAria = (row: IndexRow): string =>
   row === ROW_ALNUM ? '英数字' : row === ROW_OTHER ? 'その他(漢字・記号など読みを推定できないもの)' : `${row}行`;
 
+/** ビルド時に埋め込んだ Tina+JSON マージ済みデータ */
+function readEmbeddedQuotes() {
+  const el = document.getElementById('q-data');
+  if (!el?.textContent?.trim()) return null;
+  try {
+    const list = normalizeQuotes(JSON.parse(el.textContent));
+    return list.length > 0 ? list : null;
+  } catch {
+    return null;
+  }
+}
+
 async function loadQuotes(): Promise<{ quotes: PreparedQuote[]; error?: string }> {
-  if (!siteConfig.quotesApiUrl) return { quotes: prepareQuotes(bundledQuotes()) };
+  const embedded = readEmbeddedQuotes();
+  if (!siteConfig.quotesApiUrl) {
+    return { quotes: prepareQuotes(embedded ?? bundledQuotes()) };
+  }
   try {
     const res = await fetch(siteConfig.quotesApiUrl);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return { quotes: prepareQuotes(normalizeQuotes(await res.json())) };
+    const fromApi = normalizeQuotes(await res.json());
+    // API が正のときは API 優先。Tina のみの新規は埋め込み側にあれば末尾マージ
+    if (embedded && embedded.length > 0) {
+      const apiIds = new Set(fromApi.map((q) => q.id));
+      const tinaOnly = embedded.filter((q) => !apiIds.has(q.id));
+      return { quotes: prepareQuotes([...fromApi, ...tinaOnly]) };
+    }
+    return { quotes: prepareQuotes(fromApi) };
   } catch (e) {
     console.error(e);
     return {
-      quotes: prepareQuotes(bundledQuotes()),
+      quotes: prepareQuotes(embedded ?? bundledQuotes()),
       error: 'データの取得に失敗したため、同梱データを表示しています。時間をおいて再読み込みしてください。',
     };
   }

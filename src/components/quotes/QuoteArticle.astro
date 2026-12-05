@@ -1,0 +1,325 @@
+---
+/**
+ * 語録詳細の本文ブロック。[id].astro と preview/[id].astro で共有。
+ */
+import { render } from 'astro:content';
+import ScrollToTop from '../ScrollToTop.astro';
+import { quoteComponents } from './index';
+import { siteConfig } from '../../config/site';
+import { categoryClass, loadQuotesMeta } from '../../lib/quotes';
+import type { QuoteMdxEntry } from '../../lib/quotes-content';
+import { enhanceQuoteBody, archiveLinkCardHtml, type ArchiveLinkKind } from '../../lib/quote-body';
+import { resolveQuoteCover, resolveQuoteOgImage } from '../../lib/quote-cover';
+import { bundledCharacters } from '../../lib/characters';
+import { thumbnailByName } from '../../lib/thumbnail';
+import { withBase } from '../../lib/url';
+import type { QuoteEntry } from '../../lib/types';
+
+interface Props {
+  entry: QuoteEntry;
+  quoteById: Map<string, QuoteEntry>;
+  storyById: Map<string, { name?: string; media?: string }>;
+  seriesById: Map<string, { name?: string; media?: string[] }>;
+  mdx: QuoteMdxEntry | null;
+  /** 専用プレビュー (下書き含む) */
+  preview?: boolean;
+  /** MDX が下書きか (バナー表示用) */
+  isDraft?: boolean;
+}
+
+const { entry, quoteById, storyById, seriesById, mdx, preview = false, isDraft = false } = Astro.props;
+const meta = loadQuotesMeta();
+const colorOf = new Map(meta.categories.map((c) => [c.name, c.color]));
+const profileOf = new Map(bundledCharacters().map((c) => [c.name, c.id]));
+const iconOf = new Map(meta.characters.map((c) => [c.name, c.icon]));
+
+const bodies = import.meta.glob('../../data/quotes-body/*.html', { query: '?raw', import: 'default', eager: true }) as Record<
+  string,
+  string
+>;
+const rawBody = mdx ? '' : (bodies[`../../data/quotes-body/${entry.id}.html`] ?? '');
+const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
+const coverPath = (path?: string) => {
+  if (!path?.trim()) return undefined;
+  const p = path.trim();
+  if (/^https?:\/\//i.test(p) || p.startsWith('//')) return p;
+  return withBase(p.startsWith('/') ? p : `/${p}`);
+};
+const bodyOf = (id: string) => bodies[`../../data/quotes-body/${id}.html`] ?? '';
+const quoteCoverSrc = (q: { cover?: string; ogImage?: string } | undefined, id: string) =>
+  coverPath(resolveQuoteCover(q || {}, bodyOf(id))?.src);
+const resolveArchive = (kind: ArchiveLinkKind, id: string, href: string) => {
+  if (kind === 'quote') {
+    const q = quoteById.get(id);
+    return {
+      kind,
+      id,
+      href,
+      title: q?.title || id,
+      meta: q?.summary || undefined,
+      image: quoteCoverSrc(q, id),
+    };
+  }
+  if (kind === 'story') {
+    const s = storyById.get(id);
+    return { kind, id, href, title: s?.name || id, meta: s?.media || undefined };
+  }
+  const r = seriesById.get(id);
+  return { kind, id, href, title: r?.name || id, meta: r?.media?.[0] || undefined };
+};
+const bodyHtml = rawBody
+  ? enhanceQuoteBody(rawBody.replaceAll(/(src|href)="\/images\//g, `$1="${base}/images/`), {
+      base,
+      resolve: resolveArchive,
+    })
+  : '';
+
+const mdxRender = mdx ? await render(mdx) : null;
+const Content = mdxRender?.Content;
+
+const firstAppearance = entry.firstAppearance
+  ? entry.firstAppearanceEnd
+    ? `${entry.firstAppearance} 〜 ${entry.firstAppearanceEnd}`
+    : entry.firstAppearance
+  : '';
+const quotesTitle = siteConfig.sections.quotes.title;
+const charHref = (name: string) =>
+  profileOf.has(name)
+    ? withBase(`/characters/${encodeURIComponent(profileOf.get(name)!)}/`)
+    : withBase(`/quotes/?character=${encodeURIComponent(name)}`);
+
+const relatedCards = entry.related
+  .map((r) => {
+    const q = quoteById.get(r.id);
+    return archiveLinkCardHtml({
+      kind: 'quote',
+      id: r.id,
+      href: withBase(`/quotes/${encodeURIComponent(r.id)}/`),
+      title: q?.title || r.title || r.id,
+      meta: q?.summary || undefined,
+      image: quoteCoverSrc(q, r.id),
+    });
+  })
+  .join('\n');
+
+const relatedStoryCards = (entry.relatedStories || [])
+  .map((r) => {
+    const s = storyById.get(r.id);
+    return archiveLinkCardHtml({
+      kind: 'story',
+      id: r.id,
+      href: withBase(`/stories/${encodeURIComponent(r.id)}/`),
+      title: s?.name || r.title || r.id,
+      meta: s?.media || undefined,
+    });
+  })
+  .join('\n');
+
+const hasMetaExtras =
+  entry.characters.length > 0 || !!entry.source || !!firstAppearance || !!entry.updatedAt || !!entry.addedAt;
+
+const publicHref = withBase(`/quotes/${encodeURIComponent(entry.id)}/`);
+---
+
+<article id="quote-article" class="mx-auto max-w-3xl">
+  {
+    preview && (
+      <div
+        class="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+        role="status"
+      >
+        <p class="font-bold">
+          {isDraft ? '下書きプレビュー（非公開）' : 'プレビュー（本番相当）'}
+        </p>
+        <p class="mt-1 leading-relaxed">
+          {isDraft ? (
+            <>
+              この URL は一覧・検索に出ません。「下書き」を OFF にすると{' '}
+              <a href={publicHref} class="underline">
+                {publicHref}
+              </a>{' '}
+              で公開されます。
+            </>
+          ) : (
+            <>
+              公開ページと同じ見た目の確認用です。公開 URL:{' '}
+              <a href={publicHref} class="underline">
+                {publicHref}
+              </a>
+            </>
+          )}
+        </p>
+      </div>
+    )
+  }
+
+  <p class="mb-3 text-sm">
+    <a href={withBase('/quotes/')} id="quote-back">&larr; {quotesTitle} 一覧へ戻る</a>
+  </p>
+
+  <header class="mb-6">
+    <div class="quote-detail-meta">
+      {
+        entry.categories.length > 0 && (
+          <ul class="mb-3 flex flex-wrap gap-1.5">
+            {entry.categories.map((c) => (
+              <li>
+                <a
+                  href={withBase(`/quotes/?category=${encodeURIComponent(c)}`)}
+                  class={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs no-underline hover:opacity-80 ${categoryClass(colorOf.get(c))}`}
+                >
+                  {c}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      {entry.reading && <p class="text-sm tracking-wide text-stone-500">{entry.reading}</p>}
+      <h1 class="mt-1 text-3xl font-extrabold leading-tight tracking-tight text-stone-950 sm:text-4xl">{entry.title}</h1>
+      {
+        entry.summary && (
+          <div class="mt-4">
+            <p class="mb-1 text-xs font-medium tracking-wide text-stone-500">概要</p>
+            <p class="whitespace-pre-line text-base leading-relaxed text-stone-800 sm:text-lg">{entry.summary}</p>
+          </div>
+        )
+      }
+      {
+        entry.aliases && (
+          <div class={entry.summary ? 'mt-3' : 'mt-4'}>
+            <p class="mb-1 text-xs font-medium tracking-wide text-stone-500">別名・表記ゆれ</p>
+            <p class="whitespace-pre-line text-sm text-stone-800">{entry.aliases}</p>
+          </div>
+        )
+      }
+      {
+        hasMetaExtras && (
+          <dl class="quote-detail-meta-extras mt-4 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
+            {
+              entry.characters.length > 0 && (
+                <div class="sm:col-span-2">
+                  <dt class="mb-1 text-xs font-medium text-stone-500">関連キャラクター</dt>
+                  <dd>
+                    <ul class="flex flex-wrap gap-1.5">
+                      {entry.characters.map((name) => (
+                        <li>
+                          <a href={charHref(name)} class="chip gap-1.5 !pl-1.5 no-underline">
+                            {thumbnailByName(name, iconOf.get(name)) && (
+                              <img
+                                src={thumbnailByName(name, iconOf.get(name))}
+                                alt=""
+                                width="20"
+                                height="20"
+                                loading="lazy"
+                                class="h-5 w-5 rounded-full bg-white object-cover"
+                              />
+                            )}
+                            {name}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              )
+            }
+            {
+              entry.source && (
+                <div class="sm:col-span-2">
+                  <dt class="mb-1 text-xs font-medium text-stone-500">出典・初出媒体</dt>
+                  <dd class="whitespace-pre-line text-stone-700">{entry.source}</dd>
+                </div>
+              )
+            }
+            {
+              (firstAppearance || entry.addedAt || entry.updatedAt) && (
+                <div class="sm:col-span-2">
+                  <dt class="sr-only">更新日関係</dt>
+                  <dd class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] leading-relaxed text-stone-400">
+                    {firstAppearance && <span>初出 {firstAppearance}</span>}
+                    {entry.addedAt && <span>追加 {entry.addedAt}</span>}
+                    {entry.updatedAt && entry.updatedAt !== entry.addedAt && <span>最終更新 {entry.updatedAt}</span>}
+                  </dd>
+                </div>
+              )
+            }
+          </dl>
+        )
+      }
+    </div>
+  </header>
+
+  {
+    Content ? (
+      <div class="quote-body mb-8">
+        <Content components={quoteComponents} />
+      </div>
+    ) : bodyHtml ? (
+      <div class="quote-body mb-8" set:html={bodyHtml} />
+    ) : (
+      <p class="mb-8 rounded-lg border border-dashed border-stone-300 bg-white px-4 py-6 text-center text-sm text-stone-500">
+        詳しい解説はまだありません。
+      </p>
+    )
+  }
+
+  {
+    entry.links.length > 0 && (
+      <section class="mb-8" aria-labelledby="quote-links">
+        <h2 id="quote-links" class="mb-2 text-lg font-bold text-stone-900">関連リンク</h2>
+        <ul class="space-y-1.5 text-sm">
+          {entry.links.map((l) => (
+            <li>
+              <a href={l.url} target="_blank" rel="noopener noreferrer">
+                {l.title || l.url}
+              </a>
+              {l.date && <span class="ml-2 text-xs text-stone-400">{l.date}</span>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    relatedCards && (
+      <section class="mb-8" aria-labelledby="quote-related">
+        <h2 id="quote-related" class="mb-2 text-lg font-bold text-stone-900">関連する語録</h2>
+        <div class="space-y-2" set:html={relatedCards} />
+      </section>
+    )
+  }
+
+  {
+    relatedStoryCards && (
+      <section class="mb-8" aria-labelledby="quote-related-stories">
+        <h2 id="quote-related-stories" class="mb-2 text-lg font-bold text-stone-900">関連するストーリー</h2>
+        <div class="space-y-2" set:html={relatedStoryCards} />
+      </section>
+    )
+  }
+
+  {
+    entry.notionUrl && (
+      <p class="mt-10 border-t border-stone-200 pt-4 text-xs leading-relaxed text-stone-500">
+        <a href={entry.notionUrl} target="_blank" rel="noopener noreferrer">
+          元のNotionページ
+        </a>
+      </p>
+    )
+  }
+</article>
+
+<ScrollToTop targetId="quote-article" label="記事トップへ" />
+
+<script>
+  const back = document.getElementById('quote-back');
+  back?.addEventListener('click', (e) => {
+    const ref = document.referrer;
+    if (ref && new URL(ref).origin === location.origin && new URL(ref).pathname === (back as HTMLAnchorElement).pathname) {
+      e.preventDefault();
+      history.back();
+    }
+  });
+</script>

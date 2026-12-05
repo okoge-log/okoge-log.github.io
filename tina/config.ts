@@ -52,8 +52,81 @@ const bigTemplate: RichTextTemplate = {
   fields: [{ type: 'string', name: 'text', label: '文字', isTitle: true, required: true }],
 };
 
+const extLinkCardTemplate: RichTextTemplate = {
+  name: 'ExtLinkCard',
+  label: '外部リンクカード',
+  ui: {
+    defaultItem: { title: '', href: '', x: false },
+    itemProps: (item) => ({ label: item?.title || item?.href || '外部リンクカード' }),
+  },
+  fields: [
+    { type: 'string', name: 'href', label: 'URL', required: true },
+    { type: 'string', name: 'title', label: 'タイトル', required: true },
+    { type: 'string', name: 'description', label: '説明 (任意)', ui: { component: 'textarea' } },
+    {
+      type: 'string',
+      name: 'caption',
+      label: 'キャプション (任意)',
+      description: 'カード直下に控えめ表示。URL 行には混ぜない',
+    },
+    { type: 'image', name: 'image', label: 'プレビュー画像 (任意)', description: imageFieldDescription },
+    {
+      type: 'boolean',
+      name: 'x',
+      label: 'X(旧Twitter) 投稿',
+      description: 'ON にするとキッカーが「X の投稿」になります',
+    },
+  ],
+};
+
+const archiveLinkCardTemplate: RichTextTemplate = {
+  name: 'ArchiveLinkCard',
+  label: 'サイト内リンクカード',
+  ui: {
+    defaultItem: { kind: 'quote', id: '', title: '' },
+    itemProps: (item) => ({
+      label: `${item?.kind || 'quote'}: ${item?.title || item?.id || 'サイト内カード'}`,
+    }),
+  },
+  fields: [
+    {
+      type: 'string',
+      name: 'kind',
+      label: '種別',
+      required: true,
+      options: [
+        { value: 'quote', label: 'パッション語録' },
+        { value: 'story', label: 'ストーリー' },
+        { value: 'series', label: 'シリーズ' },
+      ],
+    },
+    {
+      type: 'string',
+      name: 'id',
+      label: 'ID',
+      required: true,
+      description: '例: 語録なら /quotes/<id>/ の id',
+    },
+    { type: 'string', name: 'title', label: 'タイトル (任意)', description: '空欄時は ID を表示' },
+    { type: 'string', name: 'meta', label: '補足1行 (任意)' },
+    { type: 'image', name: 'image', label: 'カバー画像 (任意)', description: imageFieldDescription },
+    {
+      type: 'string',
+      name: 'href',
+      label: 'リンク上書き (任意)',
+      description: '通常は空欄で種別+IDから自動生成',
+    },
+  ],
+};
+
 // 折りたたみ内で使えるカスタムブロック。Details 自身の入れ子 (循環参照) は含めない。
-const detailsChildTemplates: RichTextTemplate[] = [figureTemplate, imageRowTemplate, bigTemplate];
+const detailsChildTemplates: RichTextTemplate[] = [
+  figureTemplate,
+  imageRowTemplate,
+  bigTemplate,
+  extLinkCardTemplate,
+  archiveLinkCardTemplate,
+];
 
 const detailsTemplate: RichTextTemplate = {
   name: 'Details',
@@ -70,7 +143,40 @@ const detailsTemplate: RichTextTemplate = {
   ],
 };
 
-const bodyTemplates: RichTextTemplate[] = [figureTemplate, imageRowTemplate, detailsTemplate, bigTemplate];
+const bodyTemplates: RichTextTemplate[] = [
+  figureTemplate,
+  imageRowTemplate,
+  detailsTemplate,
+  bigTemplate,
+  extLinkCardTemplate,
+  archiveLinkCardTemplate,
+];
+
+const quoteCategoryOptions = [
+  'パッション語録',
+  'パッション称号',
+  'パッションスポット',
+  'パッションアイテム',
+  'パッショングループ',
+  'キャスト発言',
+  'パッション記念日',
+  'コール&レスポンス',
+  '非公式ミーム',
+  'マスコット・キャラクター',
+  'パッションソング',
+  'パッションパフォーマンス',
+].map((value) => ({ value, label: value }));
+
+/** 新規語録用の 12 桁 hex ID (既存 Notion 由来 id と同じ長さ) */
+const newQuoteId = (): string => {
+  const bytes = new Uint8Array(6);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+};
 
 const bodyField = (templates?: RichTextTemplate[]): RichTextField => ({
   type: 'rich-text',
@@ -120,6 +226,20 @@ const newsFields: Collection['fields'] = [
   },
 ];
 
+const draftField: Collection['fields'][number] = {
+  type: 'boolean',
+  name: 'draft',
+  label: '下書き',
+  description:
+    'ON=非公開（一覧・公開URL・新着に出ない）。見た目確認は専用プレビュー URL。OFF で公開',
+};
+
+const tinaFilename = (document: { _sys?: { filename?: string; relativePath?: string } }) =>
+  document?._sys?.filename ||
+  String(document?._sys?.relativePath || '')
+    .replace(/^.*\//, '')
+    .replace(/\.(mdx?|md)$/i, '');
+
 // 本番は TinaCloud (tinacms build)。clientId / branch は管理画面 (ブラウザ) にも埋め込まれるため、
 // TinaCMS が管理画面に渡す接頭辞 (NEXT_PUBLIC_ / TINA_PUBLIC_) の変数だけを使う。
 // TINA_TOKEN (読み取り専用トークン) はビルド時だけ使われ、管理画面には出ない。
@@ -143,13 +263,14 @@ export default defineConfig({
     collections: [
       {
         name: 'post',
-        label: 'ブログ記事 (Tina 用 / MDX)',
+        label: 'ブログ記事 / note (Tina 用 / MDX)',
         path: 'src/content/blog/tina',
         format: 'mdx',
         ui: {
           defaultItem: () => {
             const today = toDateOnly(new Date());
-            return { pubDate: today, toc: false, showInNews: true, newsAt: today };
+            // 新規は下書き。プレビューで確認してから OFF。公開時に新着へ載せたい場合は showInNews を残す
+            return { pubDate: today, toc: false, draft: true, showInNews: true, newsAt: today };
           },
           // 日本語タイトルだけの場合は ASCII のスラッグが空になるため、日時で補う
           filename: {
@@ -161,9 +282,16 @@ export default defineConfig({
               return slug || `post-${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}`;
             },
           },
+          // Astro id は content/blog 基準で tina/<filename>
+          router: ({ document }) => {
+            const file = tinaFilename(document);
+            if (!file) return undefined;
+            return `/blog/preview/tina/${file}`;
+          },
         },
         fields: [
           ...metaFields,
+          draftField,
           {
             type: 'boolean',
             name: 'toc',
@@ -171,6 +299,198 @@ export default defineConfig({
             description: '本文の見出し (h2〜h3) から自動生成します',
           },
           ...newsFields,
+          bodyField(bodyTemplates),
+        ],
+      },
+      {
+        name: 'quote',
+        label: 'パッション語録',
+        path: 'src/content/quotes',
+        format: 'mdx',
+        ui: {
+          defaultItem: () => {
+            const today = toDateOnly(new Date());
+            return {
+              reading: '',
+              index: '',
+              categories: ['パッション語録'],
+              characters: [],
+              summary: '',
+              aliases: '',
+              source: '',
+              firstAppearance: '',
+              addedAt: today,
+              updatedAt: today,
+              // 新規は下書き開始。プレビュー URL で確認してから OFF で公開
+              draft: true,
+              related: [],
+              relatedStories: [],
+              links: [],
+            };
+          },
+          filename: {
+            // ファイル名 = /quotes/<id>/ の id。Tina の予約フィールド id とは別（ファイル名側で管理）
+            slugify: (values) => {
+              const fromTitle = String(values?.title ?? '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-|-$/g, '');
+              return fromTitle || newQuoteId();
+            },
+          },
+          // 管理画面から本番相当プレビューへ (下書きでも /quotes/preview/<id>/ で見える)
+          router: ({ document }) => {
+            const file =
+              document?._sys?.filename ||
+              String(document?._sys?.relativePath || '')
+                .replace(/^.*\//, '')
+                .replace(/\.mdx$/i, '');
+            if (!file) return undefined;
+            return `/quotes/preview/${file}`;
+          },
+        },
+        fields: [
+          { type: 'string', name: 'title', label: '名前', isTitle: true, required: true },
+          {
+            type: 'boolean',
+            name: 'draft',
+            label: '下書き',
+            description:
+              'ON=非公開（一覧・/quotes/<id>/ に出ない）。見た目確認は /quotes/preview/<ファイル名>/ 。OFF で公開',
+          },
+          { type: 'string', name: 'reading', label: '読み' },
+          {
+            type: 'string',
+            name: 'index',
+            label: 'Index (頭文字)',
+            description: '一覧の参考表示用。絞り込みは読みから算出します',
+          },
+          {
+            type: 'string',
+            name: 'categories',
+            label: 'カテゴリ',
+            list: true,
+            options: quoteCategoryOptions,
+          },
+          {
+            type: 'string',
+            name: 'characters',
+            label: '関連キャラクター',
+            list: true,
+            description: '表記は既存データと揃える (例: 天峰 秀)',
+          },
+          {
+            type: 'string',
+            name: 'summary',
+            label: '概要',
+            ui: { component: 'textarea' },
+          },
+          {
+            type: 'string',
+            name: 'aliases',
+            label: '別名・表記ゆれ',
+            ui: { component: 'textarea' },
+          },
+          {
+            type: 'string',
+            name: 'source',
+            label: '出典・初出媒体',
+            ui: { component: 'textarea' },
+          },
+          {
+            type: 'string',
+            name: 'firstAppearance',
+            label: '初出日',
+            description: 'YYYY-MM-DD',
+          },
+          {
+            type: 'string',
+            name: 'firstAppearanceEnd',
+            label: '初出終了日 (任意)',
+            description: '期間のときだけ YYYY-MM-DD',
+          },
+          {
+            type: 'datetime',
+            name: 'addedAt',
+            label: '追加日',
+            required: true,
+            ui: { dateFormat: 'YYYY-MM-DD', parse: toDateOnly },
+          },
+          {
+            type: 'datetime',
+            name: 'updatedAt',
+            label: '最終更新日',
+            ui: { dateFormat: 'YYYY-MM-DD', parse: toDateOnly },
+          },
+          {
+            type: 'image',
+            name: 'cover',
+            label: 'カバー画像 (一覧・リンクカード)',
+            description: `${imageFieldDescription}。詳細上部には出しません。推奨 1200×675 (16:9)`,
+          },
+          {
+            type: 'image',
+            name: 'ogImage',
+            label: 'OGP画像 (任意)',
+            description: 'SNS共有用。未指定時はカバーを流用。推奨 1200×630',
+          },
+          {
+            type: 'object',
+            name: 'related',
+            label: '関連語録',
+            list: true,
+            ui: {
+              itemProps: (item) => ({ label: item?.title || item?.id || '関連語録' }),
+            },
+            fields: [
+              { type: 'string', name: 'id', label: '語録ID', required: true },
+              { type: 'string', name: 'title', label: '表示名 (任意)' },
+            ],
+          },
+          {
+            type: 'object',
+            name: 'relatedStories',
+            label: '関連ストーリー (ストーリーDB)',
+            list: true,
+            ui: {
+              itemProps: (item) => ({ label: item?.title || item?.id || 'ストーリー' }),
+            },
+            fields: [
+              {
+                type: 'string',
+                name: 'id',
+                label: 'ストーリーID',
+                required: true,
+                description: '/stories/<id>/ の id。詳細ページではサイト内カードで表示します',
+              },
+              { type: 'string', name: 'title', label: '表示名 (任意)', description: '空欄時は ID または DB 上の名前' },
+            ],
+          },
+          {
+            type: 'object',
+            name: 'links',
+            label: '関連リンク (外部URL等)',
+            list: true,
+            ui: {
+              itemProps: (item) => ({ label: item?.title || item?.url || 'リンク' }),
+            },
+            fields: [
+              { type: 'string', name: 'title', label: 'タイトル' },
+              {
+                type: 'string',
+                name: 'url',
+                label: 'URL',
+                required: true,
+                description: '公式サイトなど。ストーリーDBは上の「関連ストーリー」を推奨（本文中なら Embed → サイト内リンクカード）',
+              },
+              { type: 'string', name: 'date', label: '日付 (任意)', description: 'YYYY-MM-DD' },
+            ],
+          },
+          {
+            type: 'string',
+            name: 'notionUrl',
+            label: '元Notion URL (任意・移行用)',
+          },
           bodyField(bodyTemplates),
         ],
       },
@@ -259,7 +579,18 @@ export default defineConfig({
         path: 'src/content/blog',
         format: 'md',
         match: { include: '*' },
-        fields: [...metaFields, bodyField()],
+        ui: {
+          router: ({ document }) => {
+            const file = tinaFilename(document);
+            if (!file) return undefined;
+            return `/blog/preview/${file}`;
+          },
+        },
+        fields: [
+          ...metaFields,
+          draftField,
+          bodyField(),
+        ],
       },
     ],
   },

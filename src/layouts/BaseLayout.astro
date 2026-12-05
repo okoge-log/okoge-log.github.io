@@ -16,16 +16,30 @@ interface Props {
   image?: string;
   /** og:type。記事詳細は article 推奨 */
   ogType?: 'website' | 'article';
+  /** true のとき検索エンジンにインデックスさせない (下書きプレビュー等) */
+  noindex?: boolean;
+  /**
+   * canonical を pathname 以外にするとき (例: プレビューページから公開 URL を指す)。
+   * サイト相対パス。未指定時は現在の pathname。
+   */
+  canonicalPath?: string;
 }
 
-const { title, description = siteConfig.description, image, ogType = 'website' } = Astro.props;
+const {
+  title,
+  description = siteConfig.description,
+  image,
+  ogType = 'website',
+  noindex = false,
+  canonicalPath,
+} = Astro.props;
 const isArchive = isAnyActivePath(Astro.url.pathname, siteConfig.archivePathPrefixes);
 const pageTitle = title
   ? isArchive
     ? `${title} | ${siteConfig.sections.archive.title} | ${siteConfig.title}`
     : `${title} | ${siteConfig.title}`
   : siteConfig.title;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const canonical = new URL(canonicalPath || Astro.url.pathname, Astro.site);
 const theme = resolveTheme(siteConfig.theme.brandColor);
 const ogImage = (() => {
   const raw = image?.trim();
@@ -48,7 +62,9 @@ const ogImage = (() => {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex, nofollow" /> : null}
+    {!noindex && <link rel="canonical" href={canonical} />}
+    {noindex && canonicalPath ? <link rel="canonical" href={canonical} /> : null}
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={siteConfig.title} />

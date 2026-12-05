@@ -2,9 +2,15 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 
 export type BlogEntry = CollectionEntry<'blog'>;
 
-export async function getSortedPosts(): Promise<BlogEntry[]> {
+export interface GetPostsOptions {
+  /** true なら下書きも含める (専用プレビュー用) */
+  includeDrafts?: boolean;
+}
+
+export async function getSortedPosts(opts: GetPostsOptions = {}): Promise<BlogEntry[]> {
   const posts = await getCollection('blog');
-  return posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+  const filtered = opts.includeDrafts ? posts : posts.filter((p) => !p.data.draft);
+  return filtered.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 }
 
 export function getAllTags(posts: BlogEntry[]): { tag: string; count: number }[] {
@@ -19,4 +25,13 @@ export function getAllTags(posts: BlogEntry[]): { tag: string; count: number }[]
 
 export function formatDate(date: Date): string {
   return new Intl.DateTimeFormat('ja-JP', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(date);
+}
+
+/** Astro content id → 公開 / プレビュー pathname */
+export function blogPublicPath(id: string): string {
+  return `/blog/${id}/`;
+}
+
+export function blogPreviewPath(id: string): string {
+  return `/blog/preview/${id}/`;
 }

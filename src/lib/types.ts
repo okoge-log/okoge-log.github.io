@@ -113,6 +113,11 @@ export interface QuoteEntry {
   addedAt: string;
   updatedAt: string;
   related: QuoteRelated[];
+  /**
+   * ストーリーDBへの関連 (Tina / MDX)。詳細ではアーカイブカードで表示。
+   * 既存 Notion 由来 JSON には通常無い。
+   */
+  relatedStories?: QuoteRelated[];
   links: QuoteLink[];
   hasBody: boolean;
   /** 本文のプレーンテキスト冒頭 (検索専用・非表示) */
