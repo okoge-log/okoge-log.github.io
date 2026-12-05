@@ -4,6 +4,7 @@ import ScrollToTop from '../../components/ScrollToTop.astro';
 import { siteConfig } from '../../config/site';
 import { loadQuotesAtBuild, loadQuotesMeta, categoryClass } from '../../lib/quotes';
 import { enhanceQuoteBody, archiveLinkCardHtml, type ArchiveLinkKind } from '../../lib/quote-body';
+import { resolveQuoteCover, resolveQuoteOgImage } from '../../lib/quote-cover';
 import { bundledCharacters } from '../../lib/characters';
 import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { thumbnailByName } from '../../lib/thumbnail';
@@ -29,10 +30,23 @@ const bodies = import.meta.glob('../../data/quotes-body/*.html', { query: '?raw'
 >;
 const rawBody = bodies[`../../data/quotes-body/${entry.id}.html`] ?? '';
 const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
+const coverPath = (path?: string) => {
+  if (!path?.trim()) return undefined;
+  const p = path.trim();
+  if (/^https?:\/\//i.test(p) || p.startsWith('//')) return p;
+  return withBase(p.startsWith('/') ? p : `/${p}`);
+};
 const resolveArchive = (kind: ArchiveLinkKind, id: string, href: string) => {
   if (kind === 'quote') {
     const q = quoteById.get(id);
-    return { kind, id, href, title: q?.title || id, meta: q?.summary || undefined };
+    return {
+      kind,
+      id,
+      href,
+      title: q?.title || id,
+      meta: q?.summary || undefined,
+      image: coverPath(q?.cover),
+    };
   }
   if (kind === 'story') {
     const s = storyById.get(id);
@@ -53,6 +67,9 @@ const firstAppearance = entry.firstAppearance
   : '';
 const quotesTitle = siteConfig.sections.quotes.title;
 const description = entry.summary || `${entry.title} - ${quotesTitle}`;
+// パスはサイト相対のまま解決し、表示・OGP 時だけ withBase する
+const coverSrc = coverPath(resolveQuoteCover(entry, rawBody)?.src) || '';
+const ogSrc = coverPath(resolveQuoteOgImage(entry, rawBody)?.src) || coverSrc;
 const charHref = (name: string) =>
   profileOf.has(name)
     ? withBase(`/characters/${encodeURIComponent(profileOf.get(name)!)}/`)
@@ -67,6 +84,7 @@ const relatedCards = entry.related
       href: withBase(`/quotes/${encodeURIComponent(r.id)}/`),
       title: q?.title || r.title || r.id,
       meta: q?.summary || undefined,
+      image: coverPath(q?.cover),
     });
   })
   .join('\n');
@@ -80,9 +98,24 @@ const hasBasics =
   !!entry.addedAt;
 ---
 
-<BaseLayout title={entry.title} description={description}>
+<BaseLayout title={entry.title} description={description} image={ogSrc || undefined} ogType="article">
   <article id="quote-article" class="mx-auto max-w-3xl">
     <p class="mb-3 text-sm"><a href={withBase('/quotes/')} id="quote-back">&larr; {quotesTitle} 一覧へ戻る</a></p>
+
+    {
+      coverSrc && (
+        <div class="nb-quote-share-card" aria-hidden="false">
+          <div class="nb-quote-share-card-media">
+            <img src={coverSrc} alt="" width="1200" height="675" decoding="async" />
+          </div>
+          <div class="nb-quote-share-card-body">
+            <p class="nb-quote-share-card-kind">パッション語録</p>
+            <p class="text-sm font-medium leading-snug text-stone-800">{entry.title}</p>
+            {entry.summary && <p class="mt-1 line-clamp-2 text-xs leading-snug text-stone-500">{entry.summary}</p>}
+          </div>
+        </div>
+      )
+    }
 
     <header class="mb-6">
       {

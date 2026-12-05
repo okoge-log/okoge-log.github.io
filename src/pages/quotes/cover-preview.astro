@@ -1,0 +1,246 @@
+---
+/**
+ * 語録カバー／OGP のエリア別プレビュー。
+ * 一覧 (16:9)・記事上部 (16:9)・共有枠 (1200×630) で同じ画像がどうクロップされるかを確認する。
+ * ナビ非掲載。開発・編集時用: /quotes/cover-preview/
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../config/site';
+import { loadQuotesAtBuild } from '../../lib/quotes';
+import { QUOTE_CARD_ASPECT, QUOTE_OG_ASPECT } from '../../lib/quote-cover';
+import { withBase } from '../../lib/url';
+
+const quotes = (await loadQuotesAtBuild()).filter((q) => q.cover || q.ogImage);
+const samples = quotes.slice(0, 40).map((q) => ({
+  id: q.id,
+  title: q.title,
+  summary: q.summary,
+  cover: q.cover || '',
+  ogImage: q.ogImage || '',
+  href: withBase(`/quotes/${encodeURIComponent(q.id)}/`),
+}));
+const initial = samples.find((s) => s.id === 'e0031983f959') || samples[0];
+const quotesTitle = siteConfig.sections.quotes.title;
+---
+
+<BaseLayout
+  title="語録カバー画像プレビュー"
+  description="一覧・記事上部・共有(OGP)でのカバー画像の見え方を確認する開発用ページ"
+>
+  <article class="mx-auto max-w-5xl">
+    <p class="mb-3 text-sm">
+      <a href={withBase('/quotes/')}>&larr; {quotesTitle} 一覧へ</a>
+    </p>
+    <h1 class="text-2xl font-extrabold text-stone-950 sm:text-3xl">語録カバー画像プレビュー</h1>
+    <p class="mt-2 max-w-3xl text-sm leading-relaxed text-stone-600">
+      フィールド <code class="rounded bg-stone-100 px-1">cover</code>（一覧・記事上部）と
+      <code class="rounded bg-stone-100 px-1">ogImage</code>（共有。未指定時は cover）の見え方を、エリア別に確認できます。
+      カード枠は {QUOTE_CARD_ASPECT.label}、共有枠は {QUOTE_OG_ASPECT.label} で <code class="rounded bg-stone-100 px-1">object-cover</code> クロップします。
+    </p>
+
+    <aside class="card mt-5 space-y-2 border-accent-200 bg-accent-50/60 p-4 text-sm text-stone-700">
+      <p class="font-bold text-stone-900">指定方法</p>
+      <ul class="list-disc space-y-1 pl-5">
+        <li>
+          <code class="rounded bg-white px-1">src/data/quotes.json</code> の各件に
+          <code class="rounded bg-white px-1">"cover": "/images/quotes/….webp"</code> を追加（任意で
+          <code class="rounded bg-white px-1">ogImage</code>）。
+        </li>
+        <li>
+          Notion 取り込み時は列「カバー」「OGP画像」（または URL 列）があれば優先。無ければ本文の横長画像を
+          <code class="rounded bg-white px-1">cover</code> に自動設定。
+        </li>
+        <li>推奨: カード用 1200×675 (16:9) / 共有用 1200×630。WebP・目安 &lt;200–300KB。</li>
+      </ul>
+      <p class="text-xs text-stone-500">詳細仕様は <code class="rounded bg-white px-1">src/lib/quote-cover.ts</code> を参照。</p>
+    </aside>
+
+    <section class="mt-6 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end" aria-label="プレビュー対象">
+      <div>
+        <label for="qp-select" class="mb-1 block text-xs font-medium text-stone-500">語録を選ぶ（cover あり）</label>
+        <select id="qp-select" class="field w-full">
+          {
+            samples.map((s) => (
+              <option value={s.id} selected={s.id === initial?.id}>
+                {s.title}
+              </option>
+            ))
+          }
+        </select>
+      </div>
+      <p class="text-xs text-stone-500 sm:pb-2">または下のパスを直接指定</p>
+    </section>
+
+    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+      <div>
+        <label for="qp-cover" class="mb-1 block text-xs font-medium text-stone-500">cover パス</label>
+        <input id="qp-cover" type="text" class="field w-full font-mono text-xs" value={initial?.cover || ''} autocomplete="off" />
+      </div>
+      <div>
+        <label for="qp-og" class="mb-1 block text-xs font-medium text-stone-500">ogImage パス（空なら cover）</label>
+        <input id="qp-og" type="text" class="field w-full font-mono text-xs" value={initial?.ogImage || ''} autocomplete="off" />
+      </div>
+    </div>
+
+    <div id="qp-meta" class="mt-2 text-xs text-stone-500"></div>
+
+    <div class="mt-8 grid gap-8 lg:grid-cols-3">
+      <section aria-labelledby="qp-list-h">
+        <h2 id="qp-list-h" class="text-sm font-bold text-stone-900">① 一覧カード</h2>
+        <p class="mt-1 text-xs text-stone-500">表示枠 {QUOTE_CARD_ASPECT.label} · object-cover · 実カード幅イメージ</p>
+        <div class="mt-3 max-w-[280px]">
+          <div class="card overflow-hidden">
+            <div class="q-card-thumb relative">
+              <img id="qp-list-img" src="" alt="" width="1200" height="675" class="hidden" />
+              <div id="qp-list-empty" class="flex h-full items-center justify-center text-xs text-stone-400">画像なし</div>
+              <span class="pointer-events-none absolute inset-x-0 bottom-0 bg-black/50 px-2 py-0.5 text-[10px] text-white">16:9 クロップ</span>
+            </div>
+            <div class="p-3">
+              <p class="text-[10px] font-bold tracking-wide text-accent-700">パッション語録</p>
+              <p id="qp-list-title" class="mt-0.5 line-clamp-2 text-sm font-bold text-stone-900">—</p>
+              <p id="qp-list-summary" class="mt-1 line-clamp-2 text-xs text-stone-500">—</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="qp-detail-h" class="lg:col-span-1">
+        <h2 id="qp-detail-h" class="text-sm font-bold text-stone-900">② 記事上部</h2>
+        <p class="mt-1 text-xs text-stone-500">表示枠 {QUOTE_CARD_ASPECT.label} · 詳細ページのリンクカード相当</p>
+        <div class="mt-3">
+          <div class="nb-quote-share-card relative">
+            <div class="nb-quote-share-card-media relative">
+              <img id="qp-detail-img" src="" alt="" width="1200" height="675" class="hidden" />
+              <div id="qp-detail-empty" class="flex h-full min-h-[8rem] items-center justify-center text-xs text-stone-400">画像なし</div>
+              <span class="pointer-events-none absolute inset-x-0 bottom-0 bg-black/50 px-2 py-0.5 text-[10px] text-white">16:9 クロップ</span>
+            </div>
+            <div class="nb-quote-share-card-body">
+              <p class="nb-quote-share-card-kind">パッション語録</p>
+              <p id="qp-detail-title" class="text-sm font-medium text-stone-800">—</p>
+              <p id="qp-detail-summary" class="mt-1 line-clamp-2 text-xs text-stone-500">—</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="qp-og-h">
+        <h2 id="qp-og-h" class="text-sm font-bold text-stone-900">③ 共有 / OGP</h2>
+        <p class="mt-1 text-xs text-stone-500">
+          表示枠 {QUOTE_OG_ASPECT.label} · X <code class="rounded bg-stone-100 px-1">summary_large_image</code>
+        </p>
+        <div class="mt-3">
+          <div
+            id="qp-og-frame"
+            class="relative mx-auto w-full max-w-[360px] overflow-hidden rounded-lg border border-stone-300 bg-stone-100 shadow-sm"
+            style={`aspect-ratio: ${QUOTE_OG_ASPECT.w} / ${QUOTE_OG_ASPECT.h}`}
+          >
+            <img id="qp-og-img" src="" alt="" width="1200" height="630" class="hidden h-full w-full object-cover" />
+            <div id="qp-og-empty" class="flex h-full items-center justify-center text-xs text-stone-400">画像なし</div>
+            <!-- 端余白の目安 (約 5% / 10%) -->
+            <div
+              class="pointer-events-none absolute inset-[5%] border border-dashed border-amber-400/80"
+              title="端から約5% — 重要テキストをこの内側に"
+            ></div>
+            <div
+              class="pointer-events-none absolute inset-[10%] border border-dashed border-emerald-400/70"
+              title="端から約10% — より安全な領域"
+            ></div>
+            <span class="pointer-events-none absolute inset-x-0 bottom-0 bg-black/55 px-2 py-0.5 text-[10px] text-white">
+              1200×630 · 破線=テキスト安全域の目安
+            </span>
+          </div>
+          <p id="qp-og-note" class="mt-2 text-[11px] leading-relaxed text-stone-500"></p>
+        </div>
+      </section>
+    </div>
+
+    <p class="mt-10 text-xs text-stone-400">
+      このページはナビ非掲載の確認用です。本番の見た目は
+      <a id="qp-open" href={initial?.href || withBase('/quotes/')}>語録詳細</a>
+      と一覧でも確認してください。
+    </p>
+  </article>
+
+  <script type="application/json" id="qp-data" set:html={JSON.stringify(samples)} />
+  <script>
+    import { withBase } from '../../lib/url';
+
+    type Sample = { id: string; title: string; summary: string; cover: string; ogImage: string; href: string };
+
+    const data = JSON.parse(document.getElementById('qp-data')!.textContent || '[]') as Sample[];
+    const byId = new Map(data.map((s) => [s.id, s]));
+
+    const select = document.getElementById('qp-select') as HTMLSelectElement;
+    const coverInput = document.getElementById('qp-cover') as HTMLInputElement;
+    const ogInput = document.getElementById('qp-og') as HTMLInputElement;
+    const meta = document.getElementById('qp-meta')!;
+    const openLink = document.getElementById('qp-open') as HTMLAnchorElement;
+
+    const resolveSrc = (raw: string) => {
+      const s = raw.trim();
+      if (!s) return '';
+      if (/^https?:\/\//i.test(s) || s.startsWith('//')) return s;
+      return withBase(s.startsWith('/') ? s : `/${s}`);
+    };
+
+    const setImg = (img: HTMLImageElement, empty: HTMLElement, src: string) => {
+      if (src) {
+        img.src = src;
+        img.classList.remove('hidden');
+        empty.classList.add('hidden');
+      } else {
+        img.removeAttribute('src');
+        img.classList.add('hidden');
+        empty.classList.remove('hidden');
+      }
+    };
+
+    const paint = () => {
+      const cover = coverInput.value.trim();
+      const og = ogInput.value.trim() || cover;
+      const coverSrc = resolveSrc(cover);
+      const ogSrc = resolveSrc(og);
+      const sample = byId.get(select.value);
+      const title = sample?.title || '（パス直接指定）';
+      const summary = sample?.summary || '';
+
+      (document.getElementById('qp-list-title')!).textContent = title;
+      (document.getElementById('qp-list-summary')!).textContent = summary || '概要なし';
+      (document.getElementById('qp-detail-title')!).textContent = title;
+      (document.getElementById('qp-detail-summary')!).textContent = summary || '';
+
+      setImg(
+        document.getElementById('qp-list-img') as HTMLImageElement,
+        document.getElementById('qp-list-empty')!,
+        coverSrc,
+      );
+      setImg(
+        document.getElementById('qp-detail-img') as HTMLImageElement,
+        document.getElementById('qp-detail-empty')!,
+        coverSrc,
+      );
+      setImg(document.getElementById('qp-og-img') as HTMLImageElement, document.getElementById('qp-og-empty')!, ogSrc);
+
+      const same = !ogInput.value.trim() || ogInput.value.trim() === cover;
+      (document.getElementById('qp-og-note')!).textContent = same
+        ? 'ogImage 未指定のため cover を 1200×630 枠でクロップ表示しています。上下がやや切れる場合があります。'
+        : 'ogImage を別指定しています。共有用に 1200×630 を用意すると端の切れを避けられます。';
+
+      meta.textContent = sample
+        ? `選択中: ${sample.title} · id=${sample.id}`
+        : '語録未選択（パスのみ）';
+      if (sample) openLink.href = sample.href;
+    };
+
+    select.addEventListener('change', () => {
+      const s = byId.get(select.value);
+      if (!s) return;
+      coverInput.value = s.cover;
+      ogInput.value = s.ogImage;
+      paint();
+    });
+    coverInput.addEventListener('input', paint);
+    ogInput.addEventListener('input', paint);
+    paint();
+  </script>
+</BaseLayout>

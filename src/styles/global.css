@@ -429,14 +429,27 @@
 
 /**
  * ストーリー / シリーズ / 他語録への統一リンクカード。
- * 語録本文・関連語録セクションの両方で使う。
+ * 語録本文・関連語録・詳細トップのプレビューで使う。
+ * サムネは 16:9 (または 2:1) 推奨・object-cover。仕様は quote-cover.ts。
  */
 .nb-archive-card {
-  @apply flex flex-col gap-0.5 rounded-lg border border-stone-200 bg-white px-4 py-2.5 no-underline transition hover:border-accent-300 hover:bg-accent-50;
+  @apply flex flex-col overflow-hidden rounded-lg border border-stone-200 bg-white no-underline transition hover:border-accent-300 hover:bg-accent-50;
   overflow-wrap: anywhere;
 }
 .nb-archive-card + .nb-archive-card {
   @apply mt-2;
+}
+.nb-archive-card-media {
+  @apply block aspect-[16/9] w-full overflow-hidden bg-stone-100;
+}
+.nb-archive-card-media img {
+  @apply h-full w-full object-cover;
+}
+.nb-archive-card-body {
+  @apply flex flex-col gap-0.5 px-4 py-2.5;
+}
+.nb-archive-card:not(:has(.nb-archive-card-media)) .nb-archive-card-body {
+  @apply px-4 py-2.5;
 }
 .nb-archive-card-kind {
   @apply text-[10px] font-bold tracking-wide text-accent-700;
@@ -447,6 +460,33 @@
 .nb-archive-card-meta {
   @apply line-clamp-2 text-xs leading-snug text-stone-500;
 }
+
+/** 語録詳細トップのセルフプレビュー (共有カード相当) */
+.nb-quote-share-card {
+  @apply mb-6 overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm;
+}
+.nb-quote-share-card-media {
+  @apply aspect-[16/9] w-full overflow-hidden bg-stone-100;
+}
+.nb-quote-share-card-media img {
+  @apply h-full w-full object-cover;
+}
+.nb-quote-share-card-body {
+  @apply px-4 py-3 sm:px-5 sm:py-4;
+}
+.nb-quote-share-card-kind {
+  @apply text-[10px] font-bold tracking-wide text-accent-700;
+}
+
+/** 語録一覧カードのサムネ */
+.q-card-thumb {
+  @apply aspect-[16/9] w-full overflow-hidden rounded-t-[inherit] bg-stone-100;
+}
+.q-card-thumb img {
+  @apply h-full w-full object-cover transition duration-300 group-hover:scale-[1.02];
+}
+
+/* カバープレビュー枠のラベルは pages/quotes/cover-preview.astro 側 */
 
 /* 語録詳細: 記事トップへ戻る */
 .quote-scroll-top {

@@ -70,6 +70,8 @@ export function normalizeQuotes(raw: unknown): QuoteEntry[] {
         links: toLinks(r.links),
         hasBody: r.hasBody === true || str(r.hasBody).toLowerCase() === 'true',
         searchText: str(r.searchText),
+        ...(str(r.cover) ? { cover: str(r.cover) } : {}),
+        ...(str(r.ogImage) ? { ogImage: str(r.ogImage) } : {}),
         ...(notion ? { notionUrl: notion } : {}),
       };
     });

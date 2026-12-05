@@ -12,6 +12,8 @@ export interface ArchiveLinkInfo {
   title: string;
   /** 任意の1行補足 (概要・媒体など) */
   meta?: string;
+  /** 任意のカバー画像 (サイト相対 or 絶対 URL)。16:9 推奨・object-cover 表示 */
+  image?: string;
 }
 
 const KIND_LABEL: Record<ArchiveLinkKind, string> = {
@@ -40,7 +42,10 @@ export function archiveLinkCardHtml(info: ArchiveLinkInfo): string {
   const meta = info.meta?.trim()
     ? `<span class="nb-archive-card-meta">${esc(info.meta.trim())}</span>`
     : '';
-  return `<a class="nb-archive-card" href="${esc(info.href)}" data-kind="${info.kind}"><span class="nb-archive-card-kind">${KIND_LABEL[info.kind]}</span><span class="nb-archive-card-title">${esc(info.title)}</span>${meta}</a>`;
+  const image = info.image?.trim()
+    ? `<span class="nb-archive-card-media"><img src="${esc(info.image.trim())}" alt="" width="1200" height="675" loading="lazy" decoding="async" /></span>`
+    : '';
+  return `<a class="nb-archive-card" href="${esc(info.href)}" data-kind="${info.kind}">${image}<span class="nb-archive-card-body"><span class="nb-archive-card-kind">${KIND_LABEL[info.kind]}</span><span class="nb-archive-card-title">${esc(info.title)}</span>${meta}</span></a>`;
 }
 
 export interface EnhanceQuoteBodyOptions {
