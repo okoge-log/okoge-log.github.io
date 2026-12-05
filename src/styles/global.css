@@ -137,6 +137,15 @@
 
 /* ブログ記事の装飾 */
 .post-body {
+  /* Tina の ExtLinkCard / ArchiveLinkCard が prose のリンク色を継承しないようにする */
+  & a.nb-archive-card,
+  & a.nb-ext-card {
+    @apply text-inherit no-underline hover:text-inherit;
+  }
+  & .nb-ext-card-caption {
+    @apply text-left not-italic;
+  }
+
   /* 画像直後の行 (斜体) をキャプションとして中央寄せ */
   & p > img {
     @apply mx-auto my-4 rounded-lg;

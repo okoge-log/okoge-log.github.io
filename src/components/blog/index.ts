@@ -1,3 +1,5 @@
+import ArchiveLinkCard from '../quotes/ArchiveLinkCard.astro';
+import ExtLinkCard from '../quotes/ExtLinkCard.astro';
 import PostBig from './PostBig.astro';
 import PostDetails from './PostDetails.astro';
 import PostFigure from './PostFigure.astro';
@@ -9,4 +11,6 @@ export const postComponents = {
   Details: PostDetails,
   Figure: PostFigure,
   ImageRow: PostImageRow,
+  ExtLinkCard,
+  ArchiveLinkCard,
 };

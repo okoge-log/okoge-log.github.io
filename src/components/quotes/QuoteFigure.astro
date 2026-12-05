@@ -1,0 +1,16 @@
+---
+/** 語録本文向け Figure (`.nb-figure`)。ブログの PostFigure と見た目を揃えない。 */
+import { resolveImageUrl } from '../../lib/image';
+
+interface Props {
+  src: string;
+  alt?: string;
+  caption?: string;
+}
+const { src, alt = '', caption } = Astro.props;
+---
+
+<figure class="nb-figure">
+  <img src={resolveImageUrl(src)} alt={alt || caption || ''} loading="lazy" decoding="async" />
+  {caption && <figcaption class="nb-caption">{caption}</figcaption>}
+</figure>

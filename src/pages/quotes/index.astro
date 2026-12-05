@@ -4,9 +4,12 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import { siteConfig } from '../../config/site';
 import { loadQuotesMeta } from '../../lib/quotes';
+import { loadQuotesAtBuild } from '../../lib/quotes-build';
 
 const meta = loadQuotesMeta();
 const { title: quotesTitle, lead: quotesLead } = siteConfig.sections.quotes;
+/** Tina MDX と JSON をマージした一覧 (API 未使用時のクライアント初期データ) */
+const quotesPayload = JSON.stringify(await loadQuotesAtBuild());
 ---
 
 <BaseLayout
@@ -123,6 +126,7 @@ const { title: quotesTitle, lead: quotesLead } = siteConfig.sections.quotes;
   <ProgressiveFooter prefix="q" />
 
   <p id="q-config" hidden data-page-size={siteConfig.quotesPageSize}></p>
+  <script id="q-data" type="application/json" set:html={quotesPayload} />
 </BaseLayout>
 
 <script>

@@ -1,0 +1,57 @@
+---
+title: Tina語録サンプル
+reading: てぃーなごろくさんぷる
+index: て
+categories:
+  - パッション語録
+characters: []
+summary: |-
+  Tina CMS から追加・編集できるパッション語録の動作確認用サンプルです。
+  本番の語録とは別 ID なので、試し編集しても既存データは壊れません。
+aliases: Tina CMS サンプル
+source: okoge-log 編集フロー確認
+firstAppearance: '2026-12-05'
+addedAt: 2026-12-05
+updatedAt: 2026-12-05
+cover: /images/quotes/6a449e3afb254cc08828.webp
+draft: false
+related: []
+relatedStories: []
+links: []
+---
+
+## これは何？
+
+このページは **Tina CMS** の「パッション語録」コレクションで作ったサンプルです。
+
+ローカルでは `npm run tina:dev` → `http://localhost:4321/admin/index.html` を開き、左メニューの「パッション語録」から編集できます。
+
+### 使えるブロック
+
+- **画像 (キャプション付き)** … `Figure`
+- **外部リンクカード** … URL・タイトル・説明・キャプション・プレビュー画像
+- **サイト内リンクカード** … 語録 / ストーリー / シリーズ
+
+<Figure src="/images/quotes/6a449e3afb254cc08828.webp" alt="サンプルカバー" caption="カバー画像の例（詳細上部には出さず、一覧・カード・OGP 用）" />
+
+## 外部リンクカードの例
+
+<ExtLinkCard
+  href="https://idolmaster-official.jp/"
+  title="アイドルマスター 公式サイト"
+  description="バンダイナムコエンターテインメントの公式ポータル"
+  caption="出典メモや補足はキャプション欄へ（URL 行には混ぜない）"
+  image="/images/quotes/6a449e3afb254cc08828.webp"
+/>
+
+## サイト内カードの例
+
+<ArchiveLinkCard
+  kind="quote"
+  id="e600fd9d3e5b"
+  title="H@NDMAN(ハンドマン)"
+  meta="アイドルたちに生み出された、315プロが誇る 公式マスコット。"
+  image="/images/quotes/6a449e3afb254cc08828.webp"
+/>
+
+通常の**太字**や [インラインリンク](https://example.com/) も使えます。

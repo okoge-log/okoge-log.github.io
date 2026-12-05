@@ -20,4 +20,44 @@ const blog = defineCollection({
   }),
 });
 
-export const collections = { blog };
+const quoteRelated = z.object({
+  id: z.string(),
+  title: z.string().optional().default(''),
+});
+
+const quoteLink = z.object({
+  title: z.string().optional().default(''),
+  url: z.string(),
+  date: z.string().optional(),
+});
+
+/** Tina 管理のパッション語録 (MDX)。ファイル名が URL の id。既存 JSON+HTML と同名でマージ */
+const quotes = defineCollection({
+  loader: glob({ pattern: '**/*.mdx', base: './src/content/quotes' }),
+  schema: z.object({
+    title: z.string(),
+    reading: z.string().default(''),
+    index: z.string().default(''),
+    categories: z.array(z.string()).default([]),
+    characters: z.array(z.string()).default([]),
+    summary: z.string().default(''),
+    aliases: z.string().default(''),
+    source: z.string().default(''),
+    firstAppearance: z.string().default(''),
+    firstAppearanceEnd: z.string().optional(),
+    addedAt: z.coerce.date(),
+    updatedAt: z.coerce.date().optional(),
+    cover: z.string().optional(),
+    ogImage: z.string().optional(),
+    draft: z.boolean().default(false),
+    related: z.array(quoteRelated).default([]),
+    /** ストーリーDBへの関連 (id = /stories/<id>/) */
+    relatedStories: z.array(quoteRelated).default([]),
+    links: z.array(quoteLink).default([]),
+    notionUrl: z.string().optional(),
+    /** 検索用プレーンテキスト (任意。未指定時はメタのみ検索対象) */
+    searchText: z.string().optional().default(''),
+  }),
+});
+
+export const collections = { blog, quotes };

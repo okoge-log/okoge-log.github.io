@@ -1,24 +1,43 @@
 ---
+import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ScrollToTop from '../../components/ScrollToTop.astro';
+import { quoteComponents } from '../../components/quotes';
 import { siteConfig } from '../../config/site';
-import { loadQuotesAtBuild, loadQuotesMeta, categoryClass } from '../../lib/quotes';
+import { loadQuotesMeta, categoryClass } from '../../lib/quotes';
+import { loadQuotesAtBuild } from '../../lib/quotes-build';
+import { loadQuoteMdxById, type QuoteMdxEntry } from '../../lib/quotes-content';
 import { enhanceQuoteBody, archiveLinkCardHtml, type ArchiveLinkKind } from '../../lib/quote-body';
 import { resolveQuoteCover, resolveQuoteOgImage } from '../../lib/quote-cover';
 import { bundledCharacters } from '../../lib/characters';
 import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { thumbnailByName } from '../../lib/thumbnail';
 import { withBase } from '../../lib/url';
+import type { QuoteEntry } from '../../lib/types';
 
 export async function getStaticPaths() {
-  const [entries, stories, series] = await Promise.all([loadQuotesAtBuild(), loadStoriesAtBuild(), loadSeriesAtBuild()]);
+  const [entries, stories, series, mdxById] = await Promise.all([
+    loadQuotesAtBuild(),
+    loadStoriesAtBuild(),
+    loadSeriesAtBuild(),
+    loadQuoteMdxById(),
+  ]);
   const quoteById = new Map(entries.map((e) => [e.id, e]));
   const storyById = new Map(stories.map((s) => [s.id, s]));
   const seriesById = new Map(series.map((s) => [s.id, s]));
-  return entries.map((entry) => ({ params: { id: entry.id }, props: { entry, quoteById, storyById, seriesById } }));
+  return entries.map((entry) => ({
+    params: { id: entry.id },
+    props: { entry, quoteById, storyById, seriesById, mdx: mdxById.get(entry.id) ?? null },
+  }));
 }
 
-const { entry, quoteById, storyById, seriesById } = Astro.props;
+const { entry, quoteById, storyById, seriesById, mdx } = Astro.props as {
+  entry: QuoteEntry;
+  quoteById: Map<string, QuoteEntry>;
+  storyById: Map<string, { name?: string; media?: string }>;
+  seriesById: Map<string, { name?: string; media?: string[] }>;
+  mdx: QuoteMdxEntry | null;
+};
 const meta = loadQuotesMeta();
 const colorOf = new Map(meta.categories.map((c) => [c.name, c.color]));
 const profileOf = new Map(bundledCharacters().map((c) => [c.name, c.id]));
@@ -28,7 +47,7 @@ const bodies = import.meta.glob('../../data/quotes-body/*.html', { query: '?raw'
   string,
   string
 >;
-const rawBody = bodies[`../../data/quotes-body/${entry.id}.html`] ?? '';
+const rawBody = mdx ? '' : (bodies[`../../data/quotes-body/${entry.id}.html`] ?? '');
 const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
 const coverPath = (path?: string) => {
   if (!path?.trim()) return undefined;
@@ -58,10 +77,15 @@ const resolveArchive = (kind: ArchiveLinkKind, id: string, href: string) => {
   const r = seriesById.get(id);
   return { kind, id, href, title: r?.name || id, meta: r?.media?.[0] || undefined };
 };
-const bodyHtml = enhanceQuoteBody(rawBody.replaceAll(/(src|href)="\/images\//g, `$1="${base}/images/`), {
-  base,
-  resolve: resolveArchive,
-});
+const bodyHtml = rawBody
+  ? enhanceQuoteBody(rawBody.replaceAll(/(src|href)="\/images\//g, `$1="${base}/images/`), {
+      base,
+      resolve: resolveArchive,
+    })
+  : '';
+
+const mdxRender = mdx ? await render(mdx) : null;
+const Content = mdxRender?.Content;
 
 const firstAppearance = entry.firstAppearance
   ? entry.firstAppearanceEnd
@@ -87,6 +111,19 @@ const relatedCards = entry.related
       title: q?.title || r.title || r.id,
       meta: q?.summary || undefined,
       image: quoteCoverSrc(q, r.id),
+    });
+  })
+  .join('\n');
+
+const relatedStoryCards = (entry.relatedStories || [])
+  .map((r) => {
+    const s = storyById.get(r.id);
+    return archiveLinkCardHtml({
+      kind: 'story',
+      id: r.id,
+      href: withBase(`/stories/${encodeURIComponent(r.id)}/`),
+      title: s?.name || r.title || r.id,
+      meta: s?.media || undefined,
     });
   })
   .join('\n');
@@ -194,7 +231,11 @@ const hasMetaExtras =
     </header>
 
     {
-      bodyHtml ? (
+      Content ? (
+        <div class="quote-body mb-8">
+          <Content components={quoteComponents} />
+        </div>
+      ) : bodyHtml ? (
         <div class="quote-body mb-8" set:html={bodyHtml} />
       ) : (
         <p class="mb-8 rounded-lg border border-dashed border-stone-300 bg-white px-4 py-6 text-center text-sm text-stone-500">
@@ -226,6 +267,15 @@ const hasMetaExtras =
         <section class="mb-8" aria-labelledby="quote-related">
           <h2 id="quote-related" class="mb-2 text-lg font-bold text-stone-900">関連する語録</h2>
           <div class="space-y-2" set:html={relatedCards} />
+        </section>
+      )
+    }
+
+    {
+      relatedStoryCards && (
+        <section class="mb-8" aria-labelledby="quote-related-stories">
+          <h2 id="quote-related-stories" class="mb-2 text-lg font-bold text-stone-900">関連するストーリー</h2>
+          <div class="space-y-2" set:html={relatedStoryCards} />
         </section>
       )
     }

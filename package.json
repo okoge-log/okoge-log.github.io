@@ -15,6 +15,7 @@
     "build:cf": "tinacms build && astro build",
     "astro": "astro",
     "import:quotes": "node scripts/import-notion-quotes.mjs",
+    "scaffold:quote": "node scripts/scaffold-quote-mdx.mjs",
     "import:characters": "node scripts/import-notion-characters.mjs",
     "check:links": "node scripts/check-links.mjs",
     "import:costumes": "node scripts/import-notion-costumes.mjs",
