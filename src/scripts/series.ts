@@ -3,12 +3,15 @@ import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
 import { MEDIA_ORDER, type PreparedSeries, formatDate, loadSeriesClient, loadStoryMeta, prepareSeries } from '../lib/stories';
 import { categoryDot, categoryStyle } from '../lib/category-color';
 import { categoryClass } from '../lib/notion-colors';
+import { SERIES_DEFAULT_SORT, SERIES_NOTION_SORT, SERIES_SORT_KEYS, compareSeries } from '../lib/series-sort';
 import { renderSeriesViewLinks } from '../lib/story-view-link';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { stripLinks } from '../lib/rich-text';
 import { $, collator, esc, progressiveOptions } from './list-ui';
 import { createListPage } from './list-page';
+import { encodeSortParam, parseSortToken, rulesFromSortParam } from '../lib/notion-sort';
+import { createNotionSortPopup } from './notion-sort-popup';
 
 /** ストーリー一覧カードと同じバッジ／ユニットチップ */
 const BADGE = 'inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700';
@@ -50,9 +53,6 @@ export async function initSeries(): Promise<void> {
     const src = thumbnailByName(n);
     return src ? `<img src="${esc(src)}" alt="" width="20" height="20" loading="lazy" class="mr-1 h-5 w-5 rounded-full bg-white object-cover" />` : '';
   };
-
-  const byDate = (dir: 1 | -1) => (a: PreparedSeries, b: PreparedSeries) =>
-    dir * (a.date || '9999').localeCompare(b.date || '9999') || dir * (a.order - b.order);
 
   const facesHtml = (names: string[]): string => {
     const faces = names
@@ -99,18 +99,22 @@ export async function initSeries(): Promise<void> {
 </li>`;
   };
 
-  createListPage<PreparedSeries>({
+  const initialRules = rulesFromSortParam(new URLSearchParams(location.search).get('sort'), SERIES_SORT_KEYS, SERIES_NOTION_SORT);
+  const initialSort = encodeSortParam(initialRules, SERIES_NOTION_SORT) || SERIES_DEFAULT_SORT;
+
+  const page = createListPage<PreparedSeries>({
     items: series,
     haystack: (s) => s.haystack,
     renderItem: cardHtml,
     searchEl: $<HTMLInputElement>('r-search'),
-    sortEl: $<HTMLSelectElement>('r-sort'),
-    sorts: [
-      { value: 'new', compare: byDate(-1) },
-      { value: 'old', compare: byDate(1) },
-      { value: 'name', compare: (a, b) => collator.compare(a.name, b.name) || byDate(1)(a, b) },
-      { value: 'count', compare: (a, b) => b.storyCount - a.storyCount || byDate(-1)(a, b) },
-    ],
+    sorts: [{ value: SERIES_DEFAULT_SORT, compare: (a, b) => compareSeries(a, b, SERIES_NOTION_SORT) }],
+    customSort: {
+      parse: (value) => {
+        const rules = parseSortToken(value, SERIES_SORT_KEYS);
+        if (!rules) return null;
+        return (a, b) => compareSeries(a, b, rules);
+      },
+    },
     selects: [
       {
         param: 'year',
@@ -144,4 +148,18 @@ export async function initSeries(): Promise<void> {
     copyEl: $<HTMLButtonElement>('r-copy'),
     resetEl: $('r-reset'),
   });
+
+  const sortPopup = createNotionSortPopup({
+    button: $<HTMLButtonElement>('r-sort-btn'),
+    anchor: $('r-sort-wrap'),
+    keys: SERIES_SORT_KEYS,
+    defaultRules: SERIES_NOTION_SORT,
+    initialRules,
+    onChange: (rules) => {
+      page.setSort(encodeSortParam(rules, SERIES_NOTION_SORT) || SERIES_DEFAULT_SORT);
+    },
+  });
+  // createListPage が URL から既に sort を読んでいるので、非既定時だけ揃える
+  if (initialSort !== SERIES_DEFAULT_SORT) page.setSort(initialSort);
+  $('r-reset').addEventListener('click', () => sortPopup.setRules(SERIES_NOTION_SORT.map((r) => ({ ...r }))));
 }

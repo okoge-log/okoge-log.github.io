@@ -100,6 +100,39 @@
   .card {
     @apply rounded-xl border border-stone-200 bg-white shadow-sm;
   }
+
+  /**
+   * sticky 検索パネルの開閉アニメ。
+   * 閉じ時は max-height / padding / opacity を畳み、開き時はユーティリティの max-h・p を活かす。
+   */
+  .filter-panel-body {
+    overflow: hidden;
+    transition:
+      max-height 0.28s ease,
+      padding 0.28s ease,
+      opacity 0.2s ease,
+      border-top-width 0.28s ease,
+      border-color 0.28s ease;
+  }
+  .filter-panel-body:not(.is-open) {
+    max-height: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border-top-width: 0 !important;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .filter-panel-body.is-open {
+    opacity: 1;
+  }
+  .filter-panel-body--instant {
+    transition: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .filter-panel-body {
+      transition: none !important;
+    }
+  }
 }
 
 /* ブログ記事の装飾 */

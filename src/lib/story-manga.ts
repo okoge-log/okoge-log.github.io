@@ -2,7 +2,15 @@
  * ストーリーまとめに漫画を統合した一覧の、種別まわりの純粋関数 (種別の絞り込み・種別専用の条件・混在時の並び順・旧 /manga/ の URL 読み替え)。
  * 依存は story-sort.ts のみで、Node のテストからも読み込める。
  */
-import { type StorySortable, compareStories, CHRONOLOGICAL_SORT, NOTION_SORT } from './story-sort.ts';
+import {
+  type SortRule,
+  type StorySortable,
+  compareStories,
+  compareStoriesByRules,
+  CHRONOLOGICAL_SORT,
+  NOTION_SORT,
+  STORY_NOTION_SORT,
+} from './story-sort.ts';
 
 export type EntryKind = 'story' | 'manga';
 
@@ -73,6 +81,31 @@ export function compareMixed(a: MixedSortable, b: MixedSortable, dir: 'desc' | '
   if (!ea && a.date !== b.date) return (a.date < b.date ? -1 : 1) * (dir === 'asc' ? 1 : -1);
   if (a.kind === 'story' && b.kind === 'story' && a.story && b.story) return compareStories(a.story, b.story, dir === 'asc' ? CHRONOLOGICAL_SORT : NOTION_SORT);
   if (a.kind === 'manga' && b.kind === 'manga') return (a.order ?? 0) - (b.order ?? 0) || cmpName(a.name, b.name);
+  if (a.kind !== b.kind) return a.kind === 'story' ? -1 : 1;
+  return 0;
+}
+
+/**
+ * Notion 風の複数キー並べ替え。ストーリー同士はルールどおり。
+ * 漫画は date / name / order を使い、story 専用キーでは空扱い (末尾)。種別が違えば同じキー値のときストーリーを先に。
+ */
+export function compareMixedByRules(a: MixedSortable, b: MixedSortable, rules: readonly SortRule[] = STORY_NOTION_SORT): number {
+  const asStory = (m: MixedSortable): StorySortable =>
+    m.kind === 'story' && m.story
+      ? { ...m.story, name: m.name }
+      : {
+          date: m.date,
+          media: '',
+          seriesOrder: null,
+          orderValue: m.order ?? null,
+          episodeNo: null,
+          name: m.name,
+        };
+
+  for (const r of rules) {
+    const c = compareStoriesByRules(asStory(a), asStory(b), [r]);
+    if (c !== 0) return c;
+  }
   if (a.kind !== b.kind) return a.kind === 'story' ? -1 : 1;
   return 0;
 }

@@ -6,19 +6,76 @@ import { registerOutsideClose } from './outside-close';
  * 共通ヘッダーの高さを CSS 変数に反映し、スクロール時に重ならないようにする。
  * 既定の開閉は呼び出し側の defaultOpen (未指定時は sm 以上で開く)。閉じても、開閉ボタン・適用中の条件の要約・件数は残る。
  * 検索バー全体 (開閉ボタン・キーワード・件数を含む) を枠とし、その外のクリック/タップや Esc でも閉じる (outside-close.ts)。
+ * closeOnScroll 時は、ページの有意なスクロールでパネルを閉じる (パネル内スクロールは対象外)。開閉は CSS でアニメーション。
  */
-export function initFilterPanel(opts: { defaultOpen?: boolean; idPrefix?: string } = {}): void {
+
+const SCROLL_CLOSE_PX = 28;
+
+export function initFilterPanel(
+  opts: {
+    defaultOpen?: boolean;
+    idPrefix?: string;
+    /** ページスクロールで自動的に閉じる (ストーリー / シリーズ一覧向け) */
+    closeOnScroll?: boolean;
+  } = {},
+): void {
   const prefix = opts.idPrefix ?? 's';
   const toggle = $<HTMLButtonElement>(`${prefix}-filter-toggle`);
   const body = $(`${prefix}-filter-body`);
   const label = $(`${prefix}-filter-toggle-label`);
   const mark = $(`${prefix}-filter-toggle-mark`);
 
-  const set = (open: boolean) => {
-    body.hidden = !open;
-    toggle.setAttribute('aria-expanded', String(open));
-    label.textContent = open ? '絞り込みを閉じる' : '絞り込みを開く';
-    mark.innerHTML = open ? '&#9650;' : '&#9660;';
+  body.classList.add('filter-panel-body');
+  let open = false;
+  let lastScrollY = window.scrollY;
+  let scrollLockedUntil = 0;
+  let closeTimer = 0;
+
+  const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const syncChrome = (next: boolean) => {
+    toggle.setAttribute('aria-expanded', String(next));
+    label.textContent = next ? '絞り込みを閉じる' : '絞り込みを開く';
+    mark.innerHTML = next ? '&#9650;' : '&#9660;';
+    body.setAttribute('aria-hidden', String(!next));
+    body.toggleAttribute('inert', !next);
+  };
+
+  const applyOpen = (next: boolean, opts?: { instant?: boolean }) => {
+    if (open === next) return;
+    open = next;
+    window.clearTimeout(closeTimer);
+    const instant = Boolean(opts?.instant || reducedMotion());
+    body.classList.toggle('filter-panel-body--instant', instant);
+    syncChrome(next);
+
+    if (next) {
+      body.hidden = false;
+      // hidden 解除後に一度レイアウトしてから開くクラスを付け、閉じ→開きのアニメを有効にする
+      body.classList.remove('is-open');
+      void body.offsetHeight;
+      body.classList.add('is-open');
+      return;
+    }
+
+    body.classList.remove('is-open');
+    const finish = () => {
+      if (!open) body.hidden = true;
+    };
+    if (instant) {
+      finish();
+      return;
+    }
+    const onEnd = (ev: TransitionEvent) => {
+      if (ev.target !== body || (ev.propertyName !== 'max-height' && ev.propertyName !== 'opacity')) return;
+      body.removeEventListener('transitionend', onEnd);
+      finish();
+    };
+    body.addEventListener('transitionend', onEnd);
+    closeTimer = window.setTimeout(() => {
+      body.removeEventListener('transitionend', onEnd);
+      finish();
+    }, 360);
   };
 
   const section = toggle.closest<HTMLElement>('section');
@@ -29,12 +86,34 @@ export function initFilterPanel(opts: { defaultOpen?: boolean; idPrefix?: string
     new ResizeObserver(sync).observe(header);
   }
 
-  set(opts.defaultOpen ?? window.matchMedia('(min-width: 640px)').matches);
-  toggle.addEventListener('click', () => set(body.hidden));
+  applyOpen(opts.defaultOpen ?? window.matchMedia('(min-width: 640px)').matches, { instant: true });
+
+  toggle.addEventListener('click', () => {
+    scrollLockedUntil = performance.now() + 400;
+    lastScrollY = window.scrollY;
+    applyOpen(!open);
+  });
+
   registerOutsideClose({
     containers: section ? [section] : [toggle, body],
-    isOpen: () => !body.hidden,
-    close: () => set(false),
+    isOpen: () => open,
+    close: () => applyOpen(false),
     focusOnClose: toggle,
   });
+
+  if (!opts.closeOnScroll) return;
+
+  const onScroll = () => {
+    if (!open || performance.now() < scrollLockedUntil) {
+      lastScrollY = window.scrollY;
+      return;
+    }
+    const y = window.scrollY;
+    const delta = Math.abs(y - lastScrollY);
+    lastScrollY = y;
+    if (delta < SCROLL_CLOSE_PX) return;
+    applyOpen(false);
+  };
+
+  window.addEventListener('scroll', onScroll, { passive: true });
 }
