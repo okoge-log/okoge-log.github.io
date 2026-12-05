@@ -8,7 +8,7 @@ import { safeExternalUrl } from '../../lib/manga';
 import { mangaXLinkView } from '../../lib/manga-x-links';
 import { loadMangaAtBuild } from '../../lib/manga-bundled';
 import { hostOf } from '../../lib/stories';
-import { mangaIcon } from '../../lib/entry-icon-view';
+import { DETAIL_TITLE_ICON_CLASS, mangaIcon } from '../../lib/entry-icon-view';
 import { ENTRY_KIND_LABEL } from '../../lib/story-manga';
 import { withBase } from '../../lib/url';
 
@@ -42,7 +42,7 @@ import { archiveOfficialTitle } from '../../config/site';
         {date && <span>初出 {date}</span>}
       </p>
       <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
-        <Fragment set:html={mangaIcon('mt-[0.3rem] h-5 w-5 sm:mt-[0.4rem] sm:h-6 sm:w-6')} />
+        <Fragment set:html={mangaIcon(DETAIL_TITLE_ICON_CLASS)} />
         <span class="min-w-0">{entry.name}</span>
       </h1>
     </header>

@@ -18,6 +18,7 @@ import { categoryStyle, colorStyle } from '../../lib/category-color';
 import { majorColor } from '../../lib/story-categories';
 import { categoryClass } from '../../lib/notion-colors';
 import { loadUnitsAtBuild } from '../../lib/characters';
+import { pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
   const [stories, series, costumes, cards, manga, units] = await Promise.all([
@@ -88,7 +89,10 @@ import { archiveOfficialTitle } from '../../config/site';
         })}
         {entry.isSerial && <span class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800">連載・継続</span>}
       </p>
-      <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+      <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
+        <Fragment set:html={pageIcon('series')} />
+        <span class="min-w-0">{entry.name}</span>
+      </h1>
       {entry.altNames.length > 0 && <p class="mt-1 text-xs text-stone-500">別名: {entry.altNames.join(' / ')}</p>}
       {entry.categories.length > 0 && <ul class="mt-3 flex flex-wrap gap-1.5">{entry.categories.map((c) => <li class="chip" style={categoryStyle(c)}>{c}</li>)}</ul>}
       {entry.text && <p class="mt-4 whitespace-pre-line leading-relaxed text-stone-700" set:html={richText(entry.text)} />}

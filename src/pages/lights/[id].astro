@@ -11,6 +11,7 @@ import {
 } from '../../lib/lights';
 import { loadLightItemsAtBuild, loadLightsAtBuild } from '../../lib/lights-bundled';
 import { withBase } from '../../lib/url';
+import { pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
   const [lights, allItems, characters, units] = await Promise.all([
@@ -67,7 +68,10 @@ import { archiveOfficialTitle } from '../../config/site';
         {entry.kinds.map((k) => <a href={q('kind', k)} class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800 no-underline">{k}</a>)}
         {entry.colorType && <a href={q('color', entry.colorType)} class="text-stone-500">{entry.colorType}</a>}
       </p>
-      <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+      <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
+        <Fragment set:html={pageIcon('light')} />
+        <span class="min-w-0">{entry.name}</span>
+      </h1>
       {entry.shortName && <p class="mt-1 whitespace-pre-line text-sm text-stone-500">略称: {entry.shortName}</p>}
     </header>
 

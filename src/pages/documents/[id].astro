@@ -5,6 +5,7 @@ import { loadCharactersAtBuild } from '../../lib/characters';
 import { loadDocumentsAtBuild } from '../../lib/documents-bundled';
 import { thumbnailByName } from '../../lib/thumbnail';
 import { withBase } from '../../lib/url';
+import { pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
   const [documents, characters] = await Promise.all([loadDocumentsAtBuild(), loadCharactersAtBuild()]);
@@ -33,7 +34,10 @@ import { archiveOfficialTitle } from '../../config/site';
         {entry.media.map((m) => <a href={q('media', m)}>{m}</a>)}
         {entry.tags.map((t) => <a href={q('tag', t)} class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800 no-underline">{t}</a>)}
       </p>
-      <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+      <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
+        <Fragment set:html={pageIcon('document')} />
+        <span class="min-w-0">{entry.name}</span>
+      </h1>
     </header>
 
     <dl class="card mb-8 grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">

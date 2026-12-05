@@ -7,6 +7,7 @@ import { dateLabel, hostOf, pickLink, thumbHtml } from '../../lib/music';
 import { loadAlbumsAtBuild, loadMusicCreatorsAtBuild, loadSongsAtBuild } from '../../lib/music-bundled';
 import { thumbnailByName } from '../../lib/thumbnail';
 import { withBase } from '../../lib/url';
+import { pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
   const [songs, albums, characters, units] = await Promise.all([loadSongsAtBuild(), loadAlbumsAtBuild(), loadCharactersAtBuild(), loadUnitsAtBuild()]);
@@ -50,7 +51,10 @@ import { archiveOfficialTitle } from '../../config/site';
           {entry.subSeries && !entry.seriesNames.includes(entry.subSeries) && <span>{entry.subSeries}</span>}
           {entry.date && <span>{dateLabel(entry.date)}</span>}
         </p>
-        <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+        <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
+          <Fragment set:html={pageIcon('music')} />
+          <span class="min-w-0">{entry.name}</span>
+        </h1>
         {entry.reading && <p class="mt-1 text-sm text-stone-500">{entry.reading}</p>}
       </div>
     </header>
