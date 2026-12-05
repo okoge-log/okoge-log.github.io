@@ -12,6 +12,8 @@ import { createListPage } from './list-page';
 
 /** ストーリー一覧カードと同じバッジ／ユニットチップ */
 const BADGE = 'inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700';
+/** メディア用の枠付き表示 (ストーリーカードと同じ。カテゴリ色は付けない) */
+const MEDIA_BADGE = 'inline-flex items-center rounded border border-stone-300 bg-white px-1.5 py-0.5 text-[10px] leading-none text-stone-700';
 const UNIT_CHIP =
   'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-stone-300 bg-white px-2 py-0.5 text-[10px] leading-none text-stone-600';
 
@@ -67,13 +69,12 @@ export async function initSeries(): Promise<void> {
   };
 
   const cardHtml = (s: PreparedSeries): string => {
-    // メディアはストーリーカードと同じプレーンテキスト (categoryStyle で紫に落ちないようにする)
-    const media = s.media.map((m) => `<span>${esc(m)}</span>`).join('');
+    const media = s.media.map((m) => `<span class="${MEDIA_BADGE}">${esc(m)}</span>`).join('');
     const catBadges = s.categories
       .map((c) => `<span class="${BADGE}" style="${esc(categoryStyle(c))}">${esc(c)}</span>`)
       .join('');
     const date = s.date ? `<span>${esc(formatDate(s.date))}</span>` : '';
-    const mediaRowBits = [media, date, catBadges ? `<span class="flex flex-wrap gap-1">${catBadges}</span>` : ''].filter(Boolean).join('');
+    const mediaRow = [media, date].filter(Boolean).join('');
     const text = stripLinks(s.text).replace(/\s+/g, ' ').trim();
     const unitBadges = s.units
       .slice(0, 6)
@@ -84,11 +85,12 @@ export async function initSeries(): Promise<void> {
       .join('');
     const unitMore = s.units.length > 6 ? `<span class="text-[11px] text-stone-500">+${s.units.length - 6}</span>` : '';
     const detailHref = withBase(`/series/${encodeURIComponent(s.id)}/`);
-    // 項目順: タイトル → メディア → あらすじ → キャラクター → ユニット → アーカイブリンク (文字スタイルはストーリーカードに合わせる)
+    // 項目順: タイトル → メディア(枠付き) → カテゴリ(改行) → あらすじ → キャラクター → ユニット → アーカイブ
     return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow">
   <a href="${esc(detailHref)}" class="block flex-1 p-4 no-underline">
     <span class="flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800"><span class="min-w-0">${esc(s.name)}</span></span>
-    ${mediaRowBits ? `<span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${mediaRowBits}</span>` : ''}
+    ${mediaRow ? `<span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${mediaRow}</span>` : ''}
+    ${catBadges ? `<span class="mt-1 flex flex-wrap gap-1">${catBadges}</span>` : ''}
     ${text ? `<span class="mt-2 line-clamp-4 block whitespace-pre-line text-xs leading-relaxed text-stone-600">${esc(text)}</span>` : ''}
     ${facesHtml(s.characters)}
     ${unitBadges ? `<span class="mt-2 flex min-w-0 flex-wrap items-center gap-1">${unitBadges}${unitMore}</span>` : ''}
