@@ -118,8 +118,8 @@ export interface QuoteEntry {
   /** 本文のプレーンテキスト冒頭 (検索専用・非表示) */
   searchText: string;
   /**
-   * 一覧カード・記事詳細用画像 (`/images/quotes/...` または絶対 URL)。
-   * 未設定時は本文の最初の静止画をデフォルトにする。一覧 16:9 / 詳細 11:4。仕様は `src/lib/quote-cover.ts`。
+   * 一覧サムネ・リンクカード用画像 (`/images/quotes/...` または絶対 URL)。
+   * 未設定時は本文の最初の静止画をデフォルトにする。記事詳細上部には表示しない。仕様は `src/lib/quote-cover.ts`。
    */
   cover?: string;
   /**

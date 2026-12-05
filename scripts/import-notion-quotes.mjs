@@ -11,7 +11,7 @@
  *   public/images/quotes/characters/ キャラクターアイコン
  *
  * カバー画像フィールド (quotes.json):
- *   cover   … 一覧カード (16:9)・記事詳細 (11:4 ≈2.75:1) の object-cover 用。Notion 列「カバー」、無ければ本文の最初の静止画。
+ *   cover   … 一覧サムネ・リンクカード (16:9 object-cover)。記事詳細上部には出さない。Notion 列「カバー」、無ければ本文の最初の静止画。
  *   ogImage … SNS 共有専用 (推奨 1200×630)。Notion 列「OGP画像」。未設定時は cover を流用。
  *   パスは /images/quotes/... または絶対 URL。プレビュー: /quotes/cover-preview/
  *

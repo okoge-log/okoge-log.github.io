@@ -462,8 +462,8 @@
 }
 
 /**
- * 語録詳細: タイトル〜カバーを1グループにする外枠 (控えめな stone 枠)。
- * カバーは枠内フルブリード。概要は内側の別枠 `.quote-detail-summary`。
+ * 語録詳細ヘッダー外枠 (控えめな stone 枠)。
+ * 概要は内側の別枠 `.quote-detail-summary`。cover 画像は詳細上部に出さない。
  */
 .quote-detail-hero {
   @apply overflow-hidden rounded-xl border border-stone-200 bg-white;
@@ -478,28 +478,6 @@
 /** 基本情報など、ヒーロー外の情報ブロック */
 .quote-detail-info {
   @apply rounded-xl border border-stone-200 bg-stone-100 p-4 sm:p-5;
-}
-
-/**
- * 語録詳細: ヒーロー内カバー帯 (キャプションなし)。
- * 記事内では 16:9 が高すぎるため 11:4 (≈2.75:1)。一覧・OGP は変更しない。
- */
-.nb-quote-cover {
-  @apply aspect-[11/4] w-full overflow-hidden border-t border-stone-200 bg-white;
-}
-.nb-quote-cover img {
-  @apply block h-full w-full object-cover;
-}
-
-/** cover-preview など旧クラス互換 (画像のみ枠) */
-.nb-quote-share-card {
-  @apply overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm;
-}
-.nb-quote-share-card-media {
-  @apply aspect-[11/4] w-full overflow-hidden bg-white;
-}
-.nb-quote-share-card-media img {
-  @apply block h-full w-full object-cover;
 }
 
 /**

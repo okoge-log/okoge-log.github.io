@@ -70,9 +70,8 @@ const firstAppearance = entry.firstAppearance
   : '';
 const quotesTitle = siteConfig.sections.quotes.title;
 const description = entry.summary || `${entry.title} - ${quotesTitle}`;
-// パスはサイト相対のまま解決し、表示・OGP 時だけ withBase する
-const coverSrc = coverPath(resolveQuoteCover(entry, rawBody)?.src) || '';
-const ogSrc = coverPath(resolveQuoteOgImage(entry, rawBody)?.src) || coverSrc;
+// cover は一覧・リンクカード／OGP 用。記事詳細上部には出さない
+const ogSrc = coverPath(resolveQuoteOgImage(entry, rawBody)?.src) || '';
 const charHref = (name: string) =>
   profileOf.has(name)
     ? withBase(`/characters/${encodeURIComponent(profileOf.get(name)!)}/`)
@@ -135,13 +134,6 @@ const hasBasics =
             )
           }
         </div>
-        {
-          coverSrc && (
-            <div class="nb-quote-cover">
-              <img src={coverSrc} alt="" width="1200" height="436" decoding="async" />
-            </div>
-          )
-        }
       </div>
     </header>
 
