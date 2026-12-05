@@ -1,4 +1,5 @@
 ---
+import CopyLinkButton from './CopyLinkButton.astro';
 import { normalizeXPostUrl } from '../lib/x-post';
 
 interface Props {
@@ -20,10 +21,11 @@ const statusUrl = normalizeXPostUrl(url);
           <a href={statusUrl}></a>
         </blockquote>
       </div>
-      <p class="mt-2 text-sm">
+      <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <a href={statusUrl} target="_blank" rel="noopener noreferrer" class="font-medium">
           この投稿を X で開く<span aria-hidden="true"> ↗</span>
         </a>
+        <CopyLinkButton url={statusUrl} name="Xの投稿" />
       </p>
       <script is:inline async src="https://platform.x.com/widgets.js" charset="utf-8"></script>
     </section>

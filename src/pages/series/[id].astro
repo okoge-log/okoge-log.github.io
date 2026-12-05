@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CopyLinkButton from '../../components/CopyLinkButton.astro';
 import StoryList from '../../components/StoryList.astro';
 import CostumeList from '../../components/CostumeList.astro';
 import CardList from '../../components/CardList.astro';
@@ -142,9 +143,10 @@ import { archiveOfficialTitle } from '../../config/site';
           <h2 id="links-heading" class="mb-2 text-lg font-bold text-stone-900">外部リンク</h2>
           <ul class="card divide-y divide-stone-200">
             {external.map((l) => (
-              <li class="px-4 py-2.5 text-sm">
+              <li class="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5 text-sm">
                 <a href={l.url} target="_blank" rel="noopener noreferrer" class="font-medium">{LABEL[l.kind]}<span aria-hidden="true"> ↗</span></a>
-                <span class="ml-2 text-xs text-stone-500">{storyDetailLinkHostLine(l.kind, l.url)}</span>
+                <span class="text-xs text-stone-500">{storyDetailLinkHostLine(l.kind, l.url)}</span>
+                <CopyLinkButton url={l.url} name={LABEL[l.kind]} />
               </li>
             ))}
           </ul>
