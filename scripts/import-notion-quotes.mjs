@@ -771,8 +771,11 @@ class Converter {
             return '';
           }
         })();
-        const urlLine = caption ? `${caption} / ${url}` : host || url;
-        return `<a class="nb-card" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${coverHtml}<span class="nb-card-title">${escapeHtml(title)}</span>${desc ? `<span class="nb-card-desc">${escapeHtml(desc)}</span>` : ''}<span class="nb-card-url">${escapeHtml(urlLine)}</span></a>`;
+        // キャプションは URL 行に混ぜず分離。enhanceQuoteBody が data-caption / .nb-card-caption を .nb-ext-card 下へ出す。
+        const urlLine = host || url;
+        const dataCap = caption ? ` data-caption="${escapeHtml(caption)}"` : '';
+        const capHtml = caption ? `<span class="nb-card-caption">${escapeHtml(caption)}</span>` : '';
+        return `<a class="nb-card" href="${escapeHtml(href)}"${dataCap} target="_blank" rel="noopener noreferrer">${coverHtml}<span class="nb-card-title">${escapeHtml(title)}</span>${desc ? `<span class="nb-card-desc">${escapeHtml(desc)}</span>` : ''}<span class="nb-card-url">${escapeHtml(urlLine)}</span>${capHtml}</a>`;
       }
       case 'embed': {
         const url = plainText(b.properties?.source) || b.format?.display_source || '';

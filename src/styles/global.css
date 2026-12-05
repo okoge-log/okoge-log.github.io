@@ -442,8 +442,13 @@
 }
 .nb-archive-card + .nb-archive-card,
 .nb-archive-card + .nb-ext-card,
+.nb-archive-card + .nb-ext-card-figure,
 .nb-ext-card + .nb-archive-card,
-.nb-ext-card + .nb-ext-card {
+.nb-ext-card + .nb-ext-card,
+.nb-ext-card + .nb-ext-card-figure,
+.nb-ext-card-figure + .nb-archive-card,
+.nb-ext-card-figure + .nb-ext-card,
+.nb-ext-card-figure + .nb-ext-card-figure {
   @apply mt-3;
 }
 .nb-archive-card-media {
@@ -502,6 +507,22 @@
 }
 .nb-ext-card-x .nb-ext-card-kicker {
   @apply text-stone-600;
+}
+/** キャプション付き外部カード（Notion bookmark の caption 相当）。カード下に控えめ表示 */
+.nb-ext-card-figure {
+  @apply m-0;
+}
+.nb-ext-card-figure > .nb-ext-card {
+  @apply m-0;
+}
+.nb-ext-card-caption {
+  @apply mt-1.5 px-0.5 text-left text-[11px] leading-relaxed text-stone-500 sm:text-xs;
+}
+.quote-body .nb-ext-card-figure {
+  @apply my-0;
+}
+.quote-body .nb-ext-card-caption {
+  @apply mt-1.5 text-left text-[11px] leading-relaxed text-stone-500;
 }
 
 /**

@@ -6,6 +6,7 @@ import {
   externalHostLabel,
   externalLinkCardHtml,
   parseArchivePath,
+  splitLegacyExtUrlLabel,
 } from '../src/lib/quote-body.ts';
 
 describe('parseArchivePath', () => {
@@ -83,6 +84,55 @@ describe('externalLinkCardHtml', () => {
     assert.match(html, /nb-ext-card-title">見出し</);
     assert.match(html, /外部リンク · example\.com/);
     assert.match(html, /nb-ext-card-body[\s\S]*nb-ext-card-media/);
+    assert.doesNotMatch(html, /nb-ext-card-figure/);
     assert.equal(externalHostLabel('https://www.example.com/a'), 'example.com');
+  });
+
+  it('キャプション付きは figure ラップと data-caption を出す', () => {
+    const html = externalLinkCardHtml({
+      href: 'https://example.com/a',
+      title: '見出し',
+      urlLabel: 'example.com',
+      caption: '出典メモ',
+    });
+    assert.match(html, /nb-ext-card-figure/);
+    assert.match(html, /data-caption="出典メモ"/);
+    assert.match(html, /nb-ext-card-caption">出典メモ</);
+    assert.match(html, /nb-ext-card-url">example\.com</);
+  });
+});
+
+describe('splitLegacyExtUrlLabel', () => {
+  it('旧「キャプション / URL」行を分離する', () => {
+    const href = 'https://example.com/path';
+    assert.deepEqual(splitLegacyExtUrlLabel('出典A / https://example.com/path', href), {
+      urlLabel: 'example.com',
+      caption: '出典A',
+    });
+  });
+});
+
+describe('enhanceQuoteBody captions', () => {
+  it('nb-card の data-caption / nb-card-caption を保持する', () => {
+    const html = `<a class="nb-card" href="https://example.com/x" data-caption="補足A" target="_blank" rel="noopener noreferrer"><span class="nb-card-title">外部</span><span class="nb-card-url">example.com</span><span class="nb-card-caption">補足A</span></a>`;
+    const out = enhanceQuoteBody(html);
+    assert.match(out, /nb-ext-card-figure/);
+    assert.match(out, /data-caption="補足A"/);
+    assert.match(out, /nb-ext-card-caption">補足A</);
+    assert.match(out, /nb-ext-card-url">example\.com</);
+  });
+
+  it('旧 URL 行混在キャプションを分離する', () => {
+    const html = `<a class="nb-card" href="https://example.com/x" target="_blank" rel="noopener noreferrer"><span class="nb-card-title">外部</span><span class="nb-card-url">雑誌タイトル / https://example.com/x</span></a>`;
+    const out = enhanceQuoteBody(html);
+    assert.match(out, /nb-ext-card-caption">雑誌タイトル</);
+    assert.match(out, /nb-ext-card-url">example\.com</);
+  });
+
+  it('bare nb-ext-card の data-caption を figure 化する', () => {
+    const html = `<a class="nb-ext-card" href="https://example.com/y" data-caption="手書き補足" target="_blank" rel="noopener noreferrer"><span class="nb-ext-card-body"><span class="nb-ext-card-kicker">外部リンク · example.com</span><span class="nb-ext-card-title">Y</span><span class="nb-ext-card-url">example.com</span></span></a>`;
+    const out = enhanceQuoteBody(html);
+    assert.match(out, /nb-ext-card-figure/);
+    assert.match(out, /nb-ext-card-caption">手書き補足</);
   });
 });
