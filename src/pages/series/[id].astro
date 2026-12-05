@@ -36,7 +36,7 @@ export async function getStaticPaths() {
   for (const c of costumes) for (const id of c.seriesIds) costumesBySeries.set(id, [...(costumesBySeries.get(id) ?? []), c]);
   const storyById = new Map(stories.map((s) => [s.id, s]));
   const seriesById = new Map(series.map((s) => [s.id, s]));
-  const unitColor = Object.fromEntries(units.map((u) => [u.name, u.color]));
+  const unitByName = Object.fromEntries(units.map((u) => [u.name, u]));
   return series.map((entry) => ({
     params: { id: entry.id },
     props: {
@@ -46,12 +46,16 @@ export async function getStaticPaths() {
       costumes: costumesBySeries.get(entry.id) ?? [],
       cards: cardsBySeries.get(entry.id) ?? [],
       manga: mangaBySeries.get(entry.id) ?? [],
-      unitColor,
+      unitByName,
     },
   }));
 }
 
-const { entry, storyById, seriesById, costumes, cards, manga, unitColor } = Astro.props;
+const { entry, storyById, seriesById, costumes, cards, manga, unitByName } = Astro.props;
+const unitHref = (name: string) => {
+  const unit = unitByName[name];
+  return unit ? withBase(`/units/${encodeURIComponent(unit.id)}/`) : withBase(`/series/?unit=${encodeURIComponent(name)}`);
+};
 const stories = entry.storyIds
   .map((id) => storyById.get(id))
   .filter((s) => !!s)
@@ -116,7 +120,10 @@ import { archiveOfficialTitle } from '../../config/site';
               <dt class="mb-1 text-xs font-medium text-stone-500">ユニット</dt>
               <dd class="flex flex-wrap gap-1.5">
                 {entry.units.map((u) => (
-                  <span class={`inline-flex items-center rounded-full border px-3 py-1 text-xs ${categoryClass(unitColor[u])}`}>{u}</span>
+                  <a href={unitHref(u)} class="chip no-underline">
+                    <span class={`mr-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full border ${categoryClass(unitByName[u]?.color)}`} aria-hidden="true" />
+                    {u}
+                  </a>
                 ))}
               </dd>
             </div>

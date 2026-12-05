@@ -16,6 +16,9 @@ import { $, collator, esc, progressiveOptions } from './list-ui';
 import { createListPage } from './list-page';
 
 const BADGE = 'inline-flex shrink-0 items-center whitespace-nowrap rounded border-0 px-1.5 py-0.5 text-[11px] leading-none';
+/** ストーリー/漫画詳細 (EntryRelationFields) と同じ: 白チップ + Notion 色ドット */
+const UNIT_CHIP =
+  'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-stone-300 bg-white px-2 py-0.5 text-[10px] leading-none text-stone-600';
 const TITLE_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="mt-0.5 h-4 w-4 shrink-0 text-stone-500" aria-hidden="true"><path d="M5 2.75A.75.75 0 0 1 5.75 2h6.19a.75.75 0 0 1 .53.22l2.31 2.31a.75.75 0 0 1 .22.53V17.25a.75.75 0 0 1-.75.75H5.75a.75.75 0 0 1-.75-.75V2.75Zm7 .75v1.69c0 .192.168.1.4.56h1.69L12 3.5Z"/></svg>`;
 
 export async function initSeries(): Promise<void> {
@@ -76,7 +79,10 @@ export async function initSeries(): Promise<void> {
       .join('');
     const unitBadges = s.units
       .slice(0, 4)
-      .map((u) => `<span class="${BADGE} border ${categoryClass(unitColor.get(u))}">${esc(u)}</span>`)
+      .map(
+        (u) =>
+          `<span class="${UNIT_CHIP}"><span aria-hidden="true" class="mr-1 inline-block h-2.5 w-2.5 shrink-0 rounded-full border ${categoryClass(unitColor.get(u))}"></span>${esc(u)}</span>`,
+      )
       .join('');
     const unitMore = s.units.length > 4 ? `<span class="text-[11px] text-stone-500">+${s.units.length - 4}</span>` : '';
     const date = formatSeriesGalleryDate(s.date);
