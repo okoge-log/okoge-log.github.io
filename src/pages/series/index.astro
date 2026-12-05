@@ -34,11 +34,11 @@ import { archiveOfficialTitle, siteConfig } from '../../config/site';
         id="r-filter-toggle"
         type="button"
         class="btn-outline !px-3 !py-1.5 text-xs"
-        aria-expanded="false"
+        aria-expanded="true"
         aria-controls="r-filter-body"
       >
-        <span id="r-filter-toggle-label">絞り込みを開く</span>
-        <span id="r-filter-toggle-mark" aria-hidden="true">&#9660;</span>
+        <span id="r-filter-toggle-label">絞り込みを閉じる</span>
+        <span id="r-filter-toggle-mark" aria-hidden="true">&#9650;</span>
       </button>
       <p id="r-count" class="min-w-0 flex-auto whitespace-nowrap text-xs text-stone-600 sm:flex-none" role="status" aria-live="polite">読み込み中…</p>
       <button id="r-reset" type="button" class="btn-outline !px-3 !py-1.5 text-xs" aria-label="検索条件をリセット">
@@ -52,7 +52,7 @@ import { archiveOfficialTitle, siteConfig } from '../../config/site';
     </div>
     <div id="r-banner" class="hidden flex-wrap gap-1.5 px-3 pb-2" aria-label="適用中の条件"></div>
 
-    <div id="r-filter-body" hidden class="max-h-[min(45vh,26rem)] space-y-4 overflow-y-auto overscroll-contain border-t border-stone-200 p-3">
+    <div id="r-filter-body" class="max-h-[min(45vh,26rem)] space-y-4 overflow-y-auto overscroll-contain border-t border-stone-200 p-3">
       <!-- 並び: キーワード直下 → キャラクター → ユニット → … → カテゴリ -->
       <div>
         <p class="mb-1 text-xs font-medium text-stone-600">キャラクター(複数選択可・選択したキャラが全員登場するもの)</p>
@@ -116,6 +116,6 @@ import { archiveOfficialTitle, siteConfig } from '../../config/site';
 <script>
   import { initFilterPanel } from '../../scripts/filter-panel';
   import { initSeries } from '../../scripts/series';
-  initFilterPanel({ defaultOpen: false, idPrefix: 'r' });
+  initFilterPanel({ defaultOpen: true, idPrefix: 'r' });
   initSeries();
 </script>

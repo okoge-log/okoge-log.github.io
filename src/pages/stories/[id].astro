@@ -169,6 +169,15 @@ import { archiveOfficialTitle } from '../../config/site';
     }
 
     {
+      related.length > 0 && (
+        <section class="mb-8" aria-labelledby="rel-heading">
+          <h2 id="rel-heading" class="mb-2 text-lg font-bold text-stone-900">関連ストーリー</h2>
+          <StoryList stories={related as any} />
+        </section>
+      )
+    }
+
+    {
       siblings.length > 0 && (
         <section class="mb-8" aria-labelledby="sib-heading">
           <h2 id="sib-heading" class="mb-2 text-lg font-bold text-stone-900">同じシリーズのストーリー <span class="text-sm font-normal text-stone-500">({siblings.length}件)</span></h2>
@@ -176,15 +185,6 @@ import { archiveOfficialTitle } from '../../config/site';
           {siblings.length > 30 && entrySeries[0] && (
             <p class="mt-2 text-sm"><a href={withBase(`/stories/?type=story&series=${entrySeries[0].id}`)}>すべて見る({siblings.length}件) &rarr;</a></p>
           )}
-        </section>
-      )
-    }
-
-    {
-      related.length > 0 && (
-        <section class="mb-8" aria-labelledby="rel-heading">
-          <h2 id="rel-heading" class="mb-2 text-lg font-bold text-stone-900">関連ストーリー</h2>
-          <StoryList stories={related as any} />
         </section>
       )
     }

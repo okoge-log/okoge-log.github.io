@@ -93,10 +93,14 @@ test('公式リンクは emerald ではなくサイト chrome の stone 無彩�
   assert.doesNotMatch(html, /emerald/);
 });
 
-test('非公式 (wikiwiki) は「非公式」の文字で示す', () => {
+test('非公式 (wikiwiki) は「非公式」の文字で示し、警告色ではなく淡い stone', () => {
   const html = renderViewLinks(story({ otherUrl: 'https://wikiwiki.jp/imas-sidem/story' }), '/stories/x/');
   assert.match(html, /data-origin="unofficial"/);
   assert.match(html, />非公式</);
+  assert.match(html, /border-stone-200/);
+  assert.match(html, /text-stone-500/);
+  assert.match(html, /bg-stone-400/);
+  assert.doesNotMatch(html, /amber|orange|yellow|slate-/);
 });
 
 test('判定不能 (YouTube) は「公式か不明」', () => {

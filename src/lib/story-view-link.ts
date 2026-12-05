@@ -183,8 +183,9 @@ const ORIGIN_VIEW: Record<LinkOrigin, { badge: string; hint: string; box: string
   unofficial: {
     badge: '非公式',
     hint: '第三者が運営する非公式のページ',
-    box: 'border-slate-300 bg-slate-50 text-slate-700 hover:border-slate-400',
-    badgeBox: 'bg-slate-500 text-white',
+    // 警告色 (amber 等) は使わず、公式リンクと同系の stone を一段淡くして区別する
+    box: 'border-stone-200 bg-stone-50 text-stone-500 hover:border-stone-300',
+    badgeBox: 'bg-stone-400 text-white',
     icon: '<path d="M12 3.2 1.8 20.8h20.4L12 3.2Zm-1 6.6h2v5.4h-2V9.8Zm0 6.8h2v2h-2v-2Z"/>',
   },
   unknown: {

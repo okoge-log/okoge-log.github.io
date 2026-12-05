@@ -49,11 +49,11 @@ const mangaOnly = onlyBadge(onlyLabel('manga'));
         id="s-filter-toggle"
         type="button"
         class="btn-outline !px-3 !py-1.5 text-xs"
-        aria-expanded="false"
+        aria-expanded="true"
         aria-controls="s-filter-body"
       >
-        <span id="s-filter-toggle-label">絞り込みを開く</span>
-        <span id="s-filter-toggle-mark" aria-hidden="true">&#9660;</span>
+        <span id="s-filter-toggle-label">絞り込みを閉じる</span>
+        <span id="s-filter-toggle-mark" aria-hidden="true">&#9650;</span>
       </button>
       <p id="s-count" class="min-w-0 flex-auto whitespace-nowrap text-xs text-stone-600 sm:flex-none" role="status" aria-live="polite">読み込み中…</p>
       <button id="s-reset" type="button" class="btn-outline !px-3 !py-1.5 text-xs" aria-label="検索条件をリセット"><span><span class="hidden sm:inline">検索条件を</span>リセット</span></button>
@@ -61,7 +61,7 @@ const mangaOnly = onlyBadge(onlyLabel('manga'));
     </div>
     <div id="s-banner" class="hidden flex-wrap gap-1.5 px-3 pb-2" aria-label="適用中の条件"></div>
 
-    <div id="s-filter-body" hidden class="max-h-[min(45vh,26rem)] space-y-4 overflow-y-auto overscroll-contain border-t border-stone-200 p-3">
+    <div id="s-filter-body" class="max-h-[min(45vh,26rem)] space-y-4 overflow-y-auto overscroll-contain border-t border-stone-200 p-3">
       <p class="text-[11px] leading-relaxed text-stone-500">
 <Fragment set:html={storyOnly.replace('ml-1.5 ', '')} />・<Fragment set:html={mangaOnly.replace('ml-1.5 ', '')} /> の条件を指定すると、その種別だけに絞り込まれます。種別で「{ENTRY_KIND_LABEL.story}」「{ENTRY_KIND_LABEL.manga}」を選ぶと、もう一方の種別にしか無い条件は使えなくなります(指定していた値は解除)。
       </p>
@@ -222,6 +222,6 @@ const mangaOnly = onlyBadge(onlyLabel('manga'));
 <script>
   import { initFilterPanel } from '../../scripts/filter-panel';
   import { initStories } from '../../scripts/stories';
-  initFilterPanel({ defaultOpen: false });
+  initFilterPanel({ defaultOpen: true });
   initStories();
 </script>

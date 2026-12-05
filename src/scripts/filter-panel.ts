@@ -4,7 +4,7 @@ import { registerOutsideClose } from './outside-close';
 /**
  * 固定表示 (sticky) の検索バーを、1 つのボタンで開閉する。キーワード入力と件数は閉じていても常に見える。
  * 共通ヘッダーの高さを CSS 変数に反映し、スクロール時に重ならないようにする。
- * 狭い画面 (スマホ) では結果が隠れないよう、最初は閉じておく。閉じても、開閉ボタン・適用中の条件の要約・件数は残る。
+ * 既定の開閉は呼び出し側の defaultOpen (未指定時は sm 以上で開く)。閉じても、開閉ボタン・適用中の条件の要約・件数は残る。
  * 検索バー全体 (開閉ボタン・キーワード・件数を含む) を枠とし、その外のクリック/タップや Esc でも閉じる (outside-close.ts)。
  */
 export function initFilterPanel(opts: { defaultOpen?: boolean; idPrefix?: string } = {}): void {
