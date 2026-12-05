@@ -12,7 +12,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "tina:dev": "tinacms dev -c \"astro dev\"",
-    "build:cf": "tinacms build && astro build",
+    "build:cf": "node scripts/tina-cf-build.mjs && astro build",
     "astro": "astro",
     "import:quotes": "node scripts/import-notion-quotes.mjs",
     "scaffold:quote": "node scripts/scaffold-quote-mdx.mjs",

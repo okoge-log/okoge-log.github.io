@@ -512,7 +512,7 @@ e は、ブラウザ(Tina の管理画面)が署名付き URL へ直接 PUT す�
 
 Cloudflare ダッシュボード → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** でこのリポジトリを選び、次を設定します。
 
-- **ビルドコマンド**: `npm run build:cf`(`tinacms build && astro build`)
+- **ビルドコマンド**: `npm run build:cf`(`scripts/tina-cf-build.mjs` → `astro build`。production は TinaCloud 照合、プレビュー枝は `--skip-cloud-checks`)
 - **ビルド出力ディレクトリ**: `dist`
 - **Node バージョン**: ビルドに Node 22 以上が必要なので、環境変数 `NODE_VERSION` で指定します。
 - **Settings → Variables and Secrets** に次の項目を登録します(ビルドと Functions の両方で使うため、Production(必要ならプレビューも)に登録)。値を書くのは Cloudflare の画面だけです。
