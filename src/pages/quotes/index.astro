@@ -119,9 +119,7 @@ const { title: quotesTitle, lead: quotesLead } = siteConfig.sections.quotes;
 
   <ProgressiveFooter prefix="q" />
 
-  <p class="mt-10 text-xs leading-relaxed text-stone-500" id="q-config" data-page-size={siteConfig.quotesPageSize}>
-    非公式の個人まとめです。本文中の画像・動画・ツイート等の権利は各権利者に帰属します。
-  </p>
+  <p id="q-config" hidden data-page-size={siteConfig.quotesPageSize}></p>
 </BaseLayout>
 
 <script>

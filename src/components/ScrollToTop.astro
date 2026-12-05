@@ -1,0 +1,40 @@
+---
+/**
+ * 記事詳細向けの「記事トップへ戻る」フローティングボタン。
+ * targetId の要素先頭へスムーズスクロールする。一定量スクロール後に表示。
+ */
+interface Props {
+  /** スクロール先の要素 id (先頭の # は付けない) */
+  targetId: string;
+  label?: string;
+}
+const { targetId, label = '記事トップへ' } = Astro.props;
+---
+
+<button
+  type="button"
+  class="quote-scroll-top"
+  data-scroll-top
+  data-target={targetId}
+  hidden
+  aria-controls={targetId}
+>
+  {label}
+</button>
+
+<script>
+  const SHOW_AT = 320;
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-scroll-top]')) {
+    const target = document.getElementById(btn.dataset.target ?? '');
+    if (!target) continue;
+    const sync = () => {
+      btn.hidden = window.scrollY <= SHOW_AT;
+    };
+    sync();
+    window.addEventListener('scroll', sync, { passive: true });
+    btn.addEventListener('click', () => {
+      const y = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 12);
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    });
+  }
+</script>

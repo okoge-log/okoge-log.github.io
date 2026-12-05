@@ -510,6 +510,25 @@ class Converter {
     return safeHref(url);
   }
 
+  /**
+   * サイト内の語録 / ストーリー / シリーズへのリンクを統一カードにする。
+   * 外部 URL や解釈できないパスなら null。
+   */
+  archiveCard(href, title, meta = '') {
+    const path = String(href || '')
+      .replace(/^[a-z]+:\/\/[^/]+/i, '')
+      .split(/[?#]/)[0];
+    const m = path.match(/(?:^|\/)(quotes|stories|series)\/([^/]+)\/?$/);
+    if (!m) return null;
+    const kind = m[1] === 'quotes' ? 'quote' : m[1] === 'stories' ? 'story' : 'series';
+    const label = kind === 'quote' ? 'パッション語録' : kind === 'story' ? 'ストーリー' : 'シリーズ';
+    const local = `/${m[1]}/${m[2]}/`;
+    const metaHtml = meta
+      ? `<span class="nb-archive-card-meta">${escapeHtml(String(meta).trim())}</span>`
+      : '';
+    return `<a class="nb-archive-card" href="${escapeHtml(local)}" data-kind="${kind}"><span class="nb-archive-card-kind">${label}</span><span class="nb-archive-card-title">${escapeHtml(title || m[2])}</span>${metaHtml}</a>`;
+  }
+
   rich(prop, { imagePath = null } = {}) {
     if (!Array.isArray(prop)) return '';
     let out = '';
@@ -692,6 +711,8 @@ class Converter {
         const desc = plainText(b.properties?.description).trim();
         const href = this.resolveHref(url);
         if (!href) return '';
+        const archive = this.archiveCard(href, title, desc || caption);
+        if (archive) return archive;
         return `<a class="nb-card" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="nb-card-title">${escapeHtml(title)}</span>${desc ? `<span class="nb-card-desc">${escapeHtml(desc)}</span>` : ''}<span class="nb-card-url">${escapeHtml(caption ? `${caption} / ${url}` : url)}</span></a>`;
       }
       case 'embed': {
@@ -737,9 +758,11 @@ class Converter {
       case 'collection_view_page':
       case 'page': {
         const id = normUuid(bid);
-        const title = escapeHtml(plainText(b.properties?.title) || '関連ページ');
+        const title = plainText(b.properties?.title) || '関連ページ';
         const href = this.rowRoutes.get(id) || `${this.origin}/${id.replace(/-/g, '')}`;
-        return `<p><a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a></p>`;
+        const archive = this.archiveCard(href, title);
+        if (archive) return archive;
+        return `<p><a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(title)}</a></p>`;
       }
       case 'table_of_contents':
         return '';
