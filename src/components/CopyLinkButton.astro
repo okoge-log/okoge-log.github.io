@@ -1,0 +1,55 @@
+---
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+interface Props {
+  /** クリップボードへコピーする絶対 URL */
+  url: string;
+  /** aria-label 用のリンク名 (例: 公式ページ) */
+  name?: string;
+}
+
+const { url, name = 'リンク' } = Astro.props;
+
+const iconSvg = (file: string): string =>
+  readFileSync(join(process.cwd(), 'public', 'icons', file), 'utf8').replace(
+    '<svg ',
+    '<svg class="h-3.5 w-3.5" width="14" height="14" aria-hidden="true" focusable="false" ',
+  );
+
+const copyIcon = iconSvg('copy.svg');
+const checkIcon = iconSvg('check.svg');
+---
+
+<span class="inline-flex items-center gap-1 align-middle">
+  <button
+    type="button"
+    class="copy-link-btn inline-flex h-7 w-7 shrink-0 select-none items-center justify-center rounded border border-transparent text-stone-500 [-webkit-touch-callout:none] transition hover:border-stone-300 hover:bg-stone-100 hover:text-stone-700 focus-visible:border-stone-400 focus-visible:text-stone-800 data-[copied=1]:border-stone-300 data-[copied=1]:bg-stone-100 data-[copied=1]:text-stone-700 data-[copied=fail]:border-stone-300 data-[copied=fail]:bg-stone-100 data-[copied=fail]:text-stone-700 sm:h-6 sm:w-6"
+    data-copy-link={url}
+    data-copy-name={name}
+    data-copied="0"
+    aria-label={`${name}のURLをコピー`}
+  >
+    <span data-copy-idle class="inline-flex" set:html={copyIcon} />
+    <span data-copy-done class="inline-flex" set:html={checkIcon} />
+  </button>
+  <span
+    data-copy-feedback
+    class="hidden text-[11px] font-medium leading-none text-stone-500"
+    aria-live="polite"
+  ></span>
+</span>
+
+<style>
+  /* 成功時だけチェック。失敗時はコピーアイコンのまま文言で伝える */
+  .copy-link-btn[data-copied='0'] [data-copy-done],
+  .copy-link-btn[data-copied='fail'] [data-copy-done],
+  .copy-link-btn[data-copied='1'] [data-copy-idle] {
+    display: none;
+  }
+</style>
+
+<script>
+  import { initCopyLinkButtons } from '../scripts/copy-link';
+  initCopyLinkButtons();
+</script>
