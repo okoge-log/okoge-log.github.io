@@ -83,6 +83,16 @@ test('アーカイブのストーリー: 公式バッジ + 別タブ + rel', () 
   assert.match(html, /href="https:\/\/asobistory\.asobistore\.jp\/episode\/entrance\/abc123\/1"/);
 });
 
+test('公式リンクは emerald ではなくサイト chrome の stone 無彩色', () => {
+  const html = renderViewLinks(story({ sourceId: 'abc123' }), '/stories/x/');
+  assert.match(html, /data-origin="official"/);
+  assert.match(html, /border-stone-300/);
+  assert.match(html, /bg-stone-50/);
+  assert.match(html, /text-stone-800/);
+  assert.match(html, /bg-stone-600/);
+  assert.doesNotMatch(html, /emerald/);
+});
+
 test('非公式 (wikiwiki) は「非公式」の文字で示す', () => {
   const html = renderViewLinks(story({ otherUrl: 'https://wikiwiki.jp/imas-sidem/story' }), '/stories/x/');
   assert.match(html, /data-origin="unofficial"/);

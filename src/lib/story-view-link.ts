@@ -141,8 +141,9 @@ const ORIGIN_VIEW: Record<LinkOrigin, { badge: string; hint: string; box: string
   official: {
     badge: '公式',
     hint: '公式のページ',
-    box: 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:border-emerald-500',
-    badgeBox: 'bg-emerald-700 text-white',
+    // 一覧で目立たないようサイト chrome と同じ stone の無彩色（emerald 等の彩度色は使わない）
+    box: 'border-stone-300 bg-stone-50 text-stone-800 hover:border-stone-500',
+    badgeBox: 'bg-stone-600 text-white',
     icon: '<path d="M12 2.5 4.5 5.6v5.7c0 4.6 3.1 8.6 7.5 10.2 4.4-1.6 7.5-5.6 7.5-10.2V5.6L12 2.5Zm-1.2 13.3-3.3-3.3 1.4-1.4 1.9 1.9 4.4-4.4 1.4 1.4-5.8 5.8Z"/>',
   },
   unofficial: {
@@ -192,5 +193,5 @@ const linkRow = (inner: string): string => `<div class="flex flex-wrap gap-x-2 g
 
 function viewLinkHtml(l: ViewLink): string {
   const v = ORIGIN_VIEW[l.origin];
-  return `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" data-origin="${l.origin}" title="${esc(`${v.hint}: ${l.host}`)}" class="inline-flex max-w-full items-center gap-1.5 rounded-md border px-1.5 py-1 text-[11px] leading-none no-underline transition ${v.box}"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" class="shrink-0">${v.icon}</svg><span class="rounded px-1 py-0.5 font-bold ${v.badgeBox}">${v.badge}</span><span class="truncate">${esc(l.label)}</span><span class="hidden truncate text-[10px] opacity-70 sm:inline">${esc(l.host)}</span><span aria-hidden="true">↗</span><span class="sr-only">(別タブで開きます)</span></a>`;
+  return `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" data-origin="${l.origin}" title="${esc(`${v.hint}: ${l.host}`)}" class="inline-flex max-w-full items-center gap-1.5 rounded-md border px-1.5 py-1 text-[11px] leading-none no-underline transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-stone-500 ${v.box}"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" class="shrink-0">${v.icon}</svg><span class="rounded px-1 py-0.5 font-bold ${v.badgeBox}">${v.badge}</span><span class="truncate">${esc(l.label)}</span><span class="hidden truncate text-[10px] opacity-70 sm:inline">${esc(l.host)}</span><span aria-hidden="true">↗</span><span class="sr-only">(別タブで開きます)</span></a>`;
 }
