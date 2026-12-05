@@ -6,7 +6,7 @@ import { categoryClass } from '../../lib/notion-colors';
 import { stripLinks } from '../../lib/rich-text';
 import { loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { withBase } from '../../lib/url';
-import { pageIcon } from '../../lib/entry-icon-view';
+import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
   const units = await loadUnitsAtBuild();
@@ -48,7 +48,7 @@ import { archiveOfficialTitle } from '../../config/site';
         )
       }
       {entry.reading && <p class="text-xs text-stone-500">{entry.reading}</p>}
-      <h1 class="mt-0.5 flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
+      <h1 class:list={["mt-0.5", DETAIL_TITLE_H1_CLASS]}>
         <Fragment set:html={pageIcon('unit')} />
         <span class={`mt-[0.45rem] inline-block h-3.5 w-3.5 shrink-0 rounded-full border sm:mt-[0.55rem] ${categoryClass(entry.color)}`} aria-hidden="true"></span>
         <span class="min-w-0">{entry.name}</span>

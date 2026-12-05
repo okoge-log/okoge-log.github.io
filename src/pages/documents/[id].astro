@@ -5,7 +5,7 @@ import { loadCharactersAtBuild } from '../../lib/characters';
 import { loadDocumentsAtBuild } from '../../lib/documents-bundled';
 import { thumbnailByName } from '../../lib/thumbnail';
 import { withBase } from '../../lib/url';
-import { pageIcon } from '../../lib/entry-icon-view';
+import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
   const [documents, characters] = await Promise.all([loadDocumentsAtBuild(), loadCharactersAtBuild()]);
@@ -34,7 +34,7 @@ import { archiveOfficialTitle } from '../../config/site';
         {entry.media.map((m) => <a href={q('media', m)}>{m}</a>)}
         {entry.tags.map((t) => <a href={q('tag', t)} class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800 no-underline">{t}</a>)}
       </p>
-      <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
+      <h1 class={DETAIL_TITLE_H1_CLASS}>
         <Fragment set:html={pageIcon('document')} />
         <span class="min-w-0">{entry.name}</span>
       </h1>
