@@ -462,21 +462,10 @@
 }
 
 /**
- * 語録詳細ヘッダー外枠 (控えめな stone 枠)。
- * 概要は内側の別枠 `.quote-detail-summary`。cover 画像は詳細上部に出さない。
+ * 語録詳細メタグループ (タイトル・概要・基本情報を1枠)。
+ * cover 画像は詳細上部に出さない。本文との区切り見出しは付けない。
  */
-.quote-detail-hero {
-  @apply overflow-hidden rounded-xl border border-stone-200 bg-white;
-}
-.quote-detail-hero-head {
-  @apply bg-stone-100 p-4 sm:p-5;
-}
-.quote-detail-summary {
-  @apply mt-4 rounded-lg border border-stone-200 bg-white p-3 sm:p-4;
-}
-
-/** 基本情報など、ヒーロー外の情報ブロック */
-.quote-detail-info {
+.quote-detail-meta {
   @apply rounded-xl border border-stone-200 bg-stone-100 p-4 sm:p-5;
 }
 
