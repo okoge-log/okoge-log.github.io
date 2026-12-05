@@ -2,11 +2,18 @@ import { siteConfig } from '../config/site';
 import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
 import { MEDIA_ORDER, type PreparedSeries, formatDate, loadSeriesClient, loadStoryMeta, prepareSeries } from '../lib/stories';
 import { categoryDot, categoryStyle } from '../lib/category-color';
+import { categoryClass } from '../lib/notion-colors';
+import { renderSeriesViewLinks } from '../lib/story-view-link';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { stripLinks } from '../lib/rich-text';
 import { $, collator, esc, progressiveOptions } from './list-ui';
 import { createListPage } from './list-page';
+
+/** ストーリー一覧カードと同じバッジ／ユニットチップ */
+const BADGE = 'inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700';
+const UNIT_CHIP =
+  'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-stone-300 bg-white px-2 py-0.5 text-[10px] leading-none text-stone-600';
 
 export async function initSeries(): Promise<void> {
   const [{ series: entries, error: rErr }, { characters, error: cErr }, { units }] = await Promise.all([
@@ -22,6 +29,7 @@ export async function initSeries(): Promise<void> {
   }
   const series = prepareSeries(entries);
   const meta = loadStoryMeta();
+  const unitColor = new Map(units.map((u) => [u.name, u.color]));
 
   const flat = (get: (s: PreparedSeries) => string[]) => new Set(series.flatMap(get));
   const mediaSet = flat((s) => s.media);
@@ -44,29 +52,48 @@ export async function initSeries(): Promise<void> {
   const byDate = (dir: 1 | -1) => (a: PreparedSeries, b: PreparedSeries) =>
     dir * (a.date || '9999').localeCompare(b.date || '9999') || dir * (a.order - b.order);
 
-  const cardHtml = (s: PreparedSeries): string => {
-    const faces = s.characters
+  const facesHtml = (names: string[]): string => {
+    const faces = names
       .slice(0, 8)
       .map((n) => {
         const src = thumbnailByName(n);
         return src
           ? `<img src="${esc(src)}" alt="${esc(n)}" title="${esc(n)}" width="28" height="28" loading="lazy" decoding="async" class="h-7 w-7 rounded-full border-2 border-white bg-stone-100 object-cover" />`
-          : '';
+          : `<span class="inline-flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-white bg-stone-200 px-1 text-[10px]" title="${esc(n)}">${esc(n.slice(0, 1))}</span>`;
       })
       .join('');
-    const more = s.characters.length > 8 ? `<span class="pl-2 text-[11px] text-stone-500">+${s.characters.length - 8}</span>` : '';
-    const text = stripLinks(s.text).replace(/\s+/g, ' ');
-    const badges = [...s.media, ...s.categories]
-      .map((c) => `<span class="inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700" style="${esc(categoryStyle(c))}">${esc(c)}</span>`)
+    const more = names.length > 8 ? `<span class="pl-2 text-[11px] text-stone-500">+${names.length - 8}</span>` : '';
+    return faces ? `<span class="mt-3 flex items-center -space-x-1.5">${faces}${more}</span>` : '';
+  };
+
+  const cardHtml = (s: PreparedSeries): string => {
+    // メディアはストーリーカードと同じプレーンテキスト (categoryStyle で紫に落ちないようにする)
+    const media = s.media.map((m) => `<span>${esc(m)}</span>`).join('');
+    const catBadges = s.categories
+      .map((c) => `<span class="${BADGE}" style="${esc(categoryStyle(c))}">${esc(c)}</span>`)
       .join('');
-    return `<li>
-  <a href="${esc(withBase(`/series/${encodeURIComponent(s.id)}/`))}" class="card group block h-full p-4 no-underline transition hover:border-accent-300 hover:shadow">
-    <span class="flex items-center justify-between gap-2 text-[11px] text-stone-500"><span>${esc(s.date ? formatDate(s.date) : '日付不明')}</span><span>ストーリー ${s.storyCount} 件</span></span>
-    <span class="mt-1 block font-bold leading-snug text-stone-900 group-hover:text-accent-800">${esc(s.name)}</span>
-    <span class="mt-1.5 flex flex-wrap gap-1">${badges}</span>
-    ${text ? `<span class="mt-2 line-clamp-2 block text-xs leading-relaxed text-stone-600">${esc(text)}</span>` : ''}
-    ${faces ? `<span class="mt-3 flex items-center -space-x-1.5">${faces}${more}</span>` : ''}
+    const date = s.date ? `<span>${esc(formatDate(s.date))}</span>` : '';
+    const mediaRowBits = [media, date, catBadges ? `<span class="flex flex-wrap gap-1">${catBadges}</span>` : ''].filter(Boolean).join('');
+    const text = stripLinks(s.text).replace(/\s+/g, ' ').trim();
+    const unitBadges = s.units
+      .slice(0, 6)
+      .map(
+        (u) =>
+          `<span class="${UNIT_CHIP}"><span aria-hidden="true" class="mr-1 inline-block h-2.5 w-2.5 shrink-0 rounded-full border ${categoryClass(unitColor.get(u))}"></span>${esc(u)}</span>`,
+      )
+      .join('');
+    const unitMore = s.units.length > 6 ? `<span class="text-[11px] text-stone-500">+${s.units.length - 6}</span>` : '';
+    const detailHref = withBase(`/series/${encodeURIComponent(s.id)}/`);
+    // 項目順: タイトル → メディア → あらすじ → キャラクター → ユニット → アーカイブリンク (文字スタイルはストーリーカードに合わせる)
+    return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow">
+  <a href="${esc(detailHref)}" class="block flex-1 p-4 no-underline">
+    <span class="flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800"><span class="min-w-0">${esc(s.name)}</span></span>
+    ${mediaRowBits ? `<span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${mediaRowBits}</span>` : ''}
+    ${text ? `<span class="mt-2 line-clamp-4 block whitespace-pre-line text-xs leading-relaxed text-stone-600">${esc(text)}</span>` : ''}
+    ${facesHtml(s.characters)}
+    ${unitBadges ? `<span class="mt-2 flex min-w-0 flex-wrap items-center gap-1">${unitBadges}${unitMore}</span>` : ''}
   </a>
+  ${renderSeriesViewLinks(s, detailHref)}
 </li>`;
   };
 

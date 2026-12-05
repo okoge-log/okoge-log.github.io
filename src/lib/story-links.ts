@@ -68,3 +68,22 @@ export function buildStoryLinks(s: StoryLinkSource, wikiUrl = ''): StoryLink[] {
   return links;
 }
 
+/** シリーズの外部リンク。アーカイブURLは公式扱い (kind=official)。その他 → Wiki の順。portalId は対象外 */
+export function buildSeriesLinks(s: { archiveUrl?: string; otherUrl?: string; wikiUrl?: string }): StoryLink[] {
+  const links: StoryLink[] = [];
+  const add = (kind: StoryLinkKind, raw: string | undefined) => {
+    const url = (raw ?? '').trim();
+    if (url && /^https?:\/\//i.test(url) && !links.some((l) => l.url === url)) links.push({ kind, url });
+  };
+  add('official', s.archiveUrl);
+  add('other', s.otherUrl);
+  add('wiki', s.wikiUrl);
+  return links;
+}
+
+/** 衣装・カードなど Wiki URL だけのエントリ用 */
+export function buildWikiOnlyLinks(wikiUrl: string | undefined): StoryLink[] {
+  const url = (wikiUrl ?? '').trim();
+  return url && /^https?:\/\//i.test(url) ? [{ kind: 'wiki', url }] : [];
+}
+

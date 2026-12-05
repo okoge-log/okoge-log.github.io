@@ -188,6 +188,8 @@ export async function initStories(): Promise<void> {
       .join('');
     const ep = s.isEpisode ? '<span class="rounded bg-accent-50 px-1.5 py-0.5 text-[10px] text-accent-800">個別エピソード</span>' : '';
     const media = s.media ? `<span>${esc(s.media)}</span>` : '';
+    const date = s.date ? `<span>${esc(formatDate(s.date))}</span>` : '';
+    const mediaRow = [media, date, ep].filter(Boolean).join('');
     const synopsis = cardSynopsis(stripLinks(s.synopsis));
     const related = relatedLabel(s.relatedIds.map((id) => storyById.get(id)?.name ?? ''));
     const detailHref = withBase(`/stories/${encodeURIComponent(s.id)}/`);
@@ -195,14 +197,15 @@ export async function initStories(): Promise<void> {
     const xPostRow = xPostUrl
       ? `<div class="border-t border-stone-100 px-4 py-2 text-[11px]"><a href="${esc(xPostUrl)}" target="_blank" rel="noopener noreferrer" class="font-medium text-stone-700">X の公式告知<span aria-hidden="true"> ↗</span><span class="sr-only">(別タブで開きます)</span></a></div>`
       : '';
+    // 項目順: タイトル → メディア → あらすじ → キャラクター → アーカイブリンク → Xリンク (日付は設定時のみメディア行に表示)
     return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow" data-kind="story">
   <a href="${esc(detailHref)}" data-story-open data-story-name="${esc(s.name)}" class="block flex-1 p-4 no-underline">
-    <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${KIND_SR.story}<span>${esc(s.date ? formatDate(s.date) : '日付不明')}</span>${media}${ep}</span>
-    <span class="mt-1 flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800">${storyIcon(s.categories, TITLE_ICON)}<span class="min-w-0">${esc(s.name)}${s.episodeNo !== null && s.isEpisode ? `<span class="ml-1 text-xs font-normal text-stone-500">第${s.episodeNo}話</span>` : ''}</span></span>
-    <span class="mt-1.5 flex flex-wrap gap-1">${cats}</span>
+    ${KIND_SR.story}
+    <span class="flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800">${storyIcon(s.categories, TITLE_ICON)}<span class="min-w-0">${esc(s.name)}${s.episodeNo !== null && s.isEpisode ? `<span class="ml-1 text-xs font-normal text-stone-500">第${s.episodeNo}話</span>` : ''}</span></span>
+    ${mediaRow || cats ? `<span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${mediaRow}${cats ? `<span class="flex flex-wrap gap-1">${cats}</span>` : ''}</span>` : ''}
     ${synopsis ? `<span class="mt-2 line-clamp-4 block whitespace-pre-line text-xs leading-relaxed text-stone-600">${esc(synopsis)}</span>` : ''}
-    ${related ? `<span class="mt-2 line-clamp-2 block text-[11px] leading-snug text-stone-500">${esc(related)}</span>` : ''}
     ${facesHtml(s.characters)}
+    ${related ? `<span class="mt-2 line-clamp-2 block text-[11px] leading-snug text-stone-500">${esc(related)}</span>` : ''}
     ${s.note.trim() ? '<span class="mt-2 block text-[10px] text-stone-400">解説＆備考あり</span>' : ''}
   </a>
   ${renderViewLinks(s, detailHref)}${xPostRow}
@@ -213,6 +216,8 @@ export async function initStories(): Promise<void> {
     const m = e.manga;
     const detailHref = withBase(`/manga/${encodeURIComponent(m.id)}/`);
     const media = m.media.map((x) => `<span>${esc(x)}</span>`).join('');
+    const date = m.date ? `<span>${esc(mangaDateLabel(m.date))}</span>` : '';
+    const mediaRow = [media, date].filter(Boolean).join('');
     const seriesLine = m.seriesIds.map(seriesName).filter(Boolean);
     const badges = [
       ...m.tags.map((t) => `<span class="${MANGA_TAG_BADGE}" title="漫画タグ">${esc(t)}</span>`),
@@ -220,18 +225,19 @@ export async function initStories(): Promise<void> {
     ].join('');
     const synopsis = cardSynopsis(m.text);
     const xLink = mangaXLinkView(m);
+    // 項目順: タイトル → メディア → あらすじ → キャラクター → アーカイブリンク → Xリンク
     return `<li class="card group flex h-full flex-col border-l-4 !border-l-manga-400 transition hover:border-accent-300 hover:shadow" data-kind="manga">
   <a href="${esc(detailHref)}" data-story-open data-story-name="${esc(m.name)}" class="block flex-1 p-4 no-underline">
-    <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${KIND_SR.manga}<span>${esc(m.date ? mangaDateLabel(m.date) : '日付不明')}</span>${media}</span>
-    <span class="mt-1 flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800">${mangaIcon(TITLE_ICON)}<span class="min-w-0">${esc(m.name)}</span></span>
+    ${KIND_SR.manga}
+    <span class="flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800">${mangaIcon(TITLE_ICON)}<span class="min-w-0">${esc(m.name)}</span></span>
+    ${mediaRow || badges ? `<span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${mediaRow}${badges ? `<span class="flex flex-wrap gap-1">${badges}</span>` : ''}</span>` : ''}
     ${seriesLine.length ? `<span class="mt-1 line-clamp-2 block text-[11px] leading-snug text-stone-500">シリーズ: ${esc(seriesLine.join('、'))}</span>` : ''}
-    ${badges ? `<span class="mt-1.5 flex flex-wrap gap-1">${badges}</span>` : ''}
     ${synopsis ? `<span class="mt-2 line-clamp-3 block whitespace-pre-line text-xs leading-relaxed text-stone-600">${esc(synopsis)}</span>` : ''}
-    ${m.authorNames.length ? `<span class="mt-2 block text-[11px] text-stone-600">漫画作者: ${esc(m.authorNames.join('、'))}</span>` : ''}
     ${facesHtml(e.characters)}
+    ${m.authorNames.length ? `<span class="mt-2 block text-[11px] text-stone-600">漫画作者: ${esc(m.authorNames.join('、'))}</span>` : ''}
     ${m.note.trim() ? '<span class="mt-2 block text-[10px] text-stone-400">備考あり</span>' : ''}
   </a>
-  ${renderMangaXLink(xLink.xUrl)}${xLink.showArchive ? renderArchiveLink(m.archiveUrl) : ''}
+  ${xLink.showArchive ? renderArchiveLink(m.archiveUrl) : ''}${renderMangaXLink(xLink.xUrl)}
 </li>`;
   };
 

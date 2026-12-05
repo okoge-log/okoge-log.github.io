@@ -1,15 +1,23 @@
 /**
- * ストーリーのカードに出す「閲覧URLリンク」の部品。選び方・公式判定・HTML 生成をここに集約する。
+ * アーカイブ各 DB のカードに出す「閲覧URLリンク」の部品。選び方・公式判定・HTML 生成をここに集約する。
  * 一覧 (クライアントで HTML 文字列を組み立てる) でも、Astro のページ (set:html) でも、同じ関数で使える。
  * 依存は story-links.ts のみ (Node のテストからも読み込める)。
  *
  * 公式かどうかの判定 (上ほど優先):
  *   1. Notion のデータにあるもの: 「公式ページURL」列のリンク (kind=official) は公式、非公式まとめ (kind=wiki) は非公式。
+ *      シリーズ／漫画の「アーカイブURL」列も公式 (buildSeriesLinks / renderArchiveLink)。
  *   2. URL のドメイン: LINK_POLICY.unofficialDomains に当たれば非公式、officialDomains に当たれば公式。
  *   3. どちらにも当たらない (YouTube など、運営者が分からないドメイン) は「判定不能」(公式か不明)。
  * 公式として扱うドメイン・非公式として扱うドメインは、下の LINK_POLICY だけを編集すればよい。
  */
-import { type StoryLink, type StoryLinkKind, type StoryLinkSource, buildStoryLinks } from './story-links.ts';
+import {
+  type StoryLink,
+  type StoryLinkKind,
+  type StoryLinkSource,
+  buildSeriesLinks,
+  buildStoryLinks,
+  buildWikiOnlyLinks,
+} from './story-links.ts';
 
 export const LINK_POLICY = {
   /** 公式として扱うドメイン (サブドメインも含む)。ここに無い公式サイトは Notion の「公式ページURL」列で公式になる */
@@ -22,14 +30,27 @@ export const LINK_POLICY = {
 
 export type LinkOrigin = 'official' | 'unofficial' | 'unknown';
 
-/** カードに出す優先順 (閲覧に直結するものが先頭)。非公式まとめ (wiki) は閲覧URLではないので出さない */
-const KIND_PRIORITY: StoryLinkKind[] = ['play', 'detail', 'official', 'magazine', 'other'];
+/** ストーリーカードに出す優先順 (閲覧に直結するものが先頭)。非公式まとめ (wiki) は閲覧URLではないので出さない */
+const STORY_KIND_PRIORITY: StoryLinkKind[] = ['play', 'detail', 'official', 'magazine', 'other'];
+/** シリーズカード: アーカイブ(公式) → その他 → Wiki */
+const SERIES_KIND_PRIORITY: StoryLinkKind[] = ['official', 'other', 'wiki'];
+/** 衣装・カード一覧: Wiki URL のみ */
+const WIKI_KIND_PRIORITY: StoryLinkKind[] = ['wiki'];
+
 const KIND_LABEL: Partial<Record<StoryLinkKind, string>> = {
   play: '最初から再生',
   detail: '詳細ページ',
   official: '公式ページ',
   magazine: '関連雑誌',
   other: 'その他ページ',
+  wiki: '非公式まとめ',
+};
+
+/** シリーズカードのラベル。アーカイブURLは ORIGIN_VIEW の公式バッジで出す (別種のアーカイブバッジは使わない) */
+const SERIES_KIND_LABEL: Partial<Record<StoryLinkKind, string>> = {
+  official: '公式ページ',
+  other: 'その他ページ',
+  wiki: '非公式まとめ',
 };
 
 const DETAIL_KIND_LABEL: Record<StoryLinkKind, string> = {
@@ -124,13 +145,26 @@ export interface ViewLink {
   origin: LinkOrigin;
 }
 
+export interface PickViewLinksOptions {
+  max?: number;
+  priority?: readonly StoryLinkKind[];
+  labels?: Partial<Record<StoryLinkKind, string>>;
+}
+
 /** カードに出すリンクを優先順に最大 maxLinks 件選ぶ。hidden は選ばれなかった件数 */
-export function pickViewLinks(links: readonly StoryLink[], max: number = LINK_POLICY.maxLinks): { shown: ViewLink[]; hidden: number } {
-  const candidates = KIND_PRIORITY.flatMap((kind) => links.filter((l) => l.kind === kind));
+export function pickViewLinks(
+  links: readonly StoryLink[],
+  maxOrOpts: number | PickViewLinksOptions = LINK_POLICY.maxLinks,
+): { shown: ViewLink[]; hidden: number } {
+  const opts: PickViewLinksOptions = typeof maxOrOpts === 'number' ? { max: maxOrOpts } : maxOrOpts;
+  const max = opts.max ?? LINK_POLICY.maxLinks;
+  const priority = opts.priority ?? STORY_KIND_PRIORITY;
+  const labels = opts.labels ?? KIND_LABEL;
+  const candidates = priority.flatMap((kind) => links.filter((l) => l.kind === kind));
   const shown = candidates.slice(0, max).map((l) => ({
     kind: l.kind,
     url: l.url,
-    label: KIND_LABEL[l.kind] ?? 'リンク',
+    label: labels[l.kind] ?? KIND_LABEL[l.kind] ?? 'リンク',
     host: hostnameOf(l.url),
     origin: classifyLink(l.kind, l.url),
   }));
@@ -165,21 +199,48 @@ const ORIGIN_VIEW: Record<LinkOrigin, { badge: string; hint: string; box: string
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /**
- * カード下部のリンク行 (HTML 文字列)。リンクが無ければ空文字 (何も出さない)。
- * 外部リンクは別タブ + rel="noopener noreferrer"。公式/非公式は文字・色・アイコンの 3 つで示す。
- * detailHref はカードが指す詳細ページ (「ほか N 件」の行き先)。
+ * 任意の StoryLink[] からカード下部のリンク行を作る (ORIGIN_VIEW バッジ付き)。
+ * リンクが無ければ空文字。detailHref は「ほか N 件」の行き先 (サイト内詳細)。
  */
-export function renderViewLinks(story: StoryLinkSource, detailHref: string, wikiUrl = ''): string {
-  const { shown, hidden } = pickViewLinks(buildStoryLinks(story, wikiUrl));
+export function renderViewLinkList(links: readonly StoryLink[], detailHref: string, opts?: PickViewLinksOptions): string {
+  const { shown, hidden } = pickViewLinks(links, opts);
   if (shown.length === 0) return '';
   const more = hidden > 0 ? `<a href="${esc(detailHref)}" class="self-center text-[11px] text-stone-500">ほか ${hidden} 件(詳細ページ)</a>` : '';
   return linkRow(shown.map(viewLinkHtml).join('') + more);
 }
 
-/** 漫画カード下部の「アーカイブで読む」リンク行。http(s) 以外の URL は出さない (空文字) */
+/**
+ * ストーリーカード下部のリンク行。リンクが無ければ空文字。
+ * 外部リンクは別タブ + rel="noopener noreferrer"。公式/非公式は文字・色・アイコンの 3 つで示す。
+ */
+export function renderViewLinks(story: StoryLinkSource, detailHref: string, wikiUrl = ''): string {
+  return renderViewLinkList(buildStoryLinks(story, wikiUrl), detailHref);
+}
+
+/** シリーズカード下部。アーカイブURLは公式、その他／Wiki は通常判定 */
+export function renderSeriesViewLinks(
+  series: { archiveUrl?: string; otherUrl?: string; wikiUrl?: string },
+  detailHref: string,
+): string {
+  return renderViewLinkList(buildSeriesLinks(series), detailHref, {
+    priority: SERIES_KIND_PRIORITY,
+    labels: SERIES_KIND_LABEL,
+  });
+}
+
+/** 衣装・カードなど Wiki URL だけのカード下部 */
+export function renderWikiViewLinks(wikiUrl: string | undefined, detailHref: string): string {
+  return renderViewLinkList(buildWikiOnlyLinks(wikiUrl), detailHref, { priority: WIKI_KIND_PRIORITY });
+}
+
+/**
+ * 漫画などの「アーカイブURL」リンク行。http(s) 以外は空文字。
+ * アーカイブURL列は公式リンクとみなす (ORIGIN_VIEW の公式バッジ。ドメイン判定はしない)。
+ */
 export function renderArchiveLink(url: string, label = 'アーカイブで読む'): string {
   if (!/^https?:\/\//i.test(url.trim())) return '';
-  const link: ViewLink = { kind: 'detail', url: url.trim(), label, host: hostnameOf(url.trim()), origin: classifyLink('detail', url.trim()) };
+  const trimmed = url.trim();
+  const link: ViewLink = { kind: 'official', url: trimmed, label, host: hostnameOf(trimmed), origin: 'official' };
   return linkRow(viewLinkHtml(link));
 }
 

@@ -151,12 +151,14 @@ test('旧 /manga/ の URL を、種別=漫画のストーリーまとめの条�
   assert.equal(new URLSearchParams(legacyMangaQuery('?sort=old')).get('sort'), 'old');
 });
 
-test('漫画カードのアーカイブリンク: http(s) だけ、公式ドメインは公式表示で別タブ', () => {
+test('漫画カードのアーカイブリンク: http(s) だけ、アーカイブURL列は常に公式表示で別タブ', () => {
   const html = renderArchiveLink('https://asobistory.asobistore.jp/comic/viewer/x/1/1');
   assert.match(html, /target="_blank"/);
   assert.match(html, /rel="noopener noreferrer"/);
   assert.match(html, /data-origin="official"/);
   assert.match(html, /アーカイブで読む/);
+  const yt = renderArchiveLink('https://www.youtube.com/watch?v=abc');
+  assert.match(yt, /data-origin="official"/);
   assert.equal(renderArchiveLink('not a url'), '');
   assert.equal(renderArchiveLink(''), '');
 });
