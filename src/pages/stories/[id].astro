@@ -16,7 +16,7 @@ import { compareStoriesOldest } from '../../lib/story-sort';
 import { richText, stripLinks } from '../../lib/rich-text';
 import { withBase } from '../../lib/url';
 import { categoryStyle } from '../../lib/category-color';
-import { storyIcon } from '../../lib/entry-icon-view';
+import { DETAIL_TITLE_ICON_CLASS, storyIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
   const [stories, series, characters, units] = await Promise.all([loadStoriesAtBuild(), loadSeriesAtBuild(), loadCharactersAtBuild(), loadUnitsAtBuild()]);
@@ -59,7 +59,7 @@ import { archiveOfficialTitle } from '../../config/site';
         {entry.isEpisode && <span class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800">個別エピソード{entry.episodeNo !== null ? ` 第${entry.episodeNo}話` : ''}</span>}
       </p>
       <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
-        <Fragment set:html={storyIcon(entry.categories, 'mt-[0.3rem] h-5 w-5 sm:mt-[0.4rem] sm:h-6 sm:w-6')} />
+        <Fragment set:html={storyIcon(entry.categories, DETAIL_TITLE_ICON_CLASS)} />
         <span class="min-w-0">{entry.name}</span>
       </h1>
       {entry.altNames.length > 0 && <p class="mt-1 text-xs text-stone-500">別名: {entry.altNames.join(' / ')}</p>}
