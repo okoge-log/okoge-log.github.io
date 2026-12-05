@@ -119,7 +119,7 @@ export interface QuoteEntry {
   searchText: string;
   /**
    * 一覧カード・記事上部用画像 (`/images/quotes/...` または絶対 URL)。
-   * 一覧は 16:9、記事上部は 11:4 (≈2.75:1) で object-cover。仕様は `src/lib/quote-cover.ts`。
+   * 一覧は 16:9、詳細（概要下）は 11:4 (≈2.75:1) で object-cover。仕様は `src/lib/quote-cover.ts`。
    * 未設定時は本文の横長画像を推定。
    */
   cover?: string;
