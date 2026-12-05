@@ -154,7 +154,7 @@ export interface ArchiveEntryBlock {
   readonly rightColumn?: boolean;
   /** 2 列グリッドで右列の 1 行目に置く (DOM 順では後ろでも、先頭行の右に並べる) */
   readonly topRight?: boolean;
-  /** 2 列グリッドで左右をまたいで全幅にする (キャラ＋ユニットの下にストーリーを置くなど) */
+  /** 2 列グリッドで左右をまたいで全幅にする */
   readonly fullWidth?: boolean;
 }
 
@@ -165,16 +165,11 @@ export interface ArchiveEntrySection {
 /**
  * アーカイブ入口 (/archive/) の DB カードの並びとグループ分け。
  * ヘッダー・フッターなどが使う archiveNav の並びとは独立している。
- * 先頭: キャラクターとユニットを横並び、その下にストーリー (シリーズをサブ) を同幅で置く。
+ * 先頭セクション: キャラクター｜ユニット。次セクション: ストーリーリンク｜シリーズアルバム (横並び)。
  */
 const archiveEntrySections: readonly ArchiveEntrySection[] = [
-  {
-    blocks: [
-      { main: '/characters/' },
-      { main: '/units/' },
-      { main: '/stories/', subs: ['/series/'], fullWidth: true },
-    ],
-  },
+  { blocks: [{ main: '/characters/' }, { main: '/units/' }] },
+  { blocks: [{ main: '/stories/' }, { main: '/series/' }] },
   { blocks: [{ main: '/costumes/' }, { main: '/call-table/' }] },
   { blocks: [{ main: '/cards/' }, { main: '/documents/' }] },
   { blocks: [{ main: '/songs/' }] },
