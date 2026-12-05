@@ -27,8 +27,8 @@ const manga = (id, date, order = 0, name = id) => ({ kind: 'manga', id, date, na
 test('漫画以外の種別の表記は 1 か所の定数で、「ストーリー」と書かず定数から表示する', () => {
   assert.equal(STORY_KIND_LABEL, 'メイン');
   assert.equal(ENTRY_KIND_LABEL.story, STORY_KIND_LABEL);
-  assert.equal(onlyLabel('story'), `${STORY_KIND_LABEL}のみ`);
-  assert.equal(onlyLabel('manga'), '漫画のみ');
+  assert.equal(onlyLabel('story'), `${STORY_KIND_LABEL}検索のみ`);
+  assert.equal(onlyLabel('manga'), '漫画検索のみ');
   const page = read('src/pages/stories/index.astro');
   const script = read('src/scripts/stories.ts');
   assert.doesNotMatch(page, /ストーリー(のみ|タグ|\/漫画)|>ストーリー</, '一覧ページに種別名の直書きがない');
