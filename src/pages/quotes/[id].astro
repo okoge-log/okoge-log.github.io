@@ -115,8 +115,7 @@ const hasBasics =
 
     {
       hasBasics && (
-        <section class="mb-8" aria-labelledby="quote-basics">
-          <h2 id="quote-basics" class="mb-2 text-lg font-bold text-stone-900">基本情報</h2>
+        <section class="mb-8" aria-label="基本情報">
           <dl class="card grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">
             {
               entry.aliases && (
@@ -179,8 +178,7 @@ const hasBasics =
       )
     }
 
-    <section class="mb-8" aria-labelledby="quote-body-heading">
-      <h2 id="quote-body-heading" class="mb-3 text-lg font-bold text-stone-900">解説</h2>
+    <section class="mb-8" aria-label="解説">
       {
         bodyHtml ? (
           <div class="quote-body" set:html={bodyHtml} />
