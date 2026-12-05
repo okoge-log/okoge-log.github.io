@@ -12,7 +12,7 @@ export interface ArchiveLinkInfo {
   title: string;
   /** 任意の1行補足 (概要・媒体など) */
   meta?: string;
-  /** 任意のカバー画像 (サイト相対 or 絶対 URL)。16:9 推奨・object-cover 表示 */
+  /** 任意のカバー画像 (サイト相対 or 絶対 URL)。ソースは 16:9 推奨・表示はエリア別 object-cover */
   image?: string;
 }
 

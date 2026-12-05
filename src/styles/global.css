@@ -461,12 +461,13 @@
   @apply line-clamp-2 text-xs leading-snug text-stone-500;
 }
 
-/** 語録詳細トップのセルフプレビュー (共有カード相当) */
+/** 語録詳細トップのセルフプレビュー (記事ヘッダー帯。一覧カードとは別比) */
 .nb-quote-share-card {
   @apply mb-6 overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm;
 }
 .nb-quote-share-card-media {
-  @apply aspect-[16/9] w-full overflow-hidden bg-stone-100;
+  /* 記事内では 16:9 が高すぎるため狭い帯 (11:4 ≈ 2.75:1)。一覧・OGP は変更しない */
+  @apply aspect-[11/4] w-full overflow-hidden bg-stone-100;
 }
 .nb-quote-share-card-media img {
   @apply h-full w-full object-cover;

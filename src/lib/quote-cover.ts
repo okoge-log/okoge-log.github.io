@@ -5,7 +5,7 @@
  *
  * | フィールド | 用途 | パス例 |
  * | --- | --- | --- |
- * | `cover` | 一覧カード・記事上部リンクカード | `/images/quotes/xxxx.webp` |
+ * | `cover` | 一覧カード・記事上部ヘッダー | `/images/quotes/xxxx.webp` |
  * | `ogImage` | SNS 共有 (OGP / X)。未指定時は `cover` を流用 | 同上、または絶対 HTTPS URL |
  *
  * どちらも任意。サイト相対パス (`/images/...`) か絶対 URL。
@@ -14,18 +14,22 @@
  *
  * ## 推奨画像仕様
  *
- * ### 一覧・記事上部 (カード)
+ * ### 一覧カード
  * - 表示比: 16:9 (CSS `object-cover`)。2:1 も可。
  * - 推奨ソース: 1200×675。既存 1920×1080 も可。
  * - 形式: WebP 推奨 (JPEG/PNG 可)。目安 <200–300KB。
+ *
+ * ### 記事上部ヘッダー
+ * - 表示比: 11:4 (≈2.75:1)。同じ `cover` を `object-cover` で狭くクロップ。
+ * - ソースは一覧と同じ 16:9 推奨でよい（別アセット不要）。
  *
  * ### 共有 / OGP / X (`summary_large_image`)
  * - 推奨: 1200×630 (≈1.91:1)。最小 300×157。
  * - 端付近に重要テキストを置かない。PNG/JPEG/WebP 可。
  * - meta は絶対 HTTPS。`twitter:card=summary_large_image`。
  *
- * 16:9 見出し画像を両用途に使う場合、表示側でクロップする
- * (カードは 16:9、共有プレビュー枠は 1200×630)。可能なら `ogImage` に
+ * 16:9 見出し画像を流用する場合、表示側でクロップする
+ * (一覧 16:9 / 記事上部 11:4 / 共有枠 1200×630)。可能なら `ogImage` に
  * 1200×630 を別指定。新規アセットの自動生成はしない。
  *
  * プレビュー: `/quotes/cover-preview/`
@@ -33,8 +37,11 @@
 
 const IMG_RE = /<img\b[^>]*\bsrc="([^"]+)"[^>]*>/gi;
 
-/** カード表示枠 (一覧・記事上部) */
+/** 一覧カード表示枠 */
 export const QUOTE_CARD_ASPECT = { w: 16, h: 9, label: '16:9' } as const;
+
+/** 記事詳細トップのカバー帯 (一覧より狭い) */
+export const QUOTE_DETAIL_ASPECT = { w: 11, h: 4, label: '11:4 (≈2.75:1)' } as const;
 
 /** OGP / X summary_large_image 推奨枠 */
 export const QUOTE_OG_ASPECT = { w: 1200, h: 630, label: '1200×630 (≈1.91:1)' } as const;

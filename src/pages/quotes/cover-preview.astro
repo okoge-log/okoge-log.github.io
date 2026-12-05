@@ -1,13 +1,13 @@
 ---
 /**
  * 語録カバー／OGP のエリア別プレビュー。
- * 一覧 (16:9)・記事上部 (16:9)・共有枠 (1200×630) で同じ画像がどうクロップされるかを確認する。
+ * 一覧 (16:9)・記事上部 (11:4)・共有枠 (1200×630) で同じ画像がどうクロップされるかを確認する。
  * ナビ非掲載。開発・編集時用: /quotes/cover-preview/
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { siteConfig } from '../../config/site';
 import { loadQuotesAtBuild } from '../../lib/quotes';
-import { QUOTE_CARD_ASPECT, QUOTE_OG_ASPECT } from '../../lib/quote-cover';
+import { QUOTE_CARD_ASPECT, QUOTE_DETAIL_ASPECT, QUOTE_OG_ASPECT } from '../../lib/quote-cover';
 import { withBase } from '../../lib/url';
 
 const quotes = (await loadQuotesAtBuild()).filter((q) => q.cover || q.ogImage);
@@ -35,7 +35,8 @@ const quotesTitle = siteConfig.sections.quotes.title;
     <p class="mt-2 max-w-3xl text-sm leading-relaxed text-stone-600">
       フィールド <code class="rounded bg-stone-100 px-1">cover</code>（一覧・記事上部）と
       <code class="rounded bg-stone-100 px-1">ogImage</code>（共有。未指定時は cover）の見え方を、エリア別に確認できます。
-      カード枠は {QUOTE_CARD_ASPECT.label}、共有枠は {QUOTE_OG_ASPECT.label} で <code class="rounded bg-stone-100 px-1">object-cover</code> クロップします。
+      一覧は {QUOTE_CARD_ASPECT.label}、記事上部は {QUOTE_DETAIL_ASPECT.label}、共有枠は {QUOTE_OG_ASPECT.label} で
+      <code class="rounded bg-stone-100 px-1">object-cover</code> クロップします。
     </p>
 
     <aside class="card mt-5 space-y-2 border-accent-200 bg-accent-50/60 p-4 text-sm text-stone-700">
@@ -106,13 +107,13 @@ const quotesTitle = siteConfig.sections.quotes.title;
 
       <section aria-labelledby="qp-detail-h" class="lg:col-span-1">
         <h2 id="qp-detail-h" class="text-sm font-bold text-stone-900">② 記事上部</h2>
-        <p class="mt-1 text-xs text-stone-500">表示枠 {QUOTE_CARD_ASPECT.label} · 詳細ページのリンクカード相当</p>
+        <p class="mt-1 text-xs text-stone-500">表示枠 {QUOTE_DETAIL_ASPECT.label} · 詳細ページのヘッダー帯（一覧より狭い）</p>
         <div class="mt-3">
           <div class="nb-quote-share-card relative">
             <div class="nb-quote-share-card-media relative">
-              <img id="qp-detail-img" src="" alt="" width="1200" height="675" class="hidden" />
-              <div id="qp-detail-empty" class="flex h-full min-h-[8rem] items-center justify-center text-xs text-stone-400">画像なし</div>
-              <span class="pointer-events-none absolute inset-x-0 bottom-0 bg-black/50 px-2 py-0.5 text-[10px] text-white">16:9 クロップ</span>
+              <img id="qp-detail-img" src="" alt="" width="1200" height="436" class="hidden" />
+              <div id="qp-detail-empty" class="flex h-full min-h-[4rem] items-center justify-center text-xs text-stone-400">画像なし</div>
+              <span class="pointer-events-none absolute inset-x-0 bottom-0 bg-black/50 px-2 py-0.5 text-[10px] text-white">11:4 クロップ</span>
             </div>
             <div class="nb-quote-share-card-body">
               <p class="nb-quote-share-card-kind">パッション語録</p>
