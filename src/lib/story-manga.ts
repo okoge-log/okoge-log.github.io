@@ -28,7 +28,7 @@ export const isEntryKind = (v: unknown): v is EntryKind => v === 'story' || v ==
 export const matchesType = (kind: EntryKind, type: string): boolean => !isEntryKind(type) || type === kind;
 
 /** ストーリーにしか無い項目の条件 (URL の param)。指定すると漫画は当てはまらない */
-export const STORY_ONLY_PARAMS = ['major', 'category', 'paid', 'voice', 'still', 'tag'] as const;
+export const STORY_ONLY_PARAMS = ['major', 'category', 'paid', 'spoiler', 'voice', 'still', 'tag'] as const;
 /** 漫画にしか無い項目の条件 (URL の param)。指定するとストーリーは当てはまらない */
 export const MANGA_ONLY_PARAMS = ['author', 'scene', 'mangaTag'] as const;
 

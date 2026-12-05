@@ -17,6 +17,7 @@ import { richText, stripLinks } from '../../lib/rich-text';
 import { withBase } from '../../lib/url';
 import { categoryStyle } from '../../lib/category-color';
 import { DETAIL_TITLE_ICON_CLASS, storyIcon } from '../../lib/entry-icon-view';
+import { spoilerEpisodeLabel } from '../../lib/story-spoiler';
 
 export async function getStaticPaths() {
   const [stories, series, characters, units] = await Promise.all([loadStoriesAtBuild(), loadSeriesAtBuild(), loadCharactersAtBuild(), loadUnitsAtBuild()]);
@@ -39,12 +40,15 @@ const description =
   (entry.media ? `${entry.name} (${mediaLabel(entry.media)})` : entry.name);
 const storyFilter = (key: string, value: string) => withBase(`/stories/?type=story&${key}=${encodeURIComponent(value)}`);
 const voiceLabel = entry.hasVoice && !entry.voiceMissing ? 'あり' : 'なし';
-const showEpisodeInfo = entry.episodeCount !== null || entry.stillCount !== null || entry.paidTypes.length > 0 || entry.hasVoice || entry.voiceMissing;
+const spoilerLabel = spoilerEpisodeLabel(entry.paidTypes, entry.date);
+const showEpisodeInfo =
+  entry.episodeCount !== null || entry.stillCount !== null || entry.paidTypes.length > 0 || entry.hasVoice || entry.voiceMissing || !!spoilerLabel;
 const episodeParts: string[] = [];
 if (entry.episodeCount !== null) episodeParts.push(`エピソード数 全${entry.episodeCount}話`);
 if (entry.stillCount) episodeParts.push(`スチル ${entry.stillCount} 枚`);
 if (entry.paidTypes.length > 0) episodeParts.push(entry.paidTypes.join('、'));
 episodeParts.push(`ボイス${voiceLabel}`);
+if (spoilerLabel) episodeParts.push(spoilerLabel);
 import { archiveOfficialTitle } from '../../config/site';
 ---
 
