@@ -70,7 +70,7 @@ test('ストーリーのタグと漫画タグは別の条件 (param) で、種�
   assert.ok(MANGA_ONLY_PARAMS.includes('mangaTag'));
   assert.ok(!MANGA_ONLY_PARAMS.includes('tag'));
   for (const p of STORY_ONLY_PARAMS) assert.ok(!MANGA_ONLY_PARAMS.includes(p), p);
-  for (const p of ['paid', 'voice', 'still', 'major', 'category']) assert.ok(STORY_ONLY_PARAMS.includes(p), p);
+  for (const p of ['paid', 'spoiler', 'voice', 'still', 'major', 'category']) assert.ok(STORY_ONLY_PARAMS.includes(p), p);
   for (const p of ['author', 'scene']) assert.ok(MANGA_ONLY_PARAMS.includes(p), p);
   // 共通の条件 (キャラクター・ユニット・メディア・年・アーカイブ収録・シリーズ) は種別専用にしない
   for (const p of ['character', 'unit', 'media', 'year', 'archive', 'series', 'q']) {

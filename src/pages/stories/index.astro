@@ -131,6 +131,11 @@ const mangaOnly = onlyBadge(onlyLabel('manga'));
         <div id="s-paid" class="flex flex-wrap gap-1.5" role="group" aria-label="有償・無償で絞り込み"></div>
       </fieldset>
 
+      <fieldset data-only="story" class="min-w-0 transition">
+        <h2 class="mb-1.5 text-xs font-medium text-stone-600">ネタバレ解禁(複数選択可・いずれかに該当)<Fragment set:html={storyOnly} /></h2>
+        <div id="s-spoiler" class="flex flex-wrap gap-1.5" role="group" aria-label="ネタバレ解禁状態で絞り込み"></div>
+      </fieldset>
+
       <fieldset data-only="manga" class="min-w-0 space-y-3 rounded-lg border border-manga-200 bg-manga-50/70 px-3 py-2.5 transition">
         <legend class="px-1 text-xs font-bold text-manga-900">漫画の条件<Fragment set:html={mangaOnly} /></legend>
         <div class="grid gap-3 sm:grid-cols-2">

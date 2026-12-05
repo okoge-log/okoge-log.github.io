@@ -9,6 +9,7 @@ import { mangaIcon, storyIcon } from '../lib/entry-icon-view';
 import { detailColor, detailLabels, detailLabelOf, detailsOf, majorColor, majorNames, majorsOf } from '../lib/story-categories';
 import { YES_NO_OPTIONS, cardSynopsis, hasArchive, hasStill, matchYesNo, relatedLabel, searchText, seriesSearchWords, sortPaidTypes } from '../lib/story-search';
 import { ENTRY_KIND_LABEL, ENTRY_TYPES, type EntryKind, compareMixed, mangaHasArchive, matchesType, onlyFor, onlyLabel, paramsDisabledFor } from '../lib/story-manga';
+import { SPOILER_FACET_OPTIONS, spoilerBuckets, todayJst } from '../lib/story-spoiler';
 import { initStoryOpener } from './story-open';
 import { categoryClass } from '../lib/notion-colors';
 import { thumbnailByName } from '../lib/thumbnail';
@@ -251,6 +252,7 @@ export async function initStories(): Promise<void> {
   const newest = (a: Entry, b: Entry) => compareMixed(sortKey(a), sortKey(b), 'desc');
   const oldest = (a: Entry, b: Entry) => compareMixed(sortKey(a), sortKey(b), 'asc');
 
+  const asOfJst = todayJst();
   const story = <V>(test: (s: PreparedStory, v: V) => boolean) => onlyFor<Entry, V>('story', (e, v) => test((e as Entry & { kind: 'story' }).story, v));
   const mangaOnly = <V>(test: (m: PreparedManga, v: V) => boolean) => onlyFor<Entry, V>('manga', (e, v) => test((e as Entry & { kind: 'manga' }).manga, v));
   const storyValues = (get: (s: PreparedStory) => string[]) => (e: Entry): string[] => (e.kind === 'story' ? get(e.story) : []);
@@ -347,6 +349,15 @@ export async function initStories(): Promise<void> {
       },
       { param: 'tag', el: $('s-tags'), values: tags, get: storyValues((s) => s.tags), title: `${ENTRY_KIND_LABEL.story}タグ`, showCount: false },
       { param: 'paid', el: $('s-paid'), values: paidTypes, get: storyValues((s) => s.paidTypes), title: '有償/無償', showCount: false },
+      {
+        param: 'spoiler',
+        el: $('s-spoiler'),
+        values: SPOILER_FACET_OPTIONS.map((o) => o.value),
+        get: storyValues((s) => spoilerBuckets(s.paidTypes, s.date, asOfJst)),
+        title: 'ネタバレ解禁',
+        showCount: false,
+        label: (v) => esc(SPOILER_FACET_OPTIONS.find((o) => o.value === v)?.label ?? v),
+      },
       { param: 'mangaTag', el: $('s-manga-tags'), values: mangaTags, get: mangaValues((m) => m.tags), title: '漫画タグ', showCount: false },
     ],
     hidden: [
