@@ -39,12 +39,9 @@ export interface StorySortable {
 /** 初出メディアの並び (Notion のセレクト選択肢順 = カテゴリDBの order 順)。ここに無い媒体は末尾側に回す */
 export const MEDIA_ORDER = ['モバエム', 'エムステ', 'サイスタ', 'ポータル', 'ツアマス', 'その他'];
 
+/** ポップアップに出す並べ替えキー (初出・タイトルのみ)。media/order 等は選択肢に出さない */
 export const STORY_SORT_KEYS: SortKeyDef[] = [
   { id: 'date', label: '初出', type: 'date' },
-  { id: 'media', label: '初出メディア', type: 'select' },
-  { id: 'seriesOrder', label: 'order(シリーズ)', type: 'number' },
-  { id: 'order', label: 'order', type: 'number' },
-  { id: 'episodeNo', label: 'エピソード番号', type: 'number' },
   { id: 'name', label: 'タイトル', type: 'text' },
 ];
 
@@ -59,14 +56,8 @@ export interface StorySortSpec {
 /** ストーリーページの並び順 (Notion の指定: 初出=新しい順 / 初出メディア=昇順 / order(シリーズ)=降順 / order=降順 / エピソード番号=降順) */
 export const NOTION_SORT: StorySortSpec = { date: 'desc', media: 'asc', seriesOrder: 'desc', order: 'desc', episodeNo: 'desc' };
 
-/** Notion ビュー準拠の既定ルール (並べ替えポップアップ用) */
-export const STORY_NOTION_SORT: SortRule[] = [
-  { key: 'date', dir: 'desc' },
-  { key: 'media', dir: 'asc' },
-  { key: 'seriesOrder', dir: 'desc' },
-  { key: 'order', dir: 'desc' },
-  { key: 'episodeNo', dir: 'desc' },
-];
+/** 一覧ポップアップの既定: 初出の新しい順 (Notion ビューの第1キーに合わせる) */
+export const STORY_NOTION_SORT: SortRule[] = [{ key: 'date', dir: 'desc' }];
 
 export const STORY_DEFAULT_SORT = serializeSortRules(STORY_NOTION_SORT);
 

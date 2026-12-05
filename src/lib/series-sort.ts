@@ -1,8 +1,9 @@
 /**
- * シリーズ一覧の並び順。Notion シリーズDBギャラリー「All」のソートに合わせる。
+ * シリーズ一覧の並び順。
  *
- *   1. メディア (select)  2. 初出 (date)  3. order (number)  4. 名前 (title)
- *   いずれも既定は昇順。空は末尾。
+ * 並べ替えポップアップの選択肢は 初出 / 名前 のみ。
+ * 既定は Notion ギャラリー「All」の初出キーに合わせ、初出の古い順。
+ * (media / order の比較ロジックは内部に残し、明示ルールでも使える)
  *
  * 複数選択のメディアは先頭の値だけで比べる (衣装と同じ Notion 挙動)。
  */
@@ -25,20 +26,14 @@ export interface SeriesSortable {
   orderValue: number | null;
 }
 
+/** ポップアップに出す並べ替えキー (初出・名前のみ) */
 export const SERIES_SORT_KEYS: SortKeyDef[] = [
-  { id: 'media', label: 'メディア', type: 'select' },
   { id: 'date', label: '初出', type: 'date' },
-  { id: 'order', label: 'order', type: 'number' },
   { id: 'name', label: '名前', type: 'text' },
 ];
 
-/** Notion ビュー準拠の既定 (media → 初出 → order → name、すべて昇順) */
-export const SERIES_NOTION_SORT: SortRule[] = [
-  { key: 'media', dir: 'asc' },
-  { key: 'date', dir: 'asc' },
-  { key: 'order', dir: 'asc' },
-  { key: 'name', dir: 'asc' },
-];
+/** 既定: 初出の古い順 (Notion シリーズビューの date キー方向に合わせる) */
+export const SERIES_NOTION_SORT: SortRule[] = [{ key: 'date', dir: 'asc' }];
 
 export const SERIES_DEFAULT_SORT = serializeSortRules(SERIES_NOTION_SORT);
 

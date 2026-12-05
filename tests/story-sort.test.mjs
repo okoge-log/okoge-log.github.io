@@ -3,7 +3,11 @@ import test from 'node:test';
 import {
   CHRONOLOGICAL_SORT,
   NOTION_SORT,
+  STORY_DEFAULT_SORT,
+  STORY_NOTION_SORT,
+  STORY_SORT_KEYS,
   compareStories,
+  compareStoriesByRules,
   mediaRank,
   seriesOrderOf,
   sortStoriesNewest,
@@ -12,6 +16,30 @@ import {
 
 const s = (id, o = {}) => ({ id, date: '2024-01-01', media: 'モバエム', seriesOrder: 0, orderValue: 0, episodeNo: 1, ...o });
 const ids = (list) => list.map((x) => x.id);
+
+test('ポップアップ選択肢は初出とタイトルのみ', () => {
+  assert.deepEqual(
+    STORY_SORT_KEYS.map((k) => k.id),
+    ['date', 'name'],
+  );
+  assert.deepEqual(
+    STORY_SORT_KEYS.map((k) => k.label),
+    ['初出', 'タイトル'],
+  );
+  assert.deepEqual(
+    STORY_NOTION_SORT.map((r) => `${r.key}.${r.dir}`),
+    ['date.desc'],
+  );
+  assert.equal(STORY_DEFAULT_SORT, 'date.desc');
+});
+
+test('一覧既定ルール: 初出の新しい順', () => {
+  const list = [s('a', { date: '2020-01-01' }), s('b', { date: '2024-05-01' }), s('c', { date: '2022-03-01' })];
+  assert.deepEqual(
+    ids([...list].sort((a, b) => compareStoriesByRules(a, b, STORY_NOTION_SORT))),
+    ['b', 'c', 'a'],
+  );
+});
 
 test('第1キー: 初出は新しい順 (古い順では逆)', () => {
   const list = [s('a', { date: '2020-01-01' }), s('b', { date: '2024-05-01' }), s('c', { date: '2022-03-01' })];
