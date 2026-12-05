@@ -94,7 +94,7 @@ const archiveNav: readonly NavItem[] = [
     label: 'シリーズ',
     icon: '/icons/series.svg',
     href: '/series/',
-    officialTitle: 'SideM シリーズデータベース',
+    officialTitle: 'SideM シリーズアルバム',
     description: 'イベント・企画ごとのシリーズと収録ストーリーを一覧できます。',
   },
   {
