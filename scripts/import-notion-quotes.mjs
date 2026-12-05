@@ -742,6 +742,7 @@ class Converter {
         if (!url) return '';
         const m = url.match(/(?:x|twitter)\.com\/([^/]+)\/status\/(\d+)/i);
         const label = m ? `X(旧Twitter)の投稿 @${escapeHtml(m[1])}` : 'X(旧Twitter)の投稿';
+        // ビルド時 enhanceQuoteBody が .nb-ext-card に変換。再取り込み後も同等の nb-card-x を出力可。
         return `<a class="nb-card nb-card-x" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"><span class="nb-card-title">${label}</span><span class="nb-card-url">${escapeHtml(url)}</span></a>`;
       }
       case 'bookmark': {
@@ -754,7 +755,24 @@ class Converter {
         if (!href) return '';
         const archive = this.archiveCard(href, title, desc || caption);
         if (archive) return archive;
-        return `<a class="nb-card" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="nb-card-title">${escapeHtml(title)}</span>${desc ? `<span class="nb-card-desc">${escapeHtml(desc)}</span>` : ''}<span class="nb-card-url">${escapeHtml(caption ? `${caption} / ${url}` : url)}</span></a>`;
+        // 外部: プレビュー画像があれば大きめ枠用に保存。enhance で .nb-ext-card 化。
+        const coverRaw = b.format?.bookmark_cover || b.format?.bookmark_cover_url || '';
+        let coverHtml = '';
+        if (coverRaw) {
+          const info = await saveImage(this.origin, coverRaw, `${bid}-bookmark`);
+          if (info?.src && !info.video) {
+            coverHtml = `<span class="nb-card-media"><img src="${escapeHtml(info.src)}" alt="" width="1200" height="800" loading="lazy" decoding="async" /></span>`;
+          }
+        }
+        const host = (() => {
+          try {
+            return new URL(href).hostname.replace(/^www\./i, '');
+          } catch {
+            return '';
+          }
+        })();
+        const urlLine = caption ? `${caption} / ${url}` : host || url;
+        return `<a class="nb-card" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${coverHtml}<span class="nb-card-title">${escapeHtml(title)}</span>${desc ? `<span class="nb-card-desc">${escapeHtml(desc)}</span>` : ''}<span class="nb-card-url">${escapeHtml(urlLine)}</span></a>`;
       }
       case 'embed': {
         const url = plainText(b.properties?.source) || b.format?.display_source || '';

@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { archiveLinkCardHtml, enhanceQuoteBody, parseArchivePath } from '../src/lib/quote-body.ts';
+import {
+  archiveLinkCardHtml,
+  enhanceQuoteBody,
+  externalHostLabel,
+  externalLinkCardHtml,
+  parseArchivePath,
+} from '../src/lib/quote-body.ts';
 
 describe('parseArchivePath', () => {
   it('語録・ストーリー・シリーズのパスを解釈する', () => {
@@ -36,14 +42,23 @@ describe('enhanceQuoteBody', () => {
     assert.equal(enhanceQuoteBody(html), html);
   });
 
-  it('サイト内 nb-card を統一カードにし、外部は残す', () => {
+  it('サイト内 nb-card は archive、外部 nb-card は ext に変換する', () => {
     const internal = `<a class="nb-card" href="/stories/st1/" target="_blank" rel="noopener noreferrer"><span class="nb-card-title">ある話</span><span class="nb-card-url">/stories/st1/</span></a>`;
-    const external = `<a class="nb-card" href="https://example.com/x" target="_blank" rel="noopener noreferrer"><span class="nb-card-title">外部</span><span class="nb-card-url">https://example.com/x</span></a>`;
+    const external = `<a class="nb-card" href="https://example.com/x" target="_blank" rel="noopener noreferrer"><span class="nb-card-title">外部</span><span class="nb-card-desc">説明文</span><span class="nb-card-url">https://example.com/x</span></a>`;
     const out = enhanceQuoteBody(internal + external);
     assert.match(out, /data-kind="story"/);
     assert.match(out, /ストーリー/);
-    assert.match(out, /class="nb-card"/);
-    assert.match(out, /https:\/\/example\.com\/x/);
+    assert.match(out, /nb-ext-card/);
+    assert.match(out, /外部リンク · example\.com/);
+    assert.match(out, /説明文/);
+    assert.doesNotMatch(out, /class="nb-card"/);
+  });
+
+  it('nb-card-x を外部 X カードにする', () => {
+    const html = `<a class="nb-card nb-card-x" href="https://x.com/SideM_GS/status/1" target="_blank" rel="noopener noreferrer"><span class="nb-card-title">X(旧Twitter)の投稿 @SideM_GS</span><span class="nb-card-url">https://x.com/SideM_GS/status/1</span></a>`;
+    const out = enhanceQuoteBody(html);
+    assert.match(out, /nb-ext-card-x/);
+    assert.match(out, /X の投稿/);
   });
 });
 
@@ -53,5 +68,20 @@ describe('archiveLinkCardHtml', () => {
     assert.match(html, /シリーズ</);
     assert.match(html, /シリーズA/);
     assert.match(html, /ゲーム/);
+  });
+});
+
+describe('externalLinkCardHtml', () => {
+  it('雑誌調の外部カードを出す', () => {
+    const html = externalLinkCardHtml({
+      href: 'https://www.example.com/a',
+      title: '見出し',
+      description: 'リード',
+      image: '/images/quotes/x.webp',
+    });
+    assert.match(html, /nb-ext-card-media/);
+    assert.match(html, /nb-ext-card-title">見出し</);
+    assert.match(html, /外部リンク · example\.com/);
+    assert.equal(externalHostLabel('https://www.example.com/a'), 'example.com');
   });
 });

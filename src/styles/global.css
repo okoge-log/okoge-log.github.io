@@ -222,6 +222,10 @@
   & a {
     @apply text-accent-700 underline decoration-accent-300 underline-offset-2 hover:text-accent-900;
   }
+  & a.nb-archive-card,
+  & a.nb-ext-card {
+    @apply text-inherit no-underline hover:text-inherit;
+  }
   & h3 {
     @apply mt-7 border-b border-stone-200 pb-1 text-lg font-bold text-stone-900;
   }
@@ -428,16 +432,19 @@
 }
 
 /**
- * ストーリー / シリーズ / 他語録への統一リンクカード。
- * 語録本文・関連語録・詳細トップのプレビューで使う。
- * サムネは 16:9 (または 2:1) 推奨・object-cover。仕様は quote-cover.ts。
+ * サイト内リンクカード (語録 / ストーリー / シリーズ)。
+ * コンパクト・ブランド accent・サムネ 16:9 object-cover。
+ * 仕様: docs/quote-link-cards.md / quote-cover.ts
  */
 .nb-archive-card {
   @apply flex flex-col overflow-hidden rounded-lg border border-stone-200 bg-white no-underline transition hover:border-accent-300 hover:bg-accent-50;
   overflow-wrap: anywhere;
 }
-.nb-archive-card + .nb-archive-card {
-  @apply mt-2;
+.nb-archive-card + .nb-archive-card,
+.nb-archive-card + .nb-ext-card,
+.nb-ext-card + .nb-archive-card,
+.nb-ext-card + .nb-ext-card {
+  @apply mt-3;
 }
 .nb-archive-card-media {
   @apply block aspect-[16/9] w-full overflow-hidden bg-stone-100;
@@ -459,6 +466,41 @@
 }
 .nb-archive-card-meta {
   @apply line-clamp-2 text-xs leading-snug text-stone-500;
+}
+
+/**
+ * 外部リンクカード (Notion bookmark / 外部記事)。
+ * サイト内カードと差別化: 雑誌記事風の明朝見出し・インク枠・大きめ 3:2 画像。
+ * manga セピアをキッカーに使い、ブランド緑 (archive) と衝突しない。
+ */
+.nb-ext-card {
+  @apply flex flex-col overflow-hidden rounded-sm border border-stone-800/20 bg-white no-underline shadow-[0_1px_0_rgba(28,25,23,0.06)] transition hover:border-manga-500 hover:shadow-md;
+  overflow-wrap: anywhere;
+}
+.nb-ext-card-media {
+  @apply block aspect-[3/2] w-full overflow-hidden bg-stone-200;
+}
+.nb-ext-card-media img {
+  @apply h-full w-full object-cover;
+}
+.nb-ext-card-body {
+  @apply flex flex-col gap-1.5 border-t border-stone-800/10 px-4 py-3.5 sm:px-5 sm:py-4;
+}
+.nb-ext-card-kicker {
+  @apply text-[10px] font-bold tracking-[0.16em] text-manga-600;
+}
+.nb-ext-card-title {
+  font-family: 'Hiragino Mincho ProN', 'Hiragino Mincho', 'Noto Serif JP', 'Yu Mincho', 'YuMincho', serif;
+  @apply text-base font-semibold leading-snug text-stone-950 sm:text-lg;
+}
+.nb-ext-card-desc {
+  @apply line-clamp-3 text-xs leading-relaxed text-stone-600 sm:text-[13px];
+}
+.nb-ext-card-url {
+  @apply mt-0.5 line-clamp-1 text-[11px] tracking-wide text-stone-400;
+}
+.nb-ext-card-x .nb-ext-card-kicker {
+  @apply text-stone-600;
 }
 
 /**

@@ -372,6 +372,7 @@ git add -A && git commit -m "語録まとめを更新" && git push
 
 - Notion 列「カバー」「OGP画像」（または URL 列「カバーURL」「OGP画像URL」）があれば取り込み時に優先。無ければ本文の**最初の静止画**を `cover`（一覧・リンクカード・OGP）のデフォルトにする。明示指定があればそちら優先。
 - 仕様コメント: `src/lib/quote-cover.ts`。**エリア別プレビュー**: `/quotes/cover-preview/`（ナビ非掲載。`npm run dev` 後に開く）。
+- 本文リンクカード（サイト内 `.nb-archive-card` / 外部雑誌調 `.nb-ext-card`）: `docs/quote-link-cards.md`。
 
 **GAS / スプレッドシートに切り替える場合**: `PUBLIC_GAS_QUOTES_API_URL` を設定すると、一覧はそのAPI(`src/lib/quotes.ts` の `normalizeQuotes` が受け付ける形)から取得し、失敗時は同梱の `quotes.json` を表示します。詳細ページのURLもビルド時にAPIから生成します。本文HTML(`quotes-body`)は今のところ同梱ファイルのみなので、GAS側に本文を載せる対応(例: `bodyHtml` 列)は未実装です。`cover` / `ogImage` 列を API レスポンスに含めれば一覧・詳細・OGP に反映されます。
 

@@ -1,13 +1,14 @@
 ---
 /**
  * 語録カバー／OGP のエリア別プレビュー。
- * 一覧 (16:9)・リンクカード (16:9)・共有枠 (1200×630)。記事詳細上部には cover を出さない。
- * ナビ非掲載。開発・編集時用: /quotes/cover-preview/
+ * 一覧 (16:9)・サイト内リンクカード (16:9)・共有枠 (1200×630)・外部リンクカード (3:2)。
+ * 記事詳細上部には cover を出さない。ナビ非掲載: /quotes/cover-preview/
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { siteConfig } from '../../config/site';
 import { loadQuotesAtBuild } from '../../lib/quotes';
 import { QUOTE_CARD_ASPECT, QUOTE_OG_ASPECT } from '../../lib/quote-cover';
+import { archiveLinkCardHtml, externalLinkCardHtml } from '../../lib/quote-body';
 import { withBase } from '../../lib/url';
 
 const quotes = (await loadQuotesAtBuild()).filter((q) => q.cover || q.ogImage);
@@ -21,6 +22,25 @@ const samples = quotes.slice(0, 40).map((q) => ({
 }));
 const initial = samples.find((s) => s.id === 'e0031983f959') || samples[0];
 const quotesTitle = siteConfig.sections.quotes.title;
+const compareImage = initial?.cover
+  ? withBase(initial.cover.startsWith('/') ? initial.cover : `/${initial.cover}`)
+  : '';
+const archiveCompareHtml = archiveLinkCardHtml({
+  kind: 'quote',
+  id: initial?.id || 'demo',
+  href: initial?.href || withBase('/quotes/'),
+  title: initial?.title || 'サイト内語録',
+  meta: initial?.summary || 'サイト内リンクカード（16:9・accent）',
+  image: compareImage || undefined,
+});
+const externalCompareHtml = externalLinkCardHtml({
+  href: 'https://idolmaster-official.jp/news/example',
+  title: initial?.title ? `【参考】${initial.title} — 外部記事タイトル例` : '外部記事タイトル例',
+  description:
+    '雑誌記事風の外部リンクカード。画像は 3:2 でサイト内カードより大きく見せ、明朝見出しとセピアキッカーで差別化する。',
+  urlLabel: 'idolmaster-official.jp',
+  image: compareImage || undefined,
+});
 ---
 
 <BaseLayout
@@ -157,10 +177,30 @@ const quotesTitle = siteConfig.sections.quotes.title;
       </section>
     </div>
 
+    <section class="mt-12 border-t border-stone-200 pt-8" aria-labelledby="qp-compare-h">
+      <h2 id="qp-compare-h" class="text-sm font-bold text-stone-900">④ リンクカード比較（サイト内 / 外部）</h2>
+      <p class="mt-1 max-w-3xl text-xs leading-relaxed text-stone-500">
+        同じ表紙画像でも、サイト内は 16:9＋accent、外部は 3:2＋雑誌調（明朝・manga キッカー）。仕様は
+        <code class="rounded bg-stone-100 px-1">docs/quote-link-cards.md</code>。
+      </p>
+      <div class="mt-4 grid gap-6 lg:grid-cols-2">
+        <div>
+          <p class="mb-2 text-[11px] font-bold tracking-wide text-accent-700">サイト内 · .nb-archive-card</p>
+          <div set:html={archiveCompareHtml} />
+        </div>
+        <div>
+          <p class="mb-2 text-[11px] font-bold tracking-wide text-manga-600">外部 · .nb-ext-card</p>
+          <div set:html={externalCompareHtml} />
+        </div>
+      </div>
+    </section>
+
     <p class="mt-10 text-xs text-stone-400">
       このページはナビ非掲載の確認用です。本番の見た目は
       <a id="qp-open" href={initial?.href || withBase('/quotes/')}>語録詳細</a>
-      （カバー非表示）と一覧でも確認してください。
+      （カバー非表示）と一覧でも確認してください。外部カードの実例は
+      <a href={withBase('/quotes/c107f19d903e/')}>甘党会</a>
+      など。
     </p>
   </article>
 
