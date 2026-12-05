@@ -22,6 +22,39 @@ export const ENTRY_ICON_PATH: Record<EntryIconKey, string> = {
 /** ストーリーまとめ自体 (ナビ・見出し) のアイコン */
 export const STORY_SUMMARY_ICON_PATH = '/icons/dictionary.svg';
 
+/**
+ * アーカイブ詳細ページのメインタイトル横に置くページ種別アイコン。
+ * archiveNav の icon と同じ public/icons/ を再利用する (語録は専用アイコン無し)。
+ */
+export type PageIconKey =
+  | 'character'
+  | 'unit'
+  | 'series'
+  | 'costume'
+  | 'document'
+  | 'card'
+  | 'light'
+  | 'music'
+  | 'manga';
+
+export const PAGE_ICON_PATH: Record<PageIconKey, string> = {
+  character: '/icons/character.svg',
+  unit: '/icons/unit.svg',
+  series: '/icons/series.svg',
+  costume: '/icons/costume.svg',
+  document: '/icons/document.svg',
+  card: '/icons/card.svg',
+  light: '/icons/light.svg',
+  music: '/icons/music.svg',
+  manga: '/icons/manga.svg',
+};
+
+/** 詳細 h1 の種別アイコン色 (ストーリーのカテゴリ無し時と同じ stone-500) */
+export const PAGE_ICON_COLOR = '#78716c';
+
+/** 詳細ページのメインタイトル横アイコン用サイズ (stories/[id] と揃える) */
+export const DETAIL_TITLE_ICON_CLASS = 'mt-[0.3rem] h-5 w-5 sm:mt-[0.4rem] sm:h-6 sm:w-6';
+
 export const MAGAZINE_MAJOR = '雑誌';
 export const REAL_EVENT_MAJOR = 'リアルイベント';
 

@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { ENTRY_ICON_PATH, STORY_SUMMARY_ICON_PATH, entryIconHtml, storyIconKey } from '../src/lib/entry-icon.ts';
+import {
+  DETAIL_TITLE_ICON_CLASS,
+  ENTRY_ICON_PATH,
+  PAGE_ICON_COLOR,
+  PAGE_ICON_PATH,
+  STORY_SUMMARY_ICON_PATH,
+  entryIconHtml,
+  storyIconKey,
+} from '../src/lib/entry-icon.ts';
 
 const stories = JSON.parse(readFileSync(new URL('../src/data/stories.json', import.meta.url), 'utf8'));
 
@@ -30,7 +38,7 @@ test('実データ: 雑誌・リアルイベントのストーリーが期待の
 });
 
 test('アイコンのSVGは存在し、固定色を持たず currentColor 対応', () => {
-  for (const p of [...Object.values(ENTRY_ICON_PATH), STORY_SUMMARY_ICON_PATH]) {
+  for (const p of [...Object.values(ENTRY_ICON_PATH), STORY_SUMMARY_ICON_PATH, ...Object.values(PAGE_ICON_PATH)]) {
     const f = new URL(`../public${p}`, import.meta.url);
     assert.ok(existsSync(f), p);
     const svg = readFileSync(f, 'utf8');
@@ -40,6 +48,9 @@ test('アイコンのSVGは存在し、固定色を持たず currentColor 対応
   }
   assert.equal(ENTRY_ICON_PATH.performance, '/icons/performance.svg');
   assert.equal(STORY_SUMMARY_ICON_PATH, '/icons/dictionary.svg');
+  assert.equal(PAGE_ICON_PATH.series, '/icons/series.svg');
+  assert.equal(PAGE_ICON_COLOR, '#78716c');
+  assert.match(DETAIL_TITLE_ICON_CLASS, /h-5 w-5/);
   assert.ok(!existsSync(new URL('../public/icons/tokyo-dome.svg', import.meta.url)));
 });
 

@@ -18,6 +18,7 @@ import { loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { richText, stripLinks } from '../../lib/rich-text';
 import { withBase } from '../../lib/url';
 import { callRows, extraRows, hobbyRows, preferenceRows, profileRows } from '../../lib/character-fields';
+import { pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
   const characters = await loadCharactersAtBuild();
@@ -93,7 +94,10 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
               />
             )
           }
-          <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+          <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
+            <Fragment set:html={pageIcon('character')} />
+            <span class="min-w-0">{entry.name}</span>
+          </h1>
         </div>
         {entry.romaji && <p class="text-xs tracking-wide text-stone-400">{entry.romaji}</p>}
         <dl class="mt-3 flex flex-col gap-1.5 text-sm">

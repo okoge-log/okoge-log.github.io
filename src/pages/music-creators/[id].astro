@@ -4,6 +4,7 @@ import MusicNotice from '../../components/MusicNotice.astro';
 import { ROLE_LABELS, dateLabel } from '../../lib/music';
 import { loadMusicCreatorsAtBuild, loadSongsAtBuild } from '../../lib/music-bundled';
 import { withBase } from '../../lib/url';
+import { pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
   const [songs, creators] = await Promise.all([loadSongsAtBuild(), loadMusicCreatorsAtBuild()]);
@@ -30,7 +31,10 @@ import { archiveOfficialTitle } from '../../config/site';
     <p class="mb-4 text-sm"><a href={withBase('/music-creators/')}>&larr; クリエイター一覧へ戻る</a></p>
 
     <header class="mb-6">
-      <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
+      <h1 class="flex items-start gap-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
+        <Fragment set:html={pageIcon('music')} />
+        <span class="min-w-0">{entry.name}</span>
+      </h1>
       {entry.reading && <p class="mt-1 text-sm text-stone-500">{entry.reading}</p>}
       {entry.aliases && entry.aliases.length > 0 && <p class="mt-1 text-sm text-stone-500">別名義: {entry.aliases.join(' / ')}</p>}
       <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-stone-600">
