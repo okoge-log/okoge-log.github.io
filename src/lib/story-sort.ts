@@ -13,6 +13,17 @@
  * すべてのキーが同じなら 0 を返す (Array.prototype.sort は安定なので、元の並びが保たれる)。
  */
 
+import {
+  type SortDir,
+  type SortKeyDef,
+  type SortRule,
+  compareNullable,
+  isBlank,
+  serializeSortRules,
+} from './notion-sort.ts';
+
+export type { SortDir, SortRule } from './notion-sort.ts';
+
 export interface StorySortable {
   date: string;
   media: string;
@@ -21,12 +32,21 @@ export interface StorySortable {
   /** order 列の素の値。`order` (欠けていると配列位置で補われる値) とは別。未設定は null */
   orderValue: number | null;
   episodeNo: number | null;
+  /** タイトル (一覧の並べ替え UI 用。未指定時は比較しない) */
+  name?: string;
 }
-
-export type SortDir = 'asc' | 'desc';
 
 /** 初出メディアの並び (Notion のセレクト選択肢順 = カテゴリDBの order 順)。ここに無い媒体は末尾側に回す */
 export const MEDIA_ORDER = ['モバエム', 'エムステ', 'サイスタ', 'ポータル', 'ツアマス', 'その他'];
+
+export const STORY_SORT_KEYS: SortKeyDef[] = [
+  { id: 'date', label: '初出', type: 'date' },
+  { id: 'media', label: '初出メディア', type: 'select' },
+  { id: 'seriesOrder', label: 'order(シリーズ)', type: 'number' },
+  { id: 'order', label: 'order', type: 'number' },
+  { id: 'episodeNo', label: 'エピソード番号', type: 'number' },
+  { id: 'name', label: 'タイトル', type: 'text' },
+];
 
 export interface StorySortSpec {
   date: SortDir;
@@ -39,19 +59,25 @@ export interface StorySortSpec {
 /** ストーリーページの並び順 (Notion の指定: 初出=新しい順 / 初出メディア=昇順 / order(シリーズ)=降順 / order=降順 / エピソード番号=降順) */
 export const NOTION_SORT: StorySortSpec = { date: 'desc', media: 'asc', seriesOrder: 'desc', order: 'desc', episodeNo: 'desc' };
 
+/** Notion ビュー準拠の既定ルール (並べ替えポップアップ用) */
+export const STORY_NOTION_SORT: SortRule[] = [
+  { key: 'date', dir: 'desc' },
+  { key: 'media', dir: 'asc' },
+  { key: 'seriesOrder', dir: 'desc' },
+  { key: 'order', dir: 'desc' },
+  { key: 'episodeNo', dir: 'desc' },
+];
+
+export const STORY_DEFAULT_SORT = serializeSortRules(STORY_NOTION_SORT);
+
 /** 古い順 (タイムライン・履修順)。初出以降のキーはすべて昇順にして、シリーズ・エピソードが自然な順に並ぶようにする */
 export const CHRONOLOGICAL_SORT: StorySortSpec = { date: 'asc', media: 'asc', seriesOrder: 'asc', order: 'asc', episodeNo: 'asc' };
 
-const isEmpty = (v: string | number | null | undefined): boolean => v === '' || v === null || v === undefined || Number.isNaN(v);
+const isEmpty = (v: string | number | null | undefined): boolean => isBlank(v);
 
 /** 空は dir に関わらず末尾。両方空なら 0 */
 function compareValue<T extends string | number>(a: T | null, b: T | null, dir: SortDir, cmp: (x: T, y: T) => number): number {
-  const ea = isEmpty(a);
-  const eb = isEmpty(b);
-  if (ea || eb) return ea === eb ? 0 : ea ? 1 : -1;
-  const c = cmp(a as T, b as T);
-  if (c === 0) return 0;
-  return dir === 'asc' ? c : -c;
+  return compareNullable(a, b, dir, isEmpty, cmp);
 }
 
 const cmpNumber = (a: number, b: number): number => a - b;
@@ -66,6 +92,33 @@ export function mediaRank(media: string): number {
 
 function compareMedia(a: string, b: string, dir: SortDir): number {
   return compareValue(a, b, dir, (x, y) => mediaRank(x) - mediaRank(y) || (x < y ? -1 : x > y ? 1 : 0));
+}
+
+function compareStoryKey(a: StorySortable, b: StorySortable, key: string, dir: SortDir): number {
+  switch (key) {
+    case 'date':
+      return compareValue(a.date, b.date, dir, cmpDate);
+    case 'media':
+      return compareMedia(a.media, b.media, dir);
+    case 'seriesOrder':
+      return compareValue(a.seriesOrder, b.seriesOrder, dir, cmpNumber);
+    case 'order':
+      return compareValue(a.orderValue, b.orderValue, dir, cmpNumber);
+    case 'episodeNo':
+      return compareValue(a.episodeNo, b.episodeNo, dir, cmpNumber);
+    case 'name':
+      return compareNullable(a.name ?? '', b.name ?? '', dir, isBlank, (x, y) => x.localeCompare(y, 'ja'));
+    default:
+      return 0;
+  }
+}
+
+export function compareStoriesByRules(a: StorySortable, b: StorySortable, rules: readonly SortRule[]): number {
+  for (const r of rules) {
+    const c = compareStoryKey(a, b, r.key, r.dir);
+    if (c !== 0) return c;
+  }
+  return 0;
 }
 
 export function compareStories(a: StorySortable, b: StorySortable, spec: StorySortSpec = NOTION_SORT): number {

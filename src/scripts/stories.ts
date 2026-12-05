@@ -8,7 +8,8 @@ import { categoryStyle, colorDot } from '../lib/category-color';
 import { mangaIcon, storyIcon } from '../lib/entry-icon-view';
 import { detailColor, detailLabels, detailLabelOf, detailsOf, majorColor, majorNames, majorsOf } from '../lib/story-categories';
 import { YES_NO_OPTIONS, cardSynopsis, hasArchive, hasStill, matchYesNo, relatedLabel, searchText, seriesSearchWords, sortPaidTypes } from '../lib/story-search';
-import { ENTRY_KIND_LABEL, ENTRY_TYPES, type EntryKind, compareMixed, mangaHasArchive, matchesType, onlyFor, onlyLabel, paramsDisabledFor } from '../lib/story-manga';
+import { ENTRY_KIND_LABEL, ENTRY_TYPES, type EntryKind, compareMixedByRules, mangaHasArchive, matchesType, onlyFor, onlyLabel, paramsDisabledFor } from '../lib/story-manga';
+import { STORY_DEFAULT_SORT, STORY_NOTION_SORT, STORY_SORT_KEYS } from '../lib/story-sort';
 import { SPOILER_FACET_OPTIONS, spoilerBuckets, todayJst } from '../lib/story-spoiler';
 import { initStoryOpener } from './story-open';
 import { categoryClass } from '../lib/notion-colors';
@@ -18,6 +19,8 @@ import { normalizeXPostUrl } from '../lib/x-post';
 import { stripLinks } from '../lib/rich-text';
 import { $, collator, esc, progressiveOptions } from './list-ui';
 import { createListPage } from './list-page';
+import { encodeSortParam, parseSortToken, rulesFromSortParam } from '../lib/notion-sort';
+import { createNotionSortPopup } from './notion-sort-popup';
 
 const NONE = '__none';
 const BADGE = 'inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700';
@@ -249,8 +252,7 @@ export async function initStories(): Promise<void> {
   const cardHtml = (e: Entry): string => (e.kind === 'story' ? storyCardHtml(e.story) : mangaCardHtml(e));
 
   const sortKey = (e: Entry) => ({ kind: e.kind, date: e.date, name: e.name, story: e.kind === 'story' ? e.story : undefined, order: e.order });
-  const newest = (a: Entry, b: Entry) => compareMixed(sortKey(a), sortKey(b), 'desc');
-  const oldest = (a: Entry, b: Entry) => compareMixed(sortKey(a), sortKey(b), 'asc');
+  const byRules = (a: Entry, b: Entry, rules: Parameters<typeof compareMixedByRules>[2]) => compareMixedByRules(sortKey(a), sortKey(b), rules);
 
   const asOfJst = todayJst();
   const story = <V>(test: (s: PreparedStory, v: V) => boolean) => onlyFor<Entry, V>('story', (e, v) => test((e as Entry & { kind: 'story' }).story, v));
@@ -263,18 +265,22 @@ export async function initStories(): Promise<void> {
   const onlyGroups = [...document.querySelectorAll<HTMLFieldSetElement>('fieldset[data-only]')];
   const onlyNote = $('s-only-note');
 
-  createListPage<Entry>({
+  const initialRules = rulesFromSortParam(new URLSearchParams(location.search).get('sort'), STORY_SORT_KEYS, STORY_NOTION_SORT);
+  const initialSort = encodeSortParam(initialRules, STORY_NOTION_SORT) || STORY_DEFAULT_SORT;
+
+  const page = createListPage<Entry>({
     items,
     haystack: (e) => searchable.get(`${e.kind}:${e.id}`) ?? '',
     renderItem: cardHtml,
     searchEl: $<HTMLInputElement>('s-search'),
-    sortEl: $<HTMLSelectElement>('s-sort'),
-    sorts: [
-      { value: 'new', compare: newest },
-      { value: 'old', compare: oldest },
-      { value: 'name', compare: (a, b) => collator.compare(a.name, b.name) || newest(a, b) },
-      { value: 'author', compare: (a, b) => collator.compare(a.authorNames[0] ?? '\uffff', b.authorNames[0] ?? '\uffff') || newest(a, b) },
-    ],
+    sorts: [{ value: STORY_DEFAULT_SORT, compare: (a, b) => byRules(a, b, STORY_NOTION_SORT) }],
+    customSort: {
+      parse: (value) => {
+        const rules = parseSortToken(value, STORY_SORT_KEYS);
+        if (!rules) return null;
+        return (a, b) => byRules(a, b, rules);
+      },
+    },
     selects: [
       {
         param: 'type',
@@ -391,6 +397,19 @@ export async function initStories(): Promise<void> {
     copyEl: $<HTMLButtonElement>('s-copy'),
     resetEl: $('s-reset'),
   });
+
+  const sortPopup = createNotionSortPopup({
+    button: $<HTMLButtonElement>('s-sort-btn'),
+    anchor: $('s-sort-wrap'),
+    keys: STORY_SORT_KEYS,
+    defaultRules: STORY_NOTION_SORT,
+    initialRules,
+    onChange: (rules) => {
+      page.setSort(encodeSortParam(rules, STORY_NOTION_SORT) || STORY_DEFAULT_SORT);
+    },
+  });
+  if (initialSort !== STORY_DEFAULT_SORT) page.setSort(initialSort);
+  $('s-reset').addEventListener('click', () => sortPopup.setRules(STORY_NOTION_SORT.map((r) => ({ ...r }))));
 
   $('s-type').addEventListener('click', (ev) => {
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-type]');

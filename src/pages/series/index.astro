@@ -40,6 +40,20 @@ import { archiveOfficialTitle, siteConfig } from '../../config/site';
         <span id="r-filter-toggle-label">絞り込みを閉じる</span>
         <span id="r-filter-toggle-mark" aria-hidden="true">&#9650;</span>
       </button>
+      <span id="r-sort-wrap" class="relative shrink-0">
+        <button
+          id="r-sort-btn"
+          type="button"
+          class="btn-outline relative !px-2 !py-1.5 text-stone-600"
+          aria-expanded="false"
+          aria-haspopup="dialog"
+          aria-label="並べ替え"
+          title="並べ替え"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M5 3v10M5 3 3.2 4.8M5 3l1.8 1.8M11 13V3M11 13l1.8-1.8M11 13l-1.8-1.8"/></svg>
+          <span data-sort-badge class="absolute -right-1 -top-1 hidden min-w-[1rem] rounded-full bg-accent-600 px-1 text-[10px] font-medium leading-4 text-white" aria-hidden="true"></span>
+        </button>
+      </span>
       <p id="r-count" class="min-w-0 flex-auto whitespace-nowrap text-xs text-stone-600 sm:flex-none" role="status" aria-live="polite">読み込み中…</p>
       <button id="r-reset" type="button" class="btn-outline !px-3 !py-1.5 text-xs" aria-label="検索条件をリセット">
         <span><span class="hidden sm:inline">検索条件を</span>リセット</span>
@@ -64,20 +78,9 @@ import { archiveOfficialTitle, siteConfig } from '../../config/site';
         <div id="r-units" class="flex flex-wrap gap-1.5" role="group" aria-label="ユニットで絞り込み"></div>
       </div>
 
-      <div class="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label for="r-year" class="mb-1 block text-xs font-medium text-stone-600">開始年</label>
-          <select id="r-year" class="field"><option value="">すべて</option></select>
-        </div>
-        <div>
-          <label for="r-sort" class="mb-1 block text-xs font-medium text-stone-600">並び順</label>
-          <select id="r-sort" class="field">
-            <option value="new">開始が新しい順</option>
-            <option value="old">開始が古い順</option>
-            <option value="name">名前順</option>
-            <option value="count">ストーリー数が多い順</option>
-          </select>
-        </div>
+      <div>
+        <label for="r-year" class="mb-1 block text-xs font-medium text-stone-600">開始年</label>
+        <select id="r-year" class="field max-w-xs"><option value="">すべて</option></select>
       </div>
 
       <label class="flex items-center gap-2 text-sm text-stone-700">
@@ -116,6 +119,6 @@ import { archiveOfficialTitle, siteConfig } from '../../config/site';
 <script>
   import { initFilterPanel } from '../../scripts/filter-panel';
   import { initSeries } from '../../scripts/series';
-  initFilterPanel({ defaultOpen: true, idPrefix: 'r' });
+  initFilterPanel({ defaultOpen: true, idPrefix: 'r', closeOnScroll: true });
   initSeries();
 </script>

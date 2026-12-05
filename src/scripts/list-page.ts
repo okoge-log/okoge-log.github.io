@@ -98,6 +98,13 @@ export interface ListPageOptions<T> {
   texts?: TextFilter<T>[];
   sortEl?: HTMLSelectElement;
   sorts: SortDef<T>[];
+  /**
+   * Notion 風の自由形式ソートなど、sorts に列挙しきれない値を許すとき。
+   * parse が比較関数を返せばそれを使い、null なら不正として defaultSort に戻す。
+   */
+  customSort?: {
+    parse: (value: string) => ((a: T, b: T) => number) | null;
+  };
   selects?: SelectFilter<T>[];
   toggles?: ToggleFilter<T>[];
   facets?: ChipFacet<T>[];
@@ -128,6 +135,8 @@ export function createListPage<T>(o: ListPageOptions<T>): {
   render: () => void;
   /** 単一選択・複数選択の値を外から一括で設定し、結果の先頭へ戻して描き直す */
   setState: (patch: StatePatch) => void;
+  /** 並び順を外から設定して描き直す (Notion 風ポップアップ用) */
+  setSort: (value: string) => void;
   api: StateApi;
 } {
   const selects = o.selects ?? [];
@@ -136,6 +145,17 @@ export function createListPage<T>(o: ListPageOptions<T>): {
   const facets = o.facets ?? [];
   const hidden = o.hidden ?? [];
   const defaultSort = o.sorts[0].value;
+
+  const resolveCompare = (sort: string): ((a: T, b: T) => number) => {
+    const custom = o.customSort?.parse(sort);
+    if (custom) return custom;
+    return (o.sorts.find((s) => s.value === sort) ?? o.sorts[0]).compare;
+  };
+
+  const isKnownSort = (sort: string): boolean => {
+    if (o.sorts.some((s) => s.value === sort)) return true;
+    return Boolean(o.customSort?.parse(sort));
+  };
 
   const state = {
     q: '',
@@ -177,7 +197,7 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     state.q = p.get('q') ?? '';
     o.searchEl.value = state.q;
     const sort = p.get('sort') ?? '';
-    state.sort = o.sorts.some((s) => s.value === sort) ? sort : defaultSort;
+    state.sort = isKnownSort(sort) ? sort : defaultSort;
     if (o.sortEl) o.sortEl.value = state.sort;
     for (const s of selects) {
       const v = p.get(s.param) ?? s.defaultValue ?? '';
@@ -389,14 +409,14 @@ export function createListPage<T>(o: ListPageOptions<T>): {
       syncDynamic();
     }
     pendingChange = undefined;
-    const sort = o.sorts.find((s) => s.value === state.sort) ?? o.sorts[0];
-    const list = prepared.filter((r) => matches(r)).map((r) => r.item).sort(sort.compare);
+    const compare = resolveCompare(state.sort);
+    const list = prepared.filter((r) => matches(r)).map((r) => r.item).sort(compare);
     o.countEl.textContent = o.countLabel(list.length, o.items.length);
     const first = view.reset(list.length);
     currentList = list;
-    currentSort = sort.value;
+    currentSort = state.sort;
     lastGroup = undefined;
-    o.gridEl.innerHTML = itemsHtml(list.slice(0, first), sort.value);
+    o.gridEl.innerHTML = itemsHtml(list.slice(0, first), state.sort);
     view.update();
     o.emptyEl.classList.toggle('hidden', list.length > 0);
     renderFacets();
@@ -492,6 +512,11 @@ export function createListPage<T>(o: ListPageOptions<T>): {
   return {
     render: () => render(),
     api,
+    setSort: (value) => {
+      state.sort = isKnownSort(value) ? value : defaultSort;
+      if (o.sortEl) o.sortEl.value = state.sort;
+      render();
+    },
     setState: (patch) => {
       api.set(patch);
         pendingChange = '*';
