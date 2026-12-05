@@ -59,9 +59,8 @@ export async function initQuotes(): Promise<void> {
   const kanaEl = $('q-kana');
   const catsEl = $('q-categories');
   const charsEl = $('q-characters');
-  const charsDetails = $<HTMLDetailsElement>('q-chars-details');
-  const charsSelectedEl = $('q-chars-selected');
   const countEl = $('q-count');
+  const summaryEl = $('q-summary');
   const copyEl = $<HTMLButtonElement>('q-copy');
   const resetEl = $('q-reset');
   const gridEl = $('q-grid');
@@ -88,10 +87,31 @@ export async function initQuotes(): Promise<void> {
     ...meta.characters.map((c) => c.name).filter((n) => quotes.some((q) => q.characters.includes(n))),
     ...[...new Set(quotes.flatMap((q) => q.characters))].filter((n) => !iconOf.has(n)).sort(collator.compare),
   ];
-  const characterCount = new Map(characterNames.map((n) => [n, quotes.filter((q) => q.characters.includes(n)).length]));
 
   const years = [...new Set(quotes.map((q) => q.year).filter(Boolean))].sort().reverse();
   yearEl.insertAdjacentHTML('beforeend', years.map((y) => `<option value="${y}">${y}年</option>`).join(''));
+
+  const faceThumb = (name: string, size = 'h-5 w-5'): string => {
+    const src = thumbnailByName(name, iconOf.get(name));
+    return src
+      ? `<img src="${esc(src)}" alt="" width="20" height="20" loading="lazy" decoding="async" class="${size} shrink-0 rounded-full bg-white object-cover" />`
+      : `<span aria-hidden="true" class="inline-flex ${size} shrink-0 items-center justify-center rounded-full bg-stone-200 text-[10px] text-stone-600">${esc(name.slice(0, 1))}</span>`;
+  };
+
+  /** ストーリー／シリーズ一覧カードと同じキャラ顔アイコン列 */
+  const facesHtml = (names: string[]): string => {
+    const faces = names
+      .slice(0, 8)
+      .map((n) => {
+        const src = thumbnailByName(n, iconOf.get(n));
+        return src
+          ? `<img src="${esc(src)}" alt="${esc(n)}" title="${esc(n)}" width="28" height="28" loading="lazy" decoding="async" class="h-7 w-7 rounded-full border-2 border-white bg-stone-100 object-cover" />`
+          : `<span class="inline-flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-white bg-stone-200 px-1 text-[10px]" title="${esc(n)}">${esc(n.slice(0, 1))}</span>`;
+      })
+      .join('');
+    const more = names.length > 8 ? `<span class="pl-2 text-[11px] text-stone-500">+${names.length - 8}</span>` : '';
+    return faces ? `<span class="mt-3 flex items-center -space-x-1.5">${faces}${more}</span>` : '';
+  };
 
   const state: State = {
     q: '',
@@ -124,7 +144,6 @@ export async function initQuotes(): Promise<void> {
     bodyEl.checked = state.body;
     yearEl.value = state.year;
     sortEl.value = state.sort;
-    if (state.characters.size > 0) charsDetails.open = true;
   }
 
   function buildQuery(): string {
@@ -153,7 +172,8 @@ export async function initQuotes(): Promise<void> {
       if (!skip.kana && state.kana && item.kana !== state.kana) return false;
     }
     if (state.categories.size > 0 && !item.categories.some((c) => state.categories.has(c))) return false;
-    if (state.characters.size > 0 && !item.characters.some((c) => state.characters.has(c))) return false;
+    // ストーリー／シリーズと同じく、選択したキャラが全員登場するもの
+    if (state.characters.size > 0 && ![...state.characters].every((c) => item.characters.includes(c))) return false;
     if (state.year && item.year !== state.year) return false;
     const words = normalizeText(state.q).split(/\s+/).filter(Boolean);
     if (words.length > 0) {
@@ -251,17 +271,34 @@ export async function initQuotes(): Promise<void> {
   }
 
   function renderCharacters(): void {
+    // ストーリー一覧と同じチップ見た目 (顔アイコン + 名前、件数なし)
     charsEl.innerHTML = characterNames
-      .map((name) => {
-        const icon = thumbnailByName(name, iconOf.get(name));
-        return `<button type="button" class="chip gap-1.5 !pl-1.5" data-character="${esc(name)}" aria-pressed="${state.characters.has(name)}">${
-          icon
-            ? `<img src="${esc(icon)}" alt="" width="20" height="20" loading="lazy" class="h-5 w-5 rounded-full bg-white object-cover" />`
-            : ''
-        }${esc(name)}<span class="text-[10px] opacity-60">${characterCount.get(name)}</span></button>`;
-      })
+      .map(
+        (name) =>
+          `<button type="button" class="chip !pl-1.5 gap-1.5" data-character="${esc(name)}" aria-pressed="${state.characters.has(name)}">${faceThumb(name)}${esc(name)}</button>`,
+      )
       .join('');
-    charsSelectedEl.textContent = state.characters.size > 0 ? `(${state.characters.size}人選択中)` : '';
+  }
+
+  function renderSummary(): void {
+    const parts: string[] = [];
+    if (state.q) parts.push(`キーワード: ${esc(state.q)}`);
+    if (state.characters.size > 0) parts.push(`キャラクター: ${[...state.characters].map(esc).join('・')}`);
+    if (state.year) parts.push(`初出年: ${esc(state.year)}年`);
+    if (state.row) {
+      parts.push(state.kana ? `頭文字: ${esc(state.kana)}` : `頭文字: ${esc(rowLabel(state.row))}行`);
+    }
+    if (state.categories.size > 0) parts.push(`カテゴリ: ${[...state.categories].map(esc).join('・')}`);
+    if (!state.body) parts.push('本文検索オフ');
+    if (state.sort !== 'new') {
+      const sortLabel =
+        ({ kana: '五十音順', 'first-asc': '初出が古い順', 'first-desc': '初出が新しい順' } as Record<string, string>)[state.sort] ??
+        state.sort;
+      parts.push(`並び: ${esc(sortLabel)}`);
+    }
+    summaryEl.innerHTML = parts.length
+      ? parts.map((x) => `<span class="chip max-w-full !cursor-default whitespace-normal !py-0.5 hover:!border-stone-300 hover:!bg-white hover:!text-stone-600">${x}</span>`).join('')
+      : '<span class="text-xs text-stone-500">絞り込み条件なし</span>';
   }
 
   function cardHtml(item: PreparedQuote): string {
@@ -271,29 +308,17 @@ export async function initQuotes(): Promise<void> {
           `<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] leading-none ${categoryClass(colorOf.get(c))}">${esc(c)}</span>`,
       )
       .join('');
-    const shown = item.characters.slice(0, 5);
-    const icons = shown
-      .map((name) => {
-        const icon = thumbnailByName(name, iconOf.get(name));
-        return icon
-          ? `<img src="${esc(icon)}" alt="${esc(name)}" title="${esc(name)}" width="28" height="28" loading="lazy" decoding="async" class="h-7 w-7 rounded-full border-2 border-white bg-stone-100 object-cover" />`
-          : `<span class="inline-flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-white bg-stone-200 px-1 text-[10px]" title="${esc(name)}">${esc(name.slice(0, 1))}</span>`;
-      })
-      .join('');
-    const more = item.characters.length > shown.length ? `<span class="pl-2 text-[11px] text-stone-500">+${item.characters.length - shown.length}</span>` : '';
     const first = item.firstAppearance
       ? `初出 ${esc(item.firstAppearance)}${item.firstAppearanceEnd ? ' 〜' : ''}`
       : '';
-    return `<li>
-  <a href="${esc(withBase(`/quotes/${encodeURIComponent(item.id)}/`))}" class="card group flex h-full flex-col p-4 no-underline transition hover:-translate-y-0.5 hover:border-accent-300 hover:shadow">
-    <span class="flex flex-wrap gap-1">${badges}</span>
+    return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow">
+  <a href="${esc(withBase(`/quotes/${encodeURIComponent(item.id)}/`))}" class="block flex-1 p-4 no-underline">
+    ${badges ? `<span class="flex flex-wrap gap-1">${badges}</span>` : ''}
     ${item.reading ? `<span class="mt-2 block text-[11px] text-stone-500">${esc(item.reading)}</span>` : ''}
     <span class="${item.reading ? '' : 'mt-2 '}line-clamp-3 block text-base font-bold leading-snug text-stone-900 group-hover:text-accent-800">${esc(item.title)}</span>
     ${item.summary ? `<span class="mt-2 line-clamp-4 block whitespace-pre-line text-sm leading-relaxed text-stone-600">${esc(item.summary)}</span>` : ''}
-    <span class="mt-auto flex items-end justify-between gap-2 pt-3">
-      <span class="flex items-center -space-x-1.5">${icons}${more}</span>
-      <span class="shrink-0 text-[11px] text-stone-400">${first}</span>
-    </span>
+    ${facesHtml(item.characters)}
+    ${first ? `<span class="mt-2 block text-[11px] text-stone-400">${first}</span>` : ''}
   </a>
 </li>`;
   }
@@ -320,6 +345,7 @@ export async function initQuotes(): Promise<void> {
     renderIndex();
     renderCategories();
     renderCharacters();
+    renderSummary();
     writeUrl();
     if (rendered) returnToListTop(searchEl, gridEl);
     rendered = true;

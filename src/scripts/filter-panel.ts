@@ -15,7 +15,7 @@ export function initFilterPanel(
   opts: {
     defaultOpen?: boolean;
     idPrefix?: string;
-    /** ページスクロールで自動的に閉じる (ストーリー / シリーズ一覧向け) */
+    /** ページスクロールで自動的に閉じる (ストーリー / シリーズ / 語録一覧向け) */
     closeOnScroll?: boolean;
   } = {},
 ): void {
