@@ -4,6 +4,7 @@ import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
 import { createCostumeComparator } from '../lib/costume-sort';
 import { KIND_ORDER, type PreparedCostume, loadCostumeTypesClient, loadCostumesClient, prepareCostumes } from '../lib/costumes';
 import { coverOf, placeholderNote, privateImagesEnabled } from '../lib/image-visibility';
+import { renderWikiViewLinks } from '../lib/story-view-link';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { $, collator, esc, progressiveOptions } from './list-ui';
@@ -60,8 +61,9 @@ export async function initCostumes(): Promise<void> {
     const badges = [...c.kinds, ...(c.variant === 'アナザー' ? ['アナザー'] : [])]
       .map((k) => `<span class="inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700">${esc(k)}</span>`)
       .join('');
-    return `<li>
-  <a href="${esc(withBase(`/costumes/${encodeURIComponent(c.id)}/`))}" class="card group block h-full overflow-hidden no-underline transition hover:border-accent-300 hover:shadow">
+    const detailHref = withBase(`/costumes/${encodeURIComponent(c.id)}/`);
+    return `<li class="card group flex h-full flex-col overflow-hidden transition hover:border-accent-300 hover:shadow">
+  <a href="${esc(detailHref)}" class="block flex-1 overflow-hidden no-underline">
     <span class="block aspect-[4/3] bg-stone-100">${thumb}</span>
     <span class="block p-3">
       <span class="flex flex-wrap items-center gap-1">${badges}</span>
@@ -70,6 +72,7 @@ export async function initCostumes(): Promise<void> {
       <span class="mt-0.5 block text-[11px] text-stone-500">${esc(c.date ? c.date.slice(0, 7).replace('-', '年') + '月' : '初出不明')}${c.seriesNames[0] ? ` ・ ${esc(c.seriesNames[0])}` : ''}</span>
     </span>
   </a>
+  ${renderWikiViewLinks(c.wikiUrl, detailHref)}
 </li>`;
   };
 
