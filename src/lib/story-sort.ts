@@ -57,9 +57,10 @@ function compareValue<T extends string | number>(a: T | null, b: T | null, dir: 
 const cmpNumber = (a: number, b: number): number => a - b;
 const cmpDate = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-/** 媒体の序列: MEDIA_ORDER 内はその位置、それ以外の媒体はその後ろ (媒体名の辞書順) */
+/** 媒体の序列: MEDIA_ORDER 内はその位置、それ以外の媒体はその後ろ (媒体名の辞書順)。ストーリーの Other は「その他」と同列 */
 export function mediaRank(media: string): number {
-  const i = MEDIA_ORDER.indexOf(media);
+  const key = media === 'Other' ? 'その他' : media;
+  const i = MEDIA_ORDER.indexOf(key);
   return i >= 0 ? i : MEDIA_ORDER.length;
 }
 

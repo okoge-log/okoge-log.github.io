@@ -36,6 +36,7 @@ test('メディア: 未知の媒体は既知の後ろ(名前順)、空は最後'
   assert.equal(mediaRank('ポータル'), 3);
   assert.equal(mediaRank('ツアマス'), 4);
   assert.equal(mediaRank('その他'), 5);
+  assert.equal(mediaRank('Other'), 5);
   assert.equal(mediaRank('未知'), 6);
 });
 
