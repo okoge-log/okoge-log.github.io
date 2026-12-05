@@ -1,12 +1,13 @@
 import { siteConfig } from '../config/site';
 import { INDEX_ROW_ORDER, KANA_ROWS, ROW_ALNUM, ROW_OTHER, normalizeText, type IndexRow } from '../lib/kana';
+import { encodeSortParam, rulesFromSortParam, type SortRule } from '../lib/notion-sort';
+import { QUOTE_NOTION_SORT, QUOTE_SORT_KEYS, compareQuotes, migrateLegacyQuoteSort } from '../lib/quote-sort';
 import { bundledQuotes, categoryClass, loadQuotesMeta, normalizeQuotes, prepareQuotes, type PreparedQuote } from '../lib/quotes';
 import { createProgressiveView } from '../lib/progressive-view';
 import { thumbnailByName } from '../lib/thumbnail';
 import { progressiveOptions, returnToListTop } from './list-ui';
+import { createNotionSortPopup } from './notion-sort-popup';
 import { withBase } from '../lib/url';
-
-type SortKey = 'new' | 'kana' | 'first-asc' | 'first-desc';
 
 interface State {
   q: string;
@@ -16,10 +17,9 @@ interface State {
   categories: Set<string>;
   characters: Set<string>;
   year: string;
-  sort: SortKey;
+  sortRules: SortRule[];
 }
 
-const SORTS: SortKey[] = ['new', 'kana', 'first-asc', 'first-desc'];
 const collator = new Intl.Collator('ja');
 
 const esc = (s: string): string =>
@@ -54,7 +54,6 @@ export async function initQuotes(): Promise<void> {
   const searchEl = $<HTMLInputElement>('q-search');
   const bodyEl = $<HTMLInputElement>('q-body');
   const yearEl = $<HTMLSelectElement>('q-year');
-  const sortEl = $<HTMLSelectElement>('q-sort');
   const indexEl = $('q-index');
   const kanaEl = $('q-kana');
   const catsEl = $('q-categories');
@@ -113,6 +112,13 @@ export async function initQuotes(): Promise<void> {
     return faces ? `<span class="mt-3 flex items-center -space-x-1.5">${faces}${more}</span>` : '';
   };
 
+  const rawSortParam = new URLSearchParams(location.search).get('sort');
+  const initialRules = rulesFromSortParam(
+    migrateLegacyQuoteSort(rawSortParam) ?? rawSortParam,
+    QUOTE_SORT_KEYS,
+    QUOTE_NOTION_SORT,
+  );
+
   const state: State = {
     q: '',
     body: true,
@@ -121,7 +127,7 @@ export async function initQuotes(): Promise<void> {
     categories: new Set(),
     characters: new Set(),
     year: '',
-    sort: 'new',
+    sortRules: initialRules.map((r) => ({ ...r })),
   };
 
   function readUrl(): void {
@@ -138,12 +144,9 @@ export async function initQuotes(): Promise<void> {
     state.characters = new Set(list('character').filter((c) => characterNames.includes(c)));
     const year = p.get('year') ?? '';
     state.year = years.includes(year) ? year : '';
-    const sort = p.get('sort') as SortKey | null;
-    state.sort = sort && SORTS.includes(sort) ? sort : 'new';
     searchEl.value = state.q;
     bodyEl.checked = state.body;
     yearEl.value = state.year;
-    sortEl.value = state.sort;
   }
 
   function buildQuery(): string {
@@ -156,7 +159,8 @@ export async function initQuotes(): Promise<void> {
     set('category', [...state.categories].join(','));
     set('character', [...state.characters].join(','));
     set('year', state.year);
-    if (state.sort !== 'new') p.set('sort', state.sort);
+    const sort = encodeSortParam(state.sortRules, QUOTE_NOTION_SORT);
+    if (sort) p.set('sort', sort);
     return p.toString();
   }
 
@@ -184,33 +188,7 @@ export async function initQuotes(): Promise<void> {
   }
 
   function sortList(list: PreparedQuote[]): PreparedQuote[] {
-    const sorted = [...list];
-    const byOrder = (a: PreparedQuote, b: PreparedQuote) => a.order - b.order;
-    const first = (a: PreparedQuote, b: PreparedQuote, dir: 1 | -1) => {
-      if (!a.firstAppearance && !b.firstAppearance) return 0;
-      if (!a.firstAppearance) return 1;
-      if (!b.firstAppearance) return -1;
-      return dir * a.firstAppearance.localeCompare(b.firstAppearance);
-    };
-    switch (state.sort) {
-      case 'kana':
-        sorted.sort(
-          (a, b) =>
-            INDEX_ROW_ORDER.indexOf(a.row) - INDEX_ROW_ORDER.indexOf(b.row) ||
-            collator.compare(normalizeText(a.reading || a.title), normalizeText(b.reading || b.title)) ||
-            byOrder(a, b),
-        );
-        break;
-      case 'first-asc':
-        sorted.sort((a, b) => first(a, b, 1) || byOrder(a, b));
-        break;
-      case 'first-desc':
-        sorted.sort((a, b) => first(a, b, -1) || byOrder(a, b));
-        break;
-      default:
-        sorted.sort((a, b) => b.addedAt.localeCompare(a.addedAt) || byOrder(a, b));
-    }
-    return sorted;
+    return [...list].sort((a, b) => compareQuotes(a, b, state.sortRules));
   }
 
   const chip = (attrs: string, label: string, pressed: boolean, extra = '') =>
@@ -290,12 +268,6 @@ export async function initQuotes(): Promise<void> {
     }
     if (state.categories.size > 0) parts.push(`カテゴリ: ${[...state.categories].map(esc).join('・')}`);
     if (!state.body) parts.push('本文検索オフ');
-    if (state.sort !== 'new') {
-      const sortLabel =
-        ({ kana: '五十音順', 'first-asc': '初出が古い順', 'first-desc': '初出が新しい順' } as Record<string, string>)[state.sort] ??
-        state.sort;
-      parts.push(`並び: ${esc(sortLabel)}`);
-    }
     summaryEl.innerHTML = parts.length
       ? parts.map((x) => `<span class="chip max-w-full !cursor-default whitespace-normal !py-0.5 hover:!border-stone-300 hover:!bg-white hover:!text-stone-600">${x}</span>`).join('')
       : '<span class="text-xs text-stone-500">絞り込み条件なし</span>';
@@ -351,6 +323,18 @@ export async function initQuotes(): Promise<void> {
     rendered = true;
   }
 
+  const sortPopup = createNotionSortPopup({
+    button: $<HTMLButtonElement>('q-sort-btn'),
+    anchor: $('q-sort-wrap'),
+    keys: QUOTE_SORT_KEYS,
+    defaultRules: QUOTE_NOTION_SORT,
+    initialRules,
+    onChange: (rules) => {
+      state.sortRules = rules.map((r) => ({ ...r }));
+      render();
+    },
+  });
+
   const reset = () => {
     state.q = '';
     state.body = true;
@@ -359,11 +343,11 @@ export async function initQuotes(): Promise<void> {
     state.categories.clear();
     state.characters.clear();
     state.year = '';
-    state.sort = 'new';
+    state.sortRules = QUOTE_NOTION_SORT.map((r) => ({ ...r }));
     searchEl.value = '';
     bodyEl.checked = true;
     yearEl.value = '';
-    sortEl.value = 'new';
+    sortPopup.setRules(QUOTE_NOTION_SORT.map((r) => ({ ...r })));
   };
 
   searchEl.addEventListener('input', () => {
@@ -376,10 +360,6 @@ export async function initQuotes(): Promise<void> {
   });
   yearEl.addEventListener('change', () => {
     state.year = yearEl.value;
-    render();
-  });
-  sortEl.addEventListener('change', () => {
-    state.sort = sortEl.value as SortKey;
     render();
   });
   indexEl.addEventListener('click', (e) => {

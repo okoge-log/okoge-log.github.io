@@ -53,6 +53,20 @@ const { title: quotesTitle, lead: quotesLead } = siteConfig.sections.quotes;
         <span id="q-filter-toggle-label">絞り込みを閉じる</span>
         <span id="q-filter-toggle-mark" aria-hidden="true">&#9650;</span>
       </button>
+      <span id="q-sort-wrap" class="relative shrink-0">
+        <button
+          id="q-sort-btn"
+          type="button"
+          class="btn-outline relative !px-2 !py-1.5 text-stone-600"
+          aria-expanded="false"
+          aria-haspopup="dialog"
+          aria-label="並べ替え"
+          title="並べ替え"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M5 3v10M5 3 3.2 4.8M5 3l1.8 1.8M11 13V3M11 13l1.8-1.8M11 13l-1.8-1.8"/></svg>
+          <span data-sort-badge class="absolute -right-1 -top-1 hidden min-w-[1rem] rounded-full bg-accent-600 px-1 text-[10px] font-medium leading-4 text-white" aria-hidden="true"></span>
+        </button>
+      </span>
       <p id="q-count" class="min-w-0 flex-auto whitespace-nowrap text-xs text-stone-600 sm:flex-none" role="status" aria-live="polite">読み込み中…</p>
       <button id="q-reset" type="button" class="btn-outline !px-3 !py-1.5 text-xs" aria-label="検索条件をリセット">
         <span><span class="hidden sm:inline">検索条件を</span>リセット</span>
@@ -71,20 +85,9 @@ const { title: quotesTitle, lead: quotesLead } = siteConfig.sections.quotes;
         <div id="q-characters" class="flex flex-wrap gap-1.5" role="group" aria-label="キャラクターで絞り込み"></div>
       </div>
 
-      <div class="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label for="q-year" class="mb-1 block text-xs font-medium text-stone-600">初出年</label>
-          <select id="q-year" class="field"><option value="">すべて</option></select>
-        </div>
-        <div>
-          <label for="q-sort" class="mb-1 block text-xs font-medium text-stone-600">並び順</label>
-          <select id="q-sort" class="field">
-            <option value="new">新着順(追加日)</option>
-            <option value="kana">五十音順</option>
-            <option value="first-asc">初出が古い順</option>
-            <option value="first-desc">初出が新しい順</option>
-          </select>
-        </div>
+      <div>
+        <label for="q-year" class="mb-1 block text-xs font-medium text-stone-600">初出年</label>
+        <select id="q-year" class="field max-w-xs"><option value="">すべて</option></select>
       </div>
 
       <label class="flex items-center gap-2 text-sm text-stone-700">
