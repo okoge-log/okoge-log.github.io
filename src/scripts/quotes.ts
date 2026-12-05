@@ -283,12 +283,17 @@ export async function initQuotes(): Promise<void> {
     const first = item.firstAppearance
       ? `初出 ${esc(item.firstAppearance)}${item.firstAppearanceEnd ? ' 〜' : ''}`
       : '';
+    // 改行を保持（line-clamp の -webkit-box でも見えるよう <br> 化）
+    const summaryHtml = item.summary
+      ? esc(item.summary.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim()).replace(/\n/g, '<br>')
+      : '';
+    // 項目順: 読み → タイトル → カテゴリ → 概要 → キャラ → 初出
     return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow">
   <a href="${esc(withBase(`/quotes/${encodeURIComponent(item.id)}/`))}" class="block flex-1 p-4 no-underline">
-    ${badges ? `<span class="flex flex-wrap gap-1">${badges}</span>` : ''}
-    ${item.reading ? `<span class="mt-2 block text-[11px] text-stone-500">${esc(item.reading)}</span>` : ''}
-    <span class="${item.reading ? '' : 'mt-2 '}line-clamp-3 block text-base font-bold leading-snug text-stone-900 group-hover:text-accent-800">${esc(item.title)}</span>
-    ${item.summary ? `<span class="mt-2 line-clamp-4 block whitespace-pre-line text-sm leading-relaxed text-stone-600">${esc(item.summary)}</span>` : ''}
+    ${item.reading ? `<span class="block text-[11px] text-stone-500">${esc(item.reading)}</span>` : ''}
+    <span class="line-clamp-3 block text-base font-bold leading-snug text-stone-900 group-hover:text-accent-800">${esc(item.title)}</span>
+    ${badges ? `<span class="mt-1.5 flex flex-wrap gap-1">${badges}</span>` : ''}
+    ${summaryHtml ? `<span class="mt-2 line-clamp-4 block whitespace-pre-line text-sm leading-relaxed text-stone-600">${summaryHtml}</span>` : ''}
     ${facesHtml(item.characters)}
     ${first ? `<span class="mt-2 block text-[11px] text-stone-400">${first}</span>` : ''}
   </a>
