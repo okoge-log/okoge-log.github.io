@@ -462,11 +462,19 @@
 }
 
 /**
+ * 語録詳細の情報ブロック (カテゴリ・タイトル・概要・メタ)。
+ * 控えめな stone 地で、白系のカバー画像帯と視覚的に分ける。
+ */
+.quote-detail-info {
+  @apply rounded-xl border border-stone-200 bg-stone-100 p-4 sm:p-5;
+}
+
+/**
  * 語録詳細: 概要直下のカバー帯 (キャプションなし)。
  * 記事内では 16:9 が高すぎるため 11:4 (≈2.75:1)。一覧・OGP は変更しない。
  */
 .nb-quote-cover {
-  @apply aspect-[11/4] w-full overflow-hidden rounded-lg bg-white;
+  @apply aspect-[11/4] w-full overflow-hidden rounded-lg border border-stone-200/60 bg-white;
 }
 .nb-quote-cover img {
   @apply block h-full w-full object-cover;
