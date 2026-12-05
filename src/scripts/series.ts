@@ -1,25 +1,21 @@
 import { siteConfig } from '../config/site';
 import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
-import { MEDIA_ORDER, type PreparedSeries, loadSeriesClient, loadStoryMeta, prepareSeries } from '../lib/stories';
-import { categoryDot, colorDot, colorStyle } from '../lib/category-color';
+import { MEDIA_ORDER, type PreparedSeries, formatDate, loadSeriesClient, loadStoryMeta, prepareSeries } from '../lib/stories';
+import { categoryDot, categoryStyle } from '../lib/category-color';
 import { categoryClass } from '../lib/notion-colors';
-import {
-  formatSeriesGalleryDate,
-  seriesCardUrl,
-  seriesCardUrlLabel,
-  seriesMediaColor,
-} from '../lib/series-view';
+import { renderSeriesViewLinks } from '../lib/story-view-link';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { stripLinks } from '../lib/rich-text';
 import { $, collator, esc, progressiveOptions } from './list-ui';
 import { createListPage } from './list-page';
 
-const BADGE = 'inline-flex shrink-0 items-center whitespace-nowrap rounded border-0 px-1.5 py-0.5 text-[11px] leading-none';
-/** ストーリー/漫画詳細 (EntryRelationFields) と同じ: 白チップ + Notion 色ドット */
+/** ストーリー一覧カードと同じバッジ／ユニットチップ */
+const BADGE = 'inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700';
+/** メディア用の枠付き表示 (ストーリーカードと同じ。カテゴリ色は付けない) */
+const MEDIA_BADGE = 'inline-flex items-center rounded border border-stone-300 bg-white px-1.5 py-0.5 text-[10px] leading-none text-stone-700';
 const UNIT_CHIP =
   'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-stone-300 bg-white px-2 py-0.5 text-[10px] leading-none text-stone-600';
-const TITLE_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="mt-0.5 h-4 w-4 shrink-0 text-stone-500" aria-hidden="true"><path d="M5 2.75A.75.75 0 0 1 5.75 2h6.19a.75.75 0 0 1 .53.22l2.31 2.31a.75.75 0 0 1 .22.53V17.25a.75.75 0 0 1-.75.75H5.75a.75.75 0 0 1-.75-.75V2.75Zm7 .75v1.69c0 .192.168.1.4.56h1.69L12 3.5Z"/></svg>`;
 
 export async function initSeries(): Promise<void> {
   const [{ series: entries, error: rErr }, { characters, error: cErr }, { units }] = await Promise.all([
@@ -52,58 +48,54 @@ export async function initSeries(): Promise<void> {
   const years = [...new Set(series.map((s) => s.year).filter(Boolean))].sort().reverse();
   const charIcon = (n: string) => {
     const src = thumbnailByName(n);
-    return src ? `<img src="${esc(src)}" alt="" width="20" height="20" loading="lazy" class="mr-1 h-5 w-5 rounded bg-white object-cover" />` : '';
+    return src ? `<img src="${esc(src)}" alt="" width="20" height="20" loading="lazy" class="mr-1 h-5 w-5 rounded-full bg-white object-cover" />` : '';
   };
 
   const byDate = (dir: 1 | -1) => (a: PreparedSeries, b: PreparedSeries) =>
     dir * (a.date || '9999').localeCompare(b.date || '9999') || dir * (a.order - b.order);
 
-  const cardHtml = (s: PreparedSeries): string => {
-    const faces = s.characters
-      .slice(0, 6)
+  const facesHtml = (names: string[]): string => {
+    const faces = names
+      .slice(0, 8)
       .map((n) => {
         const src = thumbnailByName(n);
         return src
-          ? `<img src="${esc(src)}" alt="${esc(n)}" title="${esc(n)}" width="20" height="20" loading="lazy" decoding="async" class="h-5 w-5 rounded bg-stone-100 object-cover" />`
-          : `<span class="inline-flex h-5 min-w-5 items-center justify-center rounded bg-stone-200 px-0.5 text-[9px] text-stone-600" title="${esc(n)}">${esc(n.slice(0, 1))}</span>`;
+          ? `<img src="${esc(src)}" alt="${esc(n)}" title="${esc(n)}" width="28" height="28" loading="lazy" decoding="async" class="h-7 w-7 rounded-full border-2 border-white bg-stone-100 object-cover" />`
+          : `<span class="inline-flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-white bg-stone-200 px-1 text-[10px]" title="${esc(n)}">${esc(n.slice(0, 1))}</span>`;
       })
       .join('');
-    const more = s.characters.length > 6 ? `<span class="pl-1 text-[11px] text-stone-500">+${s.characters.length - 6}</span>` : '';
+    const more = names.length > 8 ? `<span class="pl-2 text-[11px] text-stone-500">+${names.length - 8}</span>` : '';
+    return faces ? `<span class="mt-3 flex items-center -space-x-1.5">${faces}${more}</span>` : '';
+  };
+
+  const cardHtml = (s: PreparedSeries): string => {
+    const media = s.media.map((m) => `<span class="${MEDIA_BADGE}">${esc(m)}</span>`).join('');
+    const catBadges = s.categories
+      .map((c) => `<span class="${BADGE}" style="${esc(categoryStyle(c))}">${esc(c)}</span>`)
+      .join('');
+    const date = s.date ? `<span>${esc(formatDate(s.date))}</span>` : '';
+    const mediaRow = [media, date].filter(Boolean).join('');
     const text = stripLinks(s.text).replace(/\s+/g, ' ').trim();
-    const mediaBadges = s.media
-      .map((m) => {
-        const style = colorStyle(seriesMediaColor(m));
-        const cls = style ? BADGE : `${BADGE} border border-stone-300 bg-stone-100 text-stone-700`;
-        return `<span class="${cls}"${style ? ` style="${esc(style)}"` : ''}>${esc(m)}</span>`;
-      })
-      .join('');
     const unitBadges = s.units
-      .slice(0, 4)
+      .slice(0, 6)
       .map(
         (u) =>
           `<span class="${UNIT_CHIP}"><span aria-hidden="true" class="mr-1 inline-block h-2.5 w-2.5 shrink-0 rounded-full border ${categoryClass(unitColor.get(u))}"></span>${esc(u)}</span>`,
       )
       .join('');
-    const unitMore = s.units.length > 4 ? `<span class="text-[11px] text-stone-500">+${s.units.length - 4}</span>` : '';
-    const date = formatSeriesGalleryDate(s.date);
-    const url = seriesCardUrl(s);
-    const urlLabel = url ? seriesCardUrlLabel(url) : null;
-    return `<li>
-  <a href="${esc(withBase(`/series/${encodeURIComponent(s.id)}/`))}" class="card group flex h-full flex-col overflow-hidden no-underline transition hover:border-accent-300 hover:shadow">
-    <span class="flex items-start gap-1.5 px-2.5 pb-1 pt-2.5 text-[13px] font-medium leading-snug text-stone-800 group-hover:text-accent-800">${TITLE_ICON}<span class="min-w-0 line-clamp-3">${esc(s.name)}</span></span>
-    <span class="flex min-w-0 flex-1 flex-col gap-1.5 px-2.5 pb-2.5">
-      ${mediaBadges ? `<span class="flex flex-wrap gap-1">${mediaBadges}</span>` : ''}
-      ${faces ? `<span class="flex items-center gap-0.5 overflow-hidden">${faces}${more}</span>` : ''}
-      ${text ? `<span class="block min-w-0 truncate text-[12px] leading-snug text-stone-700">${esc(text)}</span>` : ''}
-      ${date ? `<span class="block text-[12px] leading-snug text-stone-700">${esc(date)}</span>` : ''}
-      ${
-        urlLabel
-          ? `<span class="block min-w-0 truncate text-[12px] leading-snug text-stone-700 underline decoration-stone-300 underline-offset-2"><span>${esc(urlLabel.host)}</span>${urlLabel.rest ? `<span class="text-stone-400">${esc(urlLabel.rest)}</span>` : ''}</span>`
-          : ''
-      }
-      ${unitBadges ? `<span class="flex min-w-0 items-center gap-1 overflow-hidden">${unitBadges}${unitMore}</span>` : ''}
-    </span>
+    const unitMore = s.units.length > 6 ? `<span class="text-[11px] text-stone-500">+${s.units.length - 6}</span>` : '';
+    const detailHref = withBase(`/series/${encodeURIComponent(s.id)}/`);
+    // 項目順: タイトル → メディア(枠付き) → カテゴリ(改行) → あらすじ → キャラクター → ユニット → アーカイブ
+    return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow">
+  <a href="${esc(detailHref)}" class="block flex-1 p-4 no-underline">
+    <span class="flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800"><span class="min-w-0">${esc(s.name)}</span></span>
+    ${mediaRow ? `<span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${mediaRow}</span>` : ''}
+    ${catBadges ? `<span class="mt-1 flex flex-wrap gap-1">${catBadges}</span>` : ''}
+    ${text ? `<span class="mt-2 line-clamp-4 block whitespace-pre-line text-xs leading-relaxed text-stone-600">${esc(text)}</span>` : ''}
+    ${facesHtml(s.characters)}
+    ${unitBadges ? `<span class="mt-2 flex min-w-0 flex-wrap items-center gap-1">${unitBadges}${unitMore}</span>` : ''}
   </a>
+  ${renderSeriesViewLinks(s, detailHref)}
 </li>`;
   };
 
@@ -114,8 +106,8 @@ export async function initSeries(): Promise<void> {
     searchEl: $<HTMLInputElement>('r-search'),
     sortEl: $<HTMLSelectElement>('r-sort'),
     sorts: [
-      { value: 'old', compare: byDate(1) },
       { value: 'new', compare: byDate(-1) },
+      { value: 'old', compare: byDate(1) },
       { value: 'name', compare: (a, b) => collator.compare(a.name, b.name) || byDate(1)(a, b) },
       { value: 'count', compare: (a, b) => b.storyCount - a.storyCount || byDate(-1)(a, b) },
     ],
@@ -129,14 +121,7 @@ export async function initSeries(): Promise<void> {
     ],
     toggles: [{ param: 'withStories', el: $<HTMLInputElement>('r-with-stories'), test: (s) => s.storyCount > 0 }],
     facets: [
-      {
-        param: 'media',
-        el: $('r-medias'),
-        values: medias,
-        get: (s) => s.media,
-        label: (n) => `${colorDot(seriesMediaColor(n))}${esc(n)}`,
-      },
-      { param: 'category', el: $('r-categories'), values: categories, get: (s) => s.categories, label: (n) => `${categoryDot(n)}${esc(n)}` },
+      // 表示順: キャラクター → ユニット → 媒体 → カテゴリ
       { param: 'character', el: $('r-characters'), values: charNames, get: (s) => s.characters, mode: 'all', label: (n) => `${charIcon(n)}${esc(n)}` },
       {
         param: 'unit',
@@ -146,11 +131,15 @@ export async function initSeries(): Promise<void> {
         label: (n) =>
           `<span aria-hidden="true" class="mr-1 inline-block h-2.5 w-2.5 rounded-full border ${categoryClass(unitColor.get(n))}"></span>${esc(n)}`,
       },
+      { param: 'media', el: $('r-medias'), values: medias, get: (s) => s.media },
+      { param: 'category', el: $('r-categories'), values: categories, get: (s) => s.categories, label: (n) => `${categoryDot(n)}${esc(n)}` },
     ],
     countEl: $('r-count'),
     countLabel: (m, t) => (m === t ? `全 ${t} シリーズ` : `${m} シリーズヒット(全 ${t} 件)`),
     gridEl: $('r-grid'),
     emptyEl: $('r-empty'),
+    bannerEl: $('r-banner'),
+    summaryEl: $('r-summary'),
     progressive: progressiveOptions('r', Number($('r-config').dataset.pageSize) || siteConfig.seriesPageSize, { unit: 'シリーズ' }),
     copyEl: $<HTMLButtonElement>('r-copy'),
     resetEl: $('r-reset'),

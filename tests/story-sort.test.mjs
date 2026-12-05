@@ -33,7 +33,11 @@ test('メディア: 未知の媒体は既知の後ろ(名前順)、空は最後'
   const list = [s('none', { media: '' }), s('z', { media: 'Zeta' }), s('a', { media: 'Alpha' }), s('p', { media: 'ポータル' })];
   assert.deepEqual(ids(sortStoriesNewest(list)), ['p', 'a', 'z', 'none']);
   assert.equal(mediaRank('モバエム'), 0);
-  assert.equal(mediaRank('未知'), 4);
+  assert.equal(mediaRank('ポータル'), 3);
+  assert.equal(mediaRank('ツアマス'), 4);
+  assert.equal(mediaRank('その他'), 5);
+  assert.equal(mediaRank('Other'), 5);
+  assert.equal(mediaRank('未知'), 6);
 });
 
 test('第3キー: order(シリーズ) は降順 (空は末尾)', () => {

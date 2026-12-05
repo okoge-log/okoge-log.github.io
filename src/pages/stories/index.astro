@@ -65,6 +65,18 @@ const mangaOnly = onlyBadge(onlyLabel('manga'));
       <p class="text-[11px] leading-relaxed text-stone-500">
 <Fragment set:html={storyOnly.replace('ml-1.5 ', '')} />・<Fragment set:html={mangaOnly.replace('ml-1.5 ', '')} /> の条件を指定すると、その種別だけに絞り込まれます。種別で「{ENTRY_KIND_LABEL.story}」「{ENTRY_KIND_LABEL.manga}」を選ぶと、もう一方の種別にしか無い条件は使えなくなります(指定していた値は解除)。
       </p>
+
+      <!-- 並び: キーワード直下 → キャラクター → ユニット → … → カテゴリ → タグ -->
+      <div>
+        <h2 class="mb-1.5 text-xs font-medium text-stone-600">キャラクター(複数選択可・選択したキャラが全員登場するもの)</h2>
+        <div id="s-characters" class="flex flex-wrap gap-1.5" role="group" aria-label="キャラクターで絞り込み"></div>
+      </div>
+
+      <div>
+        <h2 class="mb-1.5 text-xs font-medium text-stone-600">ユニット(複数選択可・いずれかに該当)</h2>
+        <div id="s-units" class="flex flex-wrap gap-1.5" role="group" aria-label="ユニットで絞り込み"></div>
+      </div>
+
       <div class="grid gap-3 sm:grid-cols-3">
         <div>
           <label for="s-media" class="mb-1 block text-xs font-medium text-stone-600">メディア</label>
@@ -109,26 +121,14 @@ const mangaOnly = onlyBadge(onlyLabel('manga'));
         </details>
       </fieldset>
 
-      <div>
-        <h2 class="mb-1.5 text-xs font-medium text-stone-600">キャラクター(複数選択可・選択したキャラが全員登場するもの)</h2>
-        <div id="s-characters" class="flex flex-wrap gap-1.5" role="group" aria-label="キャラクターで絞り込み"></div>
-      </div>
-
-      <div>
-        <h2 class="mb-1.5 text-xs font-medium text-stone-600">ユニット(複数選択可・いずれかに該当)</h2>
-        <div id="s-units" class="flex flex-wrap gap-1.5" role="group" aria-label="ユニットで絞り込み"></div>
-      </div>
+      <fieldset data-only="story" class="min-w-0 transition">
+        <h2 class="mb-1.5 text-xs font-medium text-stone-600">{ENTRY_KIND_LABEL.story}タグ(複数選択可・いずれかに該当)<Fragment set:html={storyOnly} /></h2>
+        <div id="s-tags" class="flex flex-wrap gap-1.5" role="group" aria-label={`${ENTRY_KIND_LABEL.story}タグで絞り込み`}></div>
+      </fieldset>
 
       <fieldset data-only="story" class="min-w-0 transition">
         <h2 class="mb-1.5 text-xs font-medium text-stone-600">有償/無償(複数選択可・いずれかに該当)<Fragment set:html={storyOnly} /></h2>
         <div id="s-paid" class="flex flex-wrap gap-1.5" role="group" aria-label="有償・無償で絞り込み"></div>
-      </fieldset>
-
-      <fieldset data-only="story" class="min-w-0 transition">
-        <details class="rounded-lg border border-stone-200 px-3 py-2">
-          <summary class="cursor-pointer select-none text-xs font-medium text-stone-600">{ENTRY_KIND_LABEL.story}タグ(複数選択可・いずれかに該当)<Fragment set:html={storyOnly} /></summary>
-          <div id="s-tags" class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={`${ENTRY_KIND_LABEL.story}タグで絞り込み`}></div>
-        </details>
       </fieldset>
 
       <fieldset data-only="manga" class="min-w-0 space-y-3 rounded-lg border border-manga-200 bg-manga-50/70 px-3 py-2.5 transition">
