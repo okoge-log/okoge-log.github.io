@@ -131,6 +131,8 @@ export async function initSeries(): Promise<void> {
     countLabel: (m, t) => (m === t ? `全 ${t} シリーズ` : `${m} シリーズヒット(全 ${t} 件)`),
     gridEl: $('r-grid'),
     emptyEl: $('r-empty'),
+    bannerEl: $('r-banner'),
+    summaryEl: $('r-summary'),
     progressive: progressiveOptions('r', Number($('r-config').dataset.pageSize) || siteConfig.seriesPageSize, { unit: 'シリーズ' }),
     copyEl: $<HTMLButtonElement>('r-copy'),
     resetEl: $('r-reset'),

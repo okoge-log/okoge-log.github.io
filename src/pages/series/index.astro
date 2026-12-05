@@ -14,57 +14,88 @@ import { archiveOfficialTitle, siteConfig } from '../../config/site';
     lead="イベント・企画などのシリーズ一覧です。シリーズを開くと、含まれるストーリーを一覧できます。"
   />
 
-  <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_9rem_12rem]">
-      <div class="sm:col-span-2 lg:col-span-1">
-        <label for="r-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
-        <input id="r-search" type="search" class="field" placeholder="シリーズ名・説明・キャラ名など(ひらがな/カタカナ可)" autocomplete="off" />
+  <section
+    id="r-filter"
+    aria-label="検索と絞り込み"
+    class="card sticky top-[var(--s-sticky-top,0px)] z-20 mb-3 shadow-md"
+  >
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2">
+      <div class="min-w-0 basis-full sm:basis-0 sm:flex-1">
+        <label for="r-search" class="sr-only">キーワード</label>
+        <input
+          id="r-search"
+          type="search"
+          class="field !py-1.5"
+          placeholder="シリーズ名・説明・キャラ名など(ひらがな/カタカナ可)"
+          autocomplete="off"
+        />
       </div>
+      <button
+        id="r-filter-toggle"
+        type="button"
+        class="btn-outline !px-3 !py-1.5 text-xs"
+        aria-expanded="false"
+        aria-controls="r-filter-body"
+      >
+        <span id="r-filter-toggle-label">絞り込みを開く</span>
+        <span id="r-filter-toggle-mark" aria-hidden="true">&#9660;</span>
+      </button>
+      <p id="r-count" class="min-w-0 flex-auto whitespace-nowrap text-xs text-stone-600 sm:flex-none" role="status" aria-live="polite">読み込み中…</p>
+      <button id="r-reset" type="button" class="btn-outline !px-3 !py-1.5 text-xs" aria-label="検索条件をリセット">
+        <span><span class="hidden sm:inline">検索条件を</span>リセット</span>
+      </button>
+      <div
+        id="r-summary"
+        class="flex min-w-0 basis-full flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 [&>span]:shrink-0"
+        aria-label="適用中の絞り込み"
+      ></div>
+    </div>
+    <div id="r-banner" class="hidden flex-wrap gap-1.5 px-3 pb-2" aria-label="適用中の条件"></div>
+
+    <div id="r-filter-body" hidden class="max-h-[min(45vh,26rem)] space-y-4 overflow-y-auto overscroll-contain border-t border-stone-200 p-3">
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label for="r-year" class="mb-1 block text-xs font-medium text-stone-600">開始年</label>
+          <select id="r-year" class="field"><option value="">すべて</option></select>
+        </div>
+        <div>
+          <label for="r-sort" class="mb-1 block text-xs font-medium text-stone-600">並び順</label>
+          <select id="r-sort" class="field">
+            <option value="new">開始が新しい順</option>
+            <option value="old">開始が古い順</option>
+            <option value="name">名前順</option>
+            <option value="count">ストーリー数が多い順</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="flex items-center gap-2 text-sm text-stone-700">
+        <input id="r-with-stories" type="checkbox" class="h-4 w-4 rounded border-stone-300" />
+        ストーリーが登録されているシリーズのみ
+      </label>
+
       <div>
-        <label for="r-year" class="mb-1 block text-xs font-medium text-stone-600">開始年</label>
-        <select id="r-year" class="field"><option value="">すべて</option></select>
+        <p class="mb-1 text-xs font-medium text-stone-600">媒体(複数選択可・いずれかに該当)</p>
+        <div id="r-medias" class="flex flex-wrap gap-1.5" role="group" aria-label="媒体で絞り込み"></div>
       </div>
+
       <div>
-        <label for="r-sort" class="mb-1 block text-xs font-medium text-stone-600">並び順</label>
-        <select id="r-sort" class="field">
-          <option value="new">開始が新しい順</option>
-          <option value="old">開始が古い順</option>
-          <option value="name">名前順</option>
-          <option value="count">ストーリー数が多い順</option>
-        </select>
+        <p class="mb-1 text-xs font-medium text-stone-600">カテゴリ(複数選択可)</p>
+        <div id="r-categories" class="flex flex-wrap gap-1.5" role="group" aria-label="カテゴリで絞り込み"></div>
       </div>
-    </div>
 
-    <label class="flex items-center gap-2 text-sm text-stone-700">
-      <input id="r-with-stories" type="checkbox" class="h-4 w-4 rounded border-stone-300" />
-      ストーリーが登録されているシリーズのみ
-    </label>
+      <div>
+        <p class="mb-1 text-xs font-medium text-stone-600">キャラクター(複数選択可・選択したキャラが全員登場するもの)</p>
+        <div id="r-characters" class="flex flex-wrap gap-1.5" role="group" aria-label="キャラクターで絞り込み"></div>
+      </div>
 
-    <div>
-      <p class="mb-1 text-xs font-medium text-stone-600">媒体(複数選択可・いずれかに該当)</p>
-      <div id="r-medias" class="flex flex-wrap gap-1.5" role="group" aria-label="媒体で絞り込み"></div>
-    </div>
+      <div>
+        <p class="mb-1 text-xs font-medium text-stone-600">ユニット(複数選択可)</p>
+        <div id="r-units" class="flex flex-wrap gap-1.5" role="group" aria-label="ユニットで絞り込み"></div>
+      </div>
 
-    <div>
-      <p class="mb-1 text-xs font-medium text-stone-600">カテゴリ(複数選択可)</p>
-      <div id="r-categories" class="flex flex-wrap gap-1.5" role="group" aria-label="カテゴリで絞り込み"></div>
-    </div>
-
-    <div>
-      <p class="mb-1 text-xs font-medium text-stone-600">キャラクター(複数選択可・選択したキャラが全員登場するもの)</p>
-      <div id="r-characters" class="flex flex-wrap gap-1.5" role="group" aria-label="キャラクターで絞り込み"></div>
-    </div>
-
-    <div>
-      <p class="mb-1 text-xs font-medium text-stone-600">ユニット(複数選択可)</p>
-      <div id="r-units" class="flex flex-wrap gap-1.5" role="group" aria-label="ユニットで絞り込み"></div>
-    </div>
-
-    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-      <p id="r-count" class="text-stone-600" role="status" aria-live="polite">読み込み中…</p>
-      <div class="flex items-center gap-2">
-        <button id="r-copy" type="button" class="btn-outline !px-3 !py-1.5">この条件のURLをコピー</button>
-        <button id="r-reset" type="button" class="btn-outline !px-3 !py-1.5">条件をクリア</button>
+      <div class="flex justify-end">
+        <button id="r-copy" type="button" class="btn-outline !px-3 !py-1.5 text-xs">この条件のURLをコピー</button>
       </div>
     </div>
   </section>
@@ -82,6 +113,8 @@ import { archiveOfficialTitle, siteConfig } from '../../config/site';
 </BaseLayout>
 
 <script>
+  import { initFilterPanel } from '../../scripts/filter-panel';
   import { initSeries } from '../../scripts/series';
+  initFilterPanel({ defaultOpen: false, idPrefix: 'r' });
   initSeries();
 </script>
