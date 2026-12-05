@@ -14,10 +14,20 @@ import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled
 import { richText, stripLinks } from '../../lib/rich-text';
 import { thumbnailByName } from '../../lib/thumbnail';
 import { withBase } from '../../lib/url';
-import { categoryStyle } from '../../lib/category-color';
+import { categoryStyle, colorStyle } from '../../lib/category-color';
+import { majorColor } from '../../lib/story-categories';
+import { categoryClass } from '../../lib/notion-colors';
+import { loadUnitsAtBuild } from '../../lib/characters';
 
 export async function getStaticPaths() {
-  const [stories, series, costumes, cards, manga] = await Promise.all([loadStoriesAtBuild(), loadSeriesAtBuild(), loadCostumesAtBuild(), loadCardsAtBuild(), loadMangaAtBuild()]);
+  const [stories, series, costumes, cards, manga, units] = await Promise.all([
+    loadStoriesAtBuild(),
+    loadSeriesAtBuild(),
+    loadCostumesAtBuild(),
+    loadCardsAtBuild(),
+    loadMangaAtBuild(),
+    loadUnitsAtBuild(),
+  ]);
   const mangaBySeries = new Map<string, typeof manga>();
   for (const m of manga) for (const id of m.seriesIds) mangaBySeries.set(id, [...(mangaBySeries.get(id) ?? []), m]);
   const cardsBySeries = new Map<string, typeof cards>();
@@ -26,10 +36,26 @@ export async function getStaticPaths() {
   for (const c of costumes) for (const id of c.seriesIds) costumesBySeries.set(id, [...(costumesBySeries.get(id) ?? []), c]);
   const storyById = new Map(stories.map((s) => [s.id, s]));
   const seriesById = new Map(series.map((s) => [s.id, s]));
-  return series.map((entry) => ({ params: { id: entry.id }, props: { entry, storyById, seriesById, costumes: costumesBySeries.get(entry.id) ?? [], cards: cardsBySeries.get(entry.id) ?? [], manga: mangaBySeries.get(entry.id) ?? [] } }));
+  const unitByName = Object.fromEntries(units.map((u) => [u.name, u]));
+  return series.map((entry) => ({
+    params: { id: entry.id },
+    props: {
+      entry,
+      storyById,
+      seriesById,
+      costumes: costumesBySeries.get(entry.id) ?? [],
+      cards: cardsBySeries.get(entry.id) ?? [],
+      manga: mangaBySeries.get(entry.id) ?? [],
+      unitByName,
+    },
+  }));
 }
 
-const { entry, storyById, seriesById, costumes, cards, manga } = Astro.props;
+const { entry, storyById, seriesById, costumes, cards, manga, unitByName } = Astro.props;
+const unitHref = (name: string) => {
+  const unit = unitByName[name];
+  return unit ? withBase(`/units/${encodeURIComponent(unit.id)}/`) : withBase(`/series/?unit=${encodeURIComponent(name)}`);
+};
 const stories = entry.storyIds
   .map((id) => storyById.get(id))
   .filter((s) => !!s)
@@ -52,9 +78,14 @@ import { archiveOfficialTitle } from '../../config/site';
     <header class="mb-8">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
         <span>{entry.date ? `${formatDate(entry.date)} 〜` : '日付不明'}</span>
-        {entry.media.filter(Boolean).map((m) => (
-          <span>{mediaLabel(m)}</span>
-        ))}
+        {entry.media.filter(Boolean).map((m) => {
+          const style = colorStyle(majorColor(m));
+          return style ? (
+            <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[11px] leading-none text-stone-700" style={style}>{mediaLabel(m)}</span>
+          ) : (
+            <span>{mediaLabel(m)}</span>
+          );
+        })}
         {entry.isSerial && <span class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800">連載・継続</span>}
       </p>
       <h1 class="text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">{entry.name}</h1>
@@ -87,7 +118,14 @@ import { archiveOfficialTitle } from '../../config/site';
           {entry.units.length > 0 && (
             <div>
               <dt class="mb-1 text-xs font-medium text-stone-500">ユニット</dt>
-              <dd class="flex flex-wrap gap-1.5">{entry.units.map((u) => <span class="chip">{u}</span>)}</dd>
+              <dd class="flex flex-wrap gap-1.5">
+                {entry.units.map((u) => (
+                  <a href={unitHref(u)} class="chip no-underline">
+                    <span class={`mr-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full border ${categoryClass(unitByName[u]?.color)}`} aria-hidden="true" />
+                    {u}
+                  </a>
+                ))}
+              </dd>
             </div>
           )}
         </dl>
