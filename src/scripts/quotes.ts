@@ -80,7 +80,6 @@ export async function initQuotes(): Promise<void> {
     ...meta.categories.map((c) => c.name).filter((n) => quotes.some((q) => q.categories.includes(n))),
     ...[...new Set(quotes.flatMap((q) => q.categories))].filter((n) => !colorOf.has(n)).sort(collator.compare),
   ];
-  const categoryCount = new Map(categoryNames.map((n) => [n, quotes.filter((q) => q.categories.includes(n)).length]));
 
   const characterNames = [
     ...meta.characters.map((c) => c.name).filter((n) => quotes.some((q) => q.characters.includes(n))),
@@ -205,13 +204,12 @@ export async function initQuotes(): Promise<void> {
         }).length,
       );
     }
-    const total = quotes.filter((q) => matchesWithRow(q)).length;
     indexEl.innerHTML =
-      chip('data-row=""', `すべて <span class="ml-1 opacity-60">${total}</span>`, state.row === '') +
+      chip('data-row=""', 'すべて', state.row === '') +
       INDEX_ROW_ORDER.map((row) => {
         const n = counts.get(row) ?? 0;
         const disabled = n === 0 && state.row !== row;
-        return `<button type="button" class="chip min-w-[2.75rem] justify-center ${disabled ? 'pointer-events-none opacity-35' : ''}" data-row="${esc(row)}" aria-pressed="${state.row === row}" aria-label="${esc(rowAria(row))} ${n}件" ${disabled ? 'disabled' : ''}>${esc(rowLabel(row))}<span class="ml-1 text-[10px] opacity-60">${n}</span></button>`;
+        return `<button type="button" class="chip min-w-[2.75rem] justify-center ${disabled ? 'pointer-events-none opacity-35' : ''}" data-row="${esc(row)}" aria-pressed="${state.row === row}" aria-label="${esc(rowAria(row))}" ${disabled ? 'disabled' : ''}>${esc(rowLabel(row))}</button>`;
       }).join('');
 
     const rowDef = KANA_ROWS.find((r) => r.key === state.row);
@@ -229,12 +227,12 @@ export async function initQuotes(): Promise<void> {
         .map((k) => {
           const n = quotes.filter((q) => q.row === rowDef.key && q.kana === k && matches(q, { kana: true })).length;
           const disabled = n === 0 && state.kana !== k;
-          return `<button type="button" class="chip min-w-[2.5rem] justify-center ${disabled ? 'pointer-events-none opacity-35' : ''}" data-kana="${k}" aria-pressed="${state.kana === k}" ${disabled ? 'disabled' : ''}>${k}<span class="ml-1 text-[10px] opacity-60">${n}</span></button>`;
+          return `<button type="button" class="chip min-w-[2.5rem] justify-center ${disabled ? 'pointer-events-none opacity-35' : ''}" data-kana="${k}" aria-pressed="${state.kana === k}" ${disabled ? 'disabled' : ''}>${k}</button>`;
         })
         .join('');
   }
 
-  /** 頭文字以外の条件のみを満たすか (頭文字チップの件数表示用) */
+  /** 頭文字以外の条件のみを満たすか (頭文字チップの有効／無効判定用) */
   function matchesWithRow(item: PreparedQuote): boolean {
     return matches(item, { index: true });
   }
@@ -243,7 +241,7 @@ export async function initQuotes(): Promise<void> {
     catsEl.innerHTML = categoryNames
       .map(
         (name) =>
-          `<button type="button" class="chip" data-category="${esc(name)}" aria-pressed="${state.categories.has(name)}">${esc(name)}<span class="ml-1 text-[10px] opacity-60">${categoryCount.get(name)}</span></button>`,
+          `<button type="button" class="chip" data-category="${esc(name)}" aria-pressed="${state.categories.has(name)}">${esc(name)}</button>`,
       )
       .join('');
   }
