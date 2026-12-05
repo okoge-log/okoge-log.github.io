@@ -11,7 +11,7 @@
  *   public/images/quotes/characters/ キャラクターアイコン
  *
  * カバー画像フィールド (quotes.json):
- *   cover   … 一覧カード (16:9)・記事上部 (11:4 ≈2.75:1) の object-cover 用。Notion 列「カバー」または本文の横長画像。
+ *   cover   … 一覧カード (16:9)・記事詳細 (11:4 ≈2.75:1) の object-cover 用。Notion 列「カバー」、無ければ本文の最初の静止画。
  *   ogImage … SNS 共有専用 (推奨 1200×630)。Notion 列「OGP画像」。未設定時は cover を流用。
  *   パスは /images/quotes/... または絶対 URL。プレビュー: /quotes/cover-preview/
  *
@@ -274,28 +274,17 @@ function propImageRaw(props, key) {
   return null;
 }
 
-/** 本文 HTML から横長カバーを推定 (src/lib/quote-cover.ts と同ロジック) */
+/** 本文 HTML から最初の静止画をカバーに使う (src/lib/quote-cover.ts と同ロジック) */
 function extractCoverFromBodyHtml(html) {
   if (!html) return null;
   const re = /<img\b[^>]*\bsrc="([^"]+)"[^>]*>/gi;
-  const candidates = [];
   let m;
   while ((m = re.exec(html)) !== null) {
     const src = m[1]?.trim();
     if (!src || /\.mp4(\?|$)/i.test(src)) continue;
-    const wm = m[0].match(/\bwidth="(\d+)"/i);
-    const hm = m[0].match(/\bheight="(\d+)"/i);
-    const w = wm ? Number(wm[1]) : 0;
-    const h = hm ? Number(hm[1]) : 0;
-    candidates.push({ src, w, h });
+    return src;
   }
-  if (!candidates.length) return null;
-  const landscape = candidates.find((c) => {
-    if (!c.w || !c.h) return false;
-    const r = c.w / c.h;
-    return Math.abs(r - 16 / 9) <= 0.08 || Math.abs(r - 1200 / 630) <= 0.1;
-  });
-  return (landscape || candidates[0]).src;
+  return null;
 }
 
 /* ------------------------------------------------------------------ */

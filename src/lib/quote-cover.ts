@@ -10,7 +10,7 @@
  *
  * どちらも任意。サイト相対パス (`/images/...`) か絶対 URL。
  * Notion 取り込み時は列「カバー」「OGP画像」があればそれを優先し、
- * 無ければ本文の横長画像を `cover` に自動設定する。
+ * 無ければ本文の**最初の静止画**を一覧・詳細・OGP のデフォルトにする。
  *
  * ## 推奨画像仕様
  *
@@ -70,27 +70,22 @@ export interface QuoteCoverCandidate {
 
 /**
  * 本文 HTML からカバー候補を取り出す。
- * 横長(16:9 / OGP 比)を優先し、無ければ最初の静止画。
+ * cover/ogImage 未指定時のデフォルトは**最初の静止画** (mp4 は除外)。
  */
 export function extractQuoteCoverFromHtml(html: string): QuoteCoverCandidate | null {
   if (!html) return null;
-  const candidates: QuoteCoverCandidate[] = [];
   let m: RegExpExecArray | null;
   IMG_RE.lastIndex = 0;
   while ((m = IMG_RE.exec(html)) !== null) {
     const src = m[1]?.trim();
     if (!src || /\.mp4(\?|$)/i.test(src)) continue;
     const dims = dimsFromTag(m[0]);
-    candidates.push({
+    return {
       src,
       ...(dims ? { width: dims.w, height: dims.h } : {}),
-    });
+    };
   }
-  if (!candidates.length) return null;
-  const landscape = candidates.find(
-    (c) => c.width && c.height && isLandscapeCoverRatio(c.width, c.height),
-  );
-  return landscape || candidates[0];
+  return null;
 }
 
 /** サイト相対パスに揃える (`/images/...`)。絶対URLはそのまま */

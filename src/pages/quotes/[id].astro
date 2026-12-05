@@ -36,6 +36,9 @@ const coverPath = (path?: string) => {
   if (/^https?:\/\//i.test(p) || p.startsWith('//')) return p;
   return withBase(p.startsWith('/') ? p : `/${p}`);
 };
+const bodyOf = (id: string) => bodies[`../../data/quotes-body/${id}.html`] ?? '';
+const quoteCoverSrc = (q: { cover?: string; ogImage?: string } | undefined, id: string) =>
+  coverPath(resolveQuoteCover(q || {}, bodyOf(id))?.src);
 const resolveArchive = (kind: ArchiveLinkKind, id: string, href: string) => {
   if (kind === 'quote') {
     const q = quoteById.get(id);
@@ -45,7 +48,7 @@ const resolveArchive = (kind: ArchiveLinkKind, id: string, href: string) => {
       href,
       title: q?.title || id,
       meta: q?.summary || undefined,
-      image: coverPath(q?.cover),
+      image: quoteCoverSrc(q, id),
     };
   }
   if (kind === 'story') {
@@ -84,7 +87,7 @@ const relatedCards = entry.related
       href: withBase(`/quotes/${encodeURIComponent(r.id)}/`),
       title: q?.title || r.title || r.id,
       meta: q?.summary || undefined,
-      image: coverPath(q?.cover),
+      image: quoteCoverSrc(q, r.id),
     });
   })
   .join('\n');

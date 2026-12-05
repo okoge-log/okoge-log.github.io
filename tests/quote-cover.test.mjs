@@ -18,18 +18,21 @@ describe('isLandscapeCoverRatio', () => {
 });
 
 describe('extractQuoteCoverFromHtml', () => {
-  it('横長画像を優先する', () => {
+  it('本文の最初の静止画を返す', () => {
     const html = `
       <figure><img src="/images/quotes/a.webp" width="800" height="1200" /></figure>
       <figure><img src="/images/quotes/b.webp" width="1200" height="675" /></figure>
     `;
     const c = extractQuoteCoverFromHtml(html);
-    assert.equal(c?.src, '/images/quotes/b.webp');
+    assert.equal(c?.src, '/images/quotes/a.webp');
   });
 
-  it('横長が無ければ先頭画像', () => {
-    const html = `<img src="/images/quotes/x.webp" width="400" height="500" />`;
-    assert.equal(extractQuoteCoverFromHtml(html)?.src, '/images/quotes/x.webp');
+  it('mp4 は飛ばして次の静止画を使う', () => {
+    const html = `
+      <img src="/images/quotes/x.mp4" width="400" height="500" />
+      <img src="/images/quotes/y.webp" width="400" height="500" />
+    `;
+    assert.equal(extractQuoteCoverFromHtml(html)?.src, '/images/quotes/y.webp');
   });
 });
 
@@ -37,6 +40,11 @@ describe('resolveQuoteCover / resolveQuoteOgImage', () => {
   it('cover フィールドを優先する', () => {
     const c = resolveQuoteCover({ cover: '/images/quotes/manual.webp' }, '<img src="/images/quotes/auto.webp" width="1200" height="675" />');
     assert.equal(c?.src, '/images/quotes/manual.webp');
+  });
+
+  it('cover 未指定なら本文先頭画像を使う', () => {
+    const c = resolveQuoteCover({}, '<img src="/images/quotes/first.webp" width="800" height="600" />');
+    assert.equal(c?.src, '/images/quotes/first.webp');
   });
 
   it('ogImage が無ければ cover を共有に使う', () => {
@@ -48,6 +56,11 @@ describe('resolveQuoteCover / resolveQuoteOgImage', () => {
     const fields = { cover: '/images/quotes/c.webp', ogImage: '/images/quotes/og.webp' };
     assert.equal(resolveQuoteCover(fields, '')?.src, '/images/quotes/c.webp');
     assert.equal(resolveQuoteOgImage(fields, '')?.src, '/images/quotes/og.webp');
+  });
+
+  it('ogImage/cover 未指定なら本文先頭を OGP にも使う', () => {
+    const og = resolveQuoteOgImage({}, '<img src="/images/quotes/body.webp" />');
+    assert.equal(og?.src, '/images/quotes/body.webp');
   });
 });
 
