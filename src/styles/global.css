@@ -462,11 +462,15 @@
 }
 
 /**
- * 語録詳細メタグループ (タイトル・概要・基本情報を1枠)。
- * cover 画像は詳細上部に出さない。本文との区切り見出しは付けない。
+ * 語録詳細メタグループ (本文以外の情報を1枠)。
+ * 並び: カテゴリ→読み→タイトル→概要→表記ゆれ |線| キャラ・出典・日付。
+ * cover 画像は詳細上部に出さない。
  */
 .quote-detail-meta {
   @apply rounded-xl border border-stone-200 bg-stone-100 p-4 sm:p-5;
+}
+.quote-detail-meta-extras {
+  @apply border-t border-stone-300/80 pt-4;
 }
 
 /**
