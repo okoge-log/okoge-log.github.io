@@ -1,7 +1,7 @@
 ---
 /**
  * 語録カバー／OGP のエリア別プレビュー。
- * 一覧 (16:9)・サイト内リンクカード (16:9)・共有枠 (1200×630)・外部リンクカード (3:2)。
+ * 一覧 (16:9)・サイト内リンクカード (16:9)・共有枠 (1200×630)・外部リンクカード (Notion bookmark 風)。
  * 記事詳細上部には cover を出さない。ナビ非掲載: /quotes/cover-preview/
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -37,7 +37,7 @@ const externalCompareHtml = externalLinkCardHtml({
   href: 'https://idolmaster-official.jp/news/example',
   title: initial?.title ? `【参考】${initial.title} — 外部記事タイトル例` : '外部記事タイトル例',
   description:
-    '雑誌記事風の外部リンクカード。画像は 3:2 でサイト内カードより大きく見せ、明朝見出しとセピアキッカーで差別化する。',
+    'Notion bookmark 風の外部リンクカード。横長コンパクトで右に小サムネ、明朝見出しとセピアキッカーでサイト内カードと差別化する。',
   urlLabel: 'idolmaster-official.jp',
   image: compareImage || undefined,
 });
@@ -180,7 +180,7 @@ const externalCompareHtml = externalLinkCardHtml({
     <section class="mt-12 border-t border-stone-200 pt-8" aria-labelledby="qp-compare-h">
       <h2 id="qp-compare-h" class="text-sm font-bold text-stone-900">④ リンクカード比較（サイト内 / 外部）</h2>
       <p class="mt-1 max-w-3xl text-xs leading-relaxed text-stone-500">
-        同じ表紙画像でも、サイト内は 16:9＋accent、外部は 3:2＋雑誌調（明朝・manga キッカー）。仕様は
+        同じ表紙画像でも、サイト内は 16:9 上付き＋accent、外部は横長コンパクト（右サムネ・明朝・manga キッカー）。仕様は
         <code class="rounded bg-stone-100 px-1">docs/quote-link-cards.md</code>。
       </p>
       <div class="mt-4 grid gap-6 lg:grid-cols-2">

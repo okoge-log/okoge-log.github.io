@@ -72,7 +72,7 @@ describe('archiveLinkCardHtml', () => {
 });
 
 describe('externalLinkCardHtml', () => {
-  it('雑誌調の外部カードを出す', () => {
+  it('Notion bookmark 風の外部カードを出す（本文左・サムネ右）', () => {
     const html = externalLinkCardHtml({
       href: 'https://www.example.com/a',
       title: '見出し',
@@ -82,6 +82,7 @@ describe('externalLinkCardHtml', () => {
     assert.match(html, /nb-ext-card-media/);
     assert.match(html, /nb-ext-card-title">見出し</);
     assert.match(html, /外部リンク · example\.com/);
+    assert.match(html, /nb-ext-card-body[\s\S]*nb-ext-card-media/);
     assert.equal(externalHostLabel('https://www.example.com/a'), 'example.com');
   });
 });

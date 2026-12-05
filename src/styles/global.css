@@ -469,35 +469,36 @@
 }
 
 /**
- * 外部リンクカード (Notion bookmark / 外部記事)。
- * サイト内カードと差別化: 雑誌記事風の明朝見出し・インク枠・大きめ 3:2 画像。
- * manga セピアをキッカーに使い、ブランド緑 (archive) と衝突しない。
+ * 外部リンクカード (Notion bookmark 風)。
+ * サイト内カードと差別化: 横長コンパクト・右（または左）の小サムネ・明朝見出し・manga セピアキッカー。
+ * 縦長の 3:2 雑誌レイアウトは使わない。
  */
 .nb-ext-card {
-  @apply flex flex-col overflow-hidden rounded-sm border border-stone-800/20 bg-white no-underline shadow-[0_1px_0_rgba(28,25,23,0.06)] transition hover:border-manga-500 hover:shadow-md;
+  @apply flex flex-row items-stretch overflow-hidden rounded-sm border border-stone-800/20 bg-white no-underline shadow-[0_1px_0_rgba(28,25,23,0.06)] transition hover:border-manga-500 hover:bg-stone-50 hover:shadow-sm;
   overflow-wrap: anywhere;
-}
-.nb-ext-card-media {
-  @apply block aspect-[3/2] w-full overflow-hidden bg-stone-200;
-}
-.nb-ext-card-media img {
-  @apply h-full w-full object-cover;
+  min-height: 4.75rem;
 }
 .nb-ext-card-body {
-  @apply flex flex-col gap-1.5 border-t border-stone-800/10 px-4 py-3.5 sm:px-5 sm:py-4;
+  @apply flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3.5 py-2.5 sm:px-4 sm:py-3;
+}
+.nb-ext-card-media {
+  @apply relative block w-[5.25rem] shrink-0 self-stretch overflow-hidden border-l border-stone-800/10 bg-stone-200 sm:w-28;
+}
+.nb-ext-card-media img {
+  @apply absolute inset-0 h-full w-full object-cover;
 }
 .nb-ext-card-kicker {
-  @apply text-[10px] font-bold tracking-[0.16em] text-manga-600;
+  @apply text-[10px] font-bold tracking-[0.14em] text-manga-600;
 }
 .nb-ext-card-title {
   font-family: 'Hiragino Mincho ProN', 'Hiragino Mincho', 'Noto Serif JP', 'Yu Mincho', 'YuMincho', serif;
-  @apply text-base font-semibold leading-snug text-stone-950 sm:text-lg;
+  @apply line-clamp-2 text-sm font-semibold leading-snug text-stone-950;
 }
 .nb-ext-card-desc {
-  @apply line-clamp-3 text-xs leading-relaxed text-stone-600 sm:text-[13px];
+  @apply line-clamp-1 text-[11px] leading-snug text-stone-500 sm:text-xs;
 }
 .nb-ext-card-url {
-  @apply mt-0.5 line-clamp-1 text-[11px] tracking-wide text-stone-400;
+  @apply line-clamp-1 text-[11px] tracking-wide text-stone-400;
 }
 .nb-ext-card-x .nb-ext-card-kicker {
   @apply text-stone-600;

@@ -755,7 +755,7 @@ class Converter {
         if (!href) return '';
         const archive = this.archiveCard(href, title, desc || caption);
         if (archive) return archive;
-        // 外部: プレビュー画像があれば大きめ枠用に保存。enhance で .nb-ext-card 化。
+        // 外部: プレビュー画像があればサムネ用に保存。enhance で .nb-ext-card 化。
         const coverRaw = b.format?.bookmark_cover || b.format?.bookmark_cover_url || '';
         let coverHtml = '';
         if (coverRaw) {

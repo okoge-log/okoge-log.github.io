@@ -3,7 +3,7 @@
  *
  * ## カード種別
  * - **サイト内** `.nb-archive-card` … 語録 / ストーリー / シリーズ。コンパクト・16:9・ブランド accent。
- * - **外部** `.nb-ext-card` … Notion bookmark / 外部 URL。雑誌記事風・大きめ画像 (3:2)・明朝見出し。
+ * - **外部** `.nb-ext-card` … Notion bookmark 風。横長コンパクト・小サムネ・明朝見出し。
  *
  * 埋め込み仕様の詳細: `docs/quote-link-cards.md`
  */
@@ -28,7 +28,7 @@ export interface ExternalLinkInfo {
   description?: string;
   /** 任意の表示用 URL / キャプション行 */
   urlLabel?: string;
-  /** 任意のプレビュー画像 (サイト相対 or 絶対 URL)。表示は 3:2 object-cover */
+  /** 任意のプレビュー画像 (サイト相対 or 絶対 URL)。表示は横カード右の小サムネ object-cover */
   image?: string;
   /** X(旧Twitter) 投稿など */
   variant?: 'default' | 'x';
@@ -89,10 +89,11 @@ export function externalLinkCardHtml(info: ExternalLinkInfo): string {
   const urlLabel = (info.urlLabel || href).trim();
   const url = urlLabel ? `<span class="nb-ext-card-url">${esc(urlLabel)}</span>` : '';
   const image = info.image?.trim()
-    ? `<span class="nb-ext-card-media"><img src="${esc(info.image.trim())}" alt="" width="1200" height="800" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></span>`
+    ? `<span class="nb-ext-card-media"><img src="${esc(info.image.trim())}" alt="" width="224" height="224" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></span>`
     : '';
   const cls = isX ? 'nb-ext-card nb-ext-card-x' : 'nb-ext-card';
-  return `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${image}<span class="nb-ext-card-body"><span class="nb-ext-card-kicker">${kicker}${hostBit}</span><span class="nb-ext-card-title">${esc(info.title)}</span>${desc}${url}</span></a>`;
+  // Notion bookmark 風: 本文左・サムネ右
+  return `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener noreferrer"><span class="nb-ext-card-body"><span class="nb-ext-card-kicker">${kicker}${hostBit}</span><span class="nb-ext-card-title">${esc(info.title)}</span>${desc}${url}</span>${image}</a>`;
 }
 
 export interface EnhanceQuoteBodyOptions {
@@ -165,7 +166,7 @@ const NB_CARD =
 /**
  * 語録本文を整形する。
  * - 参照行・関連語録 callout・サイト内 nb-card → `.nb-archive-card`
- * - 外部 nb-card / nb-card-x → `.nb-ext-card`（雑誌調）
+ * - 外部 nb-card / nb-card-x → `.nb-ext-card`（Notion bookmark 風）
  * - 文中のインラインリンクはそのまま残す
  */
 export function enhanceQuoteBody(html: string, opts: EnhanceQuoteBodyOptions = {}): string {

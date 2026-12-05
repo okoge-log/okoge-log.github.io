@@ -11,9 +11,9 @@
 
 | 種別 | クラス | 用途 | 画像枠 | トーン |
 | --- | --- | --- | --- | --- |
-| サイト内 | `.nb-archive-card` | 語録・ストーリー・シリーズ | **16:9** `object-cover` | ブランド accent（緑）・ゴシック |
-| 外部 | `.nb-ext-card` | 外部記事・公式ニュース・Wiki など | **3:2**（大きめ）`object-cover` | 雑誌記事風・明朝見出し・manga セピア |
-| 外部 (X) | `.nb-ext-card.nb-ext-card-x` | X(旧Twitter) 投稿 | 任意 | 同上（キッカー「X の投稿」） |
+| サイト内 | `.nb-archive-card` | 語録・ストーリー・シリーズ | **16:9** 上付き `object-cover` | ブランド accent（緑）・ゴシック |
+| 外部 | `.nb-ext-card` | 外部記事・公式ニュース・Wiki など | **横長コンパクト**・右に小サムネ | Notion bookmark 風・明朝見出し・manga セピア |
+| 外部 (X) | `.nb-ext-card.nb-ext-card-x` | X(旧Twitter) 投稿 | 任意（同上） | 同上（キッカー「X の投稿」） |
 
 インラインの `<a href="…">`（文中リンク）はカード化しない。
 
@@ -46,21 +46,22 @@
 
 ```html
 <a class="nb-ext-card" href="https://example.com/article" target="_blank" rel="noopener noreferrer">
-  <span class="nb-ext-card-media">
-    <img src="/images/quotes/….webp" alt="" width="1200" height="800" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
-  </span>
   <span class="nb-ext-card-body">
     <span class="nb-ext-card-kicker">外部リンク · example.com</span>
     <span class="nb-ext-card-title">記事タイトル</span>
     <span class="nb-ext-card-desc">任意の説明</span>
     <span class="nb-ext-card-url">表示用 URL / キャプション</span>
   </span>
+  <span class="nb-ext-card-media">
+    <img src="/images/quotes/….webp" alt="" width="224" height="224" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+  </span>
 </a>
 ```
 
-- 画像は任意。ある場合は **3:2** でサイト内カードより縦方向に大きく見せる。
+- Notion bookmark と同様の **横並び・低高さ**。本文（タイトル・URL）が左、プレビュー画像がある場合は **右の小サムネ**。
+- 縦長の 3:2 雑誌レイアウトは使わない（サイト内の 16:9 上付きカードと並べても外部だけ異様に高くならない）。
 - キッカーは `外部リンク · <host>`（X は `X の投稿 · <host>`）。
-- タイトルはシステム明朝系（Hiragino Mincho / Noto Serif JP 等）。サイトのゴシック本文・緑の archive カードと衝突しない範囲の雑誌調。
+- タイトルはシステム明朝系（Hiragino Mincho / Noto Serif JP 等）。サイト内のゴシック＋緑カードと差別化する。
 
 **自動変換元**
 
