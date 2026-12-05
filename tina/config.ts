@@ -178,6 +178,34 @@ const newQuoteId = (): string => {
   return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 };
 
+// Tina は slugify をフォーム変更のたびに呼ぶ。毎回ランダム／時刻依存の値を返すと
+// 「Maximum call stack size exceeded」になる (tinacms#4521)。
+// defaultItem で一度だけ生成し、空タイトルのあいだは同じ値を返す。
+let cachedEmptyTitleQuoteId: string | undefined;
+let cachedEmptyTitlePostSlug: string | undefined;
+
+const asciiSlug = (title: unknown): string =>
+  String(title ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+const stableQuoteFilename = (title: unknown): string => {
+  const fromTitle = asciiSlug(title);
+  if (fromTitle) return fromTitle;
+  if (!cachedEmptyTitleQuoteId) cachedEmptyTitleQuoteId = newQuoteId();
+  return cachedEmptyTitleQuoteId;
+};
+
+const stablePostFilename = (title: unknown): string => {
+  const slug = asciiSlug(title);
+  if (slug) return slug;
+  if (!cachedEmptyTitlePostSlug) {
+    cachedEmptyTitlePostSlug = `post-${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}`;
+  }
+  return cachedEmptyTitlePostSlug;
+};
+
 const bodyField = (templates?: RichTextTemplate[]): RichTextField => ({
   type: 'rich-text',
   name: 'body',
@@ -269,18 +297,14 @@ export default defineConfig({
         ui: {
           defaultItem: () => {
             const today = toDateOnly(new Date());
+            // この作成フォーム用に空タイトル時のファイル名を一度だけ決める (tinacms#4521)
+            cachedEmptyTitlePostSlug = `post-${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}`;
             // 新規は下書き。プレビューで確認してから OFF。公開時に新着へ載せたい場合は showInNews を残す
             return { pubDate: today, toc: false, draft: true, showInNews: true, newsAt: today };
           },
           // 日本語タイトルだけの場合は ASCII のスラッグが空になるため、日時で補う
           filename: {
-            slugify: (values) => {
-              const slug = String(values?.title ?? '')
-                .toLowerCase()
-                .replace(/[^a-z0-9]+/g, '-')
-                .replace(/^-|-$/g, '');
-              return slug || `post-${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}`;
-            },
+            slugify: (values) => stablePostFilename(values?.title),
           },
           // Astro id は content/blog 基準で tina/<filename>
           router: ({ document }) => {
@@ -310,6 +334,8 @@ export default defineConfig({
         ui: {
           defaultItem: () => {
             const today = toDateOnly(new Date());
+            // この作成フォーム用に空タイトル時の id を一度だけ決める (tinacms#4521)
+            cachedEmptyTitleQuoteId = newQuoteId();
             return {
               reading: '',
               index: '',
@@ -330,13 +356,8 @@ export default defineConfig({
           },
           filename: {
             // ファイル名 = /quotes/<id>/ の id。Tina の予約フィールド id とは別（ファイル名側で管理）
-            slugify: (values) => {
-              const fromTitle = String(values?.title ?? '')
-                .toLowerCase()
-                .replace(/[^a-z0-9]+/g, '-')
-                .replace(/^-|-$/g, '');
-              return fromTitle || newQuoteId();
-            },
+            // 空タイトルで毎回 newQuoteId() すると AddFile 直後にスタックオーバーフローする
+            slugify: (values) => stableQuoteFilename(values?.title),
           },
           // 管理画面から本番相当プレビューへ (下書きでも /quotes/preview/<id>/ で見える)
           router: ({ document }) => {
