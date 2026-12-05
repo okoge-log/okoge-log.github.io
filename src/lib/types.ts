@@ -118,13 +118,12 @@ export interface QuoteEntry {
   /** 本文のプレーンテキスト冒頭 (検索専用・非表示) */
   searchText: string;
   /**
-   * 一覧カード・記事上部用画像 (`/images/quotes/...` または絶対 URL)。
-   * 一覧は 16:9、詳細（概要下）は 11:4 (≈2.75:1) で object-cover。仕様は `src/lib/quote-cover.ts`。
-   * 未設定時は本文の横長画像を推定。
+   * 一覧カード・記事詳細用画像 (`/images/quotes/...` または絶対 URL)。
+   * 未設定時は本文の最初の静止画をデフォルトにする。一覧 16:9 / 詳細 11:4。仕様は `src/lib/quote-cover.ts`。
    */
   cover?: string;
   /**
-   * SNS 共有 (OGP / X) 専用画像。未設定時は `cover` を流用。
+   * SNS 共有 (OGP / X) 専用画像。未設定時は `cover`、それも無ければ本文先頭画像。
    * 推奨 1200×630。仕様は `src/lib/quote-cover.ts`。
    */
   ogImage?: string;
