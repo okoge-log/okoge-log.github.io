@@ -19,8 +19,8 @@ export const ENTRY_TYPES: { value: EntryKind; label: string }[] = [
   { value: 'manga', label: MANGA_KIND_LABEL },
 ];
 export const ENTRY_KIND_LABEL: Record<EntryKind, string> = { story: STORY_KIND_LABEL, manga: MANGA_KIND_LABEL };
-/** 「◯◯のみ」の注記 (その種別にしか無い条件の見出しに付ける) */
-export const onlyLabel = (kind: EntryKind): string => `${ENTRY_KIND_LABEL[kind]}のみ`;
+/** 「◯◯検索のみ」の注記 (その種別にしか無い条件の見出しに付ける) */
+export const onlyLabel = (kind: EntryKind): string => `${ENTRY_KIND_LABEL[kind]}検索のみ`;
 
 export const isEntryKind = (v: unknown): v is EntryKind => v === 'story' || v === 'manga';
 
