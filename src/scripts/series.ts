@@ -121,11 +121,11 @@ export async function initSeries(): Promise<void> {
     ],
     toggles: [{ param: 'withStories', el: $<HTMLInputElement>('r-with-stories'), test: (s) => s.storyCount > 0 }],
     facets: [
-      { param: 'media', el: $('r-medias'), values: medias, get: (s) => s.media },
-      // 表示順: カテゴリ → キャラクター → ユニット (index.astro の常時表示ブロックと揃える)
-      { param: 'category', el: $('r-categories'), values: categories, get: (s) => s.categories, label: (n) => `${categoryDot(n)}${esc(n)}` },
+      // 表示順: キャラクター → ユニット → 媒体 → カテゴリ
       { param: 'character', el: $('r-characters'), values: charNames, get: (s) => s.characters, mode: 'all', label: (n) => `${charIcon(n)}${esc(n)}` },
       { param: 'unit', el: $('r-units'), values: unitNames, get: (s) => s.units },
+      { param: 'media', el: $('r-medias'), values: medias, get: (s) => s.media },
+      { param: 'category', el: $('r-categories'), values: categories, get: (s) => s.categories, label: (n) => `${categoryDot(n)}${esc(n)}` },
     ],
     countEl: $('r-count'),
     countLabel: (m, t) => (m === t ? `全 ${t} シリーズ` : `${m} シリーズヒット(全 ${t} 件)`),

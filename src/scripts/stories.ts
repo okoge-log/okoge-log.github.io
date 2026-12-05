@@ -305,25 +305,7 @@ export async function initStories(): Promise<void> {
       { param: 'scene', el: $<HTMLSelectElement>('s-scene'), options: scenes.map((s) => ({ value: s, label: s })), test: mangaOnly((m, v: string) => m.scene.includes(v)) },
     ],
     facets: [
-      {
-        param: 'major',
-        el: $('s-majors'),
-        values: majors,
-        get: storyValues((s) => majorsOf(s.categories)),
-        title: 'カテゴリ',
-        showCount: false,
-        label: (v) => `${colorDot(majorColor(v))}${esc(v)}`,
-      },
-      {
-        param: 'category',
-        el: $('s-categories'),
-        values: details,
-        get: storyValues((s) => detailsOf(s.categories)),
-        title: 'カテゴリ(詳細)',
-        showCount: false,
-        label: (v) => `${colorDot(detailColor(v))}${esc(v)}`,
-      },
-      { param: 'paid', el: $('s-paid'), values: paidTypes, get: storyValues((s) => s.paidTypes), title: '有償/無償', showCount: false },
+      // 要約・表示順: キャラクター → ユニット → … → カテゴリ → タグ
       {
         param: 'character',
         el: $('s-characters'),
@@ -345,7 +327,26 @@ export async function initStories(): Promise<void> {
         chipClass: '!pl-2 gap-1.5',
         label: (v) => `<span aria-hidden="true" class="inline-block h-3 w-3 shrink-0 rounded-full border ${categoryClass(unitColor.get(v))}"></span>${esc(v)}`,
       },
+      {
+        param: 'major',
+        el: $('s-majors'),
+        values: majors,
+        get: storyValues((s) => majorsOf(s.categories)),
+        title: 'カテゴリ',
+        showCount: false,
+        label: (v) => `${colorDot(majorColor(v))}${esc(v)}`,
+      },
+      {
+        param: 'category',
+        el: $('s-categories'),
+        values: details,
+        get: storyValues((s) => detailsOf(s.categories)),
+        title: 'カテゴリ(詳細)',
+        showCount: false,
+        label: (v) => `${colorDot(detailColor(v))}${esc(v)}`,
+      },
       { param: 'tag', el: $('s-tags'), values: tags, get: storyValues((s) => s.tags), title: `${ENTRY_KIND_LABEL.story}タグ`, showCount: false },
+      { param: 'paid', el: $('s-paid'), values: paidTypes, get: storyValues((s) => s.paidTypes), title: '有償/無償', showCount: false },
       { param: 'mangaTag', el: $('s-manga-tags'), values: mangaTags, get: mangaValues((m) => m.tags), title: '漫画タグ', showCount: false },
     ],
     hidden: [
