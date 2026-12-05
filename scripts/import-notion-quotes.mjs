@@ -11,7 +11,7 @@
  *   public/images/quotes/characters/ キャラクターアイコン
  *
  * カバー画像フィールド (quotes.json):
- *   cover   … 一覧カード・記事上部 (16:9 object-cover)。Notion 列「カバー」または本文の横長画像。
+ *   cover   … 一覧サムネ・リンクカード (16:9 object-cover)。記事詳細上部には出さない。Notion 列「カバー」、無ければ本文の最初の静止画。
  *   ogImage … SNS 共有専用 (推奨 1200×630)。Notion 列「OGP画像」。未設定時は cover を流用。
  *   パスは /images/quotes/... または絶対 URL。プレビュー: /quotes/cover-preview/
  *
@@ -274,28 +274,17 @@ function propImageRaw(props, key) {
   return null;
 }
 
-/** 本文 HTML から横長カバーを推定 (src/lib/quote-cover.ts と同ロジック) */
+/** 本文 HTML から最初の静止画をカバーに使う (src/lib/quote-cover.ts と同ロジック) */
 function extractCoverFromBodyHtml(html) {
   if (!html) return null;
   const re = /<img\b[^>]*\bsrc="([^"]+)"[^>]*>/gi;
-  const candidates = [];
   let m;
   while ((m = re.exec(html)) !== null) {
     const src = m[1]?.trim();
     if (!src || /\.mp4(\?|$)/i.test(src)) continue;
-    const wm = m[0].match(/\bwidth="(\d+)"/i);
-    const hm = m[0].match(/\bheight="(\d+)"/i);
-    const w = wm ? Number(wm[1]) : 0;
-    const h = hm ? Number(hm[1]) : 0;
-    candidates.push({ src, w, h });
+    return src;
   }
-  if (!candidates.length) return null;
-  const landscape = candidates.find((c) => {
-    if (!c.w || !c.h) return false;
-    const r = c.w / c.h;
-    return Math.abs(r - 16 / 9) <= 0.08 || Math.abs(r - 1200 / 630) <= 0.1;
-  });
-  return (landscape || candidates[0]).src;
+  return null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -753,6 +742,7 @@ class Converter {
         if (!url) return '';
         const m = url.match(/(?:x|twitter)\.com\/([^/]+)\/status\/(\d+)/i);
         const label = m ? `X(旧Twitter)の投稿 @${escapeHtml(m[1])}` : 'X(旧Twitter)の投稿';
+        // ビルド時 enhanceQuoteBody が .nb-ext-card に変換。再取り込み後も同等の nb-card-x を出力可。
         return `<a class="nb-card nb-card-x" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"><span class="nb-card-title">${label}</span><span class="nb-card-url">${escapeHtml(url)}</span></a>`;
       }
       case 'bookmark': {
@@ -765,7 +755,24 @@ class Converter {
         if (!href) return '';
         const archive = this.archiveCard(href, title, desc || caption);
         if (archive) return archive;
-        return `<a class="nb-card" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="nb-card-title">${escapeHtml(title)}</span>${desc ? `<span class="nb-card-desc">${escapeHtml(desc)}</span>` : ''}<span class="nb-card-url">${escapeHtml(caption ? `${caption} / ${url}` : url)}</span></a>`;
+        // 外部: プレビュー画像があればサムネ用に保存。enhance で .nb-ext-card 化。
+        const coverRaw = b.format?.bookmark_cover || b.format?.bookmark_cover_url || '';
+        let coverHtml = '';
+        if (coverRaw) {
+          const info = await saveImage(this.origin, coverRaw, `${bid}-bookmark`);
+          if (info?.src && !info.video) {
+            coverHtml = `<span class="nb-card-media"><img src="${escapeHtml(info.src)}" alt="" width="1200" height="800" loading="lazy" decoding="async" /></span>`;
+          }
+        }
+        const host = (() => {
+          try {
+            return new URL(href).hostname.replace(/^www\./i, '');
+          } catch {
+            return '';
+          }
+        })();
+        const urlLine = caption ? `${caption} / ${url}` : host || url;
+        return `<a class="nb-card" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${coverHtml}<span class="nb-card-title">${escapeHtml(title)}</span>${desc ? `<span class="nb-card-desc">${escapeHtml(desc)}</span>` : ''}<span class="nb-card-url">${escapeHtml(urlLine)}</span></a>`;
       }
       case 'embed': {
         const url = plainText(b.properties?.source) || b.format?.display_source || '';

@@ -1,13 +1,14 @@
 ---
 /**
  * 語録カバー／OGP のエリア別プレビュー。
- * 一覧 (16:9)・記事上部 (16:9)・共有枠 (1200×630) で同じ画像がどうクロップされるかを確認する。
- * ナビ非掲載。開発・編集時用: /quotes/cover-preview/
+ * 一覧 (16:9)・サイト内リンクカード (16:9)・共有枠 (1200×630)・外部リンクカード (Notion bookmark 風)。
+ * 記事詳細上部には cover を出さない。ナビ非掲載: /quotes/cover-preview/
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { siteConfig } from '../../config/site';
 import { loadQuotesAtBuild } from '../../lib/quotes';
 import { QUOTE_CARD_ASPECT, QUOTE_OG_ASPECT } from '../../lib/quote-cover';
+import { archiveLinkCardHtml, externalLinkCardHtml } from '../../lib/quote-body';
 import { withBase } from '../../lib/url';
 
 const quotes = (await loadQuotesAtBuild()).filter((q) => q.cover || q.ogImage);
@@ -21,11 +22,30 @@ const samples = quotes.slice(0, 40).map((q) => ({
 }));
 const initial = samples.find((s) => s.id === 'e0031983f959') || samples[0];
 const quotesTitle = siteConfig.sections.quotes.title;
+const compareImage = initial?.cover
+  ? withBase(initial.cover.startsWith('/') ? initial.cover : `/${initial.cover}`)
+  : '';
+const archiveCompareHtml = archiveLinkCardHtml({
+  kind: 'quote',
+  id: initial?.id || 'demo',
+  href: initial?.href || withBase('/quotes/'),
+  title: initial?.title || 'サイト内語録',
+  meta: initial?.summary || 'サイト内リンクカード（16:9・accent）',
+  image: compareImage || undefined,
+});
+const externalCompareHtml = externalLinkCardHtml({
+  href: 'https://idolmaster-official.jp/news/example',
+  title: initial?.title ? `【参考】${initial.title} — 外部記事タイトル例` : '外部記事タイトル例',
+  description:
+    'Notion bookmark 風の外部リンクカード。横長コンパクトで右に小サムネ、明朝見出しとセピアキッカーでサイト内カードと差別化する。',
+  urlLabel: 'idolmaster-official.jp',
+  image: compareImage || undefined,
+});
 ---
 
 <BaseLayout
   title="語録カバー画像プレビュー"
-  description="一覧・記事上部・共有(OGP)でのカバー画像の見え方を確認する開発用ページ"
+  description="一覧・リンクカード・共有(OGP)でのカバー画像の見え方を確認する開発用ページ"
 >
   <article class="mx-auto max-w-5xl">
     <p class="mb-3 text-sm">
@@ -33,9 +53,11 @@ const quotesTitle = siteConfig.sections.quotes.title;
     </p>
     <h1 class="text-2xl font-extrabold text-stone-950 sm:text-3xl">語録カバー画像プレビュー</h1>
     <p class="mt-2 max-w-3xl text-sm leading-relaxed text-stone-600">
-      フィールド <code class="rounded bg-stone-100 px-1">cover</code>（一覧・記事上部）と
-      <code class="rounded bg-stone-100 px-1">ogImage</code>（共有。未指定時は cover）の見え方を、エリア別に確認できます。
-      カード枠は {QUOTE_CARD_ASPECT.label}、共有枠は {QUOTE_OG_ASPECT.label} で <code class="rounded bg-stone-100 px-1">object-cover</code> クロップします。
+      フィールド <code class="rounded bg-stone-100 px-1">cover</code>（一覧・リンクカード）と
+      <code class="rounded bg-stone-100 px-1">ogImage</code>（共有。未指定時は cover）の見え方を確認できます。
+      一覧・リンクカードは {QUOTE_CARD_ASPECT.label}、共有枠は {QUOTE_OG_ASPECT.label} で
+      <code class="rounded bg-stone-100 px-1">object-cover</code> クロップします。
+      <strong>記事詳細の上部には cover を表示しません。</strong>
     </p>
 
     <aside class="card mt-5 space-y-2 border-accent-200 bg-accent-50/60 p-4 text-sm text-stone-700">
@@ -47,8 +69,8 @@ const quotesTitle = siteConfig.sections.quotes.title;
           <code class="rounded bg-white px-1">ogImage</code>）。
         </li>
         <li>
-          Notion 取り込み時は列「カバー」「OGP画像」（または URL 列）があれば優先。無ければ本文の横長画像を
-          <code class="rounded bg-white px-1">cover</code> に自動設定。
+          Notion 取り込み時は列「カバー」「OGP画像」があれば優先。無ければ本文の
+          <strong>最初の静止画</strong>を <code class="rounded bg-white px-1">cover</code>（一覧・リンクカード・OGP）のデフォルトにする。
         </li>
         <li>推奨: カード用 1200×675 (16:9) / 共有用 1200×630。WebP・目安 &lt;200–300KB。</li>
       </ul>
@@ -87,39 +109,41 @@ const quotesTitle = siteConfig.sections.quotes.title;
     <div class="mt-8 grid gap-8 lg:grid-cols-3">
       <section aria-labelledby="qp-list-h">
         <h2 id="qp-list-h" class="text-sm font-bold text-stone-900">① 一覧カード</h2>
-        <p class="mt-1 text-xs text-stone-500">表示枠 {QUOTE_CARD_ASPECT.label} · object-cover · 実カード幅イメージ</p>
+        <p class="mt-1 text-xs text-stone-500">表示枠 {QUOTE_CARD_ASPECT.label} · カテゴリ→タイトル→カバー→概要 · 余白ゼロ</p>
         <div class="mt-3 max-w-[280px]">
           <div class="card overflow-hidden">
+            <div class="px-3 pt-3 pb-0">
+              <p class="text-[10px] font-bold tracking-wide text-accent-700">パッション語録</p>
+              <p id="qp-list-title" class="mt-1 line-clamp-2 text-sm font-bold leading-snug text-stone-900">—</p>
+            </div>
             <div class="q-card-thumb relative">
               <img id="qp-list-img" src="" alt="" width="1200" height="675" class="hidden" />
               <div id="qp-list-empty" class="flex h-full items-center justify-center text-xs text-stone-400">画像なし</div>
-              <span class="pointer-events-none absolute inset-x-0 bottom-0 bg-black/50 px-2 py-0.5 text-[10px] text-white">16:9 クロップ</span>
+              <span class="pointer-events-none absolute inset-x-0 bottom-0 bg-black/50 px-2 py-0.5 text-[10px] text-white">16:9 · 余白ゼロ</span>
             </div>
-            <div class="p-3">
-              <p class="text-[10px] font-bold tracking-wide text-accent-700">パッション語録</p>
-              <p id="qp-list-title" class="mt-0.5 line-clamp-2 text-sm font-bold text-stone-900">—</p>
-              <p id="qp-list-summary" class="mt-1 line-clamp-2 text-xs text-stone-500">—</p>
+            <div class="px-3 pt-0 pb-3">
+              <p id="qp-list-summary" class="line-clamp-2 text-xs leading-relaxed text-stone-500">—</p>
             </div>
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="qp-detail-h" class="lg:col-span-1">
-        <h2 id="qp-detail-h" class="text-sm font-bold text-stone-900">② 記事上部</h2>
-        <p class="mt-1 text-xs text-stone-500">表示枠 {QUOTE_CARD_ASPECT.label} · 詳細ページのリンクカード相当</p>
+      <section aria-labelledby="qp-link-h" class="lg:col-span-1">
+        <h2 id="qp-link-h" class="text-sm font-bold text-stone-900">② リンクカード</h2>
+        <p class="mt-1 text-xs text-stone-500">表示枠 {QUOTE_CARD_ASPECT.label} · 本文内／関連語録カード（詳細上部には非表示）</p>
         <div class="mt-3">
-          <div class="nb-quote-share-card relative">
-            <div class="nb-quote-share-card-media relative">
-              <img id="qp-detail-img" src="" alt="" width="1200" height="675" class="hidden" />
-              <div id="qp-detail-empty" class="flex h-full min-h-[8rem] items-center justify-center text-xs text-stone-400">画像なし</div>
-              <span class="pointer-events-none absolute inset-x-0 bottom-0 bg-black/50 px-2 py-0.5 text-[10px] text-white">16:9 クロップ</span>
-            </div>
-            <div class="nb-quote-share-card-body">
-              <p class="nb-quote-share-card-kind">パッション語録</p>
-              <p id="qp-detail-title" class="text-sm font-medium text-stone-800">—</p>
-              <p id="qp-detail-summary" class="mt-1 line-clamp-2 text-xs text-stone-500">—</p>
-            </div>
-          </div>
+          <a id="qp-link-card" class="nb-archive-card" href={initial?.href || withBase('/quotes/')}>
+            <span class="nb-archive-card-media relative">
+              <img id="qp-link-img" src="" alt="" width="1200" height="675" class="hidden" />
+              <span id="qp-link-empty" class="flex h-full min-h-[5rem] items-center justify-center text-xs text-stone-400">画像なし</span>
+              <span class="pointer-events-none absolute inset-x-0 bottom-0 bg-black/50 px-2 py-0.5 text-[10px] text-white">16:9 · リンクカード</span>
+            </span>
+            <span class="nb-archive-card-body">
+              <span class="nb-archive-card-kind">パッション語録</span>
+              <span id="qp-link-title" class="nb-archive-card-title">—</span>
+              <span id="qp-link-summary" class="nb-archive-card-meta">—</span>
+            </span>
+          </a>
         </div>
       </section>
 
@@ -136,7 +160,6 @@ const quotesTitle = siteConfig.sections.quotes.title;
           >
             <img id="qp-og-img" src="" alt="" width="1200" height="630" class="hidden h-full w-full object-cover" />
             <div id="qp-og-empty" class="flex h-full items-center justify-center text-xs text-stone-400">画像なし</div>
-            <!-- 端余白の目安 (約 5% / 10%) -->
             <div
               class="pointer-events-none absolute inset-[5%] border border-dashed border-amber-400/80"
               title="端から約5% — 重要テキストをこの内側に"
@@ -154,10 +177,30 @@ const quotesTitle = siteConfig.sections.quotes.title;
       </section>
     </div>
 
+    <section class="mt-12 border-t border-stone-200 pt-8" aria-labelledby="qp-compare-h">
+      <h2 id="qp-compare-h" class="text-sm font-bold text-stone-900">④ リンクカード比較（サイト内 / 外部）</h2>
+      <p class="mt-1 max-w-3xl text-xs leading-relaxed text-stone-500">
+        同じ表紙画像でも、サイト内は 16:9 上付き＋accent、外部は横長コンパクト（右サムネ・明朝・manga キッカー）。仕様は
+        <code class="rounded bg-stone-100 px-1">docs/quote-link-cards.md</code>。
+      </p>
+      <div class="mt-4 grid gap-6 lg:grid-cols-2">
+        <div>
+          <p class="mb-2 text-[11px] font-bold tracking-wide text-accent-700">サイト内 · .nb-archive-card</p>
+          <div set:html={archiveCompareHtml} />
+        </div>
+        <div>
+          <p class="mb-2 text-[11px] font-bold tracking-wide text-manga-600">外部 · .nb-ext-card</p>
+          <div set:html={externalCompareHtml} />
+        </div>
+      </div>
+    </section>
+
     <p class="mt-10 text-xs text-stone-400">
       このページはナビ非掲載の確認用です。本番の見た目は
       <a id="qp-open" href={initial?.href || withBase('/quotes/')}>語録詳細</a>
-      と一覧でも確認してください。
+      （カバー非表示）と一覧でも確認してください。外部カードの実例は
+      <a href={withBase('/quotes/c107f19d903e/')}>甘党会</a>
+      など。
     </p>
   </article>
 
@@ -175,6 +218,7 @@ const quotesTitle = siteConfig.sections.quotes.title;
     const ogInput = document.getElementById('qp-og') as HTMLInputElement;
     const meta = document.getElementById('qp-meta')!;
     const openLink = document.getElementById('qp-open') as HTMLAnchorElement;
+    const linkCard = document.getElementById('qp-link-card') as HTMLAnchorElement;
 
     const resolveSrc = (raw: string) => {
       const s = raw.trim();
@@ -206,8 +250,8 @@ const quotesTitle = siteConfig.sections.quotes.title;
 
       (document.getElementById('qp-list-title')!).textContent = title;
       (document.getElementById('qp-list-summary')!).textContent = summary || '概要なし';
-      (document.getElementById('qp-detail-title')!).textContent = title;
-      (document.getElementById('qp-detail-summary')!).textContent = summary || '';
+      (document.getElementById('qp-link-title')!).textContent = title;
+      (document.getElementById('qp-link-summary')!).textContent = summary || '';
 
       setImg(
         document.getElementById('qp-list-img') as HTMLImageElement,
@@ -215,8 +259,8 @@ const quotesTitle = siteConfig.sections.quotes.title;
         coverSrc,
       );
       setImg(
-        document.getElementById('qp-detail-img') as HTMLImageElement,
-        document.getElementById('qp-detail-empty')!,
+        document.getElementById('qp-link-img') as HTMLImageElement,
+        document.getElementById('qp-link-empty')!,
         coverSrc,
       );
       setImg(document.getElementById('qp-og-img') as HTMLImageElement, document.getElementById('qp-og-empty')!, ogSrc);
@@ -227,9 +271,12 @@ const quotesTitle = siteConfig.sections.quotes.title;
         : 'ogImage を別指定しています。共有用に 1200×630 を用意すると端の切れを避けられます。';
 
       meta.textContent = sample
-        ? `選択中: ${sample.title} · id=${sample.id}`
+        ? `選択中: ${sample.title} · id=${sample.id} · 詳細上部はカバー非表示`
         : '語録未選択（パスのみ）';
-      if (sample) openLink.href = sample.href;
+      if (sample) {
+        openLink.href = sample.href;
+        linkCard.href = sample.href;
+      }
     };
 
     select.addEventListener('change', () => {

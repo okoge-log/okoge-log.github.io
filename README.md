@@ -367,11 +367,12 @@ git add -A && git commit -m "語録まとめを更新" && git push
 
 | フィールド | 用途 | 推奨サイズ | パス |
 | --- | --- | --- | --- |
-| `cover` | 一覧カード・記事上部リンクカード | 1200×675 (16:9)。表示は `object-cover` | `/images/quotes/….webp` または絶対 URL |
+| `cover` | 一覧サムネ・リンクカード | ソース 1200×675 (16:9)。タイトル下に 16:9 フルブリード（余白ゼロ）で `object-cover`。**記事詳細上部には表示しない** | `/images/quotes/….webp` または絶対 URL |
 | `ogImage` | X / OGP 共有 (`summary_large_image`)。未指定時は `cover` を流用 | 1200×630 (≈1.91:1) | 同上 |
 
-- Notion 列「カバー」「OGP画像」（または URL 列「カバーURL」「OGP画像URL」）があれば取り込み時に優先。無ければ本文の横長画像を `cover` に自動設定。
+- Notion 列「カバー」「OGP画像」（または URL 列「カバーURL」「OGP画像URL」）があれば取り込み時に優先。無ければ本文の**最初の静止画**を `cover`（一覧・リンクカード・OGP）のデフォルトにする。明示指定があればそちら優先。
 - 仕様コメント: `src/lib/quote-cover.ts`。**エリア別プレビュー**: `/quotes/cover-preview/`（ナビ非掲載。`npm run dev` 後に開く）。
+- 本文リンクカード（サイト内 `.nb-archive-card` / 外部 Notion bookmark 風 `.nb-ext-card`）: `docs/quote-link-cards.md`。
 
 **GAS / スプレッドシートに切り替える場合**: `PUBLIC_GAS_QUOTES_API_URL` を設定すると、一覧はそのAPI(`src/lib/quotes.ts` の `normalizeQuotes` が受け付ける形)から取得し、失敗時は同梱の `quotes.json` を表示します。詳細ページのURLもビルド時にAPIから生成します。本文HTML(`quotes-body`)は今のところ同梱ファイルのみなので、GAS側に本文を載せる対応(例: `bodyHtml` 列)は未実装です。`cover` / `ogImage` 列を API レスポンスに含めれば一覧・詳細・OGP に反映されます。
 

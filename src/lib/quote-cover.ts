@@ -5,16 +5,17 @@
  *
  * | フィールド | 用途 | パス例 |
  * | --- | --- | --- |
- * | `cover` | 一覧カード・記事上部リンクカード | `/images/quotes/xxxx.webp` |
+ * | `cover` | 一覧サムネ・本文リンクカード | `/images/quotes/xxxx.webp` |
  * | `ogImage` | SNS 共有 (OGP / X)。未指定時は `cover` を流用 | 同上、または絶対 HTTPS URL |
  *
  * どちらも任意。サイト相対パス (`/images/...`) か絶対 URL。
  * Notion 取り込み時は列「カバー」「OGP画像」があればそれを優先し、
- * 無ければ本文の横長画像を `cover` に自動設定する。
+ * 無ければ本文の**最初の静止画**を一覧・リンクカード・OGP のデフォルトにする。
+ * **記事詳細の上部には cover を表示しない**（本文中の画像はそのまま）。
  *
  * ## 推奨画像仕様
  *
- * ### 一覧・記事上部 (カード)
+ * ### 一覧カード・リンクカード
  * - 表示比: 16:9 (CSS `object-cover`)。2:1 も可。
  * - 推奨ソース: 1200×675。既存 1920×1080 も可。
  * - 形式: WebP 推奨 (JPEG/PNG 可)。目安 <200–300KB。
@@ -24,8 +25,8 @@
  * - 端付近に重要テキストを置かない。PNG/JPEG/WebP 可。
  * - meta は絶対 HTTPS。`twitter:card=summary_large_image`。
  *
- * 16:9 見出し画像を両用途に使う場合、表示側でクロップする
- * (カードは 16:9、共有プレビュー枠は 1200×630)。可能なら `ogImage` に
+ * 16:9 見出し画像を流用する場合、表示側でクロップする
+ * (一覧・リンクカード 16:9 / 共有枠 1200×630)。可能なら `ogImage` に
  * 1200×630 を別指定。新規アセットの自動生成はしない。
  *
  * プレビュー: `/quotes/cover-preview/`
@@ -33,7 +34,7 @@
 
 const IMG_RE = /<img\b[^>]*\bsrc="([^"]+)"[^>]*>/gi;
 
-/** カード表示枠 (一覧・記事上部) */
+/** 一覧・リンクカード表示枠 */
 export const QUOTE_CARD_ASPECT = { w: 16, h: 9, label: '16:9' } as const;
 
 /** OGP / X summary_large_image 推奨枠 */
@@ -63,27 +64,22 @@ export interface QuoteCoverCandidate {
 
 /**
  * 本文 HTML からカバー候補を取り出す。
- * 横長(16:9 / OGP 比)を優先し、無ければ最初の静止画。
+ * cover/ogImage 未指定時のデフォルトは**最初の静止画** (mp4 は除外)。
  */
 export function extractQuoteCoverFromHtml(html: string): QuoteCoverCandidate | null {
   if (!html) return null;
-  const candidates: QuoteCoverCandidate[] = [];
   let m: RegExpExecArray | null;
   IMG_RE.lastIndex = 0;
   while ((m = IMG_RE.exec(html)) !== null) {
     const src = m[1]?.trim();
     if (!src || /\.mp4(\?|$)/i.test(src)) continue;
     const dims = dimsFromTag(m[0]);
-    candidates.push({
+    return {
       src,
       ...(dims ? { width: dims.w, height: dims.h } : {}),
-    });
+    };
   }
-  if (!candidates.length) return null;
-  const landscape = candidates.find(
-    (c) => c.width && c.height && isLandscapeCoverRatio(c.width, c.height),
-  );
-  return landscape || candidates[0];
+  return null;
 }
 
 /** サイト相対パスに揃える (`/images/...`)。絶対URLはそのまま */
