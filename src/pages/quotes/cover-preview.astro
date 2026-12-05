@@ -109,19 +109,21 @@ const quotesTitle = siteConfig.sections.quotes.title;
 
       <section aria-labelledby="qp-detail-h" class="lg:col-span-1">
         <h2 id="qp-detail-h" class="text-sm font-bold text-stone-900">② 記事詳細（概要下）</h2>
-        <p class="mt-1 text-xs text-stone-500">表示枠 {QUOTE_DETAIL_ASPECT.label} · 概要下・情報は stone 地／カバーは白</p>
-        <div class="mt-3 space-y-3">
-          <div class="quote-detail-info !p-3">
-            <p id="qp-detail-title" class="text-sm font-bold text-stone-900">—</p>
-            <div class="mt-2 border-l-4 border-accent-500 pl-2">
-              <p class="text-[10px] font-bold tracking-wide text-stone-500">概要</p>
-              <p id="qp-detail-summary" class="mt-0.5 line-clamp-2 text-xs text-stone-700">—</p>
+        <p class="mt-1 text-xs text-stone-500">表示枠 {QUOTE_DETAIL_ASPECT.label} · タイトル〜カバー同一枠／概要は別枠</p>
+        <div class="mt-3">
+          <div class="quote-detail-hero">
+            <div class="quote-detail-hero-head !p-3">
+              <p id="qp-detail-title" class="text-sm font-bold text-stone-900">—</p>
+              <div class="quote-detail-summary !mt-2 !p-2">
+                <p class="text-[10px] font-bold tracking-wide text-stone-500">概要</p>
+                <p id="qp-detail-summary" class="mt-0.5 line-clamp-2 text-xs text-stone-700">—</p>
+              </div>
             </div>
-          </div>
-          <div class="nb-quote-cover relative">
-            <img id="qp-detail-img" src="" alt="" width="1200" height="436" class="hidden" />
-            <div id="qp-detail-empty" class="flex h-full min-h-[4rem] items-center justify-center text-xs text-stone-400">画像なし</div>
-            <span class="pointer-events-none absolute inset-x-0 bottom-0 bg-black/50 px-2 py-0.5 text-[10px] text-white">11:4 · 白地カバー</span>
+            <div class="nb-quote-cover relative">
+              <img id="qp-detail-img" src="" alt="" width="1200" height="436" class="hidden" />
+              <div id="qp-detail-empty" class="flex h-full min-h-[4rem] items-center justify-center text-xs text-stone-400">画像なし</div>
+              <span class="pointer-events-none absolute inset-x-0 bottom-0 bg-black/50 px-2 py-0.5 text-[10px] text-white">11:4 · 同一外枠</span>
+            </div>
           </div>
         </div>
       </section>

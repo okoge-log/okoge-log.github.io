@@ -102,42 +102,44 @@ const hasBasics =
   <article id="quote-article" class="mx-auto max-w-3xl">
     <p class="mb-3 text-sm"><a href={withBase('/quotes/')} id="quote-back">&larr; {quotesTitle} 一覧へ戻る</a></p>
 
-    <header class="mb-6 space-y-5">
-      <div class="quote-detail-info">
+    <header class="mb-6">
+      <div class="quote-detail-hero">
+        <div class="quote-detail-hero-head">
+          {
+            entry.categories.length > 0 && (
+              <ul class="mb-3 flex flex-wrap gap-1.5">
+                {entry.categories.map((c) => (
+                  <li>
+                    <a
+                      href={withBase(`/quotes/?category=${encodeURIComponent(c)}`)}
+                      class={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs no-underline hover:opacity-80 ${categoryClass(colorOf.get(c))}`}
+                    >
+                      {c}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+          {entry.reading && <p class="text-sm tracking-wide text-stone-500">{entry.reading}</p>}
+          <h1 class="mt-1 text-3xl font-extrabold leading-tight tracking-tight text-stone-950 sm:text-4xl">{entry.title}</h1>
+          {
+            entry.summary && (
+              <div class="quote-detail-summary">
+                <p class="mb-1 text-xs font-bold tracking-wide text-stone-500">概要</p>
+                <p class="whitespace-pre-line text-base leading-relaxed text-stone-800 sm:text-lg">{entry.summary}</p>
+              </div>
+            )
+          }
+        </div>
         {
-          entry.categories.length > 0 && (
-            <ul class="mb-3 flex flex-wrap gap-1.5">
-              {entry.categories.map((c) => (
-                <li>
-                  <a
-                    href={withBase(`/quotes/?category=${encodeURIComponent(c)}`)}
-                    class={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs no-underline hover:opacity-80 ${categoryClass(colorOf.get(c))}`}
-                  >
-                    {c}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )
-        }
-        {entry.reading && <p class="text-sm tracking-wide text-stone-500">{entry.reading}</p>}
-        <h1 class="mt-1 text-3xl font-extrabold leading-tight tracking-tight text-stone-950 sm:text-4xl">{entry.title}</h1>
-        {
-          entry.summary && (
-            <div class="mt-4 border-l-4 border-accent-500 pl-3 sm:pl-4">
-              <p class="mb-1 text-xs font-bold tracking-wide text-stone-500">概要</p>
-              <p class="whitespace-pre-line text-base leading-relaxed text-stone-800 sm:text-lg">{entry.summary}</p>
+          coverSrc && (
+            <div class="nb-quote-cover">
+              <img src={coverSrc} alt="" width="1200" height="436" decoding="async" />
             </div>
           )
         }
       </div>
-      {
-        coverSrc && (
-          <div class="nb-quote-cover">
-            <img src={coverSrc} alt="" width="1200" height="436" decoding="async" />
-          </div>
-        )
-      }
     </header>
 
     {
