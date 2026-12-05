@@ -10,6 +10,11 @@
  *   public/images/quotes/*.webp      本文画像 (圧縮してリポジトリ内に保存。期限付き署名URLは使わない)
  *   public/images/quotes/characters/ キャラクターアイコン
  *
+ * カバー画像フィールド (quotes.json):
+ *   cover   … 一覧カード・記事上部 (16:9 object-cover)。Notion 列「カバー」または本文の横長画像。
+ *   ogImage … SNS 共有専用 (推奨 1200×630)。Notion 列「OGP画像」。未設定時は cover を流用。
+ *   パスは /images/quotes/... または絶対 URL。プレビュー: /quotes/cover-preview/
+ *
  * 使い方:
  *   node scripts/import-notion-quotes.mjs                     既定のURLから取得
  *   node scripts/import-notion-quotes.mjs <公開URL>           別のDB/ビューを指定
@@ -245,6 +250,53 @@ const propMulti = (props, key) =>
     .filter(Boolean);
 
 const propChecked = (props, key) => props?.[key]?.[0]?.[0] === 'Yes';
+
+/** ファイル列または URL/テキスト列から画像ソースを取る */
+function propImageRaw(props, key) {
+  if (!key || !props?.[key]) return null;
+  const segs = props[key];
+  if (!Array.isArray(segs)) return null;
+  for (const s of segs) {
+    const text = typeof s?.[0] === 'string' ? s[0].trim() : '';
+    if (text && (/^https?:\/\//i.test(text) || text.startsWith('/') || text.startsWith('attachment:'))) {
+      return { raw: text, stem: text.replace(/^.*\//, '').replace(/\.[^.]+$/, '') || undefined };
+    }
+    for (const d of s?.[1] || []) {
+      if (d[0] === 'a' && d[1]) {
+        const name = typeof s[0] === 'string' ? s[0] : '';
+        return {
+          raw: d[1],
+          stem: (name || '').replace(/\.[^.]+$/, '') || undefined,
+        };
+      }
+    }
+  }
+  return null;
+}
+
+/** 本文 HTML から横長カバーを推定 (src/lib/quote-cover.ts と同ロジック) */
+function extractCoverFromBodyHtml(html) {
+  if (!html) return null;
+  const re = /<img\b[^>]*\bsrc="([^"]+)"[^>]*>/gi;
+  const candidates = [];
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    const src = m[1]?.trim();
+    if (!src || /\.mp4(\?|$)/i.test(src)) continue;
+    const wm = m[0].match(/\bwidth="(\d+)"/i);
+    const hm = m[0].match(/\bheight="(\d+)"/i);
+    const w = wm ? Number(wm[1]) : 0;
+    const h = hm ? Number(hm[1]) : 0;
+    candidates.push({ src, w, h });
+  }
+  if (!candidates.length) return null;
+  const landscape = candidates.find((c) => {
+    if (!c.w || !c.h) return false;
+    const r = c.w / c.h;
+    return Math.abs(r - 16 / 9) <= 0.08 || Math.abs(r - 1200 / 630) <= 0.1;
+  });
+  return (landscape || candidates[0]).src;
+}
 
 /* ------------------------------------------------------------------ */
 /* 画像                                                               */
@@ -510,6 +562,25 @@ class Converter {
     return safeHref(url);
   }
 
+  /**
+   * サイト内の語録 / ストーリー / シリーズへのリンクを統一カードにする。
+   * 外部 URL や解釈できないパスなら null。
+   */
+  archiveCard(href, title, meta = '') {
+    const path = String(href || '')
+      .replace(/^[a-z]+:\/\/[^/]+/i, '')
+      .split(/[?#]/)[0];
+    const m = path.match(/(?:^|\/)(quotes|stories|series)\/([^/]+)\/?$/);
+    if (!m) return null;
+    const kind = m[1] === 'quotes' ? 'quote' : m[1] === 'stories' ? 'story' : 'series';
+    const label = kind === 'quote' ? 'パッション語録' : kind === 'story' ? 'ストーリー' : 'シリーズ';
+    const local = `/${m[1]}/${m[2]}/`;
+    const metaHtml = meta
+      ? `<span class="nb-archive-card-meta">${escapeHtml(String(meta).trim())}</span>`
+      : '';
+    return `<a class="nb-archive-card" href="${escapeHtml(local)}" data-kind="${kind}"><span class="nb-archive-card-kind">${label}</span><span class="nb-archive-card-title">${escapeHtml(title || m[2])}</span>${metaHtml}</a>`;
+  }
+
   rich(prop, { imagePath = null } = {}) {
     if (!Array.isArray(prop)) return '';
     let out = '';
@@ -692,6 +763,8 @@ class Converter {
         const desc = plainText(b.properties?.description).trim();
         const href = this.resolveHref(url);
         if (!href) return '';
+        const archive = this.archiveCard(href, title, desc || caption);
+        if (archive) return archive;
         return `<a class="nb-card" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><span class="nb-card-title">${escapeHtml(title)}</span>${desc ? `<span class="nb-card-desc">${escapeHtml(desc)}</span>` : ''}<span class="nb-card-url">${escapeHtml(caption ? `${caption} / ${url}` : url)}</span></a>`;
       }
       case 'embed': {
@@ -737,9 +810,11 @@ class Converter {
       case 'collection_view_page':
       case 'page': {
         const id = normUuid(bid);
-        const title = escapeHtml(plainText(b.properties?.title) || '関連ページ');
+        const title = plainText(b.properties?.title) || '関連ページ';
         const href = this.rowRoutes.get(id) || `${this.origin}/${id.replace(/-/g, '')}`;
-        return `<p><a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${title}</a></p>`;
+        const archive = this.archiveCard(href, title);
+        if (archive) return archive;
+        return `<p><a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(title)}</a></p>`;
       }
       case 'table_of_contents':
         return '';
@@ -881,8 +956,14 @@ async function main() {
     chars: nameOf('関連キャラクター詳細'),
     links: nameOf('関連リンク'),
     words: nameOf('関連ワード'),
+    cover: nameOf('カバー') || nameOf('カバーURL') || nameOf('見出し画像'),
+    ogImage: nameOf('OGP画像') || nameOf('OGP画像URL') || nameOf('共有画像'),
   };
-  for (const [k, v] of Object.entries(K)) if (!v) console.warn(`警告: 列 ${k} がスキーマに見つかりません`);
+  for (const [k, v] of Object.entries(K)) {
+    if (!v && !['cover', 'ogImage', 'place'].includes(k)) console.warn(`警告: 列 ${k} がスキーマに見つかりません`);
+  }
+  if (K.cover) console.log(`カバー列: ${schema[K.cover]?.name}`);
+  if (K.ogImage) console.log(`OGP画像列: ${schema[K.ogImage]?.name}`);
 
   console.log(`データベース: ${plainText(collection.name)} / ビュー ${views.length} 件 / 対象ビュー: ${activeView?.name?.trim()}`);
 
@@ -1028,6 +1109,23 @@ async function main() {
 
     const summary = propText(p, K.summary);
     const bodyText = htmlToText(bodyHtml);
+
+    const resolveFieldImage = async (key, stemPrefix) => {
+      const hit = propImageRaw(p, key);
+      if (!hit) return '';
+      if (hit.raw.startsWith('/') && !hit.raw.startsWith('//')) return hit.raw;
+      if (/^https?:\/\//i.test(hit.raw) && !hit.raw.includes('notion') && !hit.raw.includes('amazonaws.com')) {
+        return hit.raw;
+      }
+      const info = await saveImage(origin, hit.raw, r.id, {
+        stem: `${stemPrefix}-${hit.stem || sid}`,
+      });
+      return info?.src || '';
+    };
+    let cover = K.cover ? await resolveFieldImage(K.cover, 'cover') : '';
+    const ogImage = K.ogImage ? await resolveFieldImage(K.ogImage, 'og') : '';
+    if (!cover) cover = extractCoverFromBodyHtml(bodyHtml) || '';
+
     items.push({
       id: sid,
       title,
@@ -1046,6 +1144,8 @@ async function main() {
       links,
       hasBody: !!bodyHtml,
       searchText: bodyText.slice(0, 1500),
+      ...(cover ? { cover } : {}),
+      ...(ogImage ? { ogImage } : {}),
       notionUrl: `${origin}/${r.id.replace(/-/g, '')}`,
     });
   }
@@ -1083,6 +1183,8 @@ async function main() {
         [K.chars]: 'characters',
         [K.links]: 'links',
         [K.words]: 'related',
+        ...(K.cover ? { [K.cover]: 'cover' } : {}),
+        ...(K.ogImage ? { [K.ogImage]: 'ogImage' } : {}),
       }[key] || null,
   }));
 

@@ -211,10 +211,10 @@
 
 /* 語録まとめ: Notion から取り込んだ本文 (nb-* クラスは scripts/import-notion-quotes.mjs が出力) */
 .quote-body {
-  @apply text-[15px] leading-8 text-stone-800;
+  @apply text-[15px] leading-7 text-stone-800;
 
   & > * + * {
-    @apply mt-4;
+    @apply mt-3;
   }
   & p {
     overflow-wrap: anywhere;
@@ -223,14 +223,14 @@
     @apply text-accent-700 underline decoration-accent-300 underline-offset-2 hover:text-accent-900;
   }
   & h3 {
-    @apply mt-8 border-b border-stone-200 pb-1 text-lg font-bold text-stone-900;
+    @apply mt-7 border-b border-stone-200 pb-1 text-lg font-bold text-stone-900;
   }
   & h4,
   & h5 {
-    @apply mt-6 text-base font-bold text-stone-900;
+    @apply mt-5 text-base font-bold text-stone-900;
   }
   & hr {
-    @apply my-8 border-stone-200;
+    @apply my-6 border-stone-200;
   }
   & ul,
   & ol {
@@ -254,7 +254,7 @@
   }
 
   & .nb-figure {
-    @apply my-6;
+    @apply my-5;
   }
   & .nb-figure img,
   & .nb-figure video,
@@ -266,7 +266,7 @@
   }
   & figcaption,
   & .nb-caption {
-    @apply mt-2 text-center text-xs leading-relaxed text-stone-500;
+    @apply mt-1.5 text-left text-xs leading-relaxed text-stone-500;
   }
 
   & .nb-video-frame {
@@ -425,6 +425,75 @@
   & .nb-bg-red {
     background-color: #fdebec;
   }
+}
+
+/**
+ * ストーリー / シリーズ / 他語録への統一リンクカード。
+ * 語録本文・関連語録・詳細トップのプレビューで使う。
+ * サムネは 16:9 (または 2:1) 推奨・object-cover。仕様は quote-cover.ts。
+ */
+.nb-archive-card {
+  @apply flex flex-col overflow-hidden rounded-lg border border-stone-200 bg-white no-underline transition hover:border-accent-300 hover:bg-accent-50;
+  overflow-wrap: anywhere;
+}
+.nb-archive-card + .nb-archive-card {
+  @apply mt-2;
+}
+.nb-archive-card-media {
+  @apply block aspect-[16/9] w-full overflow-hidden bg-stone-100;
+}
+.nb-archive-card-media img {
+  @apply h-full w-full object-cover;
+}
+.nb-archive-card-body {
+  @apply flex flex-col gap-0.5 px-4 py-2.5;
+}
+.nb-archive-card:not(:has(.nb-archive-card-media)) .nb-archive-card-body {
+  @apply px-4 py-2.5;
+}
+.nb-archive-card-kind {
+  @apply text-[10px] font-bold tracking-wide text-accent-700;
+}
+.nb-archive-card-title {
+  @apply text-sm font-medium leading-snug text-stone-900;
+}
+.nb-archive-card-meta {
+  @apply line-clamp-2 text-xs leading-snug text-stone-500;
+}
+
+/** 語録詳細トップのセルフプレビュー (共有カード相当) */
+.nb-quote-share-card {
+  @apply mb-6 overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm;
+}
+.nb-quote-share-card-media {
+  @apply aspect-[16/9] w-full overflow-hidden bg-stone-100;
+}
+.nb-quote-share-card-media img {
+  @apply h-full w-full object-cover;
+}
+.nb-quote-share-card-body {
+  @apply px-4 py-3 sm:px-5 sm:py-4;
+}
+.nb-quote-share-card-kind {
+  @apply text-[10px] font-bold tracking-wide text-accent-700;
+}
+
+/** 語録一覧カードのサムネ */
+.q-card-thumb {
+  @apply aspect-[16/9] w-full overflow-hidden rounded-t-[inherit] bg-stone-100;
+}
+.q-card-thumb img {
+  @apply h-full w-full object-cover transition duration-300 group-hover:scale-[1.02];
+}
+
+/* カバープレビュー枠のラベルは pages/quotes/cover-preview.astro 側 */
+
+/* 語録詳細: 記事トップへ戻る */
+.quote-scroll-top {
+  @apply fixed right-4 bottom-5 z-40 rounded-full border border-stone-300 bg-white/95 px-3.5 py-2 text-xs font-medium text-stone-700 shadow-md backdrop-blur transition hover:border-accent-400 hover:text-accent-800 sm:right-6;
+}
+.quote-scroll-top[hidden] {
+  display: none !important;
 }
 
 /* 持ち物リスト印刷用 (@media print) */

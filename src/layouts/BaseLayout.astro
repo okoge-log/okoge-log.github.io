@@ -9,9 +9,16 @@ import { isAnyActivePath, withBase } from '../lib/url';
 interface Props {
   title?: string;
   description?: string;
+  /**
+   * SNS 共有用画像 (サイト相対パス or 絶対 URL)。
+   * 推奨 1200×630 (OGP) / 16:9 可。絶対 HTTPS で og:image / twitter:image に出す。
+   */
+  image?: string;
+  /** og:type。記事詳細は article 推奨 */
+  ogType?: 'website' | 'article';
 }
 
-const { title, description = siteConfig.description } = Astro.props;
+const { title, description = siteConfig.description, image, ogType = 'website' } = Astro.props;
 const isArchive = isAnyActivePath(Astro.url.pathname, siteConfig.archivePathPrefixes);
 const pageTitle = title
   ? isArchive
@@ -20,6 +27,18 @@ const pageTitle = title
   : siteConfig.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const theme = resolveTheme(siteConfig.theme.brandColor);
+const ogImage = (() => {
+  const raw = image?.trim();
+  if (!raw) return null;
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (raw.startsWith('//')) return `https:${raw}`;
+  const path = raw.startsWith('/') ? withBase(raw) : withBase(`/${raw}`);
+  try {
+    return new URL(path, Astro.site).href;
+  } catch {
+    return null;
+  }
+})();
 ---
 
 <!doctype html>
@@ -31,10 +50,16 @@ const theme = resolveTheme(siteConfig.theme.brandColor);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={siteConfig.title} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    {ogImage && <meta name="twitter:image" content={ogImage} />}
     <meta name="theme-color" content={isArchive ? '#0f172a' : theme.palette[600]} />
     <slot name="head" />
   </head>

@@ -117,6 +117,17 @@ export interface QuoteEntry {
   hasBody: boolean;
   /** 本文のプレーンテキスト冒頭 (検索専用・非表示) */
   searchText: string;
+  /**
+   * 一覧カード・記事上部リンクカード用画像 (`/images/quotes/...` または絶対 URL)。
+   * 表示は 16:9 object-cover。仕様は `src/lib/quote-cover.ts`。
+   * 未設定時は本文の横長画像を推定。
+   */
+  cover?: string;
+  /**
+   * SNS 共有 (OGP / X) 専用画像。未設定時は `cover` を流用。
+   * 推奨 1200×630。仕様は `src/lib/quote-cover.ts`。
+   */
+  ogImage?: string;
   notionUrl?: string;
 }
 

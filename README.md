@@ -363,14 +363,25 @@ git add -A && git commit -m "語録まとめを更新" && git push
 - 画像は長辺1280px・webp(q76)、GIF は mp4(長辺720px)に変換します。
 - 出力: `src/data/quotes.json`(一覧用の配列。GAS 用の形と同じ)、`src/data/quotes.meta.json`(DB名・説明・カテゴリ色・キャラクターアイコン)、`src/data/quotes-body/<id>.html`(解説本文。詳細ページ生成時のみ使用)。
 
-**GAS / スプレッドシートに切り替える場合**: `PUBLIC_GAS_QUOTES_API_URL` を設定すると、一覧はそのAPI(`src/lib/quotes.ts` の `normalizeQuotes` が受け付ける形)から取得し、失敗時は同梱の `quotes.json` を表示します。詳細ページのURLもビルド時にAPIから生成します。本文HTML(`quotes-body`)は今のところ同梱ファイルのみなので、GAS側に本文を載せる対応(例: `bodyHtml` 列)は未実装です。
+**カバー／共有画像** (`cover` / `ogImage`):
+
+| フィールド | 用途 | 推奨サイズ | パス |
+| --- | --- | --- | --- |
+| `cover` | 一覧カード・記事上部リンクカード | 1200×675 (16:9)。表示は `object-cover` | `/images/quotes/….webp` または絶対 URL |
+| `ogImage` | X / OGP 共有 (`summary_large_image`)。未指定時は `cover` を流用 | 1200×630 (≈1.91:1) | 同上 |
+
+- Notion 列「カバー」「OGP画像」（または URL 列「カバーURL」「OGP画像URL」）があれば取り込み時に優先。無ければ本文の横長画像を `cover` に自動設定。
+- 仕様コメント: `src/lib/quote-cover.ts`。**エリア別プレビュー**: `/quotes/cover-preview/`（ナビ非掲載。`npm run dev` 後に開く）。
+
+**GAS / スプレッドシートに切り替える場合**: `PUBLIC_GAS_QUOTES_API_URL` を設定すると、一覧はそのAPI(`src/lib/quotes.ts` の `normalizeQuotes` が受け付ける形)から取得し、失敗時は同梱の `quotes.json` を表示します。詳細ページのURLもビルド時にAPIから生成します。本文HTML(`quotes-body`)は今のところ同梱ファイルのみなので、GAS側に本文を載せる対応(例: `bodyHtml` 列)は未実装です。`cover` / `ogImage` 列を API レスポンスに含めれば一覧・詳細・OGP に反映されます。
 
 ```jsonc
 // 語録まとめ (配列列は JSON 配列 / カンマ区切り文字列どちらでも可)
 { "id": "e600fd9d3e5b", "title": "全部買うか", "reading": "ぜんぶかうか", "categories": ["パッション語録"],
   "characters": ["九十九 一希"], "summary": "…", "aliases": "", "source": "", "firstAppearance": "2016-06-30",
   "addedAt": "2026-04-24", "updatedAt": "2026-04-24", "related": [{ "id": "…", "title": "…" }],
-  "links": [{ "title": "…", "url": "https://…", "date": "2023-10-28" }], "hasBody": false, "searchText": "" }
+  "links": [{ "title": "…", "url": "https://…", "date": "2023-10-28" }], "hasBody": false, "searchText": "",
+  "cover": "/images/quotes/xxxx.webp", "ogImage": "/images/quotes/xxxx-og.webp" }
 ```
 
 **第三者コンテンツ**: 本文にはゲーム・アニメ・公式サイトのスクリーンショット、公式キャラクターアイコン、X(旧Twitter)投稿・YouTube 動画へのリンク/埋め込み、キャスト発言の引用が含まれます。権利は各権利者に帰属します。公開範囲は運用者が判断してください。
