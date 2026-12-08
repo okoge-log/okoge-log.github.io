@@ -6,6 +6,13 @@ const env = import.meta.env;
 
 const clean = (value: string | undefined): string => (value ?? '').trim();
 
+/** work = 作業用 (ローカル / Cloudflare の非本番)。production = GitHub Pages に出すビルド。 */
+const channel: 'work' | 'production' = (() => {
+  const raw = clean(env.PUBLIC_SITE_CHANNEL);
+  if (raw === 'work' || raw === 'production') return raw;
+  return import.meta.env.DEV ? 'work' : 'production';
+})();
+
 export interface NavItem {
   readonly label: string;
   readonly shortLabel?: string;
@@ -193,6 +200,8 @@ export const archiveOfficialTitle = (href: string): string => {
 };
 
 export const siteConfig = {
+  /** 作業用ビルドでは noindex とバナーを出し、下書きプレビュー以外は本番に載せない */
+  channel,
   title: siteTitle,
   description:
     clean(env.PUBLIC_SITE_DESCRIPTION) ||

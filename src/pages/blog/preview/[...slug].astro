@@ -5,9 +5,11 @@
  */
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PostArticle from '../../../components/blog/PostArticle.astro';
+import { siteConfig } from '../../../config/site';
 import { blogPublicPath, getSortedPosts } from '../../../lib/blog';
 
 export async function getStaticPaths() {
+  if (siteConfig.channel !== 'work') return [];
   const posts = await getSortedPosts({ includeDrafts: true });
   return posts.map((post) => ({
     params: { slug: post.id },

@@ -14,6 +14,7 @@ import { withBase } from '../../../lib/url';
 import type { QuoteEntry } from '../../../lib/types';
 
 export async function getStaticPaths() {
+  if (siteConfig.channel !== 'work') return [];
   const [entries, stories, series, mdxById] = await Promise.all([
     loadQuotesAtBuild({ includeDrafts: true }),
     loadStoriesAtBuild(),
