@@ -272,7 +272,7 @@ const tinaFilename = (document: { _sys?: { filename?: string; relativePath?: str
 // TinaCMS が管理画面に渡す接頭辞 (NEXT_PUBLIC_ / TINA_PUBLIC_) の変数だけを使う。
 // TINA_TOKEN (読み取り専用トークン) はビルド時だけ使われ、管理画面には出ない。
 // ローカル編集 (npm run tina:dev) はローカルモードで動くため、これらは未設定でよい。
-const branch = process.env.NEXT_PUBLIC_TINA_BRANCH || process.env.HEAD || 'main';
+const branch = process.env.NEXT_PUBLIC_TINA_BRANCH || process.env.HEAD || 'dev';
 
 export default defineConfig({
   branch,

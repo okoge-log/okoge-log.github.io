@@ -4,7 +4,7 @@
 トップページは、作者の所管が含まれる**明日に使えるSideMパッション語録**・**ブログ**と、各種データをまとめた**アイマス パッションアーカイブ**（データベース群）の 2 分類で構成しています。サイト名・各セクション名は `src/config/site.ts` で一元管理しています。
 
 - Astro 7 + TypeScript / Tailwind CSS v4 / MDX
-- GitHub Pages へ GitHub Actions で自動デプロイ
+- 本番は `production` ブランチだけを GitHub Pages へ自動デプロイ（作業は `dev`）
 - ブログ編集は [Pages CMS](https://pagescms.org) 対応(PC・スマホのブラウザから投稿可能)
 - 外部依存なしのサンプルデータ入り(`npm run dev` だけで全ページを確認できます)
 
@@ -74,6 +74,8 @@ npm run preview        # ビルド結果を確認
 | `PUBLIC_SITE_TITLE` / `PUBLIC_SITE_DESCRIPTION` | サイト名・説明文(未設定時は `src/config/site.ts` の既定値) |
 | `PUBLIC_BRAND_COLOR` | サイト全体のブランドカラー(既定: `#0fbe94`)。`src/config/site.ts` の `theme.brandColor` からも変更でき、CSS変数と `theme-color` に一元反映されます |
 | `SITE_URL` / `BASE_PATH` | ビルド時の `site` / `base`。既定は `https://okoge-log.github.io` と `/` |
+| `PUBLIC_SITE_CHANNEL` | `work` または `production`。`npm run dev` は作業用、未設定の `npm run build` と GitHub Pages は本番。作業用はサイト全体を noindex にし、下書きプレビューを生成する |
+| `WORK_SITE_PASSWORD` | Cloudflare Pages の作業用配信を閉じるパスワード（ユーザー名 `work`）。`PUBLIC_` は付けない。GitHub Pages には渡さない |
 
 サブドメイン分離(`db.example.com` / `blog.example.com` など)で横展開する場合も、`src/config/site.ts` と環境変数を書き換えるだけで済む設計です。
 
@@ -504,7 +506,7 @@ e は、ブラウザ(Tina の管理画面)が署名付き URL へ直接 PUT す�
 | 役割 | どこで動くか |
 |---|---|
 | 編集画面 `/admin` | `npm run build:cf` が `public/admin` に静的 SPA を生成し、サイトと一緒に配信 |
-| 記事の読み書き | TinaCloud が、連携した GitHub リポジトリの `main` を読み書き(保存すると `main` にコミットされる) |
+| 記事の読み書き | TinaCloud が、連携した GitHub リポジトリの `dev` を読み書き(保存すると `dev` にコミットされる) |
 | 画像のアップロード | 編集画面 → 同じオリジンの `/api/s3/*` (Cloudflare Pages Functions: `functions/api/s3/[[media]].ts`) → R2 |
 | 画像 API の認可 | TinaCloud のログイン済みユーザーのトークンだけ許可 (`tina/media/tinacloud-auth.ts`)。トークン無し・不正・Client ID 未設定は 401 |
 
@@ -513,11 +515,11 @@ e は、ブラウザ(Tina の管理画面)が署名付き URL へ直接 PUT す�
 ### 1. TinaCloud(ブラウザ)
 
 1. [app.tina.io](https://app.tina.io) にアカウントを作成してログインします(GitHub でのログインが簡単です)。
-2. **Create project** で、GitHub の連携を許可し、このリポジトリと `main` ブランチを選びます。
+2. **Create project** で、GitHub の連携を許可し、このリポジトリと `dev` ブランチを選びます。
 3. プロジェクトの **Overview** で **Client ID** を控えます。
 4. **Tokens** タブで **Read Only Token** を作成して控えます(このトークンはビルド時だけ使います)。
 5. **Configuration → Site URLs** に、編集画面を開くオリジンをすべて登録します(例: `http://localhost:4321` と Cloudflare Pages のドメイン。公式ドキュメントでワイルドカードの記載あり)。登録していないオリジンではログインできません。
-6. `tina/tina-lock.json` は**コミットして `main` に push 済みであること**が必要です(TinaCloud が GitHub 上のスキーマを参照するため)(スキーマを変えたときは `npm run tina:dev` か `npx tinacms build` が更新するので、再コミットしてください)。
+6. `tina/tina-lock.json` は**コミットして `dev` に push 済みであること**が必要です(TinaCloud が GitHub 上のスキーマを参照するため)(スキーマを変えたときは `npm run tina:dev` か `npx tinacms build` が更新するので、再コミットしてください)。
 
 ### 2. Cloudflare Pages(ブラウザ)
 
@@ -532,7 +534,7 @@ Cloudflare ダッシュボード → **Workers & Pages** → **Create** → **Pa
 |---|---|---|
 | `NEXT_PUBLIC_TINA_CLIENT_ID` | TinaCloud の Client ID。管理画面に埋め込まれ、画像 API の認可にも使う | 公開可 |
 | `TINA_TOKEN` | TinaCloud の Read Only Token。ビルド時だけ使う | Secret |
-| `NEXT_PUBLIC_TINA_BRANCH` | Tina が読み書きするブランチ。未設定なら `main` | 公開可 |
+| `NEXT_PUBLIC_TINA_BRANCH` | Tina が読み書きするブランチ。未設定なら `dev` | 公開可 |
 | `R2_ACCOUNT_ID` / `R2_BUCKET` | 画像 API (Functions) が R2 に接続する | 公開可 |
 | `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | 同上 | Secret |
 | `PUBLIC_R2_BASE_URL` | アップロードした画像の公開 URL の接頭辞(ビルドにも使用) | 公開可 |
@@ -552,7 +554,7 @@ npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
 
 ### 4. 初回のビルドと動作確認
 
-1. `tina/tina-lock.json` を含めて `main` に push します(TinaCloud の索引化を待ってから 2 へ)。
+1. `tina/tina-lock.json` を含めて `dev` に push します(TinaCloud の索引化を待ってから 2 へ)。
 2. Cloudflare Pages でデプロイします。ビルド中の `tinacms build` が TinaCloud にスキーマを照合するため、TinaCloud 側のプロジェクト・索引が未完了だと失敗します(ログに表示されます)。
 3. `https://<Cloudflare Pages のドメイン>/admin/index.html` を開き、TinaCloud でログインします。記事の編集と、画像のアップロード・一覧・削除ができることを確認します。
 4. 画像 API は、ログイン無しの場合は 401 を返します: `curl -i https://<ドメイン>/api/s3/media`
@@ -569,7 +571,25 @@ npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
 - Pages のダッシュボードの変数が `context.env` として Functions に渡ること、`nodejs_compat` のダッシュボード設定の画面名は、実環境では未確認です。
 - 認可は `@tinacms/auth` の `isAuthorized`(公式のメディアハンドラー例と同じ仕組み)を使い、`verified` の確認に加えて `enabled: false` の拒否を独自に足しています。有効なトークンでの成功は実アカウントでは未確認です。
 - 無料プランの制限(ユーザー数・プロジェクト数)は、料金ページで最新を確認してください。
-- プレビュー環境(`main` 以外のブランチのビルド)の扱いは設定していません。Tina が読み書きするブランチは `NEXT_PUBLIC_TINA_BRANCH` (未設定なら `main`) です。
+- 作業ブランチは `dev` です。`production` 以外の Cloudflare Pages 配信は `functions/_middleware.ts` が Basic 認証（Secret `WORK_SITE_PASSWORD`、ユーザー名 `work`）で閉じ、未設定なら 403 にします。Tina が読み書きするブランチは `NEXT_PUBLIC_TINA_BRANCH` (未設定なら `dev`) です。
+
+## 作業用と本番
+
+公開サイトに作業中の内容を出さないための分け方です。
+
+| | 作業 | 本番 |
+| --- | --- | --- |
+| ブランチ | `dev` | `production` |
+| 見る場所 | 手元の `npm run dev`（画面上部に「作業用環境です」） | `https://okoge-log.github.io` |
+| GitHub Pages | 更新しない | `production` への push と、毎日の再ビルドで更新 |
+| 下書きプレビュー | `/quotes/preview/`・`/blog/preview/`・`/quotes/cover-preview/` を生成 | これらのパスはビルドに含めない |
+| データ同期の PR | 含まない | スプレッドシート同期と漫画×X は `production` へ PR する |
+
+作業を公開するときは、出してよい状態の `dev` を `production` にマージして push します。`dev` へ push しただけでは公開サイトは変わりません。
+
+Cloudflare Pages を繋いでいる場合、`production` 以外のブランチ（`dev` を含む）は Basic 認証のうしろに置きます。ユーザー名は `work`、パスワードは Cloudflare の Secret `WORK_SITE_PASSWORD`（Production と Preview の両方）です。未設定のときは 403 で中身を返しません。GitHub Pages はこの認証を通さず、本番ブランチのビルドだけを配信します。
+
+リポジトリ自体が public のときは、ブランチ上のファイルは GitHub 上から読めます。隠せるのは公開サイトの表示です。ソースも外に出したくない場合は、作業用リポジトリを private にする必要があります。
 
 ## GitHub Pages への公開手順
 
@@ -577,7 +597,7 @@ npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
 2. GitHub の **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にします。
 3. (任意)**Settings → Secrets and variables → Actions → Variables** に `PUBLIC_R2_BASE_URL` / `PUBLIC_GAS_CALLTABLE_API_URL` などを登録します(公開される値のため Secrets ではなく Variables を使います)。
 4. (任意・スプレッドシート自動同期を使う場合) 同じ **Variables** に `SHEET_CSV_SERIES_URL` / `SHEET_CSV_STORIES_URL` / `SHEET_CSV_COSTUME_TYPES_URL` / `SHEET_CSV_COSTUMES_URL` を登録し、**Settings → Actions → General → Workflow permissions** で **Allow GitHub Actions to create and approve pull requests** を有効化します。`.github/workflows/sync-data.yml` が毎日 03:00 JST および手動実行でスプレッドシートを取り込み、差分がある時だけ PR を自動作成します（失敗時は `data-sync-failed` ラベルの Issue を自動起票）。詳細は [`docs/databases.md`](docs/databases.md) を参照してください。
-5. `main` ブランチへ push（または自動作成された同期 PR をマージ）すると `.github/workflows/deploy.yml` が `check:data`・ビルド・`verify:private` とデプロイを行い、`https://okoge-log.github.io/` で公開されます。
+5. いま公開されているコミットを `production` ブランチとして push します。作業は `dev` で進めます。`.github/workflows/deploy.yml` は `production` だけを `check:data`・ビルド・`verify:private` して `https://okoge-log.github.io/` へ出します。`dev` への push ではデプロイしません。自動作成された同期 PR のマージ先も `production` です。定期実行の定義は、GitHub のデフォルトブランチ（いまは `main`）にあるこのファイルが使われます。
 6. 独自ドメインやプロジェクトサイト(サブディレクトリ)で公開する場合は、Variables の `SITE_URL` / `BASE_PATH`(例: `/repo-name`)を設定してください。
 
 > 注意: Markdown 内に直接書いた `/quotes/` のようなリンクは base を自動付与しません。サブディレクトリ公開時は base 付きで記述してください。

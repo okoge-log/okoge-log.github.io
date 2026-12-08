@@ -1,0 +1,11 @@
+---
+description: このリポジトリの作業ディレクトリ
+alwaysApply: true
+---
+
+# 作業ディレクトリ
+
+正本は `/Volumes/WorkSSD/Dev/OkogeLog/okoge-log.github.io`。
+
+- ファイルの読み書き、git、npm はすべてこのパスで行う。
+- `/Users/okoge/okoge-log.github.io` は別の作業コピーなので、こちらを更新しても本番の作業ツリーには反映されない。

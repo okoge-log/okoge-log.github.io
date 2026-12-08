@@ -35,6 +35,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: production
           fetch-depth: 0
 
       - name: Setup Node.js
@@ -75,6 +76,7 @@ jobs:
         env:
           SITE_URL: ${{ vars.SITE_URL || 'https://okoge-log.github.io' }}
           BASE_PATH: ${{ vars.BASE_PATH || '/' }}
+          PUBLIC_SITE_CHANNEL: production
           PUBLIC_R2_BASE_URL: ${{ vars.PUBLIC_R2_BASE_URL }}
 
       - name: Job Summary 出力
@@ -93,7 +95,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           DATE_JST="$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M JST')"
-          BASE_BRANCH="${GITHUB_REF_NAME:-main}"
+          BASE_BRANCH="production"
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -118,7 +120,7 @@ jobs:
             echo "- 確信が持てなかったものは \`src/data/manga-x-links.review.json\` に出しています (設定はしていません)。"
             echo "- \`npm run check:data\` / \`npm run build\`: OK"
             echo ""
-            echo "マージすると GitHub Pages へ自動デプロイされます。"
+            echo "\`production\` へマージすると GitHub Pages の本番サイトへデプロイされます。作業ブランチ \`dev\` の未公開の変更は含みません。"
           } > /tmp/pr-body.md
 
           PR_TITLE="chore(data): 漫画と X ポストの紐づけを更新 (${DATE_JST})"

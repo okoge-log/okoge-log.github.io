@@ -1,10 +1,12 @@
 name: Deploy to GitHub Pages
 
+# 公開するのは production ブランチだけ。作業は dev で、push してもここは動かない。
+# schedule / workflow_dispatch はデフォルトブランチのこのファイルで走るが、中身は常に production をビルドする。
 on:
   push:
-    branches: [main]
+    branches: [production]
   workflow_dispatch:
-  # 外部API(GAS)のデータをトップページのプレビューに反映するため、毎日再ビルドする
+  # 外部API(GAS)のデータを本番サイトへ反映するため、production を毎日再ビルドする
   schedule:
     - cron: '0 18 * * *'
 
@@ -21,7 +23,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: 本番ブランチを取得
+        uses: actions/checkout@v4
+        with:
+          ref: production
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -38,6 +43,7 @@ jobs:
           # 独自ドメインを使う場合は Repository variables の SITE_URL / BASE_PATH で上書きできる
           SITE_URL: ${{ vars.SITE_URL || steps.pages.outputs.origin }}
           BASE_PATH: ${{ vars.BASE_PATH || steps.pages.outputs.base_path || '/' }}
+          PUBLIC_SITE_CHANNEL: production
           # 以下は Settings > Secrets and variables > Actions > Variables に登録 (公開される値です)
           PUBLIC_R2_BASE_URL: ${{ vars.PUBLIC_R2_BASE_URL }}
           PUBLIC_GAS_CALLTABLE_API_URL: ${{ vars.PUBLIC_GAS_CALLTABLE_API_URL }}
