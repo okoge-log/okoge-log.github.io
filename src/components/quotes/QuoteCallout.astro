@@ -1,0 +1,16 @@
+---
+import { calloutStyle } from '../../lib/callout-colors';
+
+interface Props {
+  background?: string;
+  border?: string;
+}
+const { background = 'gray', border = '' } = Astro.props;
+const style = calloutStyle(background, border || background);
+---
+
+<div class="nb-callout" style={style}>
+  <div class="nb-callout-body">
+    <slot />
+  </div>
+</div>

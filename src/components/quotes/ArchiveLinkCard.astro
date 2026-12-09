@@ -2,9 +2,16 @@
 /**
  * Tina MDX 用: サイト内アーカイブカード (語録 / ストーリー / シリーズ)。
  */
+import quotesJson from '../../data/quotes.json';
 import type { ArchiveLinkKind } from '../../lib/quote-body';
 import { resolveImageUrl } from '../../lib/image';
 import { withBase } from '../../lib/url';
+
+const quoteCoverById = new Map(
+  (quotesJson as { id: string; cover?: string }[])
+    .filter((quote) => quote.cover?.trim())
+    .map((quote) => [quote.id, quote.cover!.trim()]),
+);
 
 interface Props {
   kind: ArchiveLinkKind;
@@ -27,11 +34,12 @@ const path =
   href?.trim() ||
   `/${kind === 'quote' ? 'quotes' : kind === 'story' ? 'stories' : 'series'}/${encodeURIComponent(id)}/`;
 const resolvedHref = path.startsWith('http') ? path : withBase(path.startsWith('/') ? path : `/${path}`);
-const img = image?.trim() ? resolveImageUrl(image) : '';
+const rawImage = image?.trim() || (kind === 'quote' ? quoteCoverById.get(id) : '') || '';
+const img = rawImage ? resolveImageUrl(rawImage) : '';
 const label = title?.trim() || id;
 ---
 
-<a class="nb-archive-card" href={resolvedHref} data-kind={kind}>
+<a class="nb-archive-card" href={resolvedHref} data-kind={kind} target="_blank" rel="noopener noreferrer">
   {
     img && (
       <span class="nb-archive-card-media">

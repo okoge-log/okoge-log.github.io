@@ -1,11 +1,16 @@
 ---
+import { calloutStyle } from '../../lib/callout-colors';
+
 interface Props {
   summary: string;
+  background?: string;
+  border?: string;
 }
-const { summary } = Astro.props;
+const { summary, background = '', border = '' } = Astro.props;
+const style = calloutStyle(background, border || background);
 ---
 
-<details>
+<details class="nb-toggle" style={style}>
   <summary>{summary}</summary>
   <slot />
 </details>

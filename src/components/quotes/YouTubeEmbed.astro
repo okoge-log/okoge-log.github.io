@@ -1,0 +1,56 @@
+---
+import { youtubeId } from '../../lib/music';
+
+interface Props {
+  href: string;
+  title?: string;
+  caption?: string;
+}
+
+const { href, title = '', caption = '' } = Astro.props;
+const id = youtubeId(href);
+
+let start = 0;
+try {
+  const params = new URL(href).searchParams;
+  const raw = params.get('start') || params.get('t') || '';
+  const match = raw.match(/^(\d+)/);
+  if (match) start = Number(match[1]);
+} catch {
+  start = 0;
+}
+
+const src = id
+  ? `https://www.youtube-nocookie.com/embed/${id}?rel=0${start > 0 ? `&start=${start}` : ''}`
+  : '';
+const label = title.trim() || 'YouTube';
+---
+
+{
+  src ? (
+    <figure class="nb-video">
+      <div class="nb-video-frame">
+        <iframe
+          src={src}
+          title={label}
+          loading="lazy"
+          allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+          referrerpolicy="strict-origin-when-cross-origin"
+        />
+      </div>
+      {caption?.trim() && <figcaption>{caption.trim()}</figcaption>}
+      <p class="nb-video-link">
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          YouTube で見る: {label}
+        </a>
+      </p>
+    </figure>
+  ) : (
+    <p>
+      <a href={href} target="_blank" rel="noopener noreferrer">
+        {label}
+      </a>
+    </p>
+  )
+}

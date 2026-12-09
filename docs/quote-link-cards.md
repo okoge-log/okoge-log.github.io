@@ -11,7 +11,7 @@
 
 | 種別 | クラス | 用途 | 画像枠 | トーン |
 | --- | --- | --- | --- | --- |
-| サイト内 | `.nb-archive-card` | 語録・ストーリー・シリーズ | **16:9** 上付き `object-cover` | ブランド accent（緑）・ゴシック |
+| サイト内 | `.nb-archive-card` | 語録・ストーリー・シリーズ | **左の小サムネ** `object-cover`（無ければテキストのみ） | ブランド accent（緑）・ゴシック |
 | 外部 | `.nb-ext-card` | 外部記事・公式ニュース・Wiki など | **横長コンパクト**・右に小サムネ | Notion bookmark 風・明朝見出し・manga セピア |
 | 外部 (X) | `.nb-ext-card.nb-ext-card-x` | X(旧Twitter) 投稿 | 任意（同上） | 同上（キッカー「X の投稿」） |
 
@@ -34,7 +34,7 @@
 
 - `data-kind`: `quote` | `story` | `series`
 - 画像は任意。語録は `cover`（無ければ本文先頭静止画）。詳細上部には cover を出さない（一覧・このカード・OGP 用）。
-- 推奨ソース: 1200×675。仕様は `src/lib/quote-cover.ts`。
+- 表示は横長カードの左に収める小サムネ。推奨ソースは 1200×675。仕様は `src/lib/quote-cover.ts`。
 
 **自動変換元**
 

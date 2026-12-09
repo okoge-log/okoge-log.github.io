@@ -1,0 +1,32 @@
+# Okoge-Log — AI 向けルール
+
+## 技術スタック
+
+- サイト: Astro 7 + TypeScript + Tailwind CSS v4 + MDX。Node.js 22.23.4 以上
+- 公開: GitHub Pages（GitHub Actions）。リポジトリ `okoge-log/okoge-log.github.io`
+- 語録・note の編集 UI: TinaCMS（`tina/config.ts`）。画像は Cloudflare R2
+- 既存 `.md` ブログとカテゴリ色: Pages CMS（`.pages.yml`）
+- DB の実行時データ: `src/data/*.json`。任意で GAS / スプレッドシート API（`PUBLIC_GAS_*_API_URL`）。失敗時は同梱 JSON
+- 呼称表の本番: スプレッドシート 4 シート + 読み取り専用 GAS（`scripts/gas/call-table.gs`）
+- 大容量画像: 公開用 / 個人用の R2。解決は `src/lib/image.ts`
+- 検証: `npm run check:data` / `npm test` / `npm run build`
+
+データ項目・ID・リレーション・CMS の現状はルートの `DATA_SPEC.md` が要約。列単位の Notion 対応は `docs/databases.md`。
+
+## 行動ルール
+
+1. 回答は日本語。結論と変更点だけを簡潔に書く。
+2. 仕様確認ではプロジェクト全体を検索しない。まずルートの `DATA_SPEC.md` を参照する。足りないときだけ、そのファイルが指す定義（`src/lib/types.ts`、`src/content.config.ts`、`tina/config.ts`、該当の `src/data/*.json`）を開く。
+3. 修正は、変更が必要なファイルと箇所だけをピンポイントで編集する。無関係な整形・リファクタ・ドキュメントの一括更新をしない。
+4. データ移行と整合性チェックは、チャット上の手作業にしない。既存の `npm run import:*`、`import:sheets:*`、`check:data`、`verify:private`、または新規スクリプトで自動化する。
+5. 大規模な構成変更や新規パッケージの追加は、実装の前に確認を取る。
+
+## リンクの向き
+
+語録と、それ以外のページのリンクは片方向にする。
+
+- 語録ページ（`/quotes/`）から、アーカイブ内の記事（ストーリー、キャラクター、シリーズなど）へリンクしてよい。
+- 語録ページから外部 URL へリンクしてよい。
+- アーカイブの記事・本文に、語録（`/quotes/` の記事や一覧）へのリンクは置かない。
+- 語録以外のページから語録へ戻るリンクは作らない。外部から語録へ入る導線も、このサイト側では作らない。
+- サイト共通の入り口（ヘッダー、トップの語録への入口）は語録セクション自体のナビなので、この禁止には含めない。

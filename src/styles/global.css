@@ -220,10 +220,13 @@
 
 /* 語録まとめ: Notion から取り込んだ本文 (nb-* クラスは scripts/import-notion-quotes.mjs が出力) */
 .quote-body {
-  @apply text-[15px] leading-7 text-stone-800;
+  @apply text-[15px] leading-6 text-stone-800;
 
   & > * + * {
-    @apply mt-3;
+    @apply mt-2;
+  }
+  & > p + p {
+    @apply mt-6;
   }
   & p {
     overflow-wrap: anywhere;
@@ -266,13 +269,20 @@
     @apply text-stone-400;
   }
 
+  & .nb-figure,
+  & .nb-video,
+  & .x-post-embed,
+  & div.grid.not-prose {
+    width: min(100%, 32rem);
+    margin-inline: auto;
+  }
   & .nb-figure {
     @apply my-5;
   }
   & .nb-figure img,
   & .nb-figure video,
   & > video {
-    @apply mx-auto block h-auto w-full rounded-lg border border-stone-200 bg-white;
+    @apply mx-auto block h-auto w-auto max-w-full rounded-lg border border-stone-200 bg-white;
   }
   & .nb-figure video {
     @apply bg-black;
@@ -280,6 +290,14 @@
   & figcaption,
   & .nb-caption {
     @apply mt-1.5 text-left text-xs leading-relaxed text-stone-500;
+  }
+
+  /* 横並び画像は切り抜かず、列の中に収める */
+  & div.grid.not-prose img {
+    aspect-ratio: auto;
+    height: auto;
+    max-height: 22rem;
+    object-fit: contain;
   }
 
   & .nb-video-frame {
@@ -314,16 +332,19 @@
   }
 
   & .nb-callout {
-    @apply flex gap-3 rounded-lg border border-stone-200 bg-stone-100 px-4 py-3;
-  }
-  & .nb-callout-icon {
-    @apply shrink-0 text-lg leading-8;
+    @apply rounded-lg border px-4 py-2.5;
   }
   & .nb-callout-body {
-    @apply min-w-0 flex-1 text-sm leading-7;
+    @apply min-w-0 text-sm leading-6;
   }
   & .nb-callout-body > * + * {
-    @apply mt-2;
+    @apply mt-1.5;
+  }
+  & .nb-callout-body > :first-child {
+    @apply mt-0;
+  }
+  & .nb-callout-body > :last-child {
+    @apply mb-0;
   }
 
   & .nb-cols {
@@ -346,7 +367,7 @@
   }
 
   & .nb-toggle {
-    @apply rounded-lg border border-stone-300 bg-stone-100 px-4 py-2;
+    @apply rounded-lg border border-stone-300 bg-stone-100 px-4 py-2 leading-6;
   }
   & .nb-toggle > summary {
     @apply cursor-pointer font-medium text-stone-700 select-none;
@@ -442,12 +463,12 @@
 
 /**
  * サイト内リンクカード (語録 / ストーリー / シリーズ)。
- * コンパクト・ブランド accent・サムネ 16:9 object-cover。
- * 仕様: docs/quote-link-cards.md / quote-cover.ts
+ * 横長・左に小サムネ。サムネなしはテキストだけ。
  */
 .nb-archive-card {
-  @apply flex flex-col overflow-hidden rounded-lg border border-stone-200 bg-white no-underline transition hover:border-accent-300 hover:bg-accent-50;
+  @apply flex flex-row items-stretch overflow-hidden rounded-lg border border-stone-200 bg-white no-underline transition hover:border-accent-300 hover:bg-accent-50;
   overflow-wrap: anywhere;
+  min-height: 5.75rem;
 }
 .nb-archive-card + .nb-archive-card,
 .nb-archive-card + .nb-ext-card,
@@ -461,13 +482,13 @@
   @apply mt-3;
 }
 .nb-archive-card-media {
-  @apply block aspect-[16/9] w-full overflow-hidden bg-stone-100;
+  @apply relative block w-32 shrink-0 self-stretch overflow-hidden border-r border-stone-200 bg-stone-100 sm:w-40;
 }
 .nb-archive-card-media img {
-  @apply h-full w-full object-cover;
+  @apply absolute inset-0 h-full w-full object-cover;
 }
 .nb-archive-card-body {
-  @apply flex flex-col gap-0.5 px-4 py-2.5;
+  @apply flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3 py-2;
 }
 .nb-archive-card:not(:has(.nb-archive-card-media)) .nb-archive-card-body {
   @apply px-4 py-2.5;
@@ -490,13 +511,13 @@
 .nb-ext-card {
   @apply flex flex-row items-stretch overflow-hidden rounded-sm border border-stone-800/20 bg-white no-underline shadow-[0_1px_0_rgba(28,25,23,0.06)] transition hover:border-manga-500 hover:bg-stone-50 hover:shadow-sm;
   overflow-wrap: anywhere;
-  min-height: 4.75rem;
+  min-height: 6.5rem;
 }
 .nb-ext-card-body {
   @apply flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3.5 py-2.5 sm:px-4 sm:py-3;
 }
 .nb-ext-card-media {
-  @apply relative block w-[5.25rem] shrink-0 self-stretch overflow-hidden border-l border-stone-800/10 bg-stone-200 sm:w-28;
+  @apply relative block w-32 shrink-0 self-stretch overflow-hidden border-l border-stone-800/10 bg-stone-200 sm:w-40;
 }
 .nb-ext-card-media img {
   @apply absolute inset-0 h-full w-full object-cover;
@@ -536,7 +557,7 @@
 
 /**
  * 語録詳細メタグループ (本文以外の情報を1枠)。
- * 並び: カテゴリ→読み→タイトル→概要→表記ゆれ |線| キャラ・出典・日付。
+ * 並び: カテゴリ→読み→タイトル→概要→表記ゆれ |線| キャラ・関連リンク・日付。
  * cover 画像は詳細上部に出さない。
  */
 .quote-detail-meta {

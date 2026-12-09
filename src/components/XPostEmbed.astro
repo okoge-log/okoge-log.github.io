@@ -81,6 +81,7 @@ const statusUrl = normalizeXPostUrl(url);
           if (!quote) return fail(root, host);
           quote = quote.cloneNode(true);
           quote.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+          if (root.closest('.quote-body')) quote.setAttribute('data-width', '480');
           host.appendChild(quote);
           loadWidgets().then(function () {
             var started = Date.now();
@@ -94,22 +95,34 @@ const statusUrl = normalizeXPostUrl(url);
                 fail(root, host);
               }
             }, POLL_MS);
+            // widgets.js は最初の読み込み時にある投稿しか描画しない。
+            // スクロール後に出した2件目以降は load() しないと iframe にならない。
+            var twttr = window.twttr;
+            var scan = function () {
+              if (twttr && twttr.widgets && typeof twttr.widgets.load === 'function') twttr.widgets.load(host);
+            };
+            if (twttr && typeof twttr.ready === 'function') twttr.ready(scan);
+            else scan();
           }, function () { fail(root, host); });
         }
 
         function start() {
-          var root = document.querySelector('[data-x-embed]');
-          if (!root) return;
-          if (!('IntersectionObserver' in window)) return mount(root);
-          var io = new IntersectionObserver(function (entries) {
-            for (var i = 0; i < entries.length; i++) {
-              if (!entries[i].isIntersecting) continue;
-              io.disconnect();
-              mount(root);
-              return;
-            }
-          }, { rootMargin: '300px 0px' });
-          io.observe(root);
+          var roots = document.querySelectorAll('[data-x-embed]');
+          for (var r = 0; r < roots.length; r++) {
+            (function (root) {
+              if (root.getAttribute('data-state') !== 'idle') return;
+              if (!('IntersectionObserver' in window)) return mount(root);
+              var io = new IntersectionObserver(function (entries) {
+                for (var i = 0; i < entries.length; i++) {
+                  if (!entries[i].isIntersecting) continue;
+                  io.disconnect();
+                  mount(root);
+                  return;
+                }
+              }, { rootMargin: '300px 0px' });
+              io.observe(root);
+            })(roots[r]);
+          }
         }
 
         if (document.readyState === 'complete') start();

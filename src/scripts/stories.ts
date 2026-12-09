@@ -7,7 +7,7 @@ import { renderArchiveLink, renderMangaXLink, renderViewLinks } from '../lib/sto
 import { categoryStyle, colorDot } from '../lib/category-color';
 import { mangaIcon, storyIcon } from '../lib/entry-icon-view';
 import { detailColor, detailLabels, detailLabelOf, detailsOf, majorColor, majorNames, majorsOf } from '../lib/story-categories';
-import { YES_NO_OPTIONS, cardSynopsis, hasArchive, hasStill, matchYesNo, relatedLabel, searchText, seriesSearchWords, sortPaidTypes } from '../lib/story-search';
+import { YES_NO_OPTIONS, cardSynopsis, hasArchive, hasStill, matchYesNo, searchText, seriesSearchWords, sortPaidTypes } from '../lib/story-search';
 import { ENTRY_KIND_LABEL, ENTRY_TYPES, type EntryKind, compareMixedByRules, mangaHasArchive, matchesType, onlyFor, onlyLabel, paramsDisabledFor } from '../lib/story-manga';
 import { STORY_DEFAULT_SORT, STORY_NOTION_SORT, STORY_SORT_KEYS } from '../lib/story-sort';
 import { SPOILER_FACET_OPTIONS, spoilerBuckets, todayJst } from '../lib/story-spoiler';
@@ -197,7 +197,23 @@ export async function initStories(): Promise<void> {
     const date = s.date ? `<span>${esc(formatDate(s.date))}</span>` : '';
     const mediaRow = [media, date, ep].filter(Boolean).join('');
     const synopsis = cardSynopsis(stripLinks(s.synopsis));
-    const related = relatedLabel(s.relatedIds.map((id) => storyById.get(id)?.name ?? ''));
+    const relatedSeen = new Set<string>();
+    const relatedItems: { id: string; name: string }[] = [];
+    for (const id of s.relatedIds) {
+      const name = storyById.get(id)?.name?.trim();
+      if (!name || relatedSeen.has(name)) continue;
+      relatedSeen.add(name);
+      relatedItems.push({ id, name });
+    }
+    const relatedShown = relatedItems.slice(0, 2);
+    const relatedHtml = relatedShown.length
+      ? `<p class="border-t border-stone-100 px-4 py-2 text-[11px] leading-snug text-stone-500">関連：${relatedShown
+          .map(
+            (item, index) =>
+              `${index ? '、' : ''}<a href="${esc(withBase(`/stories/${encodeURIComponent(item.id)}/`))}" class="text-stone-700 underline decoration-stone-300 underline-offset-2 hover:text-accent-800">${esc(item.name)}</a>`,
+          )
+          .join('')}${relatedItems.length > relatedShown.length ? '...' : ''}</p>`
+      : '';
     const detailHref = withBase(`/stories/${encodeURIComponent(s.id)}/`);
     const xPostUrl = normalizeXPostUrl(s.xPostUrl);
     const xPostRow = xPostUrl
@@ -212,10 +228,9 @@ export async function initStories(): Promise<void> {
     ${cats ? `<span class="mt-1 flex flex-wrap gap-1">${cats}</span>` : ''}
     ${synopsis ? `<span class="mt-2 line-clamp-4 block whitespace-pre-line text-xs leading-relaxed text-stone-600">${esc(synopsis)}</span>` : ''}
     ${facesHtml(s.characters)}
-    ${related ? `<span class="mt-2 line-clamp-2 block text-[11px] leading-snug text-stone-500">${esc(related)}</span>` : ''}
     ${s.note.trim() ? '<span class="mt-2 block text-[10px] text-stone-400">解説＆備考あり</span>' : ''}
   </a>
-  ${renderViewLinks(s, detailHref)}${xPostRow}
+  ${relatedHtml}${renderViewLinks(s, detailHref)}${xPostRow}
 </li>`;
   };
 

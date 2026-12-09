@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { archiveOfficialTitle, siteConfig } from '../../config/site';
+import { archiveOfficialTitle } from '../../config/site';
 import {
   KIND_LABELS,
   formatBirthday,
@@ -13,7 +13,6 @@ import { resolveImageUrl } from '../../lib/image';
 import { characterThumbnail } from '../../lib/thumbnail';
 import { categoryClass } from '../../lib/notion-colors';
 import StoryList from '../../components/StoryList.astro';
-import { loadQuotesAtBuild } from '../../lib/quotes-build';
 import { loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { richText, stripLinks } from '../../lib/rich-text';
 import { withBase } from '../../lib/url';
@@ -23,20 +22,18 @@ import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
 export async function getStaticPaths() {
   const characters = await loadCharactersAtBuild();
   const units = await loadUnitsAtBuild();
-  const quotes = await loadQuotesAtBuild();
   const allStories = (await loadStoriesAtBuild()).filter((s) => !s.isEpisode);
   return characters.map((entry, i) => ({
     params: { id: entry.id },
-    props: { entry, units, quotes, stories: allStories.filter((s) => s.characters.includes(entry.name)), prev: characters[i - 1] ?? null, next: characters[i + 1] ?? null },
+    props: { entry, units, stories: allStories.filter((s) => s.characters.includes(entry.name)), prev: characters[i - 1] ?? null, next: characters[i + 1] ?? null },
   }));
 }
 
-const { entry, units, quotes, stories, prev, next } = Astro.props;
+const { entry, units, stories, prev, next } = Astro.props;
 const latestStories = [...stories].sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.order - a.order);
 const meta = loadCharacterMeta();
 const attrColor = new Map(meta.attributes.map((a) => [a.name, a.color]));
 const unitByName = new Map(units.map((u) => [u.name, u]));
-const relatedQuotes = quotes.filter((q) => q.characters.includes(entry.name));
 const kind = kindOf(entry);
 
 const profile = profileRows(entry);
@@ -228,24 +225,6 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
       <p><a href={withBase(`/songs/?character=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/songs/')}で「{entry.name}」が歌う楽曲を見る &rarr;</a></p>
       <p><a href={withBase(`/lights/?character=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/lights/')}で「{entry.name}」のライトを見る &rarr;</a></p>
     </div>
-
-    {
-      relatedQuotes.length > 0 && (
-        <section class="mb-8" aria-labelledby="c-quotes">
-          <h2 id="c-quotes" class="mb-2 text-base font-bold text-stone-900">関連する語録</h2>
-          <ul class="flex flex-wrap gap-1.5">
-            {relatedQuotes.slice(0, 40).map((q) => (
-              <li>
-                <a href={withBase(`/quotes/${encodeURIComponent(q.id)}/`)} class="chip">{q.title}</a>
-              </li>
-            ))}
-          </ul>
-          <p class="mt-2 text-sm">
-            <a href={withBase(`/quotes/?character=${encodeURIComponent(entry.name)}`)}>{siteConfig.sections.quotes.title}で「{entry.name}」の語録を一覧する({relatedQuotes.length}件) &rarr;</a>
-          </p>
-        </section>
-      )
-    }
 
     {
       entry.note && (

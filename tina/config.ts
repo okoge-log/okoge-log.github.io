@@ -18,6 +18,12 @@ const figureTemplate: RichTextTemplate = {
     { type: 'image', name: 'src', label: '画像', description: imageFieldDescription, required: true },
     { type: 'string', name: 'alt', label: '代替テキスト' },
     { type: 'string', name: 'caption', label: 'キャプション' },
+    {
+      type: 'string',
+      name: 'width',
+      label: '幅 (任意)',
+      description: 'ピクセル。空欄は語録本文で最大 512px。例: 360',
+    },
   ],
 };
 
@@ -69,7 +75,7 @@ const extLinkCardTemplate: RichTextTemplate = {
       label: 'キャプション (任意)',
       description: 'カード直下に控えめ表示。URL 行には混ぜない',
     },
-    { type: 'image', name: 'image', label: 'プレビュー画像 (任意)', description: imageFieldDescription },
+    { type: 'image', name: 'image', label: 'サムネイル (任意)', description: imageFieldDescription },
     {
       type: 'boolean',
       name: 'x',
@@ -109,7 +115,7 @@ const archiveLinkCardTemplate: RichTextTemplate = {
     },
     { type: 'string', name: 'title', label: 'タイトル (任意)', description: '空欄時は ID を表示' },
     { type: 'string', name: 'meta', label: '補足1行 (任意)' },
-    { type: 'image', name: 'image', label: 'カバー画像 (任意)', description: imageFieldDescription },
+    { type: 'image', name: 'image', label: 'サムネイル (任意)', description: `${imageFieldDescription}。語録は空欄でもカバー画像を表示` },
     {
       type: 'string',
       name: 'href',
@@ -119,20 +125,88 @@ const archiveLinkCardTemplate: RichTextTemplate = {
   ],
 };
 
-// 折りたたみ内で使えるカスタムブロック。Details 自身の入れ子 (循環参照) は含めない。
-const detailsChildTemplates: RichTextTemplate[] = [
+const youTubeTemplate: RichTextTemplate = {
+  name: 'YouTube',
+  label: 'YouTube 埋め込み',
+  ui: {
+    itemProps: (item) => ({ label: item?.title || item?.href || 'YouTube' }),
+  },
+  fields: [
+    { type: 'string', name: 'href', label: '動画URL', required: true, description: 'youtube.com / youtu.be のURL' },
+    { type: 'string', name: 'title', label: 'タイトル (任意)' },
+    { type: 'string', name: 'caption', label: 'キャプション (任意)', ui: { component: 'textarea' } },
+  ],
+};
+
+const xPostTemplate: RichTextTemplate = {
+  name: 'XPost',
+  label: 'X の投稿埋め込み',
+  ui: {
+    itemProps: (item) => ({ label: item?.url || 'X の投稿' }),
+  },
+  fields: [
+    {
+      type: 'string',
+      name: 'url',
+      label: '投稿URL',
+      required: true,
+      description: 'https://x.com/<user>/status/<id>',
+    },
+  ],
+};
+
+const calloutColorOptions = [
+  { value: 'gray', label: 'グレー' },
+  { value: 'brown', label: 'ブラウン' },
+  { value: 'orange', label: 'オレンジ' },
+  { value: 'yellow', label: 'イエロー' },
+  { value: 'green', label: 'グリーン' },
+  { value: 'blue', label: 'ブルー' },
+  { value: 'purple', label: 'パープル' },
+  { value: 'pink', label: 'ピンク' },
+  { value: 'red', label: 'レッド' },
+  { value: 'default', label: 'なし' },
+];
+
+const calloutColorFields = [
+  { type: 'string' as const, name: 'background', label: '背景色', options: calloutColorOptions },
+  { type: 'string' as const, name: 'border', label: '枠色', options: calloutColorOptions },
+];
+
+const inlineBlockTemplates: RichTextTemplate[] = [
   figureTemplate,
   imageRowTemplate,
   bigTemplate,
   extLinkCardTemplate,
   archiveLinkCardTemplate,
+  youTubeTemplate,
+  xPostTemplate,
 ];
+
+const calloutTemplate: RichTextTemplate = {
+  name: 'Callout',
+  label: '色付き引用',
+  fields: [
+    ...calloutColorFields,
+    {
+      type: 'rich-text',
+      name: 'children',
+      label: '内容',
+      overrides: headingOverrides,
+      templates: inlineBlockTemplates,
+    },
+  ],
+};
+
+// 折りたたみ内で使えるカスタムブロック。Details 自身の入れ子 (循環参照) は含めない。
+const detailsChildTemplates: RichTextTemplate[] = [...inlineBlockTemplates, calloutTemplate];
 
 const detailsTemplate: RichTextTemplate = {
   name: 'Details',
   label: 'ネタバレ折りたたみ',
   fields: [
     { type: 'string', name: 'summary', label: '見出し (閉じているとき表示)', isTitle: true, required: true },
+    ...calloutColorFields,
     {
       type: 'rich-text',
       name: 'children',
@@ -147,9 +221,12 @@ const bodyTemplates: RichTextTemplate[] = [
   figureTemplate,
   imageRowTemplate,
   detailsTemplate,
+  calloutTemplate,
   bigTemplate,
   extLinkCardTemplate,
   archiveLinkCardTemplate,
+  youTubeTemplate,
+  xPostTemplate,
 ];
 
 const quoteCategoryOptions = [
@@ -415,7 +492,8 @@ export default defineConfig({
           {
             type: 'string',
             name: 'source',
-            label: '出典・初出媒体',
+            label: '関連リンク',
+            description: '媒体名や補足。[表示名](https://...) または [表示名](/stories/<id>/) でリンクになります',
             ui: { component: 'textarea' },
           },
           {
