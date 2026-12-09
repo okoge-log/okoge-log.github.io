@@ -1,0 +1,65 @@
+name: メンテナンス画面を公開
+
+# github-pages 環境は main からの配信だけを許可している。
+# このファイルを main に載せたときだけ、production の内容で公開サイトを作り直す。
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publish-maintenance.yml
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 本番ブランチを取得
+        uses: actions/checkout@v4
+        with:
+          ref: production
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/configure-pages@v5
+        id: pages
+      - run: npm ci
+      - name: データ整合性チェック
+        run: npm run check:data
+      - name: メンテナンス設定
+        run: echo "SITE_MAINTENANCE=${{ vars.SITE_MAINTENANCE }}" >> "$GITHUB_ENV"
+      - name: Build
+        run: npm run build
+        env:
+          SITE_URL: ${{ vars.SITE_URL || steps.pages.outputs.origin }}
+          BASE_PATH: ${{ vars.BASE_PATH || steps.pages.outputs.base_path || '/' }}
+          PUBLIC_SITE_CHANNEL: production
+          SITE_MAINTENANCE: ${{ env.SITE_MAINTENANCE }}
+          PUBLIC_R2_BASE_URL: ${{ vars.PUBLIC_R2_BASE_URL }}
+          PUBLIC_GAS_CALLTABLE_API_URL: ${{ vars.PUBLIC_GAS_CALLTABLE_API_URL }}
+          PUBLIC_GAS_QUOTES_API_URL: ${{ vars.PUBLIC_GAS_QUOTES_API_URL }}
+          PUBLIC_SITE_TITLE: ${{ vars.PUBLIC_SITE_TITLE }}
+          PUBLIC_SITE_DESCRIPTION: ${{ vars.PUBLIC_SITE_DESCRIPTION }}
+      - name: 個人用画像の混入チェック (公開ビルドでは PUBLIC_R2_PRIVATE_BASE_URL を渡さない)
+        run: npm run verify:private
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
