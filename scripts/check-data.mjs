@@ -47,7 +47,7 @@ const REQUIRED_DBS = [
   { file: 'songs.json', label: '楽曲DB', nameKey: 'name' },
   { file: 'albums.json', label: 'アルバムDB', nameKey: 'name' },
   { file: 'music-creators.json', label: '楽曲クリエイターDB', nameKey: 'name' },
-  { file: 'quotes.json', label: '語録まとめDB', nameKey: 'title' },
+  { file: 'quotes.json', label: '語録まとめDB', nameKey: 'title', allowKeys: ['cover'] },
 ];
 
 async function readData(file) {
@@ -127,7 +127,7 @@ async function main() {
       if (!nameVal) emptyNames.push(id || `index ${i}`);
 
       for (const k of Object.keys(row)) {
-        if (!spec.skipCountKeyCheck && FORBIDDEN_KEY_RE.test(k)) forbiddenKeys.add(k);
+        if (!spec.skipCountKeyCheck && FORBIDDEN_KEY_RE.test(k) && !(spec.allowKeys || []).includes(k)) forbiddenKeys.add(k);
         if (k === 'publicImages' && row[k] && typeof row[k] === 'object') {
           for (const p of Object.values(row[k])) {
             if (String(p).startsWith('private/')) fail(`${spec.label} (${spec.file}): id=${id} の publicImages に private/ パスが混入しています`);
