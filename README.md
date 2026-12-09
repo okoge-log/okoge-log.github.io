@@ -591,11 +591,11 @@ npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
 
 `src/data/maintenance.json` の `enabled` が `true` のとき、`https://okoge-log.github.io` はメンテナンス画面だけになります。記事やデータベースの HTML は配信しません。作成者は手元の `npm run dev` で中身を見ます。
 
-切り替え方は次のどれかです。変えたあとは `production` のデプロイが走るまで公開サイトは変わりません。
+切り替えは管理画面の「メンテナンス」です。`enabled` を保存すると `dev` の `src/data/maintenance.json` が更新され、そのファイルだけが `production` に載って公開サイトが作り直されます。OFF にしても出るのは `production` の内容で、`dev` の作業中ページは公開されません。手元の `npm run dev` は、ON のときも中身を表示します。
 
 | 方法 | 操作 | 毎日の再ビルド |
 | --- | --- | --- |
-| ファイル | `enabled` を変えて `production` に載せる | ファイルに従う |
+| 管理画面 | Tina の「メンテナンス」で `enabled` を保存する | 保存されたファイルに従う |
 | Actions の Variable `SITE_MAINTENANCE` | `on` または `off`。未設定ならファイルに従う | Variable に従う |
 | Actions の Deploy to GitHub Pages を手動実行 | 「メンテナンスにする」または「公開する」 | その実行だけ。次の再ビルドは上の設定に戻る |
 

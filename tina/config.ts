@@ -673,6 +673,34 @@ export default defineConfig({
         ],
       },
       {
+        name: 'maintenance',
+        label: 'メンテナンス',
+        path: 'src/data',
+        format: 'json',
+        match: { include: 'maintenance' },
+        ui: {
+          global: true,
+          allowedActions: { create: false, delete: false },
+        },
+        fields: [
+          {
+            type: 'boolean',
+            name: 'enabled',
+            label: '公開サイトをメンテナンスにする',
+            description:
+              'ON で https://okoge-log.github.io はメンテナンス画面だけになります。OFF でも公開されるのは production の内容で、dev の作業中ページは出ません。保存が dev に載ると本番を作り直します。Actions の Variable SITE_MAINTENANCE が on / off のときは、そちらが優先されます。',
+          },
+          { type: 'string', name: 'title', label: '見出し', required: true },
+          {
+            type: 'string',
+            name: 'message',
+            label: '本文',
+            required: true,
+            ui: { component: 'textarea' },
+          },
+        ],
+      },
+      {
         name: 'legacyPost',
         label: '既存ブログ記事 (.md)',
         path: 'src/content/blog',
