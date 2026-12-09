@@ -591,13 +591,15 @@ npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
 
 `src/data/maintenance.json` の `enabled` が `true` のとき、`https://okoge-log.github.io` はメンテナンス画面だけになります。記事やデータベースの HTML は配信しません。作成者は手元の `npm run dev` で中身を見ます。
 
-切り替えは管理画面の「メンテナンス」です。`enabled` を保存すると `dev` の `src/data/maintenance.json` が更新され、そのファイルだけが `production` に載って公開サイトが作り直されます。OFF にしても出るのは `production` の内容で、`dev` の作業中ページは公開されません。手元の `npm run dev` は、ON のときも中身を表示します。
+スマホからは、サーバーを起動せずに [Deploy to GitHub Pages](https://github.com/okoge-log/okoge-log.github.io/actions/workflows/deploy.yml) の **Run workflow** で「メンテナンスにする」または「公開する」を選びます。選んだ値は `src/data/maintenance.json` に残り、公開サイトを作り直します。OFF にしても出るのは `production` の内容で、`dev` の作業中ページは出ません。
+
+手元の Tina で見出しや本文も変えるときは `npm run tina:dev` のあと、表示された `http://localhost:<ポート>/admin/index.html#/collections/edit/maintenance/maintenance` を開きます。拡張子 `.json` は URL に付けません。保存すると `dev` のファイルが `production` に載ります。`npm run dev` は、ON のときも中身を表示します。
 
 | 方法 | 操作 | 毎日の再ビルド |
 | --- | --- | --- |
-| 管理画面 | Tina の「メンテナンス」で `enabled` を保存する | 保存されたファイルに従う |
+| スマホ / GitHub | Actions の Deploy to GitHub Pages を手動実行し、「メンテナンスにする」または「公開する」 | 保存されたファイルに従う |
+| 管理画面 | Tina の「メンテナンス」で保存する | 保存されたファイルに従う |
 | Actions の Variable `SITE_MAINTENANCE` | `on` または `off`。未設定ならファイルに従う | Variable に従う |
-| Actions の Deploy to GitHub Pages を手動実行 | 「メンテナンスにする」または「公開する」 | その実行だけ。次の再ビルドは上の設定に戻る |
 
 Cloudflare Pages を繋いでいる場合、`production` 以外のブランチ（`dev` を含む）は Basic 認証のうしろに置きます。ユーザー名は `work`、パスワードは Cloudflare の Secret `WORK_SITE_PASSWORD`（Production と Preview の両方）です。未設定のときは 403 で中身を返しません。GitHub Pages はこの認証を通さず、本番ブランチのビルドだけを配信します。
 
