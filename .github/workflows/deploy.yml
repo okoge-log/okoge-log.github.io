@@ -6,6 +6,15 @@ on:
   push:
     branches: [production]
   workflow_dispatch:
+    inputs:
+      maintenance:
+        description: この実行だけ公開サイトの表示を切り替える
+        type: choice
+        default: 設定どおり
+        options:
+          - 設定どおり
+          - メンテナンスにする
+          - 公開する
   # 外部API(GAS)のデータを本番サイトへ反映するため、production を毎日再ビルドする
   schedule:
     - cron: '0 18 * * *'
@@ -36,6 +45,13 @@ jobs:
       - run: npm ci
       - name: データ整合性チェック
         run: npm run check:data
+      - name: メンテナンス設定
+        run: |
+          case "${{ inputs.maintenance }}" in
+            メンテナンスにする) echo "SITE_MAINTENANCE=on" >> "$GITHUB_ENV" ;;
+            公開する) echo "SITE_MAINTENANCE=off" >> "$GITHUB_ENV" ;;
+            *) echo "SITE_MAINTENANCE=${{ vars.SITE_MAINTENANCE }}" >> "$GITHUB_ENV" ;;
+          esac
       - name: Build
         run: npm run build
         env:
@@ -44,6 +60,7 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL || steps.pages.outputs.origin }}
           BASE_PATH: ${{ vars.BASE_PATH || steps.pages.outputs.base_path || '/' }}
           PUBLIC_SITE_CHANNEL: production
+          SITE_MAINTENANCE: ${{ env.SITE_MAINTENANCE }}
           # 以下は Settings > Secrets and variables > Actions > Variables に登録 (公開される値です)
           PUBLIC_R2_BASE_URL: ${{ vars.PUBLIC_R2_BASE_URL }}
           PUBLIC_GAS_CALLTABLE_API_URL: ${{ vars.PUBLIC_GAS_CALLTABLE_API_URL }}

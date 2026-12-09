@@ -587,6 +587,18 @@ npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
 
 作業を公開するときは、出してよい状態の `dev` を `production` にマージして push します。`dev` へ push しただけでは公開サイトは変わりません。
 
+### メンテナンス
+
+`src/data/maintenance.json` の `enabled` が `true` のとき、`https://okoge-log.github.io` はメンテナンス画面だけになります。記事やデータベースの HTML は配信しません。作成者は手元の `npm run dev` で中身を見ます。
+
+切り替え方は次のどれかです。変えたあとは `production` のデプロイが走るまで公開サイトは変わりません。
+
+| 方法 | 操作 | 毎日の再ビルド |
+| --- | --- | --- |
+| ファイル | `enabled` を変えて `production` に載せる | ファイルに従う |
+| Actions の Variable `SITE_MAINTENANCE` | `on` または `off`。未設定ならファイルに従う | Variable に従う |
+| Actions の Deploy to GitHub Pages を手動実行 | 「メンテナンスにする」または「公開する」 | その実行だけ。次の再ビルドは上の設定に戻る |
+
 Cloudflare Pages を繋いでいる場合、`production` 以外のブランチ（`dev` を含む）は Basic 認証のうしろに置きます。ユーザー名は `work`、パスワードは Cloudflare の Secret `WORK_SITE_PASSWORD`（Production と Preview の両方）です。未設定のときは 403 で中身を返しません。GitHub Pages はこの認証を通さず、本番ブランチのビルドだけを配信します。
 
 リポジトリ自体が public のときは、ブランチ上のファイルは GitHub 上から読めます。隠せるのは公開サイトの表示です。ソースも外に出したくない場合は、作業用リポジトリを private にする必要があります。

@@ -34,6 +34,7 @@ const {
   canonicalPath,
 } = Astro.props;
 const isWork = siteConfig.channel === 'work';
+const maintenanceOn = siteConfig.maintenance;
 const hideFromIndex = noindex || isWork;
 const isArchive = isAnyActivePath(Astro.url.pathname, siteConfig.archivePathPrefixes);
 const pageTitle = title
@@ -93,7 +94,11 @@ const ogImage = (() => {
     {
       isWork && (
         <p class="bg-amber-400 px-4 py-2 text-center text-sm font-semibold text-slate-900" role="note">
-          作業用環境です。この内容は本番サイトには出ていません。
+          {
+            maintenanceOn
+              ? '作業用環境です。公開サイトはメンテナンス中で、作成者以外にはこの内容は出ていません。'
+              : '作業用環境です。この内容は本番サイトには出ていません。'
+          }
         </p>
       )
     }

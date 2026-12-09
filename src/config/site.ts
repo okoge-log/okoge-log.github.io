@@ -13,6 +13,9 @@ const channel: 'work' | 'production' = (() => {
   return import.meta.env.DEV ? 'work' : 'production';
 })();
 
+/** 公開サイトをメンテナンス画面だけにする。手元の dev では中身を表示したまま知らせる。 */
+const maintenance = clean(env.PUBLIC_SITE_MAINTENANCE) === 'on';
+
 export interface NavItem {
   readonly label: string;
   readonly shortLabel?: string;
@@ -202,6 +205,7 @@ export const archiveOfficialTitle = (href: string): string => {
 export const siteConfig = {
   /** 作業用ビルドでは noindex とバナーを出し、下書きプレビュー以外は本番に載せない */
   channel,
+  maintenance,
   title: siteTitle,
   description:
     clean(env.PUBLIC_SITE_DESCRIPTION) ||

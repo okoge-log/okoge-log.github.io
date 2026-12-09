@@ -20,6 +20,8 @@
 | 作業 | `dev` | ローカルの `npm run dev`。Cloudflare Pages に出る場合は Basic 認証（パスワード未設定なら 403）。GitHub Pages には出ない |
 | 本番 | `production` | `https://okoge-log.github.io`。このブランチへの push と、毎日の再ビルドだけが公開サイトを更新する |
 
+`src/data/maintenance.json` の `enabled` が true のとき、本番ビルドはメンテナンス画面だけを出す。Actions の Variable `SITE_MAINTENANCE`（`on` / `off`）と、Deploy ワークフローの手動実行がその回だけ上書きする。手元の `npm run dev` は中身を表示する。
+
 `draft: true` の下書きと `/quotes/preview/`・`/blog/preview/`・`/quotes/cover-preview/` は本番ビルドに含めない。スプレッドシート同期と漫画×X の PR は `production` 向けで、`dev` にある未公開のコミットは混ぜない。本番へ出すときは、出してよい状態の `dev` を `production` にマージする。
 
 日常更新の入口が文書ごとに食い違っている。詳細は末尾「保守・CMS」。
