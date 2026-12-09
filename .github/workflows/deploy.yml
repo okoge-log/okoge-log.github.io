@@ -20,7 +20,7 @@ on:
     - cron: '0 18 * * *'
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -52,6 +52,31 @@ jobs:
             公開する) echo "SITE_MAINTENANCE=off" >> "$GITHUB_ENV" ;;
             *) echo "SITE_MAINTENANCE=${{ vars.SITE_MAINTENANCE }}" >> "$GITHUB_ENV" ;;
           esac
+      - name: 手動の切り替えをファイルに残す
+        if: github.event_name == 'workflow_dispatch' && (inputs.maintenance == 'メンテナンスにする' || inputs.maintenance == '公開する')
+        run: |
+          node --input-type=module <<'EOF'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const path = 'src/data/maintenance.json';
+          const data = JSON.parse(readFileSync(path, 'utf8'));
+          const enabled = process.env.SITE_MAINTENANCE === 'on';
+          if (Boolean(data.enabled) === enabled) process.exit(0);
+          data.enabled = enabled;
+          writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`);
+          EOF
+          git diff --quiet -- src/data/maintenance.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/maintenance.json
+          git commit -m "公開サイトのメンテナンス設定を切り替える。"
+          git push origin HEAD:production
+          git fetch origin dev
+          git worktree add --detach "$RUNNER_TEMP/dev-maint" origin/dev
+          git -C "$RUNNER_TEMP/dev-maint" checkout "$(git rev-parse HEAD)" -- src/data/maintenance.json
+          git -C "$RUNNER_TEMP/dev-maint" add src/data/maintenance.json
+          git -C "$RUNNER_TEMP/dev-maint" diff --cached --quiet && exit 0
+          git -C "$RUNNER_TEMP/dev-maint" commit -m "公開サイトのメンテナンス設定を切り替える。"
+          git -C "$RUNNER_TEMP/dev-maint" push origin HEAD:dev
       - name: Build
         run: npm run build
         env:
