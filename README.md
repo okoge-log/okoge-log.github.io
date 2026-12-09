@@ -415,7 +415,7 @@ git add -A && git commit -m "語録まとめを更新" && git push
 本番 (TinaCloud + Cloudflare Pages) の接続は、下の「[本番セットアップ](#本番セットアップ-tinacloud--cloudflare-pages)」を参照してください。ここはローカルで編集画面を試す手順です。
 
 1. `.env` に `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` / `PUBLIC_R2_BASE_URL` を設定します(値はコミットしない)。画像アップロードを試さないだけなら、この手順はスキップして 2 へ進んで構いません。
-2. `npm run tina:dev` を実行し、`http://localhost:4321/admin/index.html` を開きます。
+2. `npm run tina:dev` を実行します。未起動ならサーバを起動し、起動済みならその管理画面を開きます。
 3. 左メニューから編集対象を選びます。
    - **パッション語録** … `src/content/quotes/*.mdx`。カバー / OGP・カテゴリ・関連リンクと、本文のリンクカードを編集できます。サンプルは `tina-sample-quote`（`/quotes/tina-sample-quote/`）。
    - **ブログ記事 / note (Tina 用 / MDX)** … `src/content/blog/tina/*.mdx`。目次は `toc`。
@@ -440,7 +440,7 @@ Tina のプレビュー導線（`ui.router`）も上の専用プレビュー URL
 
 ### パッション語録を Tina で追加・編集する
 
-1. `npm run tina:dev` → `http://localhost:4321/admin/index.html`
+1. `npm run tina:dev`（起動済みなら、その管理画面を開いて終わります）
 2. 「パッション語録」→ **Create New**（または既存の `Tina語録サンプル` を開く）
 3. ファイル名が URL の id になります（`/quotes/<ファイル名>/`）。英数字タイトルならそこから、そうでなければ 12 桁 hex が付きます。既存語録を移すときはファイル名を JSON の id に合わせてください。
 4. カバー / OGP・本文を書き、**プレビュー**で確認 → 下書き OFF で公開。
@@ -535,6 +535,8 @@ Cloudflare ダッシュボード → **Workers & Pages** → **Create** → **Pa
 | `NEXT_PUBLIC_TINA_CLIENT_ID` | TinaCloud の Client ID。管理画面に埋め込まれ、画像 API の認可にも使う | 公開可 |
 | `TINA_TOKEN` | TinaCloud の Read Only Token。ビルド時だけ使う | Secret |
 | `NEXT_PUBLIC_TINA_BRANCH` | Tina が読み書きするブランチ。未設定なら `dev` | 公開可 |
+| `WORK_SITE_PASSWORD` | `/admin` と `/manage` のパスワード。ユーザー名は `work` | Secret |
+| `ADMIN_GITHUB_TOKEN` | `/manage` が `dev` のメンテナンス設定を更新するトークン。Contents の読み書き | Secret |
 | `R2_ACCOUNT_ID` / `R2_BUCKET` | 画像 API (Functions) が R2 に接続する | 公開可 |
 | `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | 同上 | Secret |
 | `PUBLIC_R2_BASE_URL` | アップロードした画像の公開 URL の接頭辞(ビルドにも使用) | 公開可 |
@@ -571,7 +573,7 @@ npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
 - Pages のダッシュボードの変数が `context.env` として Functions に渡ること、`nodejs_compat` のダッシュボード設定の画面名は、実環境では未確認です。
 - 認可は `@tinacms/auth` の `isAuthorized`(公式のメディアハンドラー例と同じ仕組み)を使い、`verified` の確認に加えて `enabled: false` の拒否を独自に足しています。有効なトークンでの成功は実アカウントでは未確認です。
 - 無料プランの制限(ユーザー数・プロジェクト数)は、料金ページで最新を確認してください。
-- 作業ブランチは `dev` です。`production` 以外の Cloudflare Pages 配信は `functions/_middleware.ts` が Basic 認証（Secret `WORK_SITE_PASSWORD`、ユーザー名 `work`）で閉じ、未設定なら 403 にします。Tina が読み書きするブランチは `NEXT_PUBLIC_TINA_BRANCH` (未設定なら `dev`) です。
+- 作業ブランチは `dev` です。Cloudflare Pages は管理サーバなので、`functions/_middleware.ts` がどのブランチも Basic 認証（Secret `WORK_SITE_PASSWORD`、ユーザー名 `work`）で閉じ、未設定なら 403 にします。Tina が読み書きするブランチは `NEXT_PUBLIC_TINA_BRANCH` (未設定なら `dev`) です。
 
 ## 作業用と本番
 
@@ -593,15 +595,28 @@ npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
 
 スマホからは、サーバーを起動せずに [Deploy to GitHub Pages](https://github.com/okoge-log/okoge-log.github.io/actions/workflows/deploy.yml) の **Run workflow** で「メンテナンスにする」または「公開する」を選びます。選んだ値は `src/data/maintenance.json` に残り、公開サイトを作り直します。OFF にしても出るのは `production` の内容で、`dev` の作業中ページは出ません。
 
-手元の Tina で見出しや本文も変えるときは `npm run tina:dev` のあと、表示された `http://localhost:<ポート>/admin/index.html#/collections/edit/maintenance/maintenance` を開きます。拡張子 `.json` は URL に付けません。保存すると `dev` のファイルが `production` に載ります。`npm run dev` は、ON のときも中身を表示します。
+手元の Tina で見出しや本文も変えるときは `npm run tina:dev` です。起動済みなら管理画面を開くだけで、拡張子 `.json` は URL に付けません。メンテナンスは `#/collections/edit/maintenance/maintenance` です。保存すると `dev` のファイルが `production` に載ります。`npm run dev` は、ON のときも中身を表示します。
 
 | 方法 | 操作 | 毎日の再ビルド |
 | --- | --- | --- |
 | スマホ / GitHub | Actions の Deploy to GitHub Pages を手動実行し、「メンテナンスにする」または「公開する」 | 保存されたファイルに従う |
 | 管理画面 | Tina の「メンテナンス」で保存する | 保存されたファイルに従う |
 | Actions の Variable `SITE_MAINTENANCE` | `on` または `off`。未設定ならファイルに従う | Variable に従う |
+| 管理サーバ | Cloudflare Pages の `/manage`（ユーザー名 `work`） | 保存されたファイルに従う |
 
-Cloudflare Pages を繋いでいる場合、`production` 以外のブランチ（`dev` を含む）は Basic 認証のうしろに置きます。ユーザー名は `work`、パスワードは Cloudflare の Secret `WORK_SITE_PASSWORD`（Production と Preview の両方）です。未設定のときは 403 で中身を返しません。GitHub Pages はこの認証を通さず、本番ブランチのビルドだけを配信します。
+### 管理サーバ
+
+編集とメンテナンスの操作は Cloudflare Pages にまとめ、公開 URL は GitHub Pages のままです。追加のサーバ料金はありません。
+
+- アドレスは `https://<プロジェクト名>.pages.dev`。Production branch は `dev` にする。公開ドメインはこちらに向けない。
+- `/admin/index.html` が Tina。語録と記事の編集。
+- `/manage` がメンテナンス。保存すると `dev` の `src/data/maintenance.json` だけが `production` に載り、公開サイトを作り直す。
+- どちらも Basic 認証。ユーザー名 `work`、パスワードは Secret `WORK_SITE_PASSWORD`。未設定なら 403。
+- Secret `ADMIN_GITHUB_TOKEN` は、このリポジトリの Contents の読み書きができる Fine-grained PAT。`/manage` だけが使い、画面には出さない。
+
+Cloudflare の接続手順は下の「本番セットアップ」です。トークンとパスワードを入れるまでは、スマホからは [Deploy to GitHub Pages](https://github.com/okoge-log/okoge-log.github.io/actions/workflows/deploy.yml) の **Run workflow** を使います。
+
+Cloudflare Pages は管理サーバです。ブランチに関係なく Basic 認証のうしろに置き、ユーザー名は `work`、パスワードは Secret `WORK_SITE_PASSWORD` です。未設定のときは 403 で中身を返しません。公開サイトの GitHub Pages はこの認証を通さず、`production` のビルドだけを配信します。
 
 リポジトリ自体が public のときは、ブランチ上のファイルは GitHub 上から読めます。隠せるのは公開サイトの表示です。ソースも外に出したくない場合は、作業用リポジトリを private にする必要があります。
 

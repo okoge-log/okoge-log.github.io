@@ -1,5 +1,4 @@
 import { decideWorkGate } from '../scripts/work-gate.mjs';
-import { PRODUCTION_BRANCH } from '../scripts/site-channel.mjs';
 
 interface WorkGateEnv {
   CF_PAGES?: string;
@@ -13,7 +12,7 @@ const NOINDEX = {
   'x-robots-tag': 'noindex, nofollow',
 };
 
-/** 作業ブランチの Cloudflare Pages 配信を Basic 認証で閉じる。本番ブランチと GitHub Pages は対象外。 */
+/** Cloudflare Pages は管理サーバなので、どのブランチも Basic 認証で閉じる。GitHub Pages は対象外。 */
 export const onRequest = async (context: {
   request: Request;
   env: WorkGateEnv;
@@ -44,7 +43,6 @@ export const onRequest = async (context: {
   }
 
   const response = await context.next();
-  if (!branch || branch === PRODUCTION_BRANCH) return response;
   const headers = new Headers(response.headers);
   headers.set('x-robots-tag', 'noindex, nofollow');
   return new Response(response.body, {

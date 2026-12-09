@@ -25,7 +25,7 @@ test('ローカルの dev は作業用、素の build は本番', () => {
 });
 
 test('作業用の Cloudflare 配信はパスワードが無いと閉じる', () => {
-  assert.equal(decideWorkGate({ branch: 'production', cfPages: '1' }), 'allow');
+  assert.equal(decideWorkGate({ branch: 'production', cfPages: '1', password: '' }), 'unconfigured');
   assert.equal(decideWorkGate({ branch: '', cfPages: '' }), 'allow');
   assert.equal(decideWorkGate({ branch: 'main', cfPages: '1', password: '' }), 'unconfigured');
   assert.equal(

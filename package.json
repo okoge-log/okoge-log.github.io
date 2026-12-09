@@ -11,7 +11,7 @@
     "start": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "tina:dev": "tinacms dev -c \"astro dev\"",
+    "tina:dev": "node scripts/tina-dev.mjs",
     "build:cf": "node scripts/tina-cf-build.mjs && astro build",
     "astro": "astro",
     "import:quotes": "node scripts/import-notion-quotes.mjs",

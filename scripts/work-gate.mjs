@@ -1,6 +1,4 @@
-import { PRODUCTION_BRANCH } from './site-channel.mjs';
-
-/** Cloudflare Pages の作業用デプロイで使う Basic 認証のユーザー名 */
+/** Cloudflare Pages の管理サーバで使う Basic 認証のユーザー名 */
 export const WORK_GATE_USER = 'work';
 
 /**
@@ -35,17 +33,15 @@ export function safeEqual(a, b) {
 }
 
 /**
- * Cloudflare Pages 上の非本番ブランチだけを閉じる。
- * GitHub Pages は Functions を実行しないので、ここには来ない。
+ * Cloudflare Pages は管理サーバなので、どのブランチもパスワードが無いと開かない。
+ * 公開サイトは GitHub Pages で、Functions を実行しない。
  *
  * @param {{ branch?: string, cfPages?: string, authorization?: string, password?: string }} input
  * @returns {'allow' | 'unconfigured' | 'unauthorized'}
  */
 export function decideWorkGate(input) {
-  const branch = String(input.branch || '').trim();
   const onPages = input.cfPages === '1';
-  if (branch === PRODUCTION_BRANCH) return 'allow';
-  if (!onPages && !branch) return 'allow';
+  if (!onPages) return 'allow';
 
   const password = String(input.password || '');
   if (!password) return 'unconfigured';
