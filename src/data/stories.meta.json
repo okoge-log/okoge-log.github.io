@@ -13,23 +13,23 @@
       "collectionId": "e5a6ba20-398f-4b86-abb5-8e33d36d3265"
     }
   },
-  "fetchedAt": "2026-12-05T08:35:01.709Z",
+  "fetchedAt": "2026-12-10T09:40:01.277Z",
   "counts": {
-    "stories": 3320,
-    "queriedStories": 3322,
+    "stories": 3331,
+    "queriedStories": 3334,
     "series": 848,
     "episodes": 869
   },
   "excluded": {
     "editing": 0,
     "noDate": 1,
-    "future": 1
+    "future": 2
   },
   "linkStats": {
-    "detail": 1261,
+    "detail": 1270,
     "wiki": 1995,
     "magazine": 383,
-    "play": 2800,
+    "play": 2811,
     "official": 50
   },
   "categories": [
@@ -154,7 +154,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "ネタバレ解禁状態",
@@ -163,7 +163,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "カテゴリ（出力用）",
@@ -172,7 +172,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "関連ストーリー＆イベント",
@@ -180,8 +180,8 @@
         "status": "migrated",
         "field": "relatedIds",
         "note": "自己リレーション。短いIDの配列に正規化",
-        "filled": 1167,
-        "total": 3322
+        "filled": 1176,
+        "total": 3334
       },
       {
         "name": "ボイスアーカイブ未収録",
@@ -190,7 +190,7 @@
         "field": "voiceMissing",
         "note": "",
         "filled": 281,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "あらすじ",
@@ -198,8 +198,8 @@
         "status": "migrated",
         "field": "synopsis",
         "note": "",
-        "filled": 939,
-        "total": 3322
+        "filled": 948,
+        "total": 3334
       },
       {
         "name": "解説&備考の情報",
@@ -208,7 +208,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "公開済み",
@@ -217,7 +217,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "タイムラインのみ表示",
@@ -225,8 +225,8 @@
         "status": "migrated",
         "field": "timelineOnly",
         "note": "",
-        "filled": 398,
-        "total": 3322
+        "filled": 409,
+        "total": 3334
       },
       {
         "name": "複数エピソード",
@@ -234,8 +234,8 @@
         "status": "migrated",
         "field": "isMulti",
         "note": "",
-        "filled": 2159,
-        "total": 3322
+        "filled": 2170,
+        "total": 3334
       },
       {
         "name": "動画開始時間（秒）",
@@ -244,7 +244,7 @@
         "field": "videoStart",
         "note": "",
         "filled": 229,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "編集作業中",
@@ -252,8 +252,8 @@
         "status": "derived",
         "field": "-",
         "note": "行の除外条件にのみ使用 (チェック済みの行は取り込まない)",
-        "filled": 565,
-        "total": 3322
+        "filled": 576,
+        "total": 3334
       },
       {
         "name": "一覧表示リンク",
@@ -262,7 +262,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "シリーズ名（検索用）",
@@ -271,7 +271,7 @@
         "field": "-",
         "note": "ロールアップ (シリーズ名 + 補足ワード)。シリーズDBを参照",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "ピックアップ対象アイドル詳細",
@@ -280,7 +280,7 @@
         "field": "pickupCharacters",
         "note": "キャラクターDBへのリレーション。名前の配列に正規化",
         "filled": 354,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "シリーズ（出力用）",
@@ -289,7 +289,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "登場ユニット詳細",
@@ -298,7 +298,7 @@
         "field": "units",
         "note": "ロールアップ。キャラクターの所属ユニットから再計算",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "公式ページURL",
@@ -306,8 +306,8 @@
         "status": "migrated",
         "field": "links[kind=official]",
         "note": "",
-        "filled": 53,
-        "total": 3322
+        "filled": 54,
+        "total": 3334
       },
       {
         "name": "ボイス",
@@ -315,8 +315,17 @@
         "status": "migrated",
         "field": "hasVoice",
         "note": "",
-        "filled": 1253,
-        "total": 3322
+        "filled": 1264,
+        "total": 3334
+      },
+      {
+        "name": "関連ポスト（X）",
+        "type": "url",
+        "status": "migrated",
+        "field": "xPostUrl",
+        "note": "X の投稿 URL。指定がある行だけ詳細ページに埋め込む。空の行は既存 JSON の xPostUrl を引き継ぐ",
+        "filled": 379,
+        "total": 3334
       },
       {
         "name": "エピソード数表示オプション",
@@ -325,7 +334,7 @@
         "field": "episodeLabel",
         "note": "「◯日目」などの単位表示",
         "filled": 824,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "表示用シリーズ詳細",
@@ -334,7 +343,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "表示用カテゴリ",
@@ -343,7 +352,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "order（カテゴリ）",
@@ -352,7 +361,7 @@
         "field": "-",
         "note": "ロールアップ (カテゴリDBの並び順。メディア/カテゴリの並びは meta に保持)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "シリーズ詳細",
@@ -361,7 +370,7 @@
         "field": "seriesIds",
         "note": "シリーズDBへのリレーション。短いIDの配列に正規化",
         "filled": 2479,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "ボイス視聴可",
@@ -370,7 +379,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "説明",
@@ -379,7 +388,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "ユニット",
@@ -388,7 +397,7 @@
         "field": "units",
         "note": "ロールアップ。キャラクターの所属ユニットから再計算",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "個別エピソード",
@@ -397,7 +406,7 @@
         "field": "isEpisode",
         "note": "",
         "filled": 869,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "登場キャラクター",
@@ -406,7 +415,7 @@
         "field": "-",
         "note": "ロールアップ (キャラクター画像)。キャラクターDBのサムネイルを参照",
         "filled": 1,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "公開経過日数",
@@ -415,7 +424,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "カテゴリ（詳細）",
@@ -424,7 +433,7 @@
         "field": "-",
         "note": "ロールアップ (カテゴリ名の重複)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "ピックアップアイドル",
@@ -433,7 +442,7 @@
         "field": "-",
         "note": "ロールアップ (画像)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "ピックアップ",
@@ -442,7 +451,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "一覧表示用説明",
@@ -451,7 +460,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "エピソード数",
@@ -459,8 +468,8 @@
         "status": "migrated",
         "field": "episodeCount",
         "note": "",
-        "filled": 2959,
-        "total": 3322
+        "filled": 2970,
+        "total": 3334
       },
       {
         "name": "タグ",
@@ -468,8 +477,8 @@
         "status": "migrated",
         "field": "tags",
         "note": "",
-        "filled": 535,
-        "total": 3322
+        "filled": 544,
+        "total": 3334
       },
       {
         "name": "order（タイムライン）",
@@ -478,7 +487,7 @@
         "field": "-",
         "note": "ロールアップ (タイムライン用の並び順)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "スチル枚数",
@@ -486,8 +495,8 @@
         "status": "migrated",
         "field": "stillCount",
         "note": "",
-        "filled": 664,
-        "total": 3322
+        "filled": 675,
+        "total": 3334
       },
       {
         "name": "リンクボタン",
@@ -496,7 +505,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "ピックアップ対象アイドル",
@@ -505,7 +514,7 @@
         "field": "pickupCharacters",
         "note": "ロールアップ。リレーションから再計算",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "表示用タイトル（タイムライン）",
@@ -514,7 +523,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "有償タイプ",
@@ -522,8 +531,8 @@
         "status": "migrated",
         "field": "paidTypes",
         "note": "",
-        "filled": 3245,
-        "total": 3322
+        "filled": 3257,
+        "total": 3334
       },
       {
         "name": "ピックアップオススメ表示",
@@ -532,7 +541,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "関連ストーリー（表示用）",
@@ -541,7 +550,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "エピソード番号",
@@ -550,7 +559,7 @@
         "field": "episodeNo",
         "note": "再生URL生成にも使用。並び順の第5キー",
         "filled": 2039,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "登場ユニット",
@@ -559,7 +568,7 @@
         "field": "-",
         "note": "ロールアップ (ユニット画像)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "スチル",
@@ -568,7 +577,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 2,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "order（シリーズ）",
@@ -577,7 +586,7 @@
         "field": "seriesOrder",
         "note": "ロールアップ。先頭シリーズの order から再計算 (並び順の第3キー)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "詳細URL",
@@ -586,7 +595,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "名前（ﾓﾊﾞｴﾑ）",
@@ -595,7 +604,7 @@
         "field": "altNames",
         "note": "検索用",
         "filled": 384,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "ストーリーメモ",
@@ -604,7 +613,7 @@
         "field": "-",
         "note": "作業メモ (全行空)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "order",
@@ -612,8 +621,8 @@
         "status": "migrated",
         "field": "order",
         "note": "並び順 (第4キー)。値が無い行は空のまま保持",
-        "filled": 2883,
-        "total": 3322
+        "filled": 2894,
+        "total": 3334
       },
       {
         "name": "エピソード再生URL",
@@ -622,7 +631,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 2,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "関連雑誌・詳細URL",
@@ -631,7 +640,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "初出",
@@ -639,8 +648,8 @@
         "status": "migrated",
         "field": "date",
         "note": "日付。並び順の第1キー",
-        "filled": 3321,
-        "total": 3322
+        "filled": 3333,
+        "total": 3334
       },
       {
         "name": "関連ストーリー＆イベント（入力用）",
@@ -649,7 +658,7 @@
         "field": "-",
         "note": "入力用の補助列 (全行空)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "初出メディア",
@@ -658,7 +667,7 @@
         "field": "media",
         "note": "ロールアップ。カテゴリDBの初出メディアから再計算 (並び順の第2キー)",
         "filled": 2716,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "カテゴリ詳細",
@@ -666,8 +675,8 @@
         "status": "migrated",
         "field": "categories",
         "note": "カテゴリDBへのリレーション。カテゴリ名の配列に正規化",
-        "filled": 3321,
-        "total": 3322
+        "filled": 3333,
+        "total": 3334
       },
       {
         "name": "検索用補足ワード",
@@ -676,7 +685,7 @@
         "field": "altNames",
         "note": "検索用",
         "filled": 2,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "名前（略称）",
@@ -685,7 +694,7 @@
         "field": "altNames",
         "note": "検索用",
         "filled": 37,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "タイトル",
@@ -694,7 +703,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "画像設定済み",
@@ -703,7 +712,7 @@
         "field": "-",
         "note": "作業用チェック",
         "filled": 4,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "課金形態（表示用）",
@@ -712,7 +721,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "関連雑誌ページ識別ID",
@@ -721,7 +730,7 @@
         "field": "magazineId",
         "note": "雑誌ページのリンク生成用",
         "filled": 383,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "エピソード基本情報",
@@ -730,7 +739,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "動画ID",
@@ -739,7 +748,7 @@
         "field": "videoId",
         "note": "YouTube の動画ID (リンク生成用)",
         "filled": 247,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "初出（シリーズ）",
@@ -748,7 +757,7 @@
         "field": "-",
         "note": "ロールアップ (シリーズの初出)。シリーズDBを参照",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "アーカイブ未収録",
@@ -757,7 +766,7 @@
         "field": "archiveMissing",
         "note": "リンク生成に使用 (true なら詳細URLなし)",
         "filled": 545,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "公式アーカイブ",
@@ -766,7 +775,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "名前（検索用）",
@@ -775,7 +784,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "キャラクター詳細",
@@ -783,8 +792,8 @@
         "status": "migrated",
         "field": "characters",
         "note": "キャラクターDBへのリレーション。名前の配列に正規化 (結合キー=キャラクター名)",
-        "filled": 3314,
-        "total": 3322
+        "filled": 3326,
+        "total": 3334
       },
       {
         "name": "アーカイブ収録",
@@ -793,7 +802,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "識別ID",
@@ -801,8 +810,8 @@
         "status": "migrated",
         "field": "sourceId",
         "note": "リンク生成の元 (asobistory のID)",
-        "filled": 2463,
-        "total": 3322
+        "filled": 2474,
+        "total": 3334
       },
       {
         "name": "タイムライン非表示",
@@ -810,8 +819,8 @@
         "status": "migrated",
         "field": "timelineHidden",
         "note": "",
-        "filled": 749,
-        "total": 3322
+        "filled": 760,
+        "total": 3334
       },
       {
         "name": "キャラクター",
@@ -820,7 +829,7 @@
         "field": "characters",
         "note": "ロールアップ。キャラクター詳細リレーションから再計算",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "話数（表示用）",
@@ -829,7 +838,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "その他ページURL",
@@ -838,7 +847,7 @@
         "field": "links[kind=other] / otherUrl",
         "note": "",
         "filled": 569,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "ピックアップ対象ユニット",
@@ -847,7 +856,7 @@
         "field": "-",
         "note": "ロールアップ。ピックアップ対象アイドルから算出できる",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "解説＆備考",
@@ -856,7 +865,7 @@
         "field": "note",
         "note": "",
         "filled": 104,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "非公式まとめURL",
@@ -865,7 +874,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "order（キャラクター） ",
@@ -874,7 +883,7 @@
         "field": "-",
         "note": "ロールアップ (キャラクターの並び順)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "公開経過月数",
@@ -883,7 +892,7 @@
         "field": "-",
         "note": "数式 (表示用に整形された値。素のプロパティから表示側で整形する方針)",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "カテゴリ",
@@ -892,7 +901,7 @@
         "field": "categories",
         "note": "ロールアップ。カテゴリ詳細リレーションから再計算",
         "filled": 0,
-        "total": 3322
+        "total": 3334
       },
       {
         "name": "名前",
@@ -900,8 +909,8 @@
         "status": "migrated",
         "field": "name",
         "note": "タイトル列",
-        "filled": 3320,
-        "total": 3322
+        "filled": 3332,
+        "total": 3334
       },
       {
         "name": "キャラクター（入力用）",
@@ -910,7 +919,7 @@
         "field": "-",
         "note": "入力用の補助列。キャラクター詳細リレーションを正とする",
         "filled": 17,
-        "total": 3322
+        "total": 3334
       }
     ]
   },

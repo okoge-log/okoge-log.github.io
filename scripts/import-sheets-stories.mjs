@@ -177,6 +177,7 @@ const STORY_ALIASES = {
   xPostUrl: 'xPostUrl',
   X投稿URL: 'xPostUrl',
   X公式ポストURL: 'xPostUrl',
+  '関連ポスト（X）': 'xPostUrl',
   magazineId: 'magazineId',
   関連雑誌ページ識別ID: 'magazineId',
   public: 'public',
