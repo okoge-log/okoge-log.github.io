@@ -13,7 +13,7 @@
       "collectionId": "e5a6ba20-398f-4b86-abb5-8e33d36d3265"
     }
   },
-  "fetchedAt": "2026-12-10T09:54:27.070Z",
+  "fetchedAt": "2026-12-10T09:57:07.033Z",
   "counts": {
     "stories": 3333,
     "queriedStories": 3334,
@@ -22,8 +22,7 @@
   },
   "excluded": {
     "editing": 0,
-    "noDate": 1,
-    "future": 0
+    "noDate": 1
   },
   "linkStats": {
     "detail": 1270,

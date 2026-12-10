@@ -14,7 +14,7 @@
  *   --stories-url <url>    ストーリーシートの公開 CSV URL (環境変数 SHEET_CSV_STORIES_URL でも指定可)
  *   --series-csv <path>    シリーズ CSV のローカルパス (テスト・オフライン用)
  *   --stories-csv <path>   ストーリー CSV のローカルパス (テスト・オフライン用)
- *   --include-future       未来日付のストーリー行も除外せず取り込む
+ *   --include-future       互換のため残している。未来日付は常に取り込む
  *   --allow-shrink         件数が 10% 超減少した場合の自動停止を解除する
  *   --summary-md <path>    差分サマリの Markdown を追記出力するパス (PR 本文・Job Summary 用)
  *   --dry-run              JSON ファイルを書き換えずに差分チェックだけ実行する
@@ -50,8 +50,6 @@ const OPT = {
 };
 const hasSeriesInput = Boolean(OPT.seriesCsv || OPT.seriesUrl);
 const hasStoriesInput = Boolean(OPT.storiesCsv || OPT.storiesUrl);
-
-const todayJst = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
 const SERIES_ALIASES = {
   id: 'id',
@@ -251,7 +249,7 @@ function parseSeriesRows(rows, warn) {
   return { rows: out, excluded };
 }
 
-function parseStoryRows(rows, warn, today) {
+function parseStoryRows(rows, warn) {
   const out = [];
   const seen = new Set();
   const excluded = { unpublished: 0, noDate: 0, future: 0 };
@@ -270,10 +268,6 @@ function parseStoryRows(rows, warn, today) {
     const date = normalizeDateField(r.date, `stories:${id}.date`, warn);
     if (!date) {
       excluded.noDate++;
-      continue;
-    }
-    if (!OPT.includeFuture && date > today) {
-      excluded.future++;
       continue;
     }
     seen.add(id);
@@ -391,7 +385,7 @@ async function main() {
       requiredKeys: ['id', 'name', 'date'],
     });
     queriedStories = parsed.rows.length;
-    const res = parseStoryRows(parsed.rows, warn, todayJst());
+    const res = parseStoryRows(parsed.rows, warn);
     storiesOut = res.rows;
     storiesExcluded = res.excluded;
     storiesMetaSource = parsed.source;
