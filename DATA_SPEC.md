@@ -172,7 +172,7 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 
 `id` `name` 必須。`date` 初出。`media` string。`categories` `characters` `pickupCharacters` `units` `paidTypes` `tags` `altNames` は string[]。`synopsis` `note` `episodeLabel` string。`episodeNo` `episodeCount` `stillCount` number|null。`hasVoice` `voiceMissing` `isEpisode` `isMulti` `timelineHidden` `timelineOnly` `archiveMissing` boolean。`order` number（同日順。欠測時は配列位置で補完）、`orderValue` `seriesOrder` number|null。`relatedIds` `seriesIds` は 12 桁 id。`sourceId` アーカイブ識別子、`videoId`、`videoStart` number|null、`officialUrl` `otherUrl` `xPostUrl` `magazineId`。
 
-`xPostUrl` は Notion 列が無く、再取り込み時に同一 id の値を引き継ぐ。
+`xPostUrl` は Notion 列「関連ポスト（X）」（スプレッドシートも同名、または `xPostUrl`）。指定がある行だけ正規化して持つ。空の行は再取り込み時に同一 id の既存値を引き継ぐ。
 
 ### 3.7 シリーズ `SeriesEntry`
 

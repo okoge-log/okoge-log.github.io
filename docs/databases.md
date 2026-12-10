@@ -154,7 +154,7 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
 - シリーズの `refs.{cards,costumes,manga}` に、フォト&カード・衣装&立ち絵・漫画DBへのリレーションを短いIDで保持(各DBの移植時に結合に使う)
 - リンクは素の値(識別ID・動画ID・URL列・雑誌ID・カテゴリ)から `src/lib/story-links.ts` が組み立てる。元DBの数式「詳細URL」「エピソード再生URL」「関連雑誌・詳細URL」「非公式まとめURL」と同じ規則で、CSV と照合した結果 **3,307 行すべて一致**(照合できなかった 9 行は名前・日付が重複する行)。YouTube の再生URLだけは、元の数式が `watch?v=ID?&t=秒` と不正な形だったため `&t=秒` に修正
 - 空値・false・空配列は JSON から省いてサイズを抑え、読み込み側 (`normalizeStories` / `normalizeSeries`) が既定値を補う (stories.json 約2.0MB / series.json 約1.2MB)
-- **X 告知 (`xPostUrl`)**: Notion 列はまだ無く、JSON / スプレッドシート列 `xPostUrl` のみ。値があるストーリーの詳細ページで X 公式埋め込みを表示する。`import-notion-stories` / `import-sheets-stories` は再取り込み時に同じ `id` の `xPostUrl` を引き継ぐ
+- **X 告知 (`xPostUrl`)**: Notion 列「関連ポスト（X）」（URL またはテキスト）。指定がある行だけ `https://x.com/<user>/status/<id>` に正規化して持つ。空の行は再取り込み時に同じ `id` の既存値を引き継ぐ。値があるストーリーの詳細ページで X 公式埋め込みを表示する。スプレッドシート側の列名は `関連ポスト（X）` / `xPostUrl` / `X投稿URL` / `X公式ポストURL`
 
 ### URL設計
 

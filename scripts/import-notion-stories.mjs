@@ -36,6 +36,7 @@ import {
 } from './lib/notion-public.mjs';
 import { buildStoryLinks } from '../src/lib/story-links.ts';
 import { compareStoriesNewest, seriesOrderOf } from '../src/lib/story-sort.ts';
+import { normalizeXPostUrl } from '../src/lib/x-post.ts';
 import { DATA_DIR, describeProperties, parseArgs, preserveFieldById, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
 
 const { option } = parseArgs();
@@ -74,6 +75,7 @@ const STORY_MAP = {
   ボイスアーカイブ未収録: { status: 'migrated', field: 'voiceMissing' },
   公式ページURL: { status: 'migrated', field: 'links[kind=official]' },
   その他ページURL: { status: 'migrated', field: 'links[kind=other] / otherUrl' },
+  '関連ポスト（X）': { status: 'migrated', field: 'xPostUrl', note: 'X の投稿 URL。指定がある行だけ詳細ページに埋め込む。空の行は既存 JSON の xPostUrl を引き継ぐ' },
   動画ID: { status: 'migrated', field: 'videoId', note: 'YouTube の動画ID (リンク生成用)' },
   '動画開始時間（秒）': { status: 'migrated', field: 'videoStart' },
   関連雑誌ページ識別ID: { status: 'migrated', field: 'magazineId', note: '雑誌ページのリンク生成用' },
@@ -280,6 +282,7 @@ async function main() {
       archiveMissing: raw.archiveMissing,
       officialUrl: raw.officialUrl,
       otherUrl: raw.otherUrl,
+      xPostUrl: xPostUrlOf(p, sk('関連ポスト（X）'), storyIdOf(r), warn),
       magazineId: raw.magazineId,
     });
   }
@@ -404,6 +407,30 @@ async function main() {
   await writeJson(colorsFile, colors, { pretty: true });
   console.log(`\nストーリー ${out.length} 件 / シリーズ ${seriesOut.length} 件 (除外: ${JSON.stringify(excluded)})`);
   console.log(`リンク: ${JSON.stringify(linkStats)} / 警告 ${warnings.length} 件`);
+}
+
+/** URL 型・テキスト・リンク装飾のどれでも先頭の http(s) URL を返す */
+function firstHttpUrl(props, key) {
+  const text = propText(props, key);
+  const fromText = text.match(/https?:\/\/\S+/)?.[0]?.replace(/[),。、]+$/u, '') ?? '';
+  if (fromText) return fromText;
+  const prop = key ? props?.[key] : null;
+  if (!Array.isArray(prop)) return '';
+  for (const seg of prop) {
+    for (const d of seg?.[1] || []) {
+      const href = d[0] === 'a' ? d[1] : d[0] === 'lm' ? d[1]?.href : '';
+      if (typeof href === 'string' && /^https?:\/\//i.test(href)) return href;
+    }
+  }
+  return '';
+}
+
+function xPostUrlOf(props, key, id, warn) {
+  const raw = firstHttpUrl(props, key);
+  if (!raw) return '';
+  const normalized = normalizeXPostUrl(raw);
+  if (!normalized) warn(`関連ポスト（X）の形式が不正です (${id}): ${raw}`);
+  return normalized;
 }
 
 /** 空文字・null・false・空配列のキーを省く (読み込み側の normalize が既定値を補う) */
