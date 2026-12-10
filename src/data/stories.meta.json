@@ -13,9 +13,9 @@
       "collectionId": "e5a6ba20-398f-4b86-abb5-8e33d36d3265"
     }
   },
-  "fetchedAt": "2026-12-10T09:40:01.277Z",
+  "fetchedAt": "2026-12-10T09:54:27.070Z",
   "counts": {
-    "stories": 3331,
+    "stories": 3333,
     "queriedStories": 3334,
     "series": 848,
     "episodes": 869
@@ -23,14 +23,14 @@
   "excluded": {
     "editing": 0,
     "noDate": 1,
-    "future": 2
+    "future": 0
   },
   "linkStats": {
     "detail": 1270,
     "wiki": 1995,
     "magazine": 383,
     "play": 2811,
-    "official": 50
+    "official": 52
   },
   "categories": [
     {

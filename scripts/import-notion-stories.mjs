@@ -18,7 +18,8 @@
  *   - リンク (詳細・再生・公式・Wiki 等) は、Notion の数式 (詳細URL / エピソード再生URL / 非公式まとめURL / 一覧表示リンク)
  *     の組み立て規則を buildStoryLinks() で再現して生成する。識別ID・動画ID等の素の値は残す。
  *   - キャラクターは名前 (キャラクターDBと同じ結合キー)、シリーズ・関連ストーリーは短いID (Notion ページIDの末尾12桁) で保持。
- *   - Notion のビューと同じく「編集作業中」の行、初出日が空または未来の行は除外する (除外件数は meta に記録)。
+ *   - Notion のビューと同じく「編集作業中」の行、初出日が空の行は除外する。初出日が未来の行も除外するが、
+ *     取り込んだ行の「関連ストーリー＆イベント」から指されている未来の行は残す (除外件数は meta に記録)。
  */
 
 import path from 'node:path';
@@ -203,16 +204,25 @@ async function main() {
   const storyIdOf = (row) => shortId(row.id);
   const kept = new Set();
   const storyRows = [];
+  const futureRows = [];
   for (const r of stories.rows) {
     const p = r.properties;
     const date = propDate(p, sk('初出'))?.start ?? '';
     if (propChecked(p, sk('編集作業中'))) excluded.editing++;
     else if (!date) excluded.noDate++;
-    else if (date > today) excluded.future++;
+    else if (date > today) futureRows.push({ r, date });
     else {
       kept.add(storyIdOf(r));
       storyRows.push({ r, date });
     }
+  }
+  const relKey = sk('関連ストーリー＆イベント');
+  const referenced = new Set(storyRows.flatMap(({ r }) => propRelationIds(r.properties, relKey).map(shortId)));
+  for (const item of futureRows) {
+    if (referenced.has(storyIdOf(item.r))) {
+      kept.add(storyIdOf(item.r));
+      storyRows.push(item);
+    } else excluded.future++;
   }
 
   const out = [];
