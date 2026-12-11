@@ -18,9 +18,12 @@ const CT_ADMIN_CHAR_COLS = {
   AGE: '年齢',
   AGE_LABEL: '年齢（特殊表記）',
   TYPE: 'キャラクタータイプ',
+  READING: '読み',
   BRAND_IDS: 'ブランドID',
   UNIT_IDS: 'ユニットID',
   THUMB_FILE: 'サムネイル（ファイル名）',
+  RELATED: '関連アイドル',
+  NOTE: '備考',
 };
 
 const CT_ADMIN_BRAND_COLS = {
@@ -38,6 +41,8 @@ const CT_ADMIN_UNIT_COLS = {
   BRAND_ID: 'ブランドID',
   COLOR: 'カラーコード',
   NO: 'No',
+  MEMBERS: '関連アイドル',
+  NOTE: '備考',
 };
 
 const CT_ADMIN_ADDR_COLS = {
@@ -49,12 +54,16 @@ const CT_ADMIN_ADDR_COLS = {
   CALL_NAME: '呼び方',
   PRIORITY: '優先度',
   NOTE: '備考・ソース',
+  PUBLIC: '公開',
+  CALL_PATTERN: '呼称パターン',
+  HONORIFIC_PATTERN: '敬称パターン',
+  FIRST_PERSON_PATTERN: '一人称パターン',
 };
 
 const CT_ADMIN_CACHE_KEYS = {
   CHARACTERS: 'ct_admin_chars_v1_',
   MASTERS: 'ct_admin_masters_v1_',
-  ADDRESSING: 'ct_admin_addr_v1_',
+  ADDRESSING: 'ct_admin_addr_v2_',
 };
 
 const CT_ADMIN_CACHE_TTL_SEC = 300; // 5分
@@ -172,6 +181,61 @@ function appendRows_(sheetName, rowObjects) {
   const startRow = sheet.getLastRow() + 1;
   sheet.getRange(startRow, 1, matrix.length, headers.length).setValues(matrix);
   return matrix.length;
+}
+
+/** 見出しが無ければシートの末尾に列を追加する */
+function ensureHeaders_(sheetName, names) {
+  if (!names || !names.length) return;
+  const ss = getSpreadsheet_();
+  const sheet = ss.getSheetByName(sheetName);
+  if (!sheet) throw new Error('シートが見つかりません: ' + sheetName);
+  const lastCol = sheet.getLastColumn();
+  const headers = lastCol
+    ? sheet
+        .getRange(1, 1, 1, lastCol)
+        .getValues()[0]
+        .map(function (h) {
+          return cleanText_(h);
+        })
+    : [];
+  const missing = [];
+  for (let i = 0; i < names.length; i++) {
+    if (names[i] && headers.indexOf(names[i]) === -1 && missing.indexOf(names[i]) === -1) missing.push(names[i]);
+  }
+  if (!missing.length) return;
+  sheet.getRange(1, lastCol + 1, 1, missing.length).setValues([missing]);
+}
+
+/** ID 列が一致する行の、指定した見出しだけを書き換える */
+function updateRowFields_(sheetName, idColumn, id, fields) {
+  const ss = getSpreadsheet_();
+  const sheet = ss.getSheetByName(sheetName);
+  if (!sheet) throw new Error('シートが見つかりません: ' + sheetName);
+  const lastCol = sheet.getLastColumn();
+  const lastRow = sheet.getLastRow();
+  if (lastCol <= 0 || lastRow < 2) throw new Error('行が見つかりません: ' + id);
+  const headers = sheet
+    .getRange(1, 1, 1, lastCol)
+    .getValues()[0]
+    .map(function (h) {
+      return cleanText_(h);
+    });
+  const idIdx = headers.indexOf(idColumn);
+  if (idIdx < 0) throw new Error('列が見つかりません: ' + idColumn);
+  const values = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
+  const wanted = cleanText_(id);
+  for (let r = 0; r < values.length; r++) {
+    if (cleanText_(values[r][idIdx]) !== wanted) continue;
+    const row = values[r].slice();
+    const keys = Object.keys(fields || {});
+    for (let k = 0; k < keys.length; k++) {
+      const idx = headers.indexOf(keys[k]);
+      if (idx >= 0) row[idx] = fields[keys[k]];
+    }
+    sheet.getRange(r + 2, 1, 1, headers.length).setValues([row]);
+    return 1;
+  }
+  throw new Error('行が見つかりません: ' + id);
 }
 
 function cleanText_(v) {
