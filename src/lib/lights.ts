@@ -1,7 +1,9 @@
 import { siteConfig } from '../config/site';
 import { loadClientLazy } from './data-source';
+import { PALETTE } from './palette';
+import { characterFaceHtml, unitMarkHtml } from './search-chip';
 import { normalizeText } from './kana';
-import { str, toArray, toTags } from './normalize';
+import { isPublished, str, toArray, toTags } from './normalize';
 import type { LightEntry, LightItemEntry, LightVariantType } from './types';
 import { withBase } from './url';
 
@@ -52,7 +54,7 @@ function toBatteries(r: Record<string, unknown>): LightEntry['batteries'] {
 export function normalizeLights(raw: unknown): LightEntry[] {
   return toArray(raw)
     .map(rec)
-    .filter((r) => r && str(r.id) && str(r.name))
+    .filter((r) => r && str(r.id) && str(r.name) && isPublished(r))
     .map((r) => ({
       id: str(r.id),
       name: str(r.name),
@@ -90,7 +92,7 @@ export function normalizeLightItems(raw: unknown): LightItemEntry[] {
   return toArray(raw)
     .map(rec)
     .map((r) => {
-      if (!r) return null;
+      if (!r || !isPublished(r)) return null;
       const id = str(r.id ?? r['ライトID'] ?? r['ライトid']);
       const seriesId = str(r.seriesId ?? r['親ID'] ?? r['親id'] ?? r['親シリーズID']);
       if (!id || !seriesId) return null;
@@ -103,6 +105,7 @@ export function normalizeLightItems(raw: unknown): LightItemEntry[] {
         characters,
         attribute,
       });
+      const colors = toTags(r.colors ?? r['カラー一覧']).filter((c) => /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(c));
       const name = str(r.name ?? r['正式名'] ?? r['商品名']);
       const label = str(r.label ?? r['個別名'] ?? r['表示名']) || characters[0] || units[0] || attribute || name;
       const batteriesOverride = toBatteries(r);
@@ -119,6 +122,7 @@ export function normalizeLightItems(raw: unknown): LightItemEntry[] {
         characters,
         attribute,
         color: str(r.color ?? r['カラー'] ?? r['発光色']),
+        ...(colors.length > 0 ? { colors } : {}),
         ...(batteriesOverride.length > 0 ? { batteries: batteriesOverride } : {}),
         ...(needsDriverOverride !== undefined ? { needsDriver: needsDriverOverride } : {}),
         order,
@@ -144,6 +148,8 @@ export interface ResolvedLightItem {
   characters: string[];
   attribute: string;
   color: string;
+  /** 紐づいた発光色。1色のときは color と同じ1件 */
+  colors: string[];
   batteries: { type: string; count: number }[];
   hasBatteryOverride: boolean;
   needsDriver: boolean;
@@ -217,7 +223,8 @@ export function resolveLightItems(seriesList: LightEntry[], items: LightItemEntr
           units: it.units,
           characters: it.characters,
           attribute: it.attribute,
-          color: it.color,
+          color: itemColorHexes(it)[0] ?? '',
+          colors: itemColorHexes(it),
           batteries,
           hasBatteryOverride: Boolean(it.batteries && it.batteries.length > 0),
           needsDriver,
@@ -241,6 +248,7 @@ export function resolveLightItems(seriesList: LightEntry[], items: LightItemEntr
         characters: [],
         attribute: '',
         color: '',
+        colors: [],
         batteries: series.batteries,
         hasBatteryOverride: false,
         needsDriver: series.needsDriver,
@@ -257,6 +265,91 @@ export function resolveLightItems(seriesList: LightEntry[], items: LightItemEntr
 
 /** CSS の背景色として安全に使えるカラー値 (#rgb / #rrggbb) のみ許可 */
 export const safeHexColor = (c: string): string => (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(c.trim()) ? c.trim() : '');
+
+/** 個別ライトに紐づいた色。複数は colors、1色は color */
+export function itemColorHexes(item: { color?: string; colors?: string[] }): string[] {
+  const many = (item.colors ?? []).map((c) => safeHexColor(c)).filter(Boolean);
+  if (many.length > 0) return many;
+  const one = safeHexColor(item.color ?? '');
+  return one ? [one] : [];
+}
+
+const escAttr = (s: string): string =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
+
+function paletteNameForHex(hex: string): string {
+  const key = hex.toLowerCase();
+  const rank = (kind: string) => (kind === 'その他' ? 0 : kind === '天地四心伝' ? 1 : kind === 'ブランド' ? 2 : kind === '属性' ? 3 : kind === 'ユニット' ? 4 : 5);
+  const hits = PALETTE.filter((entry) => entry.hex.toLowerCase() === key).sort((a, b) => rank(a.kind) - rank(b.kind) || a.order - b.order);
+  return hits[0]?.name || '';
+}
+
+/** まとめたバリエーションの名前。省略ラベルではなく、入っている順の全件 */
+export function variationNames(item: {
+  units: string[];
+  characters: string[];
+  attribute?: string;
+  label: string;
+  colors?: string[];
+  color?: string;
+}): string[] {
+  if (item.units.length > 1) return item.units;
+  if (item.characters.length > 1) return item.characters;
+  const hexes = itemColorHexes(item);
+  const names = variationColorNames({ ...item, attribute: item.attribute || '' }, hexes).filter(Boolean);
+  if (names.length > 1) return names;
+  return [item.label || names[0] || ''].filter(Boolean);
+}
+
+function variationColorNames(
+  item: { units: string[]; characters: string[]; attribute: string; label: string },
+  hexes: string[],
+): string[] {
+  if (item.units.length > 1) return hexes.map((hex, index) => item.units[index] || paletteNameForHex(hex) || item.label);
+  if (item.characters.length > 1) return hexes.map((hex, index) => item.characters[index] || paletteNameForHex(hex) || item.label);
+  if (hexes.length === 1) return [item.characters[0] || item.units[0] || item.attribute || item.label];
+  return hexes.map((hex) => paletteNameForHex(hex) || item.label);
+}
+
+/** 個別ライトの先頭マーク。複数色は色丸を全部並べ、ホバーで名前を出す。1色のアイドルは顔、ユニットは色丸 */
+export function variationIconHtml(item: {
+  variantType: string;
+  characters: string[];
+  units: string[];
+  attribute?: string;
+  label: string;
+  colors?: string[];
+  color?: string;
+}): string {
+  const hexes = item.colors?.length ? item.colors : itemColorHexes(item);
+  const names = variationColorNames({ ...item, attribute: item.attribute || '' }, hexes);
+  if (hexes.length > 1) return colorDotsHtml(hexes, undefined, names);
+  if (item.variantType === 'アイドル') {
+    const name = item.characters[0] || item.label;
+    if (name) return `<span title="${escAttr(name)}">${characterFaceHtml(name)}</span>`;
+  }
+  if (item.variantType === 'ユニット') {
+    const name = item.units[0] || item.label;
+    if (name) return `<span title="${escAttr(name)}">${unitMarkHtml(name)}</span>`;
+  }
+  return colorDotsHtml(hexes, undefined, names);
+}
+
+export function colorDotsHtml(hexes: string[], dotClass = 'inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-stone-300', titles: string[] = []): string {
+  const list = hexes
+    .map((hex, index) => ({ hex: safeHexColor(hex), title: titles[index] || '' }))
+    .filter((row) => row.hex);
+  if (list.length === 0) return '';
+  return `<span class="inline-flex max-w-full shrink-0 flex-wrap items-center gap-0.5">${list
+    .map((row) => {
+      const label = escAttr(row.title || '色');
+      const tip = row.title
+        ? `<span class="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded bg-stone-800 px-1.5 py-0.5 text-[10px] font-medium text-white shadow-sm group-hover/swatch:block">${escAttr(row.title)}</span>`
+        : '';
+      return `<span class="group/swatch relative inline-flex">${tip}<span class="${dotClass}" style="background-color:${row.hex}" role="img" aria-label="${label}"></span></span>`;
+    })
+    .join('')}</span>`;
+}
 
 export const KIND_ORDER = ['コンサートライト', 'リングライト', 'バングルライト', 'マルチカラーライト'];
 export const BATTERY_ORDER = ['LR44', 'CR2032', 'CR2016', 'CR1632', 'CR1616', 'CR1220'];

@@ -9,7 +9,7 @@
 | 時点 | 正本 |
 | --- | --- |
 | 目標（完全脱 Notion） | リポジトリ。語録・note は MDX、DB は `src/data/*.json`。Notion での編集は終了する |
-| 調査時点の実装 | 実行時の表示は同梱 JSON（未設定・失敗時のフォールバック）。一部 DB だけ Google スプレッドシート CSV 同期、呼称表だけ GAS、語録本文は JSON+HTML が本番で Tina MDX はサンプルのみ |
+| 調査時点の実装 | 実行時の表示は同梱 JSON。一部 DB だけ Google スプレッドシート CSV 同期。呼称表は `src/data/call-table.json`。語録本文は JSON+HTML が本番で Tina MDX はサンプルのみ |
 
 ## 公開環境
 
@@ -44,18 +44,19 @@
 | 衣装＆立ち絵 | 1492 | `src/data/costumes.json` + `costumes.meta.json` | JSON 配列 | `/costumes/` `/costumes/<id>/` |
 | 衣装種類 | 406 | `src/data/costume-types.json` | JSON 配列 | `/costume-types/` `/costume-types/<id>/` |
 | 衣装の選択肢 | — | `src/data/costume-sort-options.json` | JSON | 媒体・タグ・バリアント |
-| 雑録（資料関係） | 676 | `src/data/documents.json` + `documents.meta.json` | JSON 配列 | `/documents/` `/documents/<id>/` |
+| 雑多資料まとめ（略称: 資料） | 676 | `src/data/documents.json` + `documents.meta.json` | JSON 配列 | `/documents/` `/documents/<id>/` |
 | フォト＆カード | 7944 | `src/data/cards.json` + `cards.meta.json` | JSON 配列 | `/cards/` `/cards/<id>/` |
-| 漫画 | 2458 | `src/data/manga.json` + `manga.meta.json` | JSON 配列 | 一覧は `/stories/?type=manga`。詳細 `/manga/<id>/` |
+| 漫画 | 2457 | `src/data/manga.json` + `manga.meta.json` | JSON 配列 | 一覧は `/stories/?type=manga`。詳細 `/manga/<id>/` |
 | 漫画作者 | 18 | `src/data/manga-authors.json` + `manga-authors.meta.json` | JSON 配列 | `/manga-authors/` `/manga-authors/<id>/` |
 | 漫画×X | — | `src/data/manga-x-links.json` | `{ updatedAt, links: { [mangaId]: { url } } }` | 漫画の `xPostUrl` が空のときの補完 |
-| 公式ライト（大種別） | 37 | `src/data/lights.json` + `lights.meta.json` | JSON 配列 | `/lights/` `/lights/<id>/` |
-| 個別ライト | 70 | `src/data/light-items.json` + `light-items.meta.json` | JSON 配列 | ライト詳細の子 |
+| カラー対応表 | 90 | `src/data/colors.json` + `colors.meta.json` | JSON 配列 | ユニット・ブランド・個人カラーなどの色の正本 |
+| 公式ライト（大種別） | 46 | `src/data/lights.json` + `lights.meta.json` | JSON 配列 | `/lights/` `/lights/<id>/` |
+| 個別ライト | 568 | `src/data/light-items.json` + `light-items.meta.json` | JSON 配列 | ライト詳細の子 |
 | 楽曲 | 868 | `src/data/songs.json` + `songs.meta.json` | JSON 配列 | `/songs/` `/songs/<id>/` |
 | アルバム | 206 | `src/data/albums.json` + `albums.meta.json` | JSON 配列 | `/albums/` `/albums/<id>/` |
 | 楽曲クリエイター | 213 | `src/data/music-creators.json` + `music-creators.meta.json` | JSON 配列 | `/music-creators/` `/music-creators/<id>/` |
 | 楽曲リンク補助 | 空 | `src/data/music-links.json` | JSON オブジェクト | — |
-| 呼称表 | サンプル | `src/data/call-table.sample.json` | JSON（下記） | `/call-table/`。本番は GAS |
+| 呼称表 | 呼称 5588 / キャラ 610 / ブランド 8 / ユニット 96 | `src/data/call-table.json` | `{ brands, units, characters, items }` | `/call-table/`。編集は `/edit/?kind=call` |
 | キャラアイコン対応 | — | `src/data/character-thumbnails.json` | `{ "キャラ名": "/images/icons/NN.webp" }` | 名前引きサムネ |
 | 画像の公開範囲 | — | `src/data/image-visibility.json` | JSON | ローカル画像同期の公開判定 |
 | 公開画像マニフェスト | — | `docs/manifests/<db>.public.json` | JSON | 公開用 R2 キーの台帳 |
@@ -69,8 +70,9 @@
 | 対象 | 規則 | URL |
 | --- | --- | --- |
 | キャラクター・ユニット | Notion の `No` を文字列化した `id`（例 `"1"`）。`no` は数値 | `/characters/<No>/` `/units/<No>/` |
-| ストーリー、シリーズ、衣装、衣装種類、雑録、カード、漫画、漫画作者、ライト大種別、楽曲、アルバム、クリエイター、既存語録 | Notion ページ ID 末尾 **12 桁 hex** | 各種 `/<id>/` |
+| ストーリー、シリーズ、衣装、衣装種類、資料、カード、漫画、漫画作者、ライト大種別、楽曲、アルバム、クリエイター、既存語録 | Notion ページ ID 末尾 **12 桁 hex** | 各種 `/<id>/` |
 | 個別ライト | `<親ライト12桁>-<連番2桁>`（例 `d4721475c7e7-01`） | 親 `/lights/<seriesId>/` の子 |
+| カラー対応表 | 12 桁 hex（`種別+対応名` のハッシュ。ページ URL には出さない） | — |
 | 新規語録（Tina） | ファイル名が id。空の ASCII タイトル時は 12 桁 hex を 1 回だけ生成。ASCII タイトルはスラッグ化される | `/quotes/<filename>/` |
 | 新規ブログ（Tina） | ASCII スラッグ。空なら `post-<yyyyMMddHHmmss>` | Astro id は `tina/<filename>` |
 | 呼称表 | `C0001` キャラ / `B01` ブランド / `U01` ユニット / `R00001` 呼称 | `/call-table/`（id は URL に出さない） |
@@ -150,7 +152,7 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 | cv, cv2 | string | 任意 | 声優 |
 | zodiac, bloodType, birthplace, bwh | string | 任意 | |
 | hobby, skill, likes, likesFood, dislikes, dislikesFood, motto | string | 任意 | |
-| education, licenses, languages, otherPersonal, otherAffiliation, note | string | 任意 | |
+| otherPersonal, otherAffiliation, note | string | 任意 | 学歴メモ・所持免許・使用言語は非公式まとめのため持たない |
 | callPattern, honorificPattern | string | 任意 | 呼称・敬称の基本パターン |
 | attribute, handedness | string | 任意 | 属性、利き手 |
 | age, height, weight, shoeSize, birthMonth, birthDay | number \| null | 任意 | |
@@ -158,23 +160,26 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 | units | string[] | 任意 | ユニット `name` |
 | firstPerson, producerCallName | string | 任意 | 呼称表から再計算した文字列 |
 | image, icon, thumbnail | string | 任意 | 画像パス。表示順は thumbnail → icon → image |
+| officialUrl | string | 任意 | 公式紹介ページ。呼称表キャラ一覧の同名項目を名前で写す |
 | notionUrl | string | 任意 | |
 
 `characters.meta.json` の `unitAssociates` は、タグだけでユニットに紐づくマスコット等の補助。
 
 ### 3.5 ユニット `UnitEntry`
 
-`id` 必須、`name` 必須、`no` number|null、`reading`、`catchCopy`、`color`（`#rrggbb` 相当）、`members` string[]（キャラ `name`、キャラ No 順）、`image`、`notionUrl`。
+`id` 必須、`name` 必須、`no` number|null、`reading`、`catchCopy`、`color`（Notion 由来の色名。ドットの色はカラー対応表の種別「ユニット」を名前で引き、無いときだけこの値）、`members` string[]（キャラ `name`、キャラ No 順）、`image`、`notionUrl`。
 
 ### 3.6 ストーリー `StoryEntry`
 
-`id` `name` 必須。`date` 初出。`media` string。`categories` `characters` `pickupCharacters` `units` `paidTypes` `tags` `altNames` は string[]。`synopsis` `note` `episodeLabel` string。`episodeNo` `episodeCount` `stillCount` number|null。`hasVoice` `voiceMissing` `isEpisode` `isMulti` `timelineHidden` `timelineOnly` `archiveMissing` boolean。`order` number（同日順。欠測時は配列位置で補完）、`orderValue` `seriesOrder` number|null。`relatedIds` `seriesIds` は 12 桁 id。`sourceId` アーカイブ識別子、`videoId`、`videoStart` number|null、`officialUrl` `otherUrl` `xPostUrl` `magazineId`。
+`id` `name` 必須。`date` 初出。`media` string。`categories` `characters` `pickupCharacters` `units` `paidTypes` `tags` `altNames` は string[]。`synopsis` `note` `episodeLabel` string。`episodeNo` `episodeCount` `stillCount` number|null。`hasVoice` `voiceMissing` `isEpisode` `isMulti` `timelineHidden` `timelineOnly` `archiveMissing` boolean。`order` number（同日順。欠測時は配列位置で補完）、`orderValue` `seriesOrder` number|null。`relatedIds` `seriesIds` `songIds` `albumIds` は 12 桁 id。`songIds` と `albumIds` は手元の関連で、無い行は未設定。`sourceId` アーカイブ識別子、`videoId`、`videoStart` number|null、`officialUrl` `otherUrl` `xPostUrl` `magazineId`。
 
-`xPostUrl` は Notion 列が無く、再取り込み時に同一 id の値を引き継ぐ。
+`xPostUrl` は Notion 列「関連ポスト（X）」（スプレッドシートも同名、または `xPostUrl`）。指定がある行だけ正規化して持つ。空の行は再取り込み時に同一 id の既存値を引き継ぐ。
+
+手元の追加と更新は `npm run dev` の `/edit/`（既存は「既存を編集」。作業用の詳細からは `/edit/?kind=story&id=` と `/edit/?kind=series&id=`）、または `npm run add:entry`（既存は `--id`）。12 桁 hex の id を付け、ストーリーとシリーズは両方向に結ぶ。更新は同じ id を上書きし、フォームに無い項目（ピックアップ、タグ、関連 id、refs など）は残す。`units` はキャラクターの所属から埋める。保存した行は `src/data/manual-additions.json` に残り、`import:sheets:stories` は同じ id を手元の内容で戻す。削除した id は削除印として残り、取り込みで戻さない。手元で保存した行のリンク一覧が正で、シート側の逆リンクだけでは戻さない。`published: false` の行は一覧・詳細・`/data/*.json` に出さない。キーが無い行は公開。
 
 ### 3.7 シリーズ `SeriesEntry`
 
-`id` `name`。`date`。`media` `categories` `characters` `units` `altNames` は string[]。`storyIds` `relatedIds` は 12 桁 id。`wikiUrl` `archiveUrl` `otherUrl` `text` `note` `portalId`。`isSerial` boolean。`order` / `orderValue`。`refs.cards` `refs.costumes` `refs.manga` は各 DB の 12 桁 id。
+`id` `name`。`date`。`media` `categories` `characters` `units` `altNames` は string[]。`storyIds` `relatedIds` `songIds` `albumIds` は 12 桁 id。`songIds` と `albumIds` は手元の関連で、無い行は未設定。`wikiUrl` `archiveUrl` `otherUrl` `text` `note` `portalId`。`isSerial` boolean。`order` / `orderValue`。`refs.cards` `refs.costumes` `refs.manga` は各 DB の 12 桁 id。
 
 ### 3.8 衣装＆立ち絵 `CostumeEntry` / 衣装種類 `CostumeTypeEntry`
 
@@ -182,7 +187,7 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 
 衣装種類: `id` `name` `summary` `description` `note`、`media` `tags` `seriesNames` `characters` string[]、`seriesIds` `relatedTypeIds`、`gameLimited` boolean、`wikiUrl` `order` `sortOrder` `date` `publicImages`。
 
-### 3.9 雑録 `DocumentEntry`
+### 3.9 雑多資料まとめ（略称: 資料） `DocumentEntry`
 
 `id` `name`、`category`（元「シリーズ」テキスト。称号 / LINK 等）、`seriesIds`、`tags` `media` `characters` `units` `relatedCharacters` string[]、`costumeName` `text` `note` `url` `imageCredit`、`order` `date`、`publicImages`。
 
@@ -198,9 +203,11 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 
 ### 3.12 ライト `LightEntry` / `LightItemEntry`
 
-大種別: `id` `name` `shortName` `colorType` `type` `event` `date` `image`（公開 R2 相対パス）`imageName`。`kinds` string[]（コンサートライト / リングライト / バングルライト / マルチカラーライト）。`batteries` は `{type, count}[]`。`needsDriver` `hiddenInTable` boolean。`type` はユニット / 個人 / その他。
+大種別: `id` `name` `shortName` `colorType` `type` `event` `date` `image`（公開 R2 相対パス）`imageName`。`kinds` string[]（コンサートライト / リングライト / バングルライト / マルチカラーライト）。`batteries` は `{type, count}[]`。`needsDriver` `hiddenInTable` boolean。`type` はユニット / 個人 / 属性 / ブランド / その他。
 
-個別: `id` 必須、`seriesId` は親 `LightEntry.id`、`name`、`label`、`variantType` は `ユニット|アイドル|属性|その他`、`units` `characters` string[]、`attribute` `color` `shopUrl` `note`、`order`（未指定は 9999）、`batteries?`、`needsDriver?`（未指定は親を継承）。
+個別: `id` 必須、`seriesId` は親 `LightEntry.id`、`name`、`label`、`variantType` は `ユニット|アイドル|属性|その他`、`units` `characters` string[]、`attribute` `color` `shopUrl` `note`、`order`（未指定は 9999）、`batteries?`、`needsDriver?`（未指定は親を継承）。`color` は発光色が1色のときの `#rrggbb`。複数色のマルチカラーは `colors`（`#rrggbb[]`）で、`color` は空。色はカラー対応表の `name` とバリエーション名の一致で取り込む。
+
+取り込み: `npm run import:lights:csv`（大種別 CSV・バリエーション CSV・カラー対応表 CSV）。既存の大種別は正規化した名前が一致する行の `id` と `image` を引き継ぐ。同じイラストファイル名の行にも既存の `image` を引き継ぐ。
 
 ### 3.13 楽曲 `SongEntry` / `AlbumEntry` / `MusicCreatorEntry`
 
@@ -210,20 +217,41 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 
 クリエイター: `id` `name` `reading`、`counts.{composer,lyricist,arranger,songs}` number、`aliases?` string[]。
 
+衣装＆立ち絵、衣装種類、雑多資料まとめ（略称: 資料）、フォト＆カード、コンサートライト、楽曲、アルバム、クリエイターも `/edit/` と `npm run add:entry` で追加・更新できる。個別ライトはコンサートライトの編集で、ユニット・アイドル・属性と、カラー対応表のブランド・天地四心伝・その他（Red など）のボタンを押して選ぶ。色はカラー対応表から付く。種別がマルチカラーライトのときは、選んだボタンを1行にまとめる。2〜3件は「A、B」、4件以上は「A ほかN」で、色は `colors` に並べる。開き直すと、その行の内容がボタンの選択に戻る。まとめきれない行は「まとめた行」に残る。カラー対応表そのものは `/edit/?kind=color` で追加・更新できる。各種で公開 / 非公開を選べる。非公開は `published: false` で、一覧・詳細・`/data/*.json` から外す。既存の id を指定するとその行を上書きする。既存の行は削除できる。削除した id は `manual-additions.json` に削除印として残り、各 `import:*` はその行を戻さない。保存した行も同じファイルに残り、取り込みは同じ id を手元の内容で戻す。公開画像の `private/`、カードの画像パス、歌詞、ジャケットは JSON に保存しない。関連画像は `/edit/` でファイル選択かドロップで置ける。個人用は `image-out/private` と `src/data/private/<db>.images.json`、公開用は `image-out/public` と行の `publicImages` またはライトの `image`。編集画面では手元のファイルを、個人用と公開用に分けてプレビューする。個別ライトの新しい id は `<親12桁>-<連番2桁>`。
+
 ### 3.14 呼称表 `CallTableDataset`
 
-本番は GAS。同梱は `call-table.sample.json`。受け付ける形は `{ brands, units, characters, entries|items, updatedAt? }` または旧 `{ items, characters?, masters? }`。クライアントは `normalizeCallTableDataset` で前者に揃える。
+正本は `src/data/call-table.json`。`/call-table/` はこのファイルを表示し、GAS もスプレッドシートも読まない。形は `{ brands, units, characters, items|entries, updatedAt? }`。クライアントは `normalizeCallTableDataset` で揃える。追加・更新は `/edit/?kind=call`（キャラは `callCharacter`、ユニットは `callUnit`、ブランドは `callBrand`）で、このファイルだけを書き換える。id は `R00001` / `C0001` / `U01` / `B01` の続き番号。呼ぶ人・呼ばれる人の名前はキャラクター id から埋める。
 
-- ブランド: `id` `name` `color` `no`、`shortName?`
-- ユニット: `id` `name` `color` `no`、`brandIds` string[]（シート上は単一 `ブランドID` を配列化）
+- ブランド: `id` `name` `color` `no`、`shortName?`。`color` はカラー対応表（種別「ブランド」）に同じ名前、または別名（シンデレラガールズ→シンデレラ、ミリオンライブ→ミリオン、アイドルマスター SideM→SideM）があるときその `#rrggbb` で上書きする
+- ユニット: `id` `name` `color` `no`、`brandIds` string[]（シート上は単一 `ブランドID` を配列化）。`color` はカラー対応表に同じ `name` があるときその色で上書きする
 - キャラ: `id` `name` `no` `age`、`ageLabel?` `type?` `reading?` `thumb?` `callPattern?` `honorificPattern?`、`brandIds` `unitIds`
 - 呼称 `CallEntry`: `callName` 必須（空行は API から除外）。`caller` と `callerId`、`target` と `targetId`。グループは `targetGroup` と `targetIds` / `targetMembers`（キャラ id と名前）。`firstPerson?` `priority?`（同一ペア内の順。非表示）`note?` `callPattern?` `honorificPattern?` `firstPersonPattern?` `isSelf?` `callerIsGroup?` `relatedNos?` `subNos?`
 
-シート列の詳細は `docs/databases.md` の「呼称表」節。`公開=FALSE` の行は API から落とす。
+以前のシート列は `docs/databases.md` の「呼称表」節。非公開は `published: false`（または `public` / `公開` が非公開）で、一覧から外す。呼び方が空、または呼ぶ人と呼ばれる先がどちらも無い行は一覧に出さない。`call-table.sample.json` はサンプルのまま残す。
 
 ### 3.15 カテゴリ色
 
-`colors[]`: `category` 必須（ストーリーのカテゴリ名と完全一致）、`color` は `#rrggbb` または空（無色）。
+`colors[]`: `category` 必須（ストーリーのカテゴリ名と完全一致）、`color` は `#rrggbb` または空（無色）。ストーリー用であり、ユニット色・ブランド色とは別。
+
+### 3.16 カラー対応表 `ColorEntry`（`colors.json`）
+
+ユニット色・ブランド色・キャラクターの個人色・属性色・天地四心伝・名前付きの色を、この1表で持つ。表示は `name` で引く。キャラクター DB には色フィールドを持たない。種別「個人」の行が、同名キャラクターの個人カラー。
+
+| フィールド | 型 | 要否 | 内容 |
+| --- | --- | --- | --- |
+| id | string | 必須 | 12 桁 hex |
+| name | string | 必須 | 対応名。ユニット名・キャラクター名・ブランド名・属性名などと完全一致 |
+| kind | string | 必須 | ユニット / 個人 / 属性 / ブランド / 天地四心伝 / その他 |
+| hex | string | 必須 | `#rrggbb` |
+| order | number | 任意 | 種別内の並び |
+
+| From | フィールド | To | キー |
+| --- | --- | --- | --- |
+| 個別ライト | バリエーション名 / units / characters / attribute | カラー対応表 | name |
+| ユニット表示 | ユニット名 | カラー対応表 kind=ユニット | name |
+| キャラクター表示 | キャラクター名 | カラー対応表 kind=個人 | name |
+| 呼称表 | ブランド名 / ユニット名 | カラー対応表 | name（ブランドは上記の別名も） |
 
 ## 4. リレーション
 
@@ -235,18 +263,22 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 | ユニット | members | キャラ | name |
 | ストーリー | characters, pickupCharacters, units | キャラ / ユニット | name |
 | ストーリー | seriesIds, relatedIds | シリーズ / ストーリー | id。シリーズとは両方向の和 |
+| ストーリー | songIds, albumIds | 楽曲 / アルバム | id。詳細と楽曲・アルバム側からも辿る |
 | シリーズ | storyIds, relatedIds, characters, units | ストーリー / シリーズ / キャラ / ユニット | id または name |
+| シリーズ | songIds, albumIds | 楽曲 / アルバム | id。詳細と楽曲・アルバム側からも辿る |
 | シリーズ | refs.cards / costumes / manga | カード / 衣装 / 漫画 | id |
 | 衣装 | typeId, character, seriesIds, cardIds | 衣装種類 / キャラ / シリーズ / カード | id または name |
 | カード | costumeTypeIds, costumeIds, seriesIds | 衣装種類 / 衣装 / シリーズ | id |
 | 漫画 | authorIds, seriesIds, characters | 作者 / シリーズ / キャラ | id または name |
 | 漫画×X | links のキー | 漫画 | id。漫画自身の xPostUrl / archiveUrl があると対応表は使わない |
 | 個別ライト | seriesId, characters, units | ライト / キャラ / ユニット | id または name |
+| 個別ライトの色 | label の各名前、units、characters、attribute | カラー対応表 | name |
+| ユニット・呼称表の色 | name | カラー対応表 | name |
 | 楽曲 | albumIds, *Ids, characters, units | アルバム / クリエイター / キャラ / ユニット | id または name |
 | 語録 | characters, related, relatedStories | キャラ / 語録 / ストーリー | name または id |
 | 本文カード | ArchiveLinkCard.kind+id | 語録 / ストーリー / シリーズ | id |
 
-`npm run check:data` が見る主な欠落: ストーリー⇔シリーズの片方向、未知のキャラ名、衣装の未知 typeId、個別ライトの未知の親 id。カード・漫画・楽曲の名前参照は検査対象外の箇所がある。
+`npm run check:data` が見る主な欠落: ストーリー⇔シリーズの片方向、未知のキャラ名、ストーリー・シリーズの未知の楽曲・アルバム id、衣装の未知 typeId、個別ライトの未知の親 id。カード・漫画・楽曲の名前参照は検査対象外の箇所がある。
 
 ## 5. 画像パス
 
@@ -267,7 +299,7 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 | 語録のリポジトリ内画像 | `public/images/quotes/`。cover は `/images/quotes/...` または絶対 URL |
 | ブログのリポジトリ内サンプル | `public/images/blog/` |
 | ブログの本番画像 | R2 キー `blog/<yyyy>/<mm>/<sha256先頭8桁>-<slug>.webp`。本文には `npm run img` が出す絶対 URL |
-| 衣装・衣装種類・雑録の公開画像 | `publicImages` の R2 相対パス。`private/` 始まりは読み込み時に破棄 |
+| 衣装・衣装種類・資料の公開画像 | `publicImages` の R2 相対パス。`private/` 始まりは読み込み時に破棄 |
 | カード・漫画・アルバムジャケット・歌詞 | 公開 JSON にパスを持たない。個人用 R2。`PUBLIC_R2_PRIVATE_BASE_URL` は公開ビルドでは未設定 |
 | ライトイラスト | `LightEntry.image` の公開 R2 相対パス |
 | 呼称表サムネ | `thumb` は `THUMB_BASE_URL` + `sidem/1.webp` のような相対パス。`..` と絶対 URL は無視。実ファイルは `thumb-host/` に置かず別配信 |
@@ -283,10 +315,10 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 | 語録・Tina 用 note | Tina（`tina/config.ts`。ローカルは `npm run tina:dev`、本番は TinaCloud）。画像は R2（`functions/api/s3`） | 語録の本番 50 件も MDX へ移し、JSON+HTML をやめる |
 | 既存 `.md` ブログ | Pages CMS（`.pages.yml`）と Tina `legacyPost` が同じディレクトリを指す | 新規は `src/content/blog/tina/` の MDX |
 | カテゴリ色 | Pages CMS のみ | — |
-| ストーリー・シリーズ・衣装・衣装種類 | Notion 取り込みスクリプトに加え、公開 CSV（`import:sheets:*` と `.github/workflows/sync-data.yml`） | リポジトリ JSON を直接更新 |
-| キャラ、ユニット、雑録、カード、漫画、ライト大種別、楽曲一式 | `npm run import:*`（Notion 公開ビュー、楽曲は CSV） | 同上。シート同期ワークフローの対象外 |
+| ストーリー・シリーズ、衣装・衣装種類、資料、フォト＆カード、ライト、楽曲一式 | ローカルの `/edit/` と `npm run add:entry`。取り込み（`import:sheets:*` / `import:*`）後も `manual-additions.json` の同じ id を残す | リポジトリ JSON を直接更新 |
+| キャラ、ユニット、漫画 | `npm run import:*`（Notion 公開ビュー） | 同上。シート同期ワークフローの対象外 |
 | 個別ライト | スプレッドシート / GAS 想定。同梱 JSON あり（空配列を許容） | 要整理 |
-| 呼称表 | 4 シート + 読み取り専用 `scripts/gas/call-table.gs`。書き込みは `gas/call-table-admin/`（自分のみ） | リポジトリ同梱はサンプルのまま |
+| 呼称表 | ローカルの `/edit/` が `src/data/call-table.json` を直接更新 | リポジトリ JSON を直接更新 |
 | 新着 | Tina の updates コレクション | 継続 |
 
 環境変数 `PUBLIC_GAS_*_API_URL` があるとビルド／一覧は API を優先し、失敗時だけ同梱 JSON に戻る（`src/lib/data-source.ts`）。API レスポンスは配列、または `{items}` / `{data}`。

@@ -61,18 +61,4 @@ export const matchYesNo = (has: boolean, v: string): boolean => (v === 'yes' ? h
 export const hasArchive = (s: { sourceId: string; archiveMissing: boolean }): boolean => !!s.sourceId && !s.archiveMissing;
 export const hasStill = (s: { stillCount: number | null }): boolean => (s.stillCount ?? 0) > 0;
 
-/** データカードの開き方 */
-export type OpenMode = 'popup' | 'window' | 'same';
-export const OPEN_MODES: { value: OpenMode; label: string }[] = [
-  { value: 'popup', label: 'ポップアップ' },
-  { value: 'window', label: '別ウィンドウ' },
-  { value: 'same', label: '同じ画面' },
-];
-
-export const isOpenMode = (v: unknown): v is OpenMode => OPEN_MODES.some((m) => m.value === v);
-
-/** PC (広い画面かつマウス等) はポップアップ、スマートフォンは同じ画面を標準にする。保存済みの選択があればそれを優先 */
-export function resolveOpenMode(saved: string | null | undefined, isDesktop: boolean): OpenMode {
-  if (isOpenMode(saved)) return saved;
-  return isDesktop ? 'popup' : 'same';
-}
+export { type OpenMode, OPEN_MODES, isOpenMode, resolveOpenMode } from './detail-open.ts';

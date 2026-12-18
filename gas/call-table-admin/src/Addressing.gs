@@ -294,7 +294,7 @@ function updateAddressingRecord(payload) {
     ensureHeaders_(CT_ADMIN_SHEETS.ADDRESSING, needed);
     updateRowFields_(CT_ADMIN_SHEETS.ADDRESSING, CT_ADMIN_ADDR_COLS.ID, planned.id, planned.fields);
     clearChunkedCache_(CT_ADMIN_CACHE_KEYS.ADDRESSING);
-    return planned.view;
+    return attachRefreshWarning_(planned.view);
   } finally {
     lock.releaseLock();
   }

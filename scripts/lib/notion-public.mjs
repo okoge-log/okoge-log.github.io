@@ -133,7 +133,7 @@ export function createNotionClient(origin) {
 
   async function post(endpoint, body) {
     let lastErr;
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 8; attempt++) {
       try {
         const res = await fetch(`${origin}/api/v3/${endpoint}`, {
           method: 'POST',
@@ -142,7 +142,9 @@ export function createNotionClient(origin) {
         });
         if (res.ok) return await res.json();
         lastErr = new Error(`${endpoint} failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
-        if (res.status < 500 && res.status !== 429) break;
+        if (res.status !== 429 && res.status < 500) break;
+        await sleep(Math.min(20000, 1500 * 2 ** attempt));
+        continue;
       } catch (e) {
         lastErr = e;
       }
@@ -295,12 +297,18 @@ export function createImageSaver({ origin, enabled = true, force = false, qualit
     if (!force && !forceOne) {
       const existing = [];
       for (const v of variants) {
-        const file = path.join(v.dir, `${v.stem}.webp`);
+        const webp = path.join(v.dir, `${v.stem}.webp`);
+        const png = path.join(v.dir, `${v.stem}.png`);
         try {
-          await fs.access(file);
-          existing.push({ src: `${v.webDir}/${v.stem}.webp`, ...((await probeSize(file)) || {}) });
+          await fs.access(webp);
+          existing.push({ src: `${v.webDir}/${v.stem}.webp`, ...((await probeSize(webp)) || {}) });
         } catch {
-          break;
+          try {
+            await fs.access(png);
+            existing.push({ src: `${v.webDir}/${v.stem}.png`, ...((await probeSize(png)) || {}) });
+          } catch {
+            break;
+          }
         }
       }
       if (existing.length === variants.length) {
@@ -333,23 +341,18 @@ export function createImageSaver({ origin, enabled = true, force = false, qualit
       for (const v of variants) {
         await fs.mkdir(v.dir, { recursive: true });
         if (await hasFfmpeg()) {
-          const file = path.join(v.dir, `${v.stem}.webp`);
-          await execFileAsync('ffmpeg', [
-            '-y',
-            '-i',
-            tmpIn,
-            '-vf',
-            `scale='min(${v.maxDim},iw)':'min(${v.maxDim},ih)':force_original_aspect_ratio=decrease:flags=lanczos`,
-            '-c:v',
-            'libwebp',
-            '-quality',
-            String(quality),
-            '-compression_level',
-            '6',
-            file,
-          ]);
-          stats.savedBytes += (await fs.stat(file)).size;
-          out.push({ src: `${v.webDir}/${v.stem}.webp`, ...((await probeSize(file)) || {}) });
+          const scale = `scale='min(${v.maxDim},iw)':'min(${v.maxDim},ih)':force_original_aspect_ratio=decrease:flags=lanczos`;
+          const webp = path.join(v.dir, `${v.stem}.webp`);
+          try {
+            await execFileAsync('ffmpeg', ['-y', '-i', tmpIn, '-vf', scale, '-c:v', 'libwebp', '-quality', String(quality), '-compression_level', '6', webp]);
+            stats.savedBytes += (await fs.stat(webp)).size;
+            out.push({ src: `${v.webDir}/${v.stem}.webp`, ...((await probeSize(webp)) || {}) });
+          } catch (error) {
+            const png = path.join(v.dir, `${v.stem}.png`);
+            await execFileAsync('ffmpeg', ['-y', '-i', tmpIn, '-vf', scale, '-frames:v', '1', png]);
+            stats.savedBytes += (await fs.stat(png)).size;
+            out.push({ src: `${v.webDir}/${v.stem}.png`, ...((await probeSize(png)) || {}) });
+          }
         } else {
           const file = path.join(v.dir, `${v.stem}.png`);
           await fs.writeFile(file, buf);

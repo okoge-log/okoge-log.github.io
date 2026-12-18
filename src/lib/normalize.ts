@@ -7,6 +7,7 @@ import type {
   CallTableUnit,
   DatabaseItem,
 } from './types';
+import { paletteHex } from './palette.ts';
 
 export const str = (v: unknown): string => (v === undefined || v === null ? '' : String(v).trim());
 
@@ -56,6 +57,14 @@ const pickField = (r: Record<string, unknown>, keys: string[]): unknown => {
   }
   return undefined;
 };
+
+/** 未指定は公開。published: false、または呼称表の公開列が非公開の行は一覧・詳細に出さない */
+export function isPublished(row: unknown): boolean {
+  if (!row || typeof row !== 'object') return false;
+  const r = row as Record<string, unknown>;
+  if (r.published === false) return false;
+  return !isExplicitlyHidden(pickField(r, ['public', '公開', '公開可否']));
+}
 
 const isExplicitlyHidden = (v: unknown): boolean => {
   if (v === false) return true;
@@ -112,7 +121,7 @@ const sanitizePublicThumbUrl = (v: unknown): string => {
     }
     return u.toString();
   } catch {
-    return '';
+    return /^[a-z0-9][a-z0-9-]*\/[1-9]\d*\.webp$/.test(s) ? s : '';
   }
 };
 
@@ -120,12 +129,12 @@ function normalizeBrands(raw: unknown): CallTableBrand[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .map((r) => r as Record<string, unknown>)
-    .filter((r) => r && typeof r === 'object' && str(r.id) && str(r.name))
+    .filter((r) => r && typeof r === 'object' && str(r.id) && str(r.name) && isPublished(r))
     .map((r) => ({
       id: str(r.id),
       name: str(r.name),
       ...(str(r.shortName) ? { shortName: str(r.shortName) } : {}),
-      color: str(r.color),
+      color: paletteHex(str(r.name)) || str(r.color),
       no: toFiniteNum(r.no),
     }))
     .sort((a, b) => (a.no ?? Number.POSITIVE_INFINITY) - (b.no ?? Number.POSITIVE_INFINITY) || a.name.localeCompare(b.name, 'ja'));
@@ -136,11 +145,11 @@ function normalizeUnits(raw: unknown, brands: CallTableBrand[]): CallTableUnit[]
   const brandOrder = new Map(brands.map((b, i) => [b.id, b.no ?? 1000 + i]));
   return raw
     .map((r) => r as Record<string, unknown>)
-    .filter((r) => r && typeof r === 'object' && str(r.id) && str(r.name))
+    .filter((r) => r && typeof r === 'object' && str(r.id) && str(r.name) && isPublished(r))
     .map((r) => ({
       id: str(r.id),
       name: str(r.name),
-      color: str(r.color),
+      color: paletteHex(str(r.name)) || str(r.color),
       no: toFiniteNum(r.no),
       brandIds: toStringArray(r.brandIds ?? r.brandId),
     }))
@@ -159,7 +168,7 @@ function normalizeCharacters(raw: unknown): CallTableCharacter[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .map((r) => r as Record<string, unknown>)
-    .filter((r) => r && typeof r === 'object' && str(r.id) && str(r.name))
+    .filter((r) => r && typeof r === 'object' && str(r.id) && str(r.name) && isPublished(r))
     .map((r) => {
       const thumb = sanitizePublicThumbUrl(r.thumb);
       const ageLabel = str(r.ageLabel);
@@ -206,7 +215,7 @@ export function formatCallAgeDiff(
 export function normalizeCallTable(raw: unknown, charById?: Map<string, CallTableCharacter>): CallEntry[] {
   const mapped = toArray(raw)
     .map((r, index) => ({ r: r as Record<string, unknown>, index }))
-    .filter(({ r }) => r && typeof r === 'object' && !isExplicitlyHidden(pickField(r, ['public', '公開', '公開可否'])))
+    .filter(({ r }) => r && typeof r === 'object' && isPublished(r))
     .map(({ r, index }) => {
       const id = str(pickField(r, ['id', 'ID']));
       const callerId = str(pickField(r, ['callerId', 'メインキャラID']));

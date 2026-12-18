@@ -72,7 +72,7 @@ const noReading = planEntry_(
   baseCtx({ characterHeaders: [C.ID, C.NAME] })
 );
 assert.equal(noReading.rows[0][C.READING], 'よみ');
-assert.equal(noReading.ensureHeaders.join(','), [C.READING, C.RELATED, C.NOTE].join(','));
+assert.equal(noReading.ensureHeaders.join(','), [C.READING, C.RELATED, C.NOTE, C.ROMAJI, C.ATTRIBUTE, C.BLOOD_TYPE, C.HANDEDNESS, C.BIRTH_MONTH, C.BIRTH_DAY, C.HEIGHT, C.WEIGHT, C.BUST, C.HIP, C.WAIST, C.BIRTHPLACE, C.HOBBY].join(','));
 assert.equal(noReading.rows[0][C.NOTE], '');
 
 const linked = planEntry_(
@@ -82,6 +82,56 @@ const linked = planEntry_(
 const noted = planEntry_({ kind: 'character', name: '備考付き', note: 'プロフィールメモ' }, baseCtx());
 assert.equal(noted.rows[0][C.NOTE], 'プロフィールメモ');
 assert.match(noted.view.lines.join('\n'), /備考 プロフィールメモ/);
+
+const updated = planEntry_(
+  {
+    kind: 'characterUpdate',
+    id: 'C0001',
+    name: '天ヶ瀬 冬馬',
+    reading: 'あまがせ とうま',
+    age: '17',
+    brandIds: ['B01'],
+    unitIds: ['U01'],
+    relatedIds: ['C0009'],
+    note: '呼称表の備考',
+    romaji: 'Touma Amagase',
+    attribute: 'フィジカル',
+    bloodType: 'B',
+    handedness: '右',
+    birthMonth: '3',
+    birthDay: '3',
+    height: '175',
+    weight: '63',
+    bust: '88',
+    hip: '89',
+    waist: '70',
+    birthplace: '神奈川',
+    hobby: 'サッカー',
+  },
+  baseCtx({ characters: [
+    { id: 'C0001', name: '天ヶ瀬 冬馬', brandIds: ['B01'], unitIds: ['U01'], relatedIds: ['C0009', 'C0008'] },
+    { id: 'C0009', name: '御手洗 翔太', brandIds: ['B01'], unitIds: ['U01'], relatedIds: ['C0001'] },
+    { id: 'C0008', name: '伊集院 北斗', brandIds: ['B01'], unitIds: [], relatedIds: ['C0001'] },
+  ] })
+);
+assert.equal(updated.rows.length, 0);
+assert.equal(updated.notePatch.id, 'C0001');
+assert.equal(updated.notePatch.fields[C.NAME], '天ヶ瀬 冬馬');
+assert.equal(updated.notePatch.fields[C.NOTE], '呼称表の備考');
+assert.equal(updated.notePatch.fields[C.ROMAJI], 'Touma Amagase');
+assert.equal(updated.notePatch.fields[C.BLOOD_TYPE], 'B');
+assert.equal(updated.notePatch.fields[C.BIRTH_MONTH], 3);
+assert.equal(updated.notePatch.fields[C.BIRTH_DAY], 3);
+assert.equal(updated.notePatch.fields[C.HEIGHT], 175);
+assert.equal(updated.notePatch.fields[C.BUST], 88);
+assert.equal(updated.notePatch.fields[C.HIP], 89);
+assert.equal(updated.notePatch.fields[C.WAIST], 70);
+assert.equal(updated.notePatch.fields[C.HOBBY], 'サッカー');
+assert.throws(() => planEntry_({ kind: 'characterUpdate', id: 'C0001', name: '天ヶ瀬 冬馬', birthMonth: '13' }, baseCtx()), /誕生日（月）/);
+assert.equal(updated.notePatch.fields[C.RELATED], 'C0009');
+assert.equal(updated.characterPatches.map((patch) => patch.id + ':' + patch.relatedIds).join('|'), 'C0008:');
+assert.throws(() => planEntry_({ kind: 'characterUpdate', id: 'C0001', name: '御手洗 翔太' }, baseCtx()), /同じ名前/);
+assert.throws(() => planEntry_({ kind: 'characterUpdate', id: 'C9999', name: '誰か' }, baseCtx()), /見つかりません/);
 
 const charNote = planEntry_({ kind: 'characterNote', id: 'C0001', note: '更新メモ' }, baseCtx());
 assert.equal(charNote.rows.length, 0);
@@ -241,8 +291,21 @@ assert.equal(batch.rows[0][A.TARGET_CHAR_ID], 'C0009');
 assert.equal(batch.rows[0][A.PRIORITY], 0);
 assert.equal(batch.rows[1][A.MAIN_CHAR_ID], 'C0001');
 assert.equal(batch.rows[1][A.CALL_NAME], '翔太');
-assert.equal(batch.rows[1][A.PRIORITY], 1);
-assert.equal(batch.rows[2][A.PRIORITY], 2);
+assert.equal(batch.rows[1][A.PRIORITY], 0);
+assert.equal(batch.rows[2][A.PRIORITY], 0);
+
+const samePair = planEntry_(
+  {
+    kind: 'call',
+    entries: [
+      { mode: 'person', mainId: 'C0001', targetId: 'C0009', callName: '翔太' },
+      { mode: 'person', mainId: 'C0001', targetId: 'C0009', callName: '翔太くん' },
+      { mode: 'person', mainId: 'C0009', targetId: 'C0001', callName: '冬馬' },
+    ],
+  },
+  baseCtx()
+);
+assert.equal(samePair.rows.map((row) => row[A.CALL_NAME] + ':' + row[A.PRIORITY]).join(','), '翔太:0,翔太くん:1,冬馬:0');
 
 const multiPattern = planEntry_(
   {

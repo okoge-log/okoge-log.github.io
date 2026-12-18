@@ -5,12 +5,16 @@ import { createCostumeComparator } from '../lib/costume-sort';
 import { KIND_ORDER, type PreparedCostume, loadCostumeTypesClient, loadCostumesClient, prepareCostumes } from '../lib/costumes';
 import { coverOf, placeholderNote, privateImagesEnabled } from '../lib/image-visibility';
 import { renderWikiViewLinks } from '../lib/story-view-link';
+import { CHARACTER_CHIP_CLASS, UNIT_CHIP_CLASS, characterSearchLabel, unitSearchLabel } from '../lib/search-chip';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
-import { $, collator, esc, progressiveOptions } from './list-ui';
+import { initListCardSize } from './list-card-size';
+import { $, collator, detailOpenAttr, esc, progressiveOptions } from './list-ui';
 import { createListPage } from './list-page';
+import { applyDir, buildNotionSort } from './list-sort';
 
 export async function initCostumes(): Promise<void> {
+  initListCardSize($('c-grid'), document.querySelector<HTMLElement>('[data-list-card-size]'));
   const version = $('c-config').dataset.version ?? '';
   const [{ costumes: entries, error: cErr }, { types, error: tErr }, { characters }, { units }] = await Promise.all([
     loadCostumesClient(version),
@@ -45,11 +49,6 @@ export async function initCostumes(): Promise<void> {
   const variants = [...new Set(costumes.map((c) => c.variant).filter(Boolean))];
   const years = [...new Set(costumes.map((c) => c.year).filter(Boolean))].sort().reverse();
   const charOrder = new Map(characters.map((c, i) => [c.name, i]));
-  const charIcon = (n: string) => {
-    const src = thumbnailByName(n);
-    return src ? `<img src="${esc(src)}" alt="" width="20" height="20" loading="lazy" class="mr-1 h-5 w-5 rounded-full bg-white object-cover" />` : '';
-  };
-
   const coverOfCostume = (c: PreparedCostume) => coverOf({ db: 'costumes', id: c.id, publicImages: c.publicImages })?.url ?? '';
 
   const cardHtml = (c: PreparedCostume): string => {
@@ -63,7 +62,7 @@ export async function initCostumes(): Promise<void> {
       .join('');
     const detailHref = withBase(`/costumes/${encodeURIComponent(c.id)}/`);
     return `<li class="card group flex h-full flex-col overflow-hidden transition hover:border-accent-300 hover:shadow">
-  <a href="${esc(detailHref)}" class="block flex-1 overflow-hidden no-underline">
+  <a href="${esc(detailHref)}" ${detailOpenAttr(c.name)} class="block flex-1 overflow-hidden no-underline">
     <span class="block aspect-[4/3] bg-stone-100">${thumb}</span>
     <span class="block p-3">
       <span class="flex flex-wrap items-center gap-1">${badges}</span>
@@ -83,6 +82,52 @@ export async function initCostumes(): Promise<void> {
   });
   const byDate = (dir: 1 | -1) => (a: PreparedCostume, b: PreparedCostume) =>
     dir * (a.date || '0000').localeCompare(b.date || '0000') || standard(a, b);
+  const costumeName = (c: PreparedCostume) => c.typeName || c.name;
+  const mediaRank = (c: PreparedCostume) => {
+    const name = c.media[0] ?? '';
+    if (!name) return 9999;
+    const i = sortOptions.media.indexOf(name);
+    return i < 0 ? 5000 : i;
+  };
+  const sort = buildNotionSort<PreparedCostume>({
+    keys: [
+      { id: 'media', label: 'メディア', type: 'select' },
+      { id: 'character', label: 'キャラクター', type: 'select' },
+      { id: 'date', label: '初出', type: 'date' },
+      { id: 'name', label: '衣装名', type: 'text' },
+    ],
+    presets: [
+      {
+        token: 'default',
+        rules: [
+          { key: 'media', dir: 'asc' },
+          { key: 'character', dir: 'asc' },
+          { key: 'date', dir: 'asc' },
+        ],
+        compare: standard,
+      },
+      { token: 'new', rules: [{ key: 'date', dir: 'desc' }], compare: byDate(-1) },
+      { token: 'old', rules: [{ key: 'date', dir: 'asc' }], compare: byDate(1) },
+      { token: 'name', rules: [{ key: 'name', dir: 'asc' }], compare: (a, b) => collator.compare(costumeName(a), costumeName(b)) || standard(a, b) },
+      {
+        token: 'chara',
+        rules: [{ key: 'character', dir: 'asc' }],
+        compare: (a, b) => (charOrder.get(a.character) ?? 999) - (charOrder.get(b.character) ?? 999) || byDate(-1)(a, b),
+      },
+    ],
+    compareRules: (a, b, rules) => {
+      for (const r of rules) {
+        let c = 0;
+        if (r.key === 'media') c = mediaRank(a) - mediaRank(b);
+        else if (r.key === 'character') c = (charOrder.get(a.character) ?? 999) - (charOrder.get(b.character) ?? 999);
+        else if (r.key === 'date') c = (a.date || '0000').localeCompare(b.date || '0000');
+        else if (r.key === 'name') c = collator.compare(costumeName(a), costumeName(b));
+        const directed = applyDir(r.dir, c);
+        if (directed) return directed;
+      }
+      return standard(a, b);
+    },
+  });
 
   // 「画像あり」は、この環境で実際に表示できる画像が1件でもあるときだけ出す (公開ビルドで個人用画像の有無を示さないため)
   const withImagesEl = $<HTMLInputElement>('c-with-images');
@@ -95,14 +140,8 @@ export async function initCostumes(): Promise<void> {
     haystack: (c) => c.haystack,
     renderItem: cardHtml,
     searchEl: $<HTMLInputElement>('c-search'),
-    sortEl: $<HTMLSelectElement>('c-sort'),
-    sorts: [
-      { value: 'default', compare: standard },
-      { value: 'new', compare: byDate(-1) },
-      { value: 'old', compare: byDate(1) },
-      { value: 'name', compare: (a, b) => collator.compare(a.typeName || a.name, b.typeName || b.name) || standard(a, b) },
-      { value: 'chara', compare: (a, b) => (charOrder.get(a.character) ?? 999) - (charOrder.get(b.character) ?? 999) || byDate(-1)(a, b) },
-    ],
+    sorts: sort.sorts,
+    customSort: sort.customSort,
     selects: [
       { param: 'kind', el: $<HTMLSelectElement>('c-kind'), options: kinds.map((k) => ({ value: k, label: k })), test: (c, v) => c.kinds.includes(v) },
       { param: 'variant', el: $<HTMLSelectElement>('c-variant'), options: variants.map((k) => ({ value: k, label: k })), test: (c, v) => c.variant === v },
@@ -113,16 +152,17 @@ export async function initCostumes(): Promise<void> {
       { param: 'storyOnly', el: $<HTMLInputElement>('c-story-only'), test: (c) => c.storyOnly },
     ],
     facets: [
-      { param: 'tag', el: $('c-tags'), values: tags, get: (c) => c.tags },
-      { param: 'media', el: $('c-medias'), values: medias, get: (c) => c.media },
-      { param: 'character', el: $('c-characters'), values: charNames, get: (c) => (c.character ? [c.character] : []), label: (n) => `${charIcon(n)}${esc(n)}` },
-      { param: 'unit', el: $('c-units'), values: unitNames, get: (c) => c.units },
+      { param: 'tag', el: $('c-tags'), values: tags, get: (c) => c.tags, title: 'タグ' },
+      { param: 'media', el: $('c-medias'), values: medias, get: (c) => c.media, title: '媒体' },
+      { param: 'character', el: $('c-characters'), values: charNames, get: (c) => (c.character ? [c.character] : []), chipClass: CHARACTER_CHIP_CLASS, label: characterSearchLabel, title: 'キャラクター' },
+      { param: 'unit', el: $('c-units'), values: unitNames, get: (c) => c.units, chipClass: UNIT_CHIP_CLASS, label: unitSearchLabel, title: 'ユニット' },
     ],
     hidden: [
       { param: 'type', test: (c, id) => c.typeId === id, describe: (id) => `衣装: ${esc(typeById.get(id)?.name ?? id)}` },
       { param: 'series', test: (c, id) => c.seriesIds.includes(id), describe: (id) => `シリーズ: ${esc(seriesNameById.get(id) ?? id)}` },
     ],
     bannerEl: $('c-banner'),
+    summaryEl: $('c-summary'),
     countEl: $('c-count'),
     countLabel: (m, t) => (m === t ? `全 ${t} 件` : `${m} 件ヒット(全 ${t} 件)`),
     gridEl: $('c-grid'),
@@ -131,4 +171,5 @@ export async function initCostumes(): Promise<void> {
     copyEl: $<HTMLButtonElement>('c-copy'),
     resetEl: $('c-reset'),
   });
+  sort.attach('c', page, $('c-reset'));
 }

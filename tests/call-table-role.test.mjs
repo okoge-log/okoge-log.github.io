@@ -9,15 +9,17 @@ import {
   isCharRole,
   isTargetChar,
   matchCharRole,
+  orderAllMode,
 } from '../src/lib/call-table-role.ts';
 
 const single = { caller: 'ユウ', callerId: 'C1', target: 'ミオ', targetId: 'C2' };
 const group = { caller: 'ソラ', callerId: 'C3', target: '', targetGroup: '朝焼けトリオ', targetMembers: ['ユウ', 'ミオ'], targetIds: ['C1', 'C2'] };
 const self = { caller: 'ユウ', callerId: 'C1', target: 'ユウ', targetId: 'C1' };
 
-test('役割の既定は「呼ぶ側」で、呼ぶ側 / 呼ばれる側 の 2 種類の値だけ受け付ける', () => {
-  assert.equal(DEFAULT_CHAR_ROLE, 'caller');
-  assert.deepEqual(CHAR_ROLES, ['caller', 'target']);
+test('役割の既定は「全て」で、全て / 呼ぶ側 / 呼ばれる側 だけ受け付ける', () => {
+  assert.equal(DEFAULT_CHAR_ROLE, 'all');
+  assert.deepEqual(CHAR_ROLES, ['all', 'caller', 'target']);
+  assert.equal(isCharRole('all'), true);
   assert.equal(isCharRole('caller'), true);
   assert.equal(isCharRole('target'), true);
   assert.equal(isCharRole('either'), false);
@@ -61,8 +63,17 @@ test('一人称は、呼ぶ側にも呼ばれる側にも一致する', () => {
 const brandsOf = (name) => ({ ユウ: ['B01'], ミオ: ['B01'], ソラ: ['B01'], ハル: ['B02'] })[name] ?? [];
 const base = { callers: ['ユウ', 'ソラ'], targets: ['ミオ', 'ハル'], brandsOf };
 
+test('全て は呼ぶ側と呼ばれる側のどちらにも一致する', () => {
+  assert.equal(matchCharRole(single, 'all', 'ユウ', 'C1'), true);
+  assert.equal(matchCharRole(single, 'all', 'ミオ', 'C2'), true);
+  assert.equal(matchCharRole(group, 'all', 'ソラ', 'C3'), true);
+  assert.equal(matchCharRole(group, 'all', 'ミオ', 'C2'), true);
+  assert.equal(matchCharRole(single, 'all', 'ソラ', 'C3'), false);
+});
+
 test('クイック検索のキャラの選択肢は、役割に応じて呼ぶ側 / 呼ばれる側に現れるキャラだけになる', () => {
   const o = { ...base, brand: ALL_BRANDS };
+  assert.deepEqual([...charChoices('all', o)].sort(), ['ソラ', 'ハル', 'ミオ', 'ユウ']);
   assert.deepEqual([...charChoices('caller', o)].sort(), ['ソラ', 'ユウ']);
   assert.deepEqual([...charChoices('target', o)].sort(), ['ハル', 'ミオ']);
 });
@@ -71,4 +82,19 @@ test('クイック検索のキャラの選択肢は、選択中のブランド�
   assert.deepEqual([...charChoices('caller', { ...base, brand: 'B02' })], []);
   assert.deepEqual([...charChoices('target', { ...base, brand: 'B01' })], ['ミオ']);
   assert.deepEqual([...charChoices('target', { ...base, brand: 'B02' })], ['ハル']);
+});
+
+test('全て は指定キャラの呼ぶ側を先、呼ばれる側を後に並べる', () => {
+  const rows = [single, group, self];
+  const ordered = orderAllMode(rows, (row) => row, 'ユウ', 'C1', ['ユウ', 'ソラ', 'ミオ'], (a, b) => rows.indexOf(a) - rows.indexOf(b));
+  assert.deepEqual(ordered.map((row) => `${row.caller}->${row.target || row.targetGroup}`), ['ユウ->ミオ', 'ユウ->ユウ', 'ソラ->朝焼けトリオ']);
+});
+
+test('全て でキャラ未指定のときはキャラごとに呼ぶ側、呼ばれる側の順', () => {
+  const rows = [single, group];
+  const ordered = orderAllMode(rows, (row) => row, '', undefined, ['ユウ', 'ミオ', 'ソラ'], (a, b) => rows.indexOf(a) - rows.indexOf(b));
+  assert.deepEqual(
+    ordered.map((row) => `${row.caller}->${row.target || row.targetGroup}`),
+    ['ユウ->ミオ', 'ソラ->朝焼けトリオ', 'ユウ->ミオ', 'ソラ->朝焼けトリオ', 'ソラ->朝焼けトリオ'],
+  );
 });

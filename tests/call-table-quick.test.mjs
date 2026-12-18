@@ -44,6 +44,12 @@ test('呼ぶ側として指定すると、呼ぶ側の欄へそのまま入り�
   assert.deepEqual(d.facets, { callerUnits: ['U1', 'U3'], targetUnits: [] });
 });
 
+test('全て は詳細の両側へは写さない', () => {
+  const d = quickToDetail(quick({ char: 'ユウ', role: 'all', brand: 'B01', units: ['U1'] }));
+  assert.deepEqual(d.selects, { callerBrand: ALL_BRANDS, caller: '', targetBrand: ALL_BRANDS, target: '' });
+  assert.deepEqual(d.facets, { callerUnits: [], targetUnits: [] });
+});
+
 test('呼ばれる側として指定すると、呼ばれる側の欄へそのまま入り、呼ぶ側は絞り込みなしになる', () => {
   const d = quickToDetail(quick({ char: 'ミオ', role: 'target', brand: 'B02', units: ['U2'] }));
   assert.deepEqual(d.selects, { callerBrand: ALL_BRANDS, caller: '', targetBrand: 'B02', target: 'ミオ' });
@@ -102,6 +108,19 @@ test('ユニットは、ブランド・キャラの条件を満たす側のユ�
   assert.equal(matchQuick(single, quick({ units: ['U2'], role: 'target' })), true);
   assert.equal(matchQuick(group, quick({ units: ['U1', 'U9'], role: 'target' })), true);
   assert.equal(matchQuick(single, quick({ char: 'ソラ', units: ['U1'], role: 'caller' }), 'C3'), false);
+});
+
+test('全て は呼ぶ側か呼ばれる側のどちらかに一致すれば残す', () => {
+  assert.equal(matchQuick(single, quick({ char: 'ユウ', role: 'all' }), 'C1'), true);
+  assert.equal(matchQuick(single, quick({ char: 'ミオ', role: 'all' }), 'C2'), true);
+  assert.equal(matchQuick(single, quick({ char: 'ソラ', role: 'all' }), 'C3'), false);
+  assert.equal(matchQuick(group, quick({ char: 'ミオ', role: 'all' }), 'C2'), true);
+  assert.equal(matchQuick(single, quick({ brand: 'B01', role: 'all' })), true);
+  assert.equal(matchQuick(single, quick({ brand: 'B02', role: 'all' })), true);
+  assert.equal(matchQuick(single, quick({ brand: 'B99', role: 'all' })), false);
+  assert.deepEqual(quickUnitIds(single, quick({ role: 'all' })), ['U1', 'U2']);
+  assert.deepEqual(quickUnitIds(single, quick({ role: 'all', char: 'ユウ' }), 'C1'), ['U1']);
+  assert.deepEqual(quickUnitIds(single, quick({ role: 'all', char: 'ミオ' }), 'C2'), ['U2']);
 });
 
 test('ユニットのチップの件数用: 条件を満たさないカードは空、満たすカードは役割の側のユニットを返す', () => {

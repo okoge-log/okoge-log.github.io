@@ -58,7 +58,7 @@ npm run preview        # ビルド結果を確認
 | 変数 | 説明 |
 | --- | --- |
 | `PUBLIC_R2_BASE_URL` | Cloudflare R2 の公開URL(例: `https://pub-xxxx.r2.dev`)。データ内の画像パスが `http` で始まらない相対パス(例: `db/item01.jpg`)のとき、この値と結合して表示します。独自ドメインへ変更しても、この1箇所を変えるだけで全画像が切り替わります。未設定時は `public/` 配下を参照します |
-| `PUBLIC_GAS_CALLTABLE_API_URL` | 呼称表用 GAS 公開 Web API の URL。未設定時は `src/data/call-table.sample.json` |
+| `PUBLIC_GAS_CALLTABLE_API_URL` | 使わない。呼称表の正本は `src/data/call-table.json`。この変数は `npm run import:call-table` の初回取り込みだけが読む |
 | `PUBLIC_GAS_QUOTES_API_URL` | 語録まとめ用 GAS 公開 Web API の URL。未設定時は `src/data/quotes.json`(Notion から取り込んだ静的データ) |
 | `PUBLIC_GAS_CHARACTERS_API_URL` / `PUBLIC_GAS_UNITS_API_URL` | キャラクターDB・ユニットDB用 GAS 公開 Web API の URL。未設定時は `src/data/characters.json` / `units.json`(Notion から取り込んだ静的データ) |
 | `PUBLIC_GAS_STORIES_API_URL` / `PUBLIC_GAS_SERIES_API_URL` | ストーリーDB・シリーズDB用 GAS 公開 Web API の URL。未設定時は `src/data/stories.json` / `series.json`(Notion から取り込んだ静的データ) |
@@ -149,10 +149,14 @@ Notion のストーリーDB(約3,300件)・シリーズDB(約850件)を静的フ
 「ストーリーのみ」の条件(有償/無償・ネタバレ解禁・ボイスなど)を指定すると漫画は除外され、「漫画のみ」の条件(漫画作者・漫画タグなど)を指定するとストーリーは除外されます。ネタバレ解禁は有償が公開後半年(JST・公開経過月数≥6)で解禁、無償は OK (`src/lib/story-spoiler.ts`、テスト: `tests/story-spoiler.test.mjs`)。種別で「ストーリー」「漫画」を選ぶと、もう一方の種別専用の欄は無効になり、指定していた値は解除されます。カードには種別のバッジ(ストーリー/漫画)が付きます。種別まわりの判定と旧 URL の読み替えは `src/lib/story-manga.ts`(テスト: `tests/story-manga.test.mjs`)。 **種別アイコン**: カードと詳細ページのタイトル横に、種別アイコン(`public/icons/`、`currentColor` のSVGをマスクで描画。装飾なので `aria-hidden`、種別名はバッジ・カテゴリ表示で読み上げ)を表示します。漫画 → `manga.svg`、大カテゴリが「雑誌」のストーリー → `manga.svg`、大カテゴリが「リアルイベント」→ `performance.svg`(公演アイコン)、それ以外のストーリー → `story.svg`。判定は `src/lib/entry-icon.ts`(`storyIconKey`)。ストーリーまとめ自体(ナビ・一覧の見出し)は `dictionary.svg`。色はカテゴリの色(漫画は紫)。
 
 ```bash
-npm run import:stories     # 公開ビューから再取得 (ffmpeg 不要)
-npm run check:links        # 外部リンクのドメイン別集計 (-- --check で到達確認)
+npm run import:stories           # 公開ビューから再取得 (ffmpeg 不要)
+npm run images:stories:index     # 個人用DBの本文画像を公開ストーリーへ対応づけ (索引のみ・常に個人用)
+npm run images:stories           # 画像を取得して WebP 化 → 出力先 (要 ffmpeg)
+npm run check:links              # 外部リンクのドメイン別集計 (-- --check で到達確認)
 npm run build
 ```
+
+- ストーリー本文の画像は個人用 Notion にだけあり、公開サイトには出しません。個人用ビルド (`PUBLIC_R2_PRIVATE_BASE_URL`) の一覧と詳細だけに表示します。手順は [`docs/databases.md`](docs/databases.md) の「個人用画像」を参照してください。
 
 - 外部リンク(アソビストア アーカイブ・wikiwiki・YouTube など)は第三者サイトです。`rel="noopener noreferrer"` で別タブに開き、詳細ページに注記を出しています。リンク先の都合で閲覧できなくなる場合があります。
 - `stories.json` / `series.json` はビルド時に `dist/data/` へ出力され、一覧ページを開いたときに実行時 fetch で読み込まれます(ページのJSには埋め込みません)。

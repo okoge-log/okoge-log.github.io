@@ -56,7 +56,7 @@ const execFileAsync = promisify(execFile);
 const expandHome = (p) => (p === '~' ? os.homedir() : p.startsWith('~/') ? path.join(os.homedir(), p.slice(2)) : p);
 
 /** 常に個人用として扱う DB (image-visibility.json より優先) */
-const FORCE_PRIVATE_DBS = new Set(['cards', 'manga']);
+const FORCE_PRIVATE_DBS = new Set(['cards', 'manga', 'stories']);
 const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif']);
 
 const { option, flag } = parseArgs();

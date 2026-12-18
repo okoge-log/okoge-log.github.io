@@ -1,7 +1,7 @@
 import { siteConfig } from '../config/site';
 import { loadClientLazy } from './data-source';
 import { normalizeText } from './kana';
-import { str, toArray, toTags } from './normalize';
+import { isPublished, str, toArray, toTags } from './normalize';
 import type { DocumentEntry } from './types';
 import { withBase } from './url';
 
@@ -24,7 +24,7 @@ const publicPaths = (v: unknown): Record<string, string> => {
 export function normalizeDocuments(raw: unknown): DocumentEntry[] {
   return toArray(raw)
     .map(rec)
-    .filter((r) => r && str(r.id) && str(r.name))
+    .filter((r) => r && str(r.id) && str(r.name) && isPublished(r))
     .map((r, i) => ({
       id: str(r.id),
       name: str(r.name),

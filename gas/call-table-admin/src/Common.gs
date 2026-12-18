@@ -24,6 +24,19 @@ const CT_ADMIN_CHAR_COLS = {
   THUMB_FILE: 'サムネイル（ファイル名）',
   RELATED: '関連アイドル',
   NOTE: '備考',
+  ROMAJI: 'ローマ字表記',
+  ATTRIBUTE: '属性',
+  BLOOD_TYPE: '血液型',
+  HANDEDNESS: '利き手',
+  BIRTH_MONTH: '誕生日（月）',
+  BIRTH_DAY: '誕生日（日）',
+  HEIGHT: '身長',
+  WEIGHT: '体重',
+  BUST: 'スリーサイズ(B)',
+  HIP: 'スリーサイズ(H)',
+  WAIST: 'スリーサイズ(W)',
+  BIRTHPLACE: '出身地',
+  HOBBY: '趣味',
 };
 
 const CT_ADMIN_BRAND_COLS = {
@@ -309,6 +322,33 @@ function clearChunkedCache_(prefix) {
 }
 
 /** 管理画面から全キャッシュを手動クリアして再取得するための公開関数 */
+/** 公開サイトが読む呼称表 API のキャッシュを作り直す。未設定時は既定の公開URL */
+function refreshPublicCallTable_() {
+  try {
+    const fromProp = getScriptProp_('PUBLIC_CALLTABLE_API_URL');
+    const raw = fromProp || 'https://script.google.com/macros/s/AKfycbzu8GMVJ14EHfcZ5F8VRcqydYZB8YM1fm7rIenr7lM3wS6n7JiHoSZk4plNqKI_g7p4/exec';
+    const url = String(raw).replace(/[?#].*$/, '');
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)) {
+      return '公開APIのURLが不正なため、サイト側のキャッシュは更新していません';
+    }
+    const res = UrlFetchApp.fetch(url + '?refresh=1', { muteHttpExceptions: true, followRedirects: true });
+    const code = res.getResponseCode();
+    if (code >= 400) return '公開サイトのキャッシュ更新に失敗しました (HTTP ' + code + ')';
+    return '';
+  } catch (err) {
+    return '公開サイトのキャッシュ更新に失敗しました';
+  }
+}
+
+function attachRefreshWarning_(view) {
+  const warning = refreshPublicCallTable_();
+  if (!view || !warning) return view;
+  const warnings = view.warnings ? view.warnings.slice() : [];
+  warnings.push(warning);
+  view.warnings = warnings;
+  return view;
+}
+
 function clearAdminCaches() {
   clearChunkedCache_(CT_ADMIN_CACHE_KEYS.CHARACTERS);
   clearChunkedCache_(CT_ADMIN_CACHE_KEYS.MASTERS);

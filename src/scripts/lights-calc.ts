@@ -4,21 +4,21 @@ import {
   ATTRIBUTE_ORDER,
   BATTERY_ORDER,
   type BatterySummary,
-  KIND_ORDER,
   type ResolvedLightItem,
-  VARIANT_ORDER,
   aggregateBatteries,
   batteryLabel,
   batteryText,
-  batteryTypes,
   dateLabel,
+  variationIconHtml,
   resolveLightItems,
-  safeHexColor,
   seriesShortTitle,
 } from '../lib/lights';
-import type { LightEntry, LightItemEntry, LightVariantType } from '../lib/types';
+import type { LightEntry, LightItemEntry } from '../lib/types';
 import { withBase } from '../lib/url';
-import { $, chip, collator, esc, toggleSet } from './list-ui';
+import { CHARACTER_CHIP_CLASS, UNIT_CHIP_CLASS, characterSearchLabel, unitSearchLabel } from '../lib/search-chip';
+import type { SortRule } from '../lib/notion-sort';
+import { $, chip, collator, detailOpenAttr, esc, toggleSet } from './list-ui';
+import { createNotionSortPopup } from './notion-sort-popup';
 
 interface IndexedItem extends ResolvedLightItem {
   haystack: string;
@@ -29,6 +29,16 @@ export interface LightsCalcController {
   subscribe: (fn: (summary: BatterySummary) => void) => () => void;
   setActive: (active: boolean) => void;
 }
+
+/** 元 Notion のライト種別（表示順）。集計一覧はこの順で見出しを分ける */
+const CALC_KIND_ORDER = ['コンサートライト', 'リングライト', 'マルチカラーライト', 'バングルライト'] as const;
+/** 元 Notion のタイプを昇順にしたときの並び。同じ初出の中のタイブレーク */
+const CALC_TYPE_ORDER = ['ユニット', '個人', '属性', 'ブランド', 'その他'];
+
+const SORT_KEYS = [{ id: 'date', label: '初出', type: 'date' as const }];
+const DEFAULT_SORT: SortRule[] = [{ key: 'date', dir: 'desc' }];
+const GROUP_KEY = 'okoge-log:lights-calc-group';
+type GroupMode = 'kind' | 'event' | 'battery';
 
 const ordered = (names: Iterable<string>, preferred: readonly string[]): string[] => {
   const set = new Set([...names].filter(Boolean));
@@ -89,13 +99,13 @@ export function initLightsCalc(opts: {
   const allUnits = [...unitOrderMap.keys()].sort((a, b) => (unitOrderMap.get(a) ?? 999) - (unitOrderMap.get(b) ?? 999) || collator.compare(a, b));
   const allChars = [...charOrderMap.keys()].sort((a, b) => (charOrderMap.get(a) ?? 999) - (charOrderMap.get(b) ?? 999) || collator.compare(a, b));
   const allAttrs = ordered(items.map((i) => i.attribute), ATTRIBUTE_ORDER);
-  const allKinds = ordered(seriesList.flatMap((s) => s.kinds), KIND_ORDER);
+  const allKinds = ordered(seriesList.flatMap((s) => s.kinds), CALC_KIND_ORDER);
   const allBatteries = ordered(items.flatMap((i) => i.batteries.map((b) => b.type)), BATTERY_ORDER);
 
   // ステートレスな選択状態 (localStorage は使用しない)
   const selection = new Map<string, number>();
-  const selectedVariants = new Set<LightVariantType>();
   const selectedUnits = new Set<string>();
+  const selectedBatteries = new Set<string>();
   const selectedChars = new Set<string>();
   const selectedAttrs = new Set<string>();
   const openSeries = new Set<string>();
@@ -116,29 +126,23 @@ export function initLightsCalc(opts: {
   const initAttr = initialParams.get('attribute') ?? '';
   if (initAttr && allAttrs.includes(initAttr)) selectedAttrs.add(initAttr);
 
-  // 初期表示で個別登録済みシリーズを展開しておく (すぐ選べる UX)
-  if (openSeries.size === 0) {
-    for (const it of items) {
-      if (!it.isFallback) openSeries.add(it.seriesId);
-    }
-  }
-
   const searchEl = $<HTMLInputElement>('lc-search');
-  const kindEl = $<HTMLSelectElement>('lc-kind');
-  const batteryEl = $<HTMLSelectElement>('lc-battery');
-  const selectedOnlyEl = $<HTMLInputElement>('lc-selected-only');
-  const registeredOnlyEl = $<HTMLInputElement>('lc-registered-only');
-  const listedOnlyEl = $<HTMLInputElement>('lc-listed-only');
-  const variantsEl = $('lc-variants');
+  let sortRules: SortRule[] = DEFAULT_SORT.map((r) => ({ ...r }));
+  let groupMode: GroupMode = 'event';
+  try {
+    const saved = localStorage.getItem(GROUP_KEY);
+    if (saved === 'kind' || saved === 'event' || saved === 'battery') groupMode = saved;
+  } catch {
+    /* 保存が読めなくてもイベントで始める */
+  }
   const unitsEl = $('lc-units');
-  const charsWrapEl = $('lc-chars-wrap');
-  const charsCountEl = $('lc-chars-count');
+  const charsBlockEl = $('lc-chars-block');
   const charsEl = $('lc-chars');
   const attrsEl = $('lc-attrs');
+  const batteriesEl = $('lc-batteries');
   const seriesBannerEl = $('lc-series-banner');
   const countEl = $('lc-count');
-  const addVisibleBtn = $<HTMLButtonElement>('lc-add-visible');
-  const clearSelBtn = $<HTMLButtonElement>('lc-clear-selection');
+  const clearSelBtns = document.querySelectorAll<HTMLButtonElement>('[data-clear-selection]');
   const resetFilterBtn = $<HTMLButtonElement>('lc-reset-filters');
   const listEl = $('lc-series-list');
   const emptyEl = $('lc-empty');
@@ -147,17 +151,15 @@ export function initLightsCalc(opts: {
   const mobileBarSummaryEl = $('lc-mobile-bar-summary');
   const mobileDrawerToggleBtn = $<HTMLButtonElement>('lc-mobile-drawer-open');
   const mobileDrawerEl = $('lc-mobile-drawer');
+  const mobileDrawerPanelEl = $('lc-mobile-drawer-panel');
   const mobileDrawerBodyEl = $('lc-mobile-drawer-body');
   const mobileDrawerCloseBtn = $<HTMLButtonElement>('lc-mobile-drawer-close');
   const mobileDrawerBackdropEl = $('lc-mobile-drawer-backdrop');
 
-  // select 選択肢を埋める
-  kindEl.innerHTML = `<option value="">すべて</option>${allKinds.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('')}`;
-  batteryEl.innerHTML = `<option value="">すべて</option>${allBatteries.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('')}`;
-  const initKind = initialParams.get('kind') ?? '';
-  if (initKind && allKinds.includes(initKind)) kindEl.value = initKind;
+  let kindFilter = initialParams.get('kind') ?? '';
+  if (kindFilter && !allKinds.includes(kindFilter)) kindFilter = '';
   const initBat = initialParams.get('battery') ?? '';
-  if (initBat && allBatteries.includes(initBat)) batteryEl.value = initBat;
+  if (initBat && allBatteries.includes(initBat)) selectedBatteries.add(initBat);
 
   const listeners = new Set<(summary: BatterySummary) => void>();
   let currentSummary: BatterySummary = aggregateBatteries(selection, items);
@@ -175,44 +177,35 @@ export function initLightsCalc(opts: {
 
   function filteredItems(): IndexedItem[] {
     const terms = normalizeText(searchEl.value).split(/\s+/).filter(Boolean);
-    const kindVal = kindEl.value;
-    const batVal = batteryEl.value;
-    const selectedOnly = selectedOnlyEl.checked;
-    const registeredOnly = registeredOnlyEl.checked;
-    const listedOnly = listedOnlyEl.checked;
 
     return items.filter((it) => {
       if (focusSeriesId && it.seriesId !== focusSeriesId) return false;
-      if (selectedOnly && (selection.get(it.id) ?? 0) <= 0) return false;
-      if (registeredOnly && it.isFallback) return false;
-      if (listedOnly && it.series.hiddenInTable) return false;
-      if (selectedVariants.size > 0 && !selectedVariants.has(it.variantType)) return false;
       if (selectedUnits.size > 0 && !it.units.some((u) => selectedUnits.has(u))) return false;
       if (selectedChars.size > 0 && !it.characters.some((c) => selectedChars.has(c))) return false;
       if (selectedAttrs.size > 0 && (!it.attribute || !selectedAttrs.has(it.attribute))) return false;
-      if (kindVal && !it.series.kinds.includes(kindVal)) return false;
-      if (batVal && !it.batteries.some((b) => b.type === batVal)) return false;
+      if (selectedBatteries.size > 0 && !it.batteries.some((b) => selectedBatteries.has(b.type))) return false;
+      if (kindFilter && !it.series.kinds.includes(kindFilter)) return false;
       if (terms.length > 0 && !terms.every((t) => it.haystack.includes(t))) return false;
       return true;
     });
   }
 
   function renderFacets(): void {
-    variantsEl.innerHTML = VARIANT_ORDER.map((v) => chip(`data-variant="${esc(v)}"`, esc(v), selectedVariants.has(v))).join('');
     unitsEl.innerHTML = allUnits.length > 0
-      ? allUnits.map((u) => chip(`data-unit="${esc(u)}"`, esc(u), selectedUnits.has(u))).join('')
+      ? allUnits.map((u) => chip(`data-unit="${esc(u)}"`, unitSearchLabel(u), selectedUnits.has(u), UNIT_CHIP_CLASS)).join('')
       : '<span class="text-xs text-stone-400">個別ライトDBにユニット登録がありません</span>';
 
-    // ユニット絞り込み中は、該当ユニット所属アイドル (+ すでに選択中のアイドル) に絞って探しやすくする
     const visibleChars = selectedUnits.size > 0
       ? allChars.filter((c) => selectedChars.has(c) || [...(charUnitsMap.get(c) ?? [])].some((u) => selectedUnits.has(u)))
       : allChars;
-    charsWrapEl.classList.toggle('hidden', allChars.length === 0);
-    charsCountEl.textContent = selectedChars.size > 0 ? `(${selectedChars.size}名選択中)` : `(${visibleChars.length}名)`;
-    charsEl.innerHTML = visibleChars.map((c) => chip(`data-char="${esc(c)}"`, esc(c), selectedChars.has(c))).join('');
+    charsBlockEl.classList.toggle('hidden', allChars.length === 0);
+    charsEl.innerHTML = visibleChars.map((c) => chip(`data-char="${esc(c)}"`, characterSearchLabel(c), selectedChars.has(c), CHARACTER_CHIP_CLASS)).join('');
 
     attrsEl.innerHTML = allAttrs.length > 0
       ? allAttrs.map((a) => chip(`data-attr="${esc(a)}"`, esc(a), selectedAttrs.has(a))).join('')
+      : '<span class="text-xs text-stone-400">なし</span>';
+    batteriesEl.innerHTML = allBatteries.length > 0
+      ? allBatteries.map((b) => chip(`data-battery="${esc(b)}"`, esc(b), selectedBatteries.has(b))).join('')
       : '<span class="text-xs text-stone-400">なし</span>';
 
     if (focusSeriesId && seriesById.has(focusSeriesId)) {
@@ -229,43 +222,50 @@ export function initLightsCalc(opts: {
 
   const placeholder = withBase('/images/placeholder.svg');
 
-  function renderItemCard(it: IndexedItem): string {
+  function renderItemCard(it: IndexedItem, layout: 'bundle' | 'compact' | 'full'): string {
     const qty = selection.get(it.id) ?? 0;
     const isSel = qty > 0;
-    const hex = safeHexColor(it.color);
+    const mark = variationIconHtml(it);
     const metaParts: string[] = [];
-    if (it.variantType === 'アイドル' && it.units.length > 0) metaParts.push(it.units.join('・'));
-    if (it.attribute && it.label !== it.attribute) metaParts.push(it.attribute);
+    if (layout === 'full' && it.variantType === 'アイドル' && it.units.length > 0) metaParts.push(it.units.join('・'));
+    if (layout === 'full' && it.attribute && it.label !== it.attribute) metaParts.push(it.attribute);
     if (it.isFallback) metaParts.push('個別未登録・親ライト単位');
-    const overrideNote = it.hasBatteryOverride || it.hasDriverOverride
-      ? `個別仕様: ${it.batteries.map(batteryLabel).join(' + ') || '-'}${it.needsDriver ? ' ※要ドライバー' : ''}`
+    const overrideNote = it.hasBatteryOverride
+      ? `個別仕様: ${it.batteries.map(batteryLabel).join(' + ') || '-'}`
       : '';
+    const tight = layout !== 'full';
+    const stepBtn = `flex ${tight ? 'h-5 w-5 text-[11px]' : 'h-7 w-7 text-sm'} items-center justify-center rounded border border-stone-300 bg-white font-bold text-stone-700 hover:border-accent-400 hover:bg-accent-50 disabled:opacity-40`;
+    const name = layout === 'bundle'
+      ? ''
+      : `<span class="min-w-0" title="${esc(it.label)}"><span class="block ${tight ? 'text-[11px] leading-tight' : 'text-sm leading-snug'} font-bold text-stone-900">${esc(it.label)}</span>${metaParts.length > 0 ? `<span class="mt-0.5 block text-[11px] text-stone-500">${esc(metaParts.join(' / '))}</span>` : ''}</span>`;
 
-    return `<li class="flex flex-col justify-between gap-2 rounded-lg border p-2.5 transition ${
+    return `<li class="flex flex-col justify-between ${tight ? 'gap-1 rounded-md p-1.5' : 'gap-1.5 rounded-lg p-2'} border transition ${
       isSel
         ? 'border-accent-500 bg-accent-50/70 ring-1 ring-accent-200'
         : 'border-stone-200 bg-white hover:border-accent-300'
     }" data-item-card="${esc(it.id)}">
-  <div class="flex items-start justify-between gap-2">
-    <button type="button" data-toggle-item="${esc(it.id)}" class="flex min-w-0 flex-1 items-start gap-2 text-left no-underline" title="クリックで 0本 / 1本 を切替">
-      ${hex ? `<span class="mt-1 inline-block h-3 w-3 shrink-0 rounded-full border border-stone-300" style="background-color:${hex}" aria-hidden="true"></span>` : ''}
-      <span class="min-w-0">
-        <span class="block text-sm font-bold leading-snug text-stone-900">${esc(it.label)}</span>
-        ${metaParts.length > 0 ? `<span class="mt-0.5 block text-[11px] text-stone-500">${esc(metaParts.join(' / '))}</span>` : ''}
-      </span>
+  <div class="flex items-center justify-between ${tight ? 'gap-1' : 'gap-2'}">
+    <button type="button" data-toggle-item="${esc(it.id)}" class="flex min-w-0 flex-1 items-center ${tight ? 'gap-1' : 'gap-2'} text-left no-underline" aria-label="${esc(it.label)}">
+      ${mark}
+      ${name}
     </button>
-    <span class="shrink-0 rounded-full border border-stone-200 bg-stone-50 px-1.5 py-0.5 text-[10px] text-stone-600">${esc(it.variantType)}</span>
+    ${layout === 'full' ? `<span class="shrink-0 rounded-full border border-stone-200 bg-stone-50 px-1.5 py-0.5 text-[10px] text-stone-600">${esc(it.variantType)}</span>` : ''}
+    ${tight ? `<div class="inline-flex shrink-0 items-center gap-0.5" role="group" aria-label="${esc(it.label)}の本数">
+      <button type="button" data-step="${esc(it.id)}" data-delta="-1" class="${stepBtn}" ${qty <= 0 ? 'disabled' : ''} aria-label="${esc(it.label)}を1本減らす">−</button>
+      <input type="number" min="0" max="99" inputmode="numeric" value="${qty}" data-qty-input="${esc(it.id)}" aria-label="${esc(it.label)}の本数" class="${tight ? 'h-5 w-7 text-[11px]' : 'h-7 w-11 text-sm'} rounded border border-stone-300 bg-white text-center font-bold text-stone-900 focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-200" />
+      <button type="button" data-step="${esc(it.id)}" data-delta="1" class="${stepBtn}" ${qty >= 99 ? 'disabled' : ''} aria-label="${esc(it.label)}を1本増やす">+</button>
+    </div>` : ''}
   </div>
   ${overrideNote ? `<p class="text-[11px] text-amber-800">${esc(overrideNote)}</p>` : ''}
-  ${it.note ? `<p class="text-[11px] text-stone-500">${esc(it.note)}</p>` : ''}
-  <div class="flex items-center justify-between gap-2 border-t border-stone-100 pt-2">
+  ${layout === 'full' && it.note ? `<p class="text-[11px] text-stone-500">${esc(it.note)}</p>` : ''}
+  ${layout === 'full' ? `<div class="flex items-center justify-between gap-2 border-t border-stone-100 pt-2">
     <span class="text-[11px] text-stone-500">${esc(it.batteries.map(batteryLabel).join(' + ') || '電池不明')}</span>
     <div class="inline-flex items-center gap-1" role="group" aria-label="${esc(it.label)}の本数">
-      <button type="button" data-step="${esc(it.id)}" data-delta="-1" class="flex h-7 w-7 items-center justify-center rounded border border-stone-300 bg-white text-sm font-bold text-stone-700 hover:border-accent-400 hover:bg-accent-50 disabled:opacity-40" ${qty <= 0 ? 'disabled' : ''} aria-label="${esc(it.label)}を1本減らす">−</button>
+      <button type="button" data-step="${esc(it.id)}" data-delta="-1" class="${stepBtn}" ${qty <= 0 ? 'disabled' : ''} aria-label="${esc(it.label)}を1本減らす">−</button>
       <input type="number" min="0" max="99" inputmode="numeric" value="${qty}" data-qty-input="${esc(it.id)}" aria-label="${esc(it.label)}の本数" class="h-7 w-11 rounded border border-stone-300 bg-white text-center text-sm font-bold text-stone-900 focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-200" />
-      <button type="button" data-step="${esc(it.id)}" data-delta="1" class="flex h-7 w-7 items-center justify-center rounded border border-stone-300 bg-white text-sm font-bold text-stone-700 hover:border-accent-400 hover:bg-accent-50 disabled:opacity-40" ${qty >= 99 ? 'disabled' : ''} aria-label="${esc(it.label)}を1本増やす">+</button>
+      <button type="button" data-step="${esc(it.id)}" data-delta="1" class="${stepBtn}" ${qty >= 99 ? 'disabled' : ''} aria-label="${esc(it.label)}を1本増やす">+</button>
     </div>
-  </div>
+  </div>` : ''}
 </li>`;
   }
 
@@ -278,10 +278,8 @@ export function initLightsCalc(opts: {
       bySeries.set(it.seriesId, list);
     }
 
-    const seriesCount = bySeries.size;
-    countEl.textContent = `${matched.length} 項目表示中 (${seriesCount} シリーズ / 選択中 ${currentSummary.itemKinds}種・計 ${currentSummary.totalLights}本)`;
-    addVisibleBtn.disabled = matched.length === 0;
-    clearSelBtn.disabled = currentSummary.totalLights === 0;
+    countEl.textContent = `${matched.length} 項目表示中`;
+    for (const button of clearSelBtns) button.disabled = currentSummary.totalLights === 0;
 
     if (matched.length === 0) {
       listEl.innerHTML = '';
@@ -290,10 +288,34 @@ export function initLightsCalc(opts: {
     }
     emptyEl.classList.add('hidden');
 
-    const autoExpandAll = seriesCount <= 3 || selectedUnits.size > 0 || selectedChars.size > 0 || selectedAttrs.size > 0 || searchEl.value.trim() !== '' || selectedOnlyEl.checked;
+    const autoExpandAll = selectedUnits.size > 0 || selectedChars.size > 0 || selectedAttrs.size > 0 || selectedBatteries.size > 0 || searchEl.value.trim() !== '';
+    const dateRule = sortRules.find((r) => r.key === 'date');
+    const newestFirst = !dateRule || dateRule.dir === 'desc';
+    const seriesEntries = [...bySeries.entries()].sort(([, a], [, b]) => compareSeries(a[0].series, b[0].series, newestFirst));
     const html: string[] = [];
+    const batteryHeading = (s: LightEntry) => {
+      const types = [...new Set(s.batteries.map((b) => b.type).filter(Boolean))];
+      return types.join(' + ') || '電池不明';
+    };
+    const groupLabel = (s: LightEntry) =>
+      groupMode === 'event' ? s.event || 'イベントなし' : groupMode === 'battery' ? batteryHeading(s) : s.kinds[0] || '種別なし';
+    const present = new Set(seriesEntries.map(([, group]) => groupLabel(group[0].series)));
+    const preferred = groupMode === 'battery' ? BATTERY_ORDER : CALC_KIND_ORDER;
+    const groupOrder = groupMode === 'event'
+      ? seriesEntries.map(([, group]) => groupLabel(group[0].series)).filter((label, i, all) => all.indexOf(label) === i)
+      : [...preferred.filter((label) => present.has(label)), ...[...present].filter((label) => !(preferred as readonly string[]).includes(label))];
 
-    for (const [seriesId, group] of bySeries) {
+    for (const heading of groupOrder) {
+      const inKind = seriesEntries.filter(([, group]) => groupLabel(group[0].series) === heading);
+      if (inKind.length === 0) continue;
+      const debut = groupMode === 'event'
+        ? inKind.map(([, group]) => group[0].series.date).filter(Boolean).sort()[0] || ''
+        : '';
+      html.push(`<section class="space-y-2">
+  <h2 class="px-0.5 text-sm font-bold text-stone-800">${esc(heading)}</h2>
+  ${debut ? `<p class="-mt-1 px-0.5 text-xs text-stone-500">初出：${esc(dateLabel(debut))}</p>` : ''}
+  <div class="grid items-start gap-2 sm:grid-cols-2">`);
+      for (const [seriesId, group] of inKind) {
       const s = group[0].series;
       const isFallbackSeries = group.every((g) => g.isFallback);
       const selectedInSeries = group.reduce((sum, g) => sum + (selection.get(g.id) ?? 0), 0);
@@ -307,37 +329,51 @@ export function initLightsCalc(opts: {
   <summary class="flex cursor-pointer list-none items-center gap-3 px-3.5 py-3 transition hover:bg-accent-50/40">
     ${thumb}
     <div class="min-w-0 flex-1">
-      <div class="flex flex-wrap items-center gap-1.5">
-        <span class="text-sm font-bold leading-snug text-stone-900">${esc(seriesShortTitle(s))}</span>
+      <p class="text-sm font-bold leading-snug text-stone-900">${esc(seriesShortTitle(s))}</p>
+      <div class="mt-1 flex flex-wrap items-center gap-1.5">
+        ${s.type ? `<span class="rounded-full border border-stone-200 bg-white px-2 py-0.5 text-[10px] text-stone-700">${esc(s.type)}</span>` : ''}
         ${isFallbackSeries
           ? '<span class="rounded-full border border-stone-200 bg-stone-100 px-2 py-0.5 text-[10px] text-stone-600">個別未登録・親単位</span>'
           : `<span class="rounded-full border border-accent-200 bg-accent-50 px-2 py-0.5 text-[10px] font-medium text-accent-800">${group.length}種</span>`}
         ${selectedInSeries > 0 ? `<span class="rounded-full bg-accent-600 px-2 py-0.5 text-[10px] font-bold text-white">選択中 ${selectedInSeries}本</span>` : ''}
       </div>
-      <p class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-600">
+      <p class="mt-0.5 text-xs text-stone-600">
         <span>電池: <strong class="font-semibold text-stone-800">${esc(batteryText(s) || '-')}</strong></span>
-        ${s.needsDriver ? '<span class="text-amber-700">※要ドライバー</span>' : ''}
-        ${s.date ? `<span class="text-stone-400">${esc(dateLabel(s.date))}</span>` : ''}
       </p>
     </div>
-    <span class="shrink-0 text-xs text-stone-400" aria-hidden="true">▾</span>
+    <svg class="h-5 w-5 shrink-0 text-stone-500" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 7.5 10 12.5 15 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </summary>
   <div class="border-t border-stone-200 bg-stone-50/60 p-3">
     <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-      <a href="${esc(withBase(`/lights/${encodeURIComponent(s.id)}/`))}" class="font-medium">詳細ページを見る &rarr;</a>
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button type="button" data-series-add="${esc(seriesId)}" class="btn-outline !px-2.5 !py-1 !text-xs">表示中をすべて +1本</button>
-        ${selectedInSeries > 0 ? `<button type="button" data-series-clear="${esc(seriesId)}" class="btn-outline !px-2.5 !py-1 !text-xs">このシリーズをクリア</button>` : ''}
-      </div>
+      <a href="${esc(withBase(`/lights/${encodeURIComponent(s.id)}/`))}" ${detailOpenAttr(s.name)} class="font-medium">詳細ページを見る &rarr;</a>
+      <span class="flex flex-wrap items-center gap-1">
+        <button type="button" data-series-add="${esc(seriesId)}" class="btn-outline !px-2.5 !py-1 !text-xs">全部選ぶ（+1）</button>
+        <button type="button" data-series-clear="${esc(seriesId)}" class="btn-outline !px-2.5 !py-1 !text-xs" ${selectedInSeries > 0 ? '' : 'disabled'}>全選択クリア</button>
+      </span>
     </div>
-    <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-      ${group.map(renderItemCard).join('')}
+    <ul class="${group.length > 1 && group.every((item) => item.colors.length <= 1) ? 'grid grid-cols-2 gap-1' : 'grid grid-cols-1 gap-1.5'}">
+      ${group.map((item) => renderItemCard(item, group.length === 1 && item.colors.length > 1 ? 'bundle' : group.length > 1 && item.colors.length <= 1 ? 'compact' : 'full')).join('')}
     </ul>
   </div>
 </details>`);
+      }
+      html.push('</div></section>');
     }
 
     listEl.innerHTML = html.join('');
+  }
+
+  function compareSeries(a: LightEntry, b: LightEntry, newestFirst: boolean): number {
+    const da = a.date || '';
+    const db = b.date || '';
+    if (da !== db) {
+      if (!da) return 1;
+      if (!db) return -1;
+      return newestFirst ? db.localeCompare(da) : da.localeCompare(db);
+    }
+    const ta = CALC_TYPE_ORDER.indexOf(a.type);
+    const tb = CALC_TYPE_ORDER.indexOf(b.type);
+    return (ta < 0 ? 999 : ta) - (tb < 0 ? 999 : tb) || collator.compare(a.name, b.name);
   }
 
   function renderSummaryHtml(summary: BatterySummary, scope: 'desktop' | 'drawer'): string {
@@ -388,10 +424,10 @@ export function initLightsCalc(opts: {
   </summary>
   <ul class="max-h-60 divide-y divide-stone-100 overflow-y-auto border-t border-stone-100 text-xs">
     ${summary.selected.map((row) => {
-      const hex = safeHexColor(row.item.color);
+      const mark = variationIconHtml(row.item);
       return `<li class="flex items-center justify-between gap-2 px-3 py-2">
         <span class="flex min-w-0 items-center gap-1.5">
-          ${hex ? `<span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-stone-300" style="background-color:${hex}"></span>` : ''}
+          ${mark}
           <span class="truncate text-stone-800">${esc(row.item.displayName)}</span>
         </span>
         <span class="flex shrink-0 items-center gap-1">
@@ -412,7 +448,6 @@ export function initLightsCalc(opts: {
       <h2 class="text-base font-bold text-stone-900">必要な電池の集計</h2>
       <p class="text-xs text-stone-500">選択中: <strong class="text-accent-800">${summary.itemKinds}種</strong> / 合計 <strong class="text-accent-800">${summary.totalLights}本</strong></p>
     </div>
-    ${summary.totalLights > 0 ? '<button type="button" data-clear-all class="btn-outline !px-2.5 !py-1 !text-xs">すべてクリア</button>' : ''}
   </div>
   ${summary.totalLights === 0 ? emptyState : `${batteryRows}${unknownNotice}${driverAlert}${selectedList}`}
   <div data-export-slot="${scope}"></div>
@@ -425,6 +460,7 @@ export function initLightsCalc(opts: {
     mobileDrawerBodyEl.innerHTML = renderSummaryHtml(currentSummary, 'drawer');
     notifySummary();
 
+    mobileDrawerToggleBtn.disabled = currentSummary.totalLights === 0;
     if (currentSummary.totalLights === 0) {
       mobileBarSummaryEl.innerHTML = '<span class="text-xs text-stone-500">ライトを選ぶと必要電池を集計します</span>';
     } else {
@@ -433,10 +469,9 @@ export function initLightsCalc(opts: {
         .map((b) => `<span class="rounded bg-accent-50 px-1.5 py-0.5 text-xs font-bold text-accent-800">${esc(b.type)} ×${b.total}</span>`)
         .join('');
       const more = currentSummary.batteries.length > 3 ? `<span class="text-[11px] text-stone-500">他${currentSummary.batteries.length - 3}種</span>` : '';
-      const drv = currentSummary.driverItems.length > 0 ? '<span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">要ドライバー</span>' : '';
       mobileBarSummaryEl.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">
         <span class="text-xs font-bold text-stone-900">${currentSummary.totalLights}本</span>
-        ${topBats}${more}${drv}
+        ${topBats}${more}
       </div>`;
     }
     mobileBarEl.classList.toggle('hidden', !isActive);
@@ -450,27 +485,67 @@ export function initLightsCalc(opts: {
     renderSeriesList(lastMatched);
   }
 
+  let drawerHideTimer = 0;
   function setDrawerOpen(open: boolean): void {
     drawerOpen = open;
-    mobileDrawerEl.classList.toggle('hidden', !open);
     mobileDrawerToggleBtn.setAttribute('aria-expanded', String(open));
-    document.body.classList.toggle('overflow-hidden', open);
+    window.clearTimeout(drawerHideTimer);
+    if (open) {
+      mobileDrawerEl.classList.remove('invisible', 'pointer-events-none');
+      mobileDrawerEl.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('overflow-hidden');
+      requestAnimationFrame(() => {
+        if (!drawerOpen) return;
+        mobileDrawerBackdropEl.classList.add('opacity-100');
+        mobileDrawerBackdropEl.classList.remove('opacity-0');
+        mobileDrawerPanelEl.classList.remove('translate-y-full');
+      });
+      return;
+    }
+    mobileDrawerBackdropEl.classList.remove('opacity-100');
+    mobileDrawerBackdropEl.classList.add('opacity-0');
+    mobileDrawerPanelEl.classList.add('translate-y-full');
+    document.body.classList.remove('overflow-hidden');
+    drawerHideTimer = window.setTimeout(() => {
+      if (drawerOpen) return;
+      mobileDrawerEl.classList.add('invisible', 'pointer-events-none');
+      mobileDrawerEl.setAttribute('aria-hidden', 'true');
+    }, 320);
   }
 
   // イベントハンドラ
   searchEl.addEventListener('input', render);
-  kindEl.addEventListener('change', render);
-  batteryEl.addEventListener('change', render);
-  selectedOnlyEl.addEventListener('change', render);
-  registeredOnlyEl.addEventListener('change', render);
-  listedOnlyEl.addEventListener('change', render);
-
-  variantsEl.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-variant]');
-    if (!btn) return;
-    toggleSet(selectedVariants, btn.dataset.variant as LightVariantType);
+  createNotionSortPopup({
+    button: $<HTMLButtonElement>('lc-sort-btn'),
+    anchor: $('lc-sort-wrap'),
+    keys: SORT_KEYS,
+    defaultRules: DEFAULT_SORT,
+    onChange: (rules) => {
+      sortRules = rules;
+      render();
+    },
+  });
+  const groupEl = $('lc-group');
+  const syncGroupButtons = () => {
+    for (const button of groupEl.querySelectorAll<HTMLButtonElement>('[data-light-group]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.lightGroup === groupMode));
+    }
+  };
+  syncGroupButtons();
+  groupEl.addEventListener('click', (e) => {
+    const button = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-light-group]');
+    const next = button?.dataset.lightGroup;
+    if (next !== 'kind' && next !== 'event' && next !== 'battery') return;
+    groupMode = next;
+    try {
+      localStorage.setItem(GROUP_KEY, next);
+    } catch {
+      /* 保存できなくても、この画面では切り替える */
+    }
+    syncGroupButtons();
     render();
   });
+
   unitsEl.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-unit]');
     if (!btn) return;
@@ -489,6 +564,12 @@ export function initLightsCalc(opts: {
     toggleSet(selectedAttrs, btn.dataset.attr ?? '');
     render();
   });
+  batteriesEl.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-battery]');
+    if (!btn) return;
+    toggleSet(selectedBatteries, btn.dataset.battery ?? '');
+    render();
+  });
   seriesBannerEl.addEventListener('click', (e) => {
     if ((e.target as HTMLElement).closest('[data-clear-focus-series]')) {
       focusSeriesId = '';
@@ -496,26 +577,17 @@ export function initLightsCalc(opts: {
     }
   });
 
-  addVisibleBtn.addEventListener('click', () => {
-    for (const it of lastMatched) {
-      setQty(it.id, (selection.get(it.id) ?? 0) + 1);
-    }
-    render();
-  });
-
-  clearSelBtn.addEventListener('click', () => {
-    selection.clear();
-    render();
-  });
+  for (const button of clearSelBtns) {
+    button.addEventListener('click', () => {
+      selection.clear();
+      render();
+    });
+  }
 
   resetFilterBtn.addEventListener('click', () => {
     searchEl.value = '';
-    kindEl.value = '';
-    batteryEl.value = '';
-    selectedOnlyEl.checked = false;
-    registeredOnlyEl.checked = false;
-    listedOnlyEl.checked = false;
-    selectedVariants.clear();
+    kindFilter = '';
+    selectedBatteries.clear();
     selectedUnits.clear();
     selectedChars.clear();
     selectedAttrs.clear();
@@ -562,9 +634,10 @@ export function initLightsCalc(opts: {
     }
     const seriesAddBtn = target.closest<HTMLButtonElement>('[data-series-add]');
     if (seriesAddBtn) {
-      const sid = seriesAddBtn.dataset.seriesAdd ?? '';
-      for (const it of lastMatched) {
-        if (it.seriesId === sid) setQty(it.id, (selection.get(it.id) ?? 0) + 1);
+      const details = seriesAddBtn.closest('details');
+      for (const card of details?.querySelectorAll<HTMLElement>('[data-item-card]') ?? []) {
+        const id = card.dataset.itemCard ?? '';
+        if (itemById.has(id)) setQty(id, (selection.get(id) ?? 0) + 1);
       }
       render();
       return;
@@ -577,10 +650,6 @@ export function initLightsCalc(opts: {
       }
       render();
       return;
-    }
-    if (target.closest('[data-clear-all]')) {
-      selection.clear();
-      render();
     }
   }
 

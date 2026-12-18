@@ -6,6 +6,7 @@ import { registerOutsideClose } from './outside-close';
  * 共通ヘッダーの高さを CSS 変数に反映し、スクロール時に重ならないようにする。
  * 既定の開閉は呼び出し側の defaultOpen (未指定時は sm 以上で開く)。閉じても、開閉ボタン・適用中の条件の要約・件数は残る。
  * 検索バー全体 (開閉ボタン・キーワード・件数を含む) を枠とし、その外のクリック/タップや Esc でも閉じる (outside-close.ts)。
+ * `data-filter-surface` の欄は、開閉ボタン以外でも、ボタン・入力・選択以外の場所を押すと開閉する。
  * closeOnScroll 時は、ページの有意なスクロールでパネルを閉じる (パネル内スクロールは対象外)。開閉は CSS でアニメーション。
  */
 
@@ -36,7 +37,12 @@ export function initFilterPanel(
   const syncChrome = (next: boolean) => {
     toggle.setAttribute('aria-expanded', String(next));
     label.textContent = next ? '絞り込みを閉じる' : '絞り込みを開く';
-    mark.innerHTML = next ? '&#9650;' : '&#9660;';
+    if (mark.classList.contains('filter-chevron')) {
+      mark.textContent = '▼';
+      mark.classList.toggle('is-closed', !next);
+    } else {
+      mark.innerHTML = next ? '&#9650;' : '&#9660;';
+    }
     body.setAttribute('aria-hidden', String(!next));
     body.toggleAttribute('inert', !next);
   };
@@ -88,11 +94,30 @@ export function initFilterPanel(
 
   applyOpen(opts.defaultOpen ?? window.matchMedia('(min-width: 640px)').matches, { instant: true });
 
-  toggle.addEventListener('click', () => {
+  const toggleFromUi = () => {
     scrollLockedUntil = performance.now() + 400;
     lastScrollY = window.scrollY;
     applyOpen(!open);
-  });
+  };
+
+  toggle.addEventListener('click', toggleFromUi);
+
+  const surface = section?.hasAttribute('data-filter-surface') ? section : null;
+  if (surface) {
+    surface.addEventListener('click', (ev) => {
+      if (ev.button !== 0) return;
+      const target = ev.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest('button, a, input, select, textarea, label, summary, [role="button"], [role="dialog"]')) return;
+      // 条件一覧のスクロールバーは開閉に使わない
+      const bar = body.offsetWidth - body.clientWidth;
+      if (bar > 0 && (target === body || body.contains(target))) {
+        const right = body.getBoundingClientRect().right;
+        if (ev.clientX >= right - bar - 1) return;
+      }
+      toggleFromUi();
+    });
+  }
 
   registerOutsideClose({
     containers: section ? [section] : [toggle, body],

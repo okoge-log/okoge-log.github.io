@@ -33,16 +33,33 @@ export interface QuickCard {
   targetUnitIds: string[];
 }
 
-/** 役割の側が、ブランドとキャラの条件を満たすか */
-function sideMatches(c: QuickCard, q: Pick<QuickCondition, 'char' | 'role' | 'brand'>, charId?: string): boolean {
-  const caller = q.role === 'caller';
-  if (!matchBrand(caller ? c.callerBrandIds : c.targetBrandIds, q.brand)) return false;
+function callerSideOk(c: QuickCard, q: Pick<QuickCondition, 'char' | 'brand'>, charId?: string): boolean {
+  if (!matchBrand(c.callerBrandIds, q.brand)) return false;
   if (!q.char) return true;
-  return caller ? isCallerChar(c.entry, q.char, charId) : isTargetChar(c.entry, q.char, charId);
+  return isCallerChar(c.entry, q.char, charId);
+}
+
+function targetSideOk(c: QuickCard, q: Pick<QuickCondition, 'char' | 'brand'>, charId?: string): boolean {
+  if (!matchBrand(c.targetBrandIds, q.brand)) return false;
+  if (!q.char) return true;
+  return isTargetChar(c.entry, q.char, charId);
+}
+
+/** 役割の側が、ブランドとキャラの条件を満たすか。全て は呼ぶ側か呼ばれる側のどちらか */
+function sideMatches(c: QuickCard, q: Pick<QuickCondition, 'char' | 'role' | 'brand'>, charId?: string): boolean {
+  if (q.role === 'all') return callerSideOk(c, q, charId) || targetSideOk(c, q, charId);
+  return q.role === 'caller' ? callerSideOk(c, q, charId) : targetSideOk(c, q, charId);
 }
 
 /** 条件の側のユニット (ユニットのチップの件数に使う)。ブランド・キャラの条件を満たさないカードは空 */
 export function quickUnitIds(c: QuickCard, q: Pick<QuickCondition, 'char' | 'role' | 'brand'>, charId?: string): string[] {
+  if (q.role === 'all') {
+    const ids = [
+      ...(callerSideOk(c, q, charId) ? c.callerUnitIds : []),
+      ...(targetSideOk(c, q, charId) ? c.targetUnitIds : []),
+    ];
+    return [...new Set(ids)];
+  }
   if (!sideMatches(c, q, charId)) return [];
   return q.role === 'caller' ? c.callerUnitIds : c.targetUnitIds;
 }
@@ -59,7 +76,7 @@ export interface DetailPatch {
   facets: Record<(typeof DETAIL_FACET_PARAMS)[number], string[]>;
 }
 
-/** クイックの条件を、役割の側の欄へそのまま写した値。もう一方の側は絞り込みなし */
+/** クイックの条件を、役割の側の欄へそのまま写した値。もう一方の側は絞り込みなし。全て は両側の AND では表せないので、詳細側は絞り込みなしにする */
 export function quickToDetail(q: QuickCondition): DetailPatch {
   const empty = { brand: ALL_BRANDS, char: '', units: [] as string[] };
   const mine = { brand: q.brand, char: q.char, units: [...q.units] };

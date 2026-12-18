@@ -18,7 +18,7 @@
  *   - リンク (詳細・再生・公式・Wiki 等) は、Notion の数式 (詳細URL / エピソード再生URL / 非公式まとめURL / 一覧表示リンク)
  *     の組み立て規則を buildStoryLinks() で再現して生成する。識別ID・動画ID等の素の値は残す。
  *   - キャラクターは名前 (キャラクターDBと同じ結合キー)、シリーズ・関連ストーリーは短いID (Notion ページIDの末尾12桁) で保持。
- *   - Notion のビューと同じく「編集作業中」の行、初出日が空または未来の行は除外する (除外件数は meta に記録)。
+ *   - 「編集作業中」の行と、初出日が空の行は除外する。初出日が未来の行も取り込む。
  */
 
 import path from 'node:path';
@@ -36,6 +36,8 @@ import {
 } from './lib/notion-public.mjs';
 import { buildStoryLinks } from '../src/lib/story-links.ts';
 import { compareStoriesNewest, seriesOrderOf } from '../src/lib/story-sort.ts';
+import { normalizeXPostUrl } from '../src/lib/x-post.ts';
+import { keepCutOffTitles } from './lib/story-image-match.mjs';
 import { DATA_DIR, describeProperties, parseArgs, preserveFieldById, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
 
 const { option } = parseArgs();
@@ -49,8 +51,6 @@ const OPT = {
     'https://okoge-p.notion.site/c17929aae7df4fdaa53de91be3edeac3?v=c1010277e4ce4d4190c10deeacc695e6',
   ),
 };
-
-const todayJst = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
 const STORY_MAP = {
   名前: { status: 'migrated', field: 'name', note: 'タイトル列' },
@@ -74,6 +74,7 @@ const STORY_MAP = {
   ボイスアーカイブ未収録: { status: 'migrated', field: 'voiceMissing' },
   公式ページURL: { status: 'migrated', field: 'links[kind=official]' },
   その他ページURL: { status: 'migrated', field: 'links[kind=other] / otherUrl' },
+  '関連ポスト（X）': { status: 'migrated', field: 'xPostUrl', note: 'X の投稿 URL。指定がある行だけ詳細ページに埋め込む。空の行は既存 JSON の xPostUrl を引き継ぐ' },
   動画ID: { status: 'migrated', field: 'videoId', note: 'YouTube の動画ID (リンク生成用)' },
   '動画開始時間（秒）': { status: 'migrated', field: 'videoStart' },
   関連雑誌ページ識別ID: { status: 'migrated', field: 'magazineId', note: '雑誌ページのリンク生成用' },
@@ -161,6 +162,7 @@ async function main() {
   const rk = (n) => schemaKey(series.schema, n);
 
   const prevStories = await readJson(path.join(DATA_DIR, 'stories.json'), []);
+  const prevSeries = await readJson(path.join(DATA_DIR, 'series.json'), []);
   const characters = await readJson(path.join(DATA_DIR, 'characters.json'), []);
   const unitsOfChar = new Map(characters.map((c) => [c.name, c.units || []]));
   if (characters.length === 0) warn('src/data/characters.json が無いため units を算出できません (先に npm run import:characters)');
@@ -196,21 +198,15 @@ async function main() {
   };
 
   /* --- ストーリー --- */
-  const today = todayJst();
-  const excluded = { editing: 0, noDate: 0, future: 0 };
+  const excluded = { editing: 0, noDate: 0 };
   const storyIdOf = (row) => shortId(row.id);
-  const kept = new Set();
   const storyRows = [];
   for (const r of stories.rows) {
     const p = r.properties;
     const date = propDate(p, sk('初出'))?.start ?? '';
     if (propChecked(p, sk('編集作業中'))) excluded.editing++;
     else if (!date) excluded.noDate++;
-    else if (date > today) excluded.future++;
-    else {
-      kept.add(storyIdOf(r));
-      storyRows.push({ r, date });
-    }
+    else storyRows.push({ r, date });
   }
 
   const out = [];
@@ -280,6 +276,7 @@ async function main() {
       archiveMissing: raw.archiveMissing,
       officialUrl: raw.officialUrl,
       otherUrl: raw.otherUrl,
+      xPostUrl: xPostUrlOf(p, sk('関連ポスト（X）'), storyIdOf(r), warn),
       magazineId: raw.magazineId,
     });
   }
@@ -358,6 +355,9 @@ async function main() {
   seriesOut.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.order ?? 0) - (a.order ?? 0));
 
   preserveFieldById(prevStories, out, 'xPostUrl');
+  preserveFieldById(prevSeries, seriesOut, 'publicImages');
+  const keptTitles = keepCutOffTitles(prevStories, out);
+  if (keptTitles) console.log(`文字切れのタイトルを個人用の名前のまま残しました: ${keptTitles} 件`);
 
   const meta = {
     source: {
@@ -404,6 +404,30 @@ async function main() {
   await writeJson(colorsFile, colors, { pretty: true });
   console.log(`\nストーリー ${out.length} 件 / シリーズ ${seriesOut.length} 件 (除外: ${JSON.stringify(excluded)})`);
   console.log(`リンク: ${JSON.stringify(linkStats)} / 警告 ${warnings.length} 件`);
+}
+
+/** URL 型・テキスト・リンク装飾のどれでも先頭の http(s) URL を返す */
+function firstHttpUrl(props, key) {
+  const text = propText(props, key);
+  const fromText = text.match(/https?:\/\/\S+/)?.[0]?.replace(/[),。、]+$/u, '') ?? '';
+  if (fromText) return fromText;
+  const prop = key ? props?.[key] : null;
+  if (!Array.isArray(prop)) return '';
+  for (const seg of prop) {
+    for (const d of seg?.[1] || []) {
+      const href = d[0] === 'a' ? d[1] : d[0] === 'lm' ? d[1]?.href : '';
+      if (typeof href === 'string' && /^https?:\/\//i.test(href)) return href;
+    }
+  }
+  return '';
+}
+
+function xPostUrlOf(props, key, id, warn) {
+  const raw = firstHttpUrl(props, key);
+  if (!raw) return '';
+  const normalized = normalizeXPostUrl(raw);
+  if (!normalized) warn(`関連ポスト（X）の形式が不正です (${id}): ${raw}`);
+  return normalized;
 }
 
 /** 空文字・null・false・空配列のキーを省く (読み込み側の normalize が既定値を補う) */

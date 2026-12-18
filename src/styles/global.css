@@ -128,8 +128,27 @@
   .filter-panel-body--instant {
     transition: none !important;
   }
+  /* 開いているとき ▼、閉じているとき右向き。見出しの開閉状態を示す */
+  .filter-chevron {
+    display: inline-block;
+    transform-origin: center;
+    transition: transform 0.2s ease;
+  }
+  .filter-chevron.is-closed {
+    transform: rotate(-90deg);
+  }
+  .filter-surface {
+    cursor: pointer;
+  }
+  .filter-surface :is(input, select, textarea) {
+    cursor: auto;
+  }
+  .filter-surface .chip {
+    cursor: default;
+  }
   @media (prefers-reduced-motion: reduce) {
-    .filter-panel-body {
+    .filter-panel-body,
+    .filter-chevron {
       transition: none !important;
     }
   }
@@ -557,6 +576,26 @@
 .q-card-thumb img {
   @apply block h-full w-full object-cover transition duration-300 group-hover:scale-[1.02];
   vertical-align: top;
+}
+
+/* 一覧カード。ウィンドウ幅に合わせて列数とカード幅が変わる */
+.list-card-grid {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+}
+.list-card-grid[data-card-size='lg'] {
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
+.list-card-grid[data-card-size='lg'] [data-card-more] {
+  display: none;
+}
+/* 行数制限の段落をカードの flex 子にすると、中身より高く伸びて関連文とリンクの間が空く */
+.card.flex > :is(p, span).line-clamp-2,
+.card.flex > :is(p, span).line-clamp-3,
+.card.flex > :is(p, span).line-clamp-4 {
+  flex: 0 0 auto;
 }
 
 /* カバープレビュー枠のラベルは pages/quotes/cover-preview.astro 側 */

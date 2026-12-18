@@ -25,7 +25,25 @@ function getEntryOptions() {
       unitIds: c.unitIds || [],
       type: c.type || '',
       reading: c.reading || '',
+      no: c.no || '',
+      age: c.age || '',
+      ageLabel: c.ageLabel || '',
+      relatedIds: c.relatedIds || [],
+      thumb: c.thumb || '',
       note: c.note || '',
+      romaji: c.romaji || '',
+      attribute: c.attribute || '',
+      bloodType: c.bloodType || '',
+      handedness: c.handedness || '',
+      birthMonth: c.birthMonth || '',
+      birthDay: c.birthDay || '',
+      height: c.height || '',
+      weight: c.weight || '',
+      bust: c.bust || '',
+      hip: c.hip || '',
+      waist: c.waist || '',
+      birthplace: c.birthplace || '',
+      hobby: c.hobby || '',
     };
   });
   const types = Object.keys(typeSet).sort(function (a, b) {
@@ -84,26 +102,21 @@ function commitEntry(payload) {
         planned.notePatch.id,
         planned.notePatch.fields
       );
-      if (planned.sheetName === CT_ADMIN_SHEETS.CHARACTERS) {
+      applyCharacterPatches_(planned.characterPatches || []);
+      if (planned.sheetName === CT_ADMIN_SHEETS.CHARACTERS || (planned.characterPatches || []).length) {
         clearChunkedCache_(CT_ADMIN_CACHE_KEYS.CHARACTERS);
       } else if (planned.sheetName === CT_ADMIN_SHEETS.UNITS) {
         clearChunkedCache_(CT_ADMIN_CACHE_KEYS.MASTERS);
       }
       const noteView = planned.view;
       noteView.created = 0;
-      return noteView;
+      return attachRefreshWarning_(noteView);
     }
     if (!planned.rows.length) throw new Error('追記する行がありません');
     ensureHeaders_(planned.sheetName, planned.ensureHeaders || []);
     const created = appendRows_(planned.sheetName, planned.rows);
     const patches = planned.characterPatches || [];
-    for (let i = 0; i < patches.length; i++) {
-      const fields = {};
-      if (patches[i].unitIds !== undefined) fields[CT_ADMIN_CHAR_COLS.UNIT_IDS] = patches[i].unitIds;
-      if (patches[i].relatedIds !== undefined) fields[CT_ADMIN_CHAR_COLS.RELATED] = patches[i].relatedIds;
-      if (!Object.keys(fields).length) continue;
-      updateRowFields_(CT_ADMIN_SHEETS.CHARACTERS, CT_ADMIN_CHAR_COLS.ID, patches[i].id, fields);
-    }
+    applyCharacterPatches_(patches);
     if (planned.sheetName === CT_ADMIN_SHEETS.CHARACTERS || patches.length) {
       clearChunkedCache_(CT_ADMIN_CACHE_KEYS.CHARACTERS);
     }
@@ -114,7 +127,7 @@ function commitEntry(payload) {
     }
     const view = planned.view;
     view.created = created;
-    return view;
+    return attachRefreshWarning_(view);
   } finally {
     lock.releaseLock();
   }
@@ -151,8 +164,25 @@ function buildEntryContext_() {
       brandIds: splitIdList_(charRows[i][CT_ADMIN_CHAR_COLS.BRAND_IDS]),
       unitIds: splitIdList_(charRows[i][CT_ADMIN_CHAR_COLS.UNIT_IDS]),
       reading: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.READING]),
+      no: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.NO]),
+      age: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.AGE]),
+      ageLabel: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.AGE_LABEL]),
       relatedIds: splitIdList_(charRows[i][CT_ADMIN_CHAR_COLS.RELATED]),
+      thumb: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.THUMB_FILE]),
       note: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.NOTE]),
+      romaji: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.ROMAJI]),
+      attribute: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.ATTRIBUTE]),
+      bloodType: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.BLOOD_TYPE]),
+      handedness: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.HANDEDNESS]),
+      birthMonth: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.BIRTH_MONTH]),
+      birthDay: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.BIRTH_DAY]),
+      height: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.HEIGHT]),
+      weight: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.WEIGHT]),
+      bust: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.BUST]),
+      hip: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.HIP]),
+      waist: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.WAIST]),
+      birthplace: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.BIRTHPLACE]),
+      hobby: cleanText_(charRows[i][CT_ADMIN_CHAR_COLS.HOBBY]),
     });
   }
 
@@ -218,30 +248,23 @@ function planEntry_(payload, ctx) {
   if (!payload || typeof payload !== 'object') throw new Error('入力がありません');
   const kind = cleanText_(payload.kind);
   if (kind === 'character') return planCharacterEntry_(payload, ctx);
+  if (kind === 'characterUpdate') return planCharacterUpdate_(payload, ctx);
   if (kind === 'unit') return planUnitEntry_(payload, ctx);
   if (kind === 'characterNote' || kind === 'unitNote') return planNoteUpdate_(payload, ctx);
   if (kind === 'call') return planCallEntry_(payload, ctx);
   throw new Error('追加する種別を選んでください');
 }
 
-function planCharacterEntry_(payload, ctx) {
+function characterDraft_(payload, ctx, selfId) {
   const headers = ctx.characterHeaders || [];
   assertHeaders_(headers, [CT_ADMIN_CHAR_COLS.ID, CT_ADMIN_CHAR_COLS.NAME], 'キャラクター');
   const name = requireText_(payload.name, 'キャラクター名', 80);
   const characters = ctx.characters || [];
   for (let i = 0; i < characters.length; i++) {
-    if (characters[i].name === name) {
+    if (characters[i].name === name && characters[i].id !== selfId) {
       throw new Error('同じ名前のキャラクターが既にあります: ' + name + ' (' + characters[i].id + ')');
     }
   }
-
-  const id = nextSerialId_(
-    characters.map(function (c) {
-      return c.id;
-    }),
-    'C',
-    4
-  );
   const reading = cleanText_(payload.reading);
   const ageLabel = cleanText_(payload.ageLabel);
   const type = cleanText_(payload.type);
@@ -249,46 +272,107 @@ function planCharacterEntry_(payload, ctx) {
   const age = optionalInt_(payload.age, '年齢', 1);
   const brandIds = uniqueKnownIds_(payload.brandIds, ctx.brandIds, 'ブランド');
   const unitIds = uniqueKnownIds_(payload.unitIds, ctx.unitIds, 'ユニット');
-  const relatedIds = uniqueKnownIds_(payload.relatedIds, characterIdList_(ctx.characters), '関連アイドル');
+  const relatedIds = uniqueKnownIds_(payload.relatedIds, characterIdList_(ctx.characters), '関連アイドル').filter(function (id) {
+    return id !== selfId;
+  });
   const note = cleanNote_(payload.note);
+  const profile = characterProfileDraft_(payload);
   const thumbInput = cleanText_(payload.thumb);
   const thumb = thumbInput ? normalizeThumbPath_(thumbInput) : '';
   if (thumbInput && !thumb) {
     throw new Error('サムネイルはフォルダ付きの相対パスで入力してください（例: sidem/55.webp）');
   }
+  return {
+    name: name,
+    reading: reading,
+    ageLabel: ageLabel,
+    type: type,
+    no: no,
+    age: age,
+    brandIds: brandIds,
+    unitIds: unitIds,
+    relatedIds: relatedIds,
+    note: note,
+    profile: profile,
+    thumb: thumb,
+    headers: headers,
+  };
+}
 
+function characterLines_(id, draft, ctx) {
+  return [
+    id + ' ' + draft.name,
+    'No ' + displayValue_(draft.no) + ' / 年齢 ' + displayValue_(draft.age) + (draft.ageLabel ? '（' + draft.ageLabel + '）' : ''),
+    'タイプ ' + displayValue_(draft.type) + ' / 読み ' + displayValue_(draft.reading),
+    'ブランド ' + displayValue_(draft.brandIds.join(', ')) + ' / ユニット ' + displayValue_(draft.unitIds.join(', ')),
+    '関連アイドル ' + displayValue_(relatedNames_(draft.relatedIds, ctx).join(' → ')),
+    '備考 ' + displayValue_(draft.note),
+    'ローマ字 ' + displayValue_(draft.profile.romaji) + ' / 属性 ' + displayValue_(draft.profile.attribute) + ' / 血液型 ' + displayValue_(draft.profile.bloodType) + ' / 利き手 ' + displayValue_(draft.profile.handedness),
+    '誕生日 ' + displayValue_(profileBirthText_(draft.profile)) + ' / 身長 ' + displayValue_(draft.profile.height) + ' / 体重 ' + displayValue_(draft.profile.weight),
+    'スリーサイズ B' + displayValue_(draft.profile.bust) + ' H' + displayValue_(draft.profile.hip) + ' W' + displayValue_(draft.profile.waist) + ' / 出身地 ' + displayValue_(draft.profile.birthplace) + ' / 趣味 ' + displayValue_(draft.profile.hobby),
+    'サムネイル ' + displayValue_(draft.thumb),
+  ];
+}
+
+function planCharacterEntry_(payload, ctx) {
+  const draft = characterDraft_(payload, ctx, '');
+  const id = nextSerialId_(
+    (ctx.characters || []).map(function (c) {
+      return c.id;
+    }),
+    'C',
+    4
+  );
   const warnings = [];
   const ensureHeaders = [];
   const row = {};
   row[CT_ADMIN_CHAR_COLS.ID] = id;
-  row[CT_ADMIN_CHAR_COLS.NAME] = name;
-  putOptional_(row, headers, CT_ADMIN_CHAR_COLS.NO, no, warnings);
-  putOptional_(row, headers, CT_ADMIN_CHAR_COLS.AGE, age, warnings);
-  putOptional_(row, headers, CT_ADMIN_CHAR_COLS.AGE_LABEL, ageLabel, warnings);
-  putOptional_(row, headers, CT_ADMIN_CHAR_COLS.TYPE, type, warnings);
-  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.READING, reading);
-  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.RELATED, relatedIds.join(','));
-  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.NOTE, note);
-  putOptional_(row, headers, CT_ADMIN_CHAR_COLS.BRAND_IDS, brandIds.join(','), warnings);
-  putOptional_(row, headers, CT_ADMIN_CHAR_COLS.UNIT_IDS, unitIds.join(','), warnings);
-  putOptional_(row, headers, CT_ADMIN_CHAR_COLS.THUMB_FILE, thumb, warnings);
-
-  const lines = [
-    id + ' ' + name,
-    'No ' + displayValue_(no) + ' / 年齢 ' + displayValue_(age) + (ageLabel ? '（' + ageLabel + '）' : ''),
-    'タイプ ' + displayValue_(type) + ' / 読み ' + displayValue_(reading),
-    'ブランド ' + displayValue_(brandIds.join(', ')) + ' / ユニット ' + displayValue_(unitIds.join(', ')),
-    '関連アイドル ' + displayValue_(relatedNames_(relatedIds, ctx).join(' → ')),
-    '備考 ' + displayValue_(note),
-    'サムネイル ' + displayValue_(thumb),
-  ];
-
+  row[CT_ADMIN_CHAR_COLS.NAME] = draft.name;
+  putOptional_(row, draft.headers, CT_ADMIN_CHAR_COLS.NO, draft.no, warnings);
+  putOptional_(row, draft.headers, CT_ADMIN_CHAR_COLS.AGE, draft.age, warnings);
+  putOptional_(row, draft.headers, CT_ADMIN_CHAR_COLS.AGE_LABEL, draft.ageLabel, warnings);
+  putOptional_(row, draft.headers, CT_ADMIN_CHAR_COLS.TYPE, draft.type, warnings);
+  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.READING, draft.reading);
+  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.RELATED, draft.relatedIds.join(','));
+  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.NOTE, draft.note);
+  assignCharacterProfile_(row, ensureHeaders, draft.profile);
+  putOptional_(row, draft.headers, CT_ADMIN_CHAR_COLS.BRAND_IDS, draft.brandIds.join(','), warnings);
+  putOptional_(row, draft.headers, CT_ADMIN_CHAR_COLS.UNIT_IDS, draft.unitIds.join(','), warnings);
+  putOptional_(row, draft.headers, CT_ADMIN_CHAR_COLS.THUMB_FILE, draft.thumb, warnings);
   return {
     sheetName: CT_ADMIN_SHEETS.CHARACTERS,
     rows: [row],
     ensureHeaders: ensureHeaders,
-    characterPatches: planRelatedLinks_(id, relatedIds, ctx),
-    view: { kind: 'character', sheet: 'キャラクター', count: 1, lines: lines, warnings: warnings },
+    characterPatches: planRelatedSync_(id, draft.relatedIds, ctx),
+    view: { kind: 'character', sheet: 'キャラクター', count: 1, lines: characterLines_(id, draft, ctx), warnings: warnings },
+  };
+}
+
+function planCharacterUpdate_(payload, ctx) {
+  const id = requireText_(payload.id, 'キャラクター', 40);
+  if (!findCharacter_(ctx.characters, id)) throw new Error('キャラクターが見つかりません: ' + id);
+  const draft = characterDraft_(payload, ctx, id);
+  const ensureHeaders = [];
+  const fields = {};
+  fields[CT_ADMIN_CHAR_COLS.NAME] = draft.name;
+  assignEnsured_(fields, ensureHeaders, CT_ADMIN_CHAR_COLS.NO, draft.no);
+  assignEnsured_(fields, ensureHeaders, CT_ADMIN_CHAR_COLS.AGE, draft.age);
+  assignEnsured_(fields, ensureHeaders, CT_ADMIN_CHAR_COLS.AGE_LABEL, draft.ageLabel);
+  assignEnsured_(fields, ensureHeaders, CT_ADMIN_CHAR_COLS.TYPE, draft.type);
+  assignEnsured_(fields, ensureHeaders, CT_ADMIN_CHAR_COLS.READING, draft.reading);
+  assignEnsured_(fields, ensureHeaders, CT_ADMIN_CHAR_COLS.BRAND_IDS, draft.brandIds.join(','));
+  assignEnsured_(fields, ensureHeaders, CT_ADMIN_CHAR_COLS.UNIT_IDS, draft.unitIds.join(','));
+  assignEnsured_(fields, ensureHeaders, CT_ADMIN_CHAR_COLS.RELATED, draft.relatedIds.join(','));
+  assignEnsured_(fields, ensureHeaders, CT_ADMIN_CHAR_COLS.NOTE, draft.note);
+  assignCharacterProfile_(fields, ensureHeaders, draft.profile);
+  assignEnsured_(fields, ensureHeaders, CT_ADMIN_CHAR_COLS.THUMB_FILE, draft.thumb);
+  return {
+    sheetName: CT_ADMIN_SHEETS.CHARACTERS,
+    rows: [],
+    ensureHeaders: ensureHeaders,
+    notePatch: { idColumn: CT_ADMIN_CHAR_COLS.ID, id: id, fields: fields },
+    characterPatches: planRelatedSync_(id, draft.relatedIds, ctx),
+    view: { kind: 'characterUpdate', sheet: 'キャラクター', count: 1, lines: characterLines_(id, draft, ctx), warnings: [] },
   };
 }
 
@@ -506,8 +590,24 @@ function planCallBatch_(payload, ctx, headers) {
   warnMissingPatternColumn_(headers, drafts, CT_ADMIN_ADDR_COLS.CALL_PATTERN, 'callPattern', '呼称パターン', warnings);
   warnMissingPatternColumn_(headers, drafts, CT_ADMIN_ADDR_COLS.HONORIFIC_PATTERN, 'honorificPattern', '敬称パターン', warnings);
   warnMissingPatternColumn_(headers, drafts, CT_ADMIN_ADDR_COLS.FIRST_PERSON_PATTERN, 'firstPersonPattern', '一人称パターン', warnings);
-  for (let i = 0; i < drafts.length; i++) drafts[i].line.priority = i;
+  const pairCount = {};
+  for (let i = 0; i < drafts.length; i++) {
+    const key = callPairKey_(drafts[i]);
+    if (pairCount[key] === undefined) pairCount[key] = 0;
+    drafts[i].line.priority = pairCount[key];
+    pairCount[key] += 1;
+  }
   return finishCallDrafts_(drafts, headers, ctx, warnings);
+}
+
+function callPairKey_(draft) {
+  const from = draft.speaker ? draft.speaker.id : '';
+  if (draft.groupName) {
+    const members = (draft.memberIds || []).slice().sort();
+    return from + '\nG:' + draft.groupName + '\n' + members.join(',');
+  }
+  const target = draft.target ? draft.target.id : '';
+  return from + '\nP:' + target;
 }
 
 function resolveCallSpec_(spec, ctx, index) {
@@ -732,12 +832,70 @@ function requireText_(value, label, maxLen) {
   return text;
 }
 
+function characterProfileDraft_(payload) {
+  const birthMonth = optionalBoundedInt_(payload.birthMonth, '誕生日（月）', 1, 12);
+  const birthDay = optionalBoundedInt_(payload.birthDay, '誕生日（日）', 1, 31);
+  return {
+    romaji: cleanText_(payload.romaji),
+    attribute: cleanText_(payload.attribute),
+    bloodType: cleanText_(payload.bloodType),
+    handedness: cleanText_(payload.handedness),
+    birthMonth: birthMonth,
+    birthDay: birthDay,
+    height: optionalPositiveNumber_(payload.height, '身長'),
+    weight: optionalPositiveNumber_(payload.weight, '体重'),
+    bust: optionalPositiveNumber_(payload.bust, 'スリーサイズ(B)'),
+    hip: optionalPositiveNumber_(payload.hip, 'スリーサイズ(H)'),
+    waist: optionalPositiveNumber_(payload.waist, 'スリーサイズ(W)'),
+    birthplace: cleanText_(payload.birthplace),
+    hobby: cleanText_(payload.hobby),
+  };
+}
+
+function profileBirthText_(profile) {
+  if (profile.birthMonth && profile.birthDay) return profile.birthMonth + '月' + profile.birthDay + '日';
+  if (profile.birthMonth) return profile.birthMonth + '月';
+  if (profile.birthDay) return profile.birthDay + '日';
+  return '';
+}
+
+function assignCharacterProfile_(row, ensureHeaders, profile) {
+  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.ROMAJI, profile.romaji);
+  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.ATTRIBUTE, profile.attribute);
+  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.BLOOD_TYPE, profile.bloodType);
+  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.HANDEDNESS, profile.handedness);
+  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.BIRTH_MONTH, profile.birthMonth);
+  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.BIRTH_DAY, profile.birthDay);
+  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.HEIGHT, profile.height);
+  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.WEIGHT, profile.weight);
+  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.BUST, profile.bust);
+  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.HIP, profile.hip);
+  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.WAIST, profile.waist);
+  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.BIRTHPLACE, profile.birthplace);
+  assignEnsured_(row, ensureHeaders, CT_ADMIN_CHAR_COLS.HOBBY, profile.hobby);
+}
+
 function optionalInt_(value, label, min) {
   const text = cleanText_(value);
   if (!text) return '';
   if (!/^-?\d+$/.test(text)) throw new Error(label + 'は整数で入力してください');
   const n = Number(text);
   if (min !== null && min !== undefined && n < min) throw new Error(label + 'は' + min + '以上で入力してください');
+  return n;
+}
+
+function optionalBoundedInt_(value, label, min, max) {
+  const n = optionalInt_(value, label, min);
+  if (n !== '' && n > max) throw new Error(label + 'は' + max + '以下で入力してください');
+  return n;
+}
+
+function optionalPositiveNumber_(value, label) {
+  const text = cleanText_(value);
+  if (!text) return '';
+  if (!/^\d+(\.\d+)?$/.test(text)) throw new Error(label + 'は数値で入力してください');
+  const n = Number(text);
+  if (!(n > 0)) throw new Error(label + 'は0より大きい数値で入力してください');
   return n;
 }
 
@@ -781,15 +939,39 @@ function relatedNames_(ids, ctx) {
   return names;
 }
 
-function planRelatedLinks_(selfId, relatedIds, ctx) {
+function applyCharacterPatches_(patches) {
+  for (let i = 0; i < patches.length; i++) {
+    const fields = {};
+    if (patches[i].unitIds !== undefined) fields[CT_ADMIN_CHAR_COLS.UNIT_IDS] = patches[i].unitIds;
+    if (patches[i].relatedIds !== undefined) fields[CT_ADMIN_CHAR_COLS.RELATED] = patches[i].relatedIds;
+    if (!Object.keys(fields).length) continue;
+    updateRowFields_(CT_ADMIN_SHEETS.CHARACTERS, CT_ADMIN_CHAR_COLS.ID, patches[i].id, fields);
+  }
+}
+
+function planRelatedSync_(selfId, relatedIds, ctx) {
+  const wanted = {};
+  for (let i = 0; i < relatedIds.length; i++) wanted[relatedIds[i]] = true;
   const patches = [];
-  for (let i = 0; i < relatedIds.length; i++) {
-    const other = findCharacter_(ctx.characters, relatedIds[i]);
-    if (!other || other.id === selfId) continue;
-    const owned = (other.relatedIds || []).slice();
-    if (owned.indexOf(selfId) !== -1) continue;
-    owned.push(selfId);
-    patches.push({ id: other.id, relatedIds: owned.join(',') });
+  const seen = {};
+  const characters = ctx.characters || [];
+  const ordered = [];
+  for (let i = 0; i < relatedIds.length; i++) ordered.push(relatedIds[i]);
+  for (let i = 0; i < characters.length; i++) ordered.push(characters[i].id);
+  for (let i = 0; i < ordered.length; i++) {
+    const other = findCharacter_(characters, ordered[i]);
+    if (!other || other.id === selfId || seen[other.id]) continue;
+    seen[other.id] = true;
+    const owned = other.relatedIds || [];
+    const has = owned.indexOf(selfId) !== -1;
+    const want = Boolean(wanted[other.id]);
+    if (has === want) continue;
+    const next = [];
+    for (let k = 0; k < owned.length; k++) {
+      if (owned[k] !== selfId) next.push(owned[k]);
+    }
+    if (want) next.push(selfId);
+    patches.push({ id: other.id, relatedIds: next.join(',') });
   }
   return patches;
 }

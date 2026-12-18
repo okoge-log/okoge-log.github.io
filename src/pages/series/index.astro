@@ -1,8 +1,11 @@
 ---
+import DetailOpen from '../../components/DetailOpen.astro';
+import ListCardSize from '../../components/ListCardSize.astro';
 import ProgressiveFooter from '../../components/ProgressiveFooter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import { archiveOfficialTitle, siteConfig } from '../../config/site';
+import { withBase } from '../../lib/url';
 ---
 
 <BaseLayout
@@ -13,6 +16,11 @@ import { archiveOfficialTitle, siteConfig } from '../../config/site';
     title={archiveOfficialTitle('/series/')}
     lead="イベント・企画などのシリーズ一覧です。シリーズを開くと、含まれるストーリーを一覧できます。"
   />
+  {siteConfig.channel === 'work' && (
+    <p class="-mt-3 mb-6 text-sm">
+      <a href={withBase('/edit/?kind=series')}>シリーズを手動で追加・編集 &rarr;</a>
+    </p>
+  )}
 
   <section
     id="r-filter"
@@ -104,9 +112,13 @@ import { archiveOfficialTitle, siteConfig } from '../../config/site';
     </div>
   </section>
 
+  <DetailOpen>
+    <ListCardSize />
+  </DetailOpen>
+
   <div id="r-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
 
-  <ul id="r-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
+  <ul id="r-grid" class="list-card-grid" data-card-size="sm"></ul>
   <p id="r-empty" class="hidden py-12 text-center text-stone-500">条件に一致するシリーズはありません。</p>
 
   <ProgressiveFooter prefix="r" />

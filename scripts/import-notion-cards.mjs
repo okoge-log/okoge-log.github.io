@@ -34,6 +34,7 @@ import {
   propText,
 } from './lib/notion-public.mjs';
 import { DATA_DIR, compact, describeProperties, parseArgs, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
+import { keepManual } from './lib/manual-records.mjs';
 import { IMAGE_OUT_DIR, collectPageImages, planAndFetchImages, writeImageOutputs, writeImageReport } from './lib/page-images.mjs';
 
 const { option, flag } = parseArgs();
@@ -209,6 +210,7 @@ async function main() {
     console.log(`\n画像のみ処理しました (レポート: ${path.join(IMAGE_OUT_DIR, 'report.cards.json')})`);
     return;
   }
+  await keepManual({ cards: out });
   await writeJson(path.join(DATA_DIR, 'cards.json'), out.map(compact));
   await writeJson(path.join(DATA_DIR, 'cards.meta.json'), meta, { pretty: true });
   console.log(`\nカード ${out.length} 件 (シリーズあり ${meta.counts.withSeries} / 衣装種類あり ${meta.counts.withCostumeType} / 立ち絵あり ${meta.counts.withCostume})`);

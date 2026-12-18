@@ -13,7 +13,7 @@ function doGet(e) {
     index: { file: 'index', title: '呼称表 管理メニュー' },
     search: { file: 'searchui', title: '呼称表 検索' },
     seed: { file: 'seedui', title: '呼称レコード作成' },
-    entry: { file: 'entryui', title: '呼称表データ追加' },
+    entry: { file: 'entryui', title: '呼称表キャラクター編集' },
   };
   const target = map[page] || map.index;
   const tpl = HtmlService.createTemplateFromFile(target.file);

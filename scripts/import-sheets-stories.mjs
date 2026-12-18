@@ -14,7 +14,7 @@
  *   --stories-url <url>    ストーリーシートの公開 CSV URL (環境変数 SHEET_CSV_STORIES_URL でも指定可)
  *   --series-csv <path>    シリーズ CSV のローカルパス (テスト・オフライン用)
  *   --stories-csv <path>   ストーリー CSV のローカルパス (テスト・オフライン用)
- *   --include-future       未来日付のストーリー行も除外せず取り込む
+ *   --include-future       互換のため残している。未来日付は常に取り込む
  *   --allow-shrink         件数が 10% 超減少した場合の自動停止を解除する
  *   --summary-md <path>    差分サマリの Markdown を追記出力するパス (PR 本文・Job Summary 用)
  *   --dry-run              JSON ファイルを書き換えずに差分チェックだけ実行する
@@ -35,6 +35,7 @@ import {
   sanitizeHttpUrl,
 } from './lib/sheets-csv.mjs';
 import { appendSummaryFile, computeDiffSummary, formatDiffConsole, formatDiffMarkdown } from './lib/diff-summary.mjs';
+import { MANUAL_ADDITIONS_FILE, manualOwnedIds, mergeManualAdditions } from './lib/manual-entry.mjs';
 
 const { option, flag } = parseArgs();
 const OPT = {
@@ -50,8 +51,6 @@ const OPT = {
 };
 const hasSeriesInput = Boolean(OPT.seriesCsv || OPT.seriesUrl);
 const hasStoriesInput = Boolean(OPT.storiesCsv || OPT.storiesUrl);
-
-const todayJst = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
 const SERIES_ALIASES = {
   id: 'id',
@@ -177,6 +176,7 @@ const STORY_ALIASES = {
   xPostUrl: 'xPostUrl',
   X投稿URL: 'xPostUrl',
   X公式ポストURL: 'xPostUrl',
+  '関連ポスト（X）': 'xPostUrl',
   magazineId: 'magazineId',
   関連雑誌ページ識別ID: 'magazineId',
   public: 'public',
@@ -250,7 +250,7 @@ function parseSeriesRows(rows, warn) {
   return { rows: out, excluded };
 }
 
-function parseStoryRows(rows, warn, today) {
+function parseStoryRows(rows, warn) {
   const out = [];
   const seen = new Set();
   const excluded = { unpublished: 0, noDate: 0, future: 0 };
@@ -269,10 +269,6 @@ function parseStoryRows(rows, warn, today) {
     const date = normalizeDateField(r.date, `stories:${id}.date`, warn);
     if (!date) {
       excluded.noDate++;
-      continue;
-    }
-    if (!OPT.includeFuture && date > today) {
-      excluded.future++;
       continue;
     }
     seen.add(id);
@@ -390,7 +386,7 @@ async function main() {
       requiredKeys: ['id', 'name', 'date'],
     });
     queriedStories = parsed.rows.length;
-    const res = parseStoryRows(parsed.rows, warn, todayJst());
+    const res = parseStoryRows(parsed.rows, warn);
     storiesOut = res.rows;
     storiesExcluded = res.excluded;
     storiesMetaSource = parsed.source;
@@ -403,17 +399,33 @@ async function main() {
     }));
   }
 
-  /* 双方向リレーション (ストーリー <-> シリーズ) の和集合正規化と units 再計算 */
+  const manual = await readJson(path.join(DATA_DIR, MANUAL_ADDITIONS_FILE), { stories: [], series: [] });
+  const kept = mergeManualAdditions(seriesOut, storiesOut, manual);
+  if (kept.stories || kept.series || kept.replacedStories || kept.replacedSeries || kept.removedStories || kept.removedSeries) {
+    console.log(
+      `手動追加を維持: ストーリー 追加${kept.stories} 更新${kept.replacedStories} 削除${kept.removedStories} / シリーズ 追加${kept.series} 更新${kept.replacedSeries} 削除${kept.removedSeries}`,
+    );
+  }
+
+  /* 双方向リレーション (ストーリー <-> シリーズ) の和集合正規化と units 再計算。
+     手元で保存した行のリンク一覧は正とし、シート側からの付け直しでは戻さない。 */
   const seriesById = new Map(seriesOut.map((s) => [s.id, s]));
   const storyById = new Map(storiesOut.map((s) => [s.id, s]));
+  const owned = manualOwnedIds(manual);
 
   for (const st of storiesOut) {
     const validSeries = [];
-    for (const sid of st.seriesIds) {
+    for (const sid of st.seriesIds || []) {
       if (seriesById.has(sid)) {
-        validSeries.push(sid);
         const ser = seriesById.get(sid);
-        if (!ser.storyIds.includes(st.id)) ser.storyIds.push(st.id);
+        const storyOwned = owned.stories.has(st.id);
+        const seriesOwned = owned.series.has(ser.id);
+        if (seriesOwned && !storyOwned && !(ser.storyIds || []).includes(st.id)) continue;
+        validSeries.push(sid);
+        if (!(ser.storyIds || []).includes(st.id) && !(seriesOwned && !storyOwned)) {
+          if (!Array.isArray(ser.storyIds)) ser.storyIds = [];
+          ser.storyIds.push(st.id);
+        }
       } else {
         warn(`ストーリー ${st.id} の seriesIds に存在しないシリーズID: ${sid}`);
       }
@@ -424,11 +436,17 @@ async function main() {
 
   for (const ser of seriesOut) {
     const validStories = [];
-    for (const stId of uniq(ser.storyIds)) {
+    for (const stId of uniq(ser.storyIds || [])) {
       if (storyById.has(stId)) {
-        validStories.push(stId);
         const st = storyById.get(stId);
-        if (!st.seriesIds.includes(ser.id)) st.seriesIds.push(ser.id);
+        const storyOwned = owned.stories.has(st.id);
+        const seriesOwned = owned.series.has(ser.id);
+        if (storyOwned && !seriesOwned && !(st.seriesIds || []).includes(ser.id)) continue;
+        validStories.push(stId);
+        if (!(st.seriesIds || []).includes(ser.id) && !(storyOwned && !seriesOwned)) {
+          if (!Array.isArray(st.seriesIds)) st.seriesIds = [];
+          st.seriesIds.push(ser.id);
+        }
       }
     }
     ser.storyIds = validStories;

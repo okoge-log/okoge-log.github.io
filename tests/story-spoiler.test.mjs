@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   SPOILER_FACET_OPTIONS,
+  SPOILER_OPEN_FACET,
+  normalizeSpoilerFacet,
   addMonthsYmd,
   daysBetweenYmd,
   isYmd,
@@ -89,12 +91,15 @@ test('有償+Extra なども有償ルール。無償はネタバレOK。それ�
 test('表示ラベルと絞り込みバケット', () => {
   assert.equal(spoilerEpisodeLabel(['無償'], '2026-01-01', '2026-01-02'), 'ネタバレOK');
   assert.equal(spoilerEpisodeLabel(['Extra'], '2020-01-01', '2026-01-01'), null);
-  assert.deepEqual(spoilerBuckets(['有償'], '2024-01-15', '2024-07-15'), ['解禁済']);
+  assert.deepEqual(spoilerBuckets(['有償'], '2024-01-15', '2024-07-15'), [SPOILER_OPEN_FACET]);
   assert.deepEqual(spoilerBuckets(['有償'], '2024-01-15', '2024-07-14'), ['未解禁']);
-  assert.deepEqual(spoilerBuckets(['無償'], '2024-01-15', '2024-07-14'), ['ネタバレOK']);
+  assert.deepEqual(spoilerBuckets(['無償'], '2024-01-15', '2024-07-14'), [SPOILER_OPEN_FACET]);
   assert.deepEqual(spoilerBuckets(['Extra'], '2024-01-15', '2024-07-14'), []);
   assert.deepEqual(
     SPOILER_FACET_OPTIONS.map((o) => o.value),
-    ['解禁済', '未解禁', 'ネタバレOK'],
+    [SPOILER_OPEN_FACET, '未解禁'],
   );
+  assert.equal(normalizeSpoilerFacet('解禁済'), SPOILER_OPEN_FACET);
+  assert.equal(normalizeSpoilerFacet('ネタバレOK'), SPOILER_OPEN_FACET);
+  assert.equal(normalizeSpoilerFacet('未解禁'), '未解禁');
 });

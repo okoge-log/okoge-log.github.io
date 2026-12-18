@@ -140,7 +140,8 @@ const csvDate = (v) => {
 const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
 
 async function main() {
-  const client = createNotionClient('https://okoge-p.notion.site');
+  const authorsClient = createNotionClient(new URL(OPT.authorsUrl).origin);
+  const client = createNotionClient(new URL(OPT.mangaUrl).origin);
   const characters = await readJson(path.join(DATA_DIR, 'characters.json'), []);
   const series = await readJson(path.join(DATA_DIR, 'series.json'), []);
   if (characters.length === 0) throw new Error('先に npm run import:characters を実行してください');
@@ -163,7 +164,7 @@ async function main() {
 
   /* --- 漫画作者 --- */
   console.log(`漫画作者DB: ${OPT.authorsUrl}`);
-  const adb = await client.openDatabase(OPT.authorsUrl);
+  const adb = await authorsClient.openDatabase(OPT.authorsUrl);
   const ak = (n) => schemaKey(adb.schema, n);
   const authors = adb.rows
     .filter((r) => r.properties?.title)
