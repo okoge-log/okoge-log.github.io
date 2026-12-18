@@ -1,4 +1,6 @@
 ---
+import DetailOpen from '../../components/DetailOpen.astro';
+import ListFilter from '../../components/ListFilter.astro';
 import ProgressiveFooter from '../../components/ProgressiveFooter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
@@ -6,6 +8,7 @@ import MusicTabs from '../../components/MusicTabs.astro';
 import MusicNotice from '../../components/MusicNotice.astro';
 import { siteConfig } from '../../config/site';
 import { albumsVersion } from '../../lib/music-bundled';
+import { withBase } from '../../lib/url';
 ---
 
 <BaseLayout
@@ -16,24 +19,12 @@ import { albumsVersion } from '../../lib/music-bundled';
     title="アルバム"
     lead="SideM のCD・アルバムのまとめです。ジャケット画像は個人用のため公開サイトでは表示されません(公式サイトなどへのリンクをサムネイル代わりにしています)。"
   />
+  {siteConfig.channel === 'work' && (
+    <p class="-mt-3 mb-4 text-sm"><a href={withBase('/edit/?kind=album')}>アルバムを手動で追加・編集 &rarr;</a></p>
+  )}
   <MusicTabs current="albums" />
 
-  <section aria-label="検索と絞り込み" class="card mb-6 space-y-4 p-4">
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_12rem]">
-      <div>
-        <label for="a-search" class="mb-1 block text-xs font-medium text-stone-600">キーワード</label>
-        <input id="a-search" type="search" class="field" placeholder="アルバム名・シリーズ名・ユニット名・キャラ名など" autocomplete="off" />
-      </div>
-      <div>
-        <label for="a-sort" class="mb-1 block text-xs font-medium text-stone-600">並び順</label>
-        <select id="a-sort" class="field">
-          <option value="old">リリースが古い順</option>
-          <option value="new">リリースが新しい順</option>
-          <option value="name">名前順</option>
-        </select>
-      </div>
-    </div>
-
+  <ListFilter prefix="a" placeholder="アルバム名・シリーズ名・ユニット名・キャラ名など">
     <div class="grid gap-3 sm:grid-cols-3">
       <div>
         <label for="a-series" class="mb-1 block text-xs font-medium text-stone-600">シリーズ</label>
@@ -48,19 +39,15 @@ import { albumsVersion } from '../../lib/music-bundled';
         <select id="a-character" class="field"><option value="">すべて</option></select>
       </div>
     </div>
-
     <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-700">
       <label class="flex items-center gap-2"><input id="a-linked" type="checkbox" class="h-4 w-4 rounded border-stone-300" />公式サイト・視聴動画・通販リンクがあるものだけ</label>
     </div>
-
-    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-      <p id="a-count" class="text-stone-600" role="status" aria-live="polite">読み込み中…</p>
-      <div class="flex items-center gap-2">
-        <button id="a-copy" type="button" class="btn-outline !px-3 !py-1.5">この条件のURLをコピー</button>
-        <button id="a-reset" type="button" class="btn-outline !px-3 !py-1.5">条件をクリア</button>
-      </div>
+    <div class="flex justify-end">
+      <button id="a-copy" type="button" class="btn-outline !px-3 !py-1.5 text-xs">この条件のURLをコピー</button>
     </div>
-  </section>
+  </ListFilter>
+
+  <DetailOpen />
 
   <div id="a-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
   <ul id="a-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
@@ -74,5 +61,7 @@ import { albumsVersion } from '../../lib/music-bundled';
 
 <script>
   import { initAlbums } from '../../scripts/albums';
+  import { initFilterPanel } from '../../scripts/filter-panel';
+  initFilterPanel({ defaultOpen: true, idPrefix: 'a', closeOnScroll: true });
   initAlbums();
 </script>

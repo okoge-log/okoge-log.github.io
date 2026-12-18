@@ -3,10 +3,10 @@ import { type PreparedUnit, loadCharactersClient, loadUnitsClient, prepareUnits 
 import { resolveImageUrl } from '../lib/image';
 import { characterThumbnail } from '../lib/thumbnail';
 import { INDEX_ROW_ORDER, normalizeText, type IndexRow } from '../lib/kana';
-import { categoryClass } from '../lib/notion-colors';
+import { colorDotHtml } from '../lib/palette';
 import { createProgressiveView } from '../lib/progressive-view';
 import { withBase } from '../lib/url';
-import { $, collator, copyCurrentUrl, esc, progressiveOptions, readRowKana, renderKanaIndex, returnToListTop } from './list-ui';
+import { $, collator, copyCurrentUrl, detailOpenAttr, esc, progressiveOptions, readRowKana, renderKanaIndex, returnToListTop } from './list-ui';
 
 type SortKey = 'no' | 'kana' | 'members';
 
@@ -69,17 +69,17 @@ export async function initUnits(): Promise<void> {
         const c = charByName.get(n);
         const thumb = c ? characterThumbnail(c) : '';
         const icon = thumb
-          ? `<img src="${esc(thumb)}" alt="" width="28" height="28" loading="lazy" class="h-7 w-7 rounded-full bg-stone-100 object-cover" />`
+          ? `<img src="${esc(thumb)}" alt="" width="24" height="24" loading="lazy" class="h-6 w-6 rounded-full bg-stone-100 object-cover" />`
           : '';
         return `<li class="inline-flex items-center gap-1 text-xs text-stone-600">${icon}${esc(n)}</li>`;
       })
       .join('');
     return `<li>
-  <a href="${esc(withBase(`/units/${encodeURIComponent(u.id)}/`))}" class="card group flex h-full flex-col overflow-hidden no-underline transition hover:-translate-y-0.5 hover:border-accent-300 hover:shadow">
-    ${u.image ? `<img src="${esc(resolveImageUrl(u.image))}" alt="" width="480" height="270" loading="lazy" decoding="async" class="aspect-[16/9] w-full bg-stone-100 object-cover" />` : ''}
-    <span class="flex flex-1 flex-col p-4">
+  <a href="${esc(withBase(`/units/${encodeURIComponent(u.id)}/`))}" ${detailOpenAttr(u.name)} class="card group flex h-full flex-col overflow-hidden no-underline transition hover:-translate-y-0.5 hover:border-accent-300 hover:shadow">
+    ${u.image ? `<span class="block bg-stone-50 px-2 pt-2"><img src="${esc(resolveImageUrl(u.image))}" alt="" width="360" height="180" loading="lazy" decoding="async" class="mx-auto aspect-[2/1] w-4/5 rounded-md bg-stone-100 object-cover" /></span>` : ''}
+    <span class="flex flex-1 flex-col p-3">
       ${u.reading ? `<span class="block text-[10px] text-stone-500">${esc(u.reading)}</span>` : ''}
-      <span class="inline-flex items-center gap-2 text-base font-bold text-stone-900 group-hover:text-accent-800"><span class="inline-block h-3 w-3 shrink-0 rounded-full border ${categoryClass(u.color)}"></span>${esc(u.name)}</span>
+      <span class="inline-flex items-center gap-1.5 text-sm font-bold text-stone-900 group-hover:text-accent-800">${colorDotHtml(u.name, u.color, 'inline-block h-2.5 w-2.5 shrink-0 rounded-full border')}${esc(u.name)}</span>
       ${u.catchCopy ? `<span class="mt-1 block whitespace-pre-line text-xs leading-relaxed text-stone-600">${esc(u.catchCopy)}</span>` : ''}
       <ul class="mt-3 flex flex-wrap gap-x-3 gap-y-1.5">${members}</ul>
     </span>

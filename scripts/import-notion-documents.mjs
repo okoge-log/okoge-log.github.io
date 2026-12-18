@@ -35,6 +35,7 @@ import {
   propText,
 } from './lib/notion-public.mjs';
 import { DATA_DIR, compact, describeProperties, parseArgs, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
+import { keepManual } from './lib/manual-records.mjs';
 import { IMAGE_OUT_DIR, collectPageImages, planAndFetchImages, writeImageOutputs, writeImageReport } from './lib/page-images.mjs';
 
 const { option, flag } = parseArgs();
@@ -164,6 +165,7 @@ async function main() {
     console.log(`\n画像のみ処理しました (レポート: ${path.join(IMAGE_OUT_DIR, 'report.documents.json')})`);
     return;
   }
+  await keepManual({ documents: out });
   await writeJson(path.join(DATA_DIR, 'documents.json'), out.map(compact));
   await writeJson(path.join(DATA_DIR, 'documents.meta.json'), meta, { pretty: true });
   console.log(`\n資料 ${out.length} 件`);

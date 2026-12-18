@@ -40,6 +40,7 @@ import {
   propText,
 } from './lib/notion-public.mjs';
 import { DATA_DIR, compact, describeProperties, parseArgs, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
+import { keepManual } from './lib/manual-records.mjs';
 import {
   IMAGE_OUT_DIR,
   collectPageImages,
@@ -311,6 +312,7 @@ async function main() {
     console.log(`\n画像のみ処理しました (レポート: ${path.join(IMAGE_OUT_DIR, 'report.costumes.json')} ほか)`);
     return;
   }
+  await keepManual({ costumes: rowOut, costumeTypes: typeOut });
   await writeJson(path.join(DATA_DIR, 'costumes.json'), rowOut.map(compact));
   await writeJson(path.join(DATA_DIR, 'costume-types.json'), typeOut.map(compact));
   await writeJson(path.join(DATA_DIR, 'costumes.meta.json'), meta, { pretty: true });

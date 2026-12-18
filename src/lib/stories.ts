@@ -2,7 +2,7 @@ import { siteConfig } from '../config/site';
 import storyCategories from '../data/story-categories.json';
 import { loadClientLazy } from './data-source';
 import { normalizeText } from './kana';
-import { str, toArray, toTags } from './normalize';
+import { isPublished, str, toArray, toTags } from './normalize';
 import { MEDIA_ORDER, seriesOrderOf } from './story-sort';
 import { type StoryLink, type StoryLinkKind, buildStoryLinks } from './story-links';
 import type { SeriesEntry, StoryEntry, StoryMeta } from './types';
@@ -18,10 +18,20 @@ const num = (v: unknown): number | null => {
 const bool = (v: unknown): boolean => v === true || ['true', 'yes', '1', '○'].includes(str(v).toLowerCase());
 const rec = (r: unknown) => r as Record<string, unknown>;
 
+/** 公開用画像のパスだけを受け入れる。private/ から始まるパスは読み捨てる */
+function publicImagePaths(v: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, p] of Object.entries((rec(v) ?? {}) as Record<string, unknown>)) {
+    const path = str(p);
+    if (path && !/^private\//i.test(path)) out[k] = path;
+  }
+  return out;
+}
+
 export function normalizeStories(raw: unknown): StoryEntry[] {
   return toArray(raw)
     .map(rec)
-    .filter((r) => r && str(r.id) && str(r.name))
+    .filter((r) => r && str(r.id) && str(r.name) && isPublished(r))
     .map((r, i) => ({
       id: str(r.id),
       name: str(r.name),
@@ -52,6 +62,8 @@ export function normalizeStories(raw: unknown): StoryEntry[] {
       orderValue: num(r.order),
       seriesOrder: num(r.seriesOrder),
       relatedIds: toTags(r.relatedIds),
+      songIds: toTags(r.songIds),
+      albumIds: toTags(r.albumIds),
       sourceId: str(r.sourceId),
       videoId: str(r.videoId),
       videoStart: num(r.videoStart),
@@ -71,7 +83,7 @@ export function withSeriesOrder(stories: StoryEntry[], series: SeriesEntry[]): S
 export function normalizeSeries(raw: unknown): SeriesEntry[] {
   return toArray(raw)
     .map(rec)
-    .filter((r) => r && str(r.id) && str(r.name))
+    .filter((r) => r && str(r.id) && str(r.name) && isPublished(r))
     .map((r, i) => {
       const refs = (rec(r.refs) ?? {}) as Record<string, unknown>;
       return {
@@ -84,6 +96,8 @@ export function normalizeSeries(raw: unknown): SeriesEntry[] {
         units: toTags(r.units),
         storyIds: toTags(r.storyIds),
         relatedIds: toTags(r.relatedIds),
+        songIds: toTags(r.songIds),
+        albumIds: toTags(r.albumIds),
         wikiUrl: str(r.wikiUrl),
         archiveUrl: str(r.archiveUrl),
         otherUrl: str(r.otherUrl),
@@ -95,6 +109,7 @@ export function normalizeSeries(raw: unknown): SeriesEntry[] {
         order: num(r.order) ?? i,
         orderValue: num(r.order),
         refs: { cards: toTags(refs.cards), costumes: toTags(refs.costumes), manga: toTags(refs.manga) },
+        publicImages: publicImagePaths(r.publicImages),
       };
     });
 }

@@ -17,6 +17,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DATA_DIR, parseArgs, writeJson } from './lib/notion-import.mjs';
+import { keepManual } from './lib/manual-records.mjs';
 
 const HEADER_ALIASES = {
   id: 'id',
@@ -353,6 +354,7 @@ async function main() {
     warnings,
   };
 
+  await keepManual({ lightItems: items });
   await writeJson(path.join(DATA_DIR, 'light-items.json'), items);
   await writeJson(path.join(DATA_DIR, 'light-items.meta.json'), meta);
 

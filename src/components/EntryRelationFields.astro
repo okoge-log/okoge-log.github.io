@@ -4,7 +4,7 @@
  * キャラ・ユニットのチップの行き先はプロフィール(詳細)ページ。ページが無い名前だけ、一覧の絞り込みにする。
  */
 import { thumbnailByName } from '../lib/thumbnail';
-import { categoryClass } from '../lib/notion-colors';
+import { swatch } from '../lib/palette';
 import { withBase } from '../lib/url';
 import type { UnitEntry } from '../lib/types';
 
@@ -53,7 +53,7 @@ const unitHref = (name: string) => (unitId.get(name) ? withBase(`/units/${encode
       <dd class="flex flex-wrap gap-1.5">
         {units.map((u) => (
           <a href={unitHref(u)} class="chip no-underline">
-            <span class={`mr-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full border ${categoryClass(unitByName.get(u)?.color)}`} aria-hidden="true" />
+            <span class={`mr-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full border ${swatch(u, unitByName.get(u)?.color ?? '').className}`} style={swatch(u, unitByName.get(u)?.color ?? '').style} aria-hidden="true" />
             {u}
           </a>
         ))}

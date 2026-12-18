@@ -1,4 +1,5 @@
 import { patternChips, type PatternChip, type PatternKind } from './call-table-patterns.ts';
+import { zodiacOf } from './character-fields.ts';
 import type { CallTableCharacter, CharacterEntry } from './types.ts';
 
 /** ポップアップに出す 1 行 (ラベルと値)。値は常にテキストとして描画する (HTML にしない) */
@@ -56,7 +57,8 @@ export function profileIndex(chars: CharacterEntry[]): Map<string, CharacterEntr
 const birthdayOf = (c: CharacterEntry): string => {
   if (!c.birthMonth) return '';
   const day = c.birthDay ? `${c.birthMonth}月${c.birthDay}日` : `${c.birthMonth}月`;
-  return c.zodiac ? `${day} (${c.zodiac})` : day;
+  const sign = zodiacOf(c);
+  return sign ? `${day} (${sign})` : day;
 };
 
 const joinNonEmpty = (parts: (string | undefined)[], sep: string): string => parts.filter(Boolean).join(sep);

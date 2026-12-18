@@ -252,6 +252,8 @@ function runSeed(cfg) {
       remaining: Math.max(0, plan.newCount - created),
     };
     if (plan.selfSkipped) res.selfSkipped = true;
+    const refreshWarning = refreshPublicCallTable_();
+    if (refreshWarning) res.warnings = [refreshWarning];
     return res;
   } finally {
     lock.releaseLock();

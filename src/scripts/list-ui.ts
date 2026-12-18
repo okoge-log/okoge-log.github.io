@@ -6,6 +6,9 @@ import { INDEX_ROW_ORDER, KANA_ROWS, ROW_ALNUM, ROW_OTHER, type IndexRow } from 
 export const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
+/** 一覧カードから詳細を、ページ共通の開き方で開く */
+export const detailOpenAttr = (name: string): string => `data-detail-open data-detail-name="${esc(name)}"`;
+
 export const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
   if (!el) throw new Error(`#${id} が見つかりません`);
@@ -81,13 +84,12 @@ export function renderKanaIndex<T extends IndexItem>(opts: {
   for (const r of INDEX_ROW_ORDER) {
     counts.set(r, items.filter((i) => i.row === r && opts.matchesWithoutIndex(i)).length);
   }
-  const total = items.filter((i) => opts.matchesWithoutIndex(i)).length;
   indexEl.innerHTML =
-    chip('data-row=""', `すべて <span class="ml-1 opacity-60">${total}</span>`, row === '') +
+    chip('data-row=""', 'すべて', row === '') +
     INDEX_ROW_ORDER.map((r) => {
       const n = counts.get(r) ?? 0;
       const disabled = n === 0 && row !== r;
-      return `<button type="button" class="chip min-w-[2.75rem] justify-center ${disabled ? 'pointer-events-none opacity-35' : ''}" data-row="${esc(r)}" aria-pressed="${row === r}" aria-label="${esc(rowAria(r))} ${n}件" ${disabled ? 'disabled' : ''}>${esc(rowLabel(r))}<span class="ml-1 text-[10px] opacity-60">${n}</span></button>`;
+      return `<button type="button" class="chip min-w-[2.75rem] justify-center ${disabled ? 'pointer-events-none opacity-35' : ''}" data-row="${esc(r)}" aria-pressed="${row === r}" aria-label="${esc(rowAria(r))}" ${disabled ? 'disabled' : ''}>${esc(rowLabel(r))}</button>`;
     }).join('');
 
   const rowDef = KANA_ROWS.find((r) => r.key === row);
@@ -105,7 +107,7 @@ export function renderKanaIndex<T extends IndexItem>(opts: {
       .map((k) => {
         const n = items.filter((i) => i.row === rowDef.key && i.kana === k && opts.matchesWithoutKana(i)).length;
         const disabled = n === 0 && kana !== k;
-        return `<button type="button" class="chip min-w-[2.5rem] justify-center ${disabled ? 'pointer-events-none opacity-35' : ''}" data-kana="${k}" aria-pressed="${kana === k}" ${disabled ? 'disabled' : ''}>${k}<span class="ml-1 text-[10px] opacity-60">${n}</span></button>`;
+        return `<button type="button" class="chip min-w-[2.5rem] justify-center ${disabled ? 'pointer-events-none opacity-35' : ''}" data-kana="${k}" aria-pressed="${kana === k}" ${disabled ? 'disabled' : ''}>${k}</button>`;
       })
       .join('');
 }

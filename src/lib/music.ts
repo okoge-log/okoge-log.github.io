@@ -1,7 +1,7 @@
 import { siteConfig } from '../config/site';
 import { loadClientLazy } from './data-source';
 import { normalizeText } from './kana';
-import { str, toArray, toTags } from './normalize';
+import { isPublished, str, toArray, toTags } from './normalize';
 import type { AlbumEntry, MusicCreatorEntry, SongEntry } from './types';
 import { withBase } from './url';
 
@@ -18,7 +18,7 @@ const url = (v: unknown): string => (/^https?:\/\//i.test(str(v)) ? str(v) : '')
 export function normalizeSongs(raw: unknown): SongEntry[] {
   return toArray(raw)
     .map(rec)
-    .filter((r) => r && str(r.id) && str(r.name))
+    .filter((r) => r && str(r.id) && str(r.name) && isPublished(r))
     .map((r, i) => ({
       id: str(r.id),
       name: str(r.name),
@@ -47,7 +47,7 @@ export function normalizeSongs(raw: unknown): SongEntry[] {
 export function normalizeAlbums(raw: unknown): AlbumEntry[] {
   return toArray(raw)
     .map(rec)
-    .filter((r) => r && str(r.id) && str(r.name))
+    .filter((r) => r && str(r.id) && str(r.name) && isPublished(r))
     .map((r, i) => ({
       id: str(r.id),
       name: str(r.name),
@@ -69,7 +69,7 @@ export function normalizeAlbums(raw: unknown): AlbumEntry[] {
 export function normalizeMusicCreators(raw: unknown): MusicCreatorEntry[] {
   return toArray(raw)
     .map(rec)
-    .filter((r) => r && str(r.id) && str(r.name))
+    .filter((r) => r && str(r.id) && str(r.name) && isPublished(r))
     .map((r) => {
       const c = rec(r.counts);
       return {

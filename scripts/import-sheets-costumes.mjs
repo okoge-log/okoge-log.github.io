@@ -30,6 +30,7 @@ import {
   sanitizeHttpUrl,
 } from './lib/sheets-csv.mjs';
 import { appendSummaryFile, computeDiffSummary, formatDiffConsole, formatDiffMarkdown } from './lib/diff-summary.mjs';
+import { keepManual } from './lib/manual-records.mjs';
 
 const { option, flag } = parseArgs();
 const OPT = {
@@ -329,6 +330,8 @@ async function main() {
       (a.name || '').localeCompare(b.name || '', 'ja'),
   );
   typeOut.sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999) || (a.name || '').localeCompare(b.name || '', 'ja'));
+
+  await keepManual({ costumes: rowOut, costumeTypes: typeOut });
 
   const compactCostumes = rowOut.map(compact);
   const compactTypes = typeOut.map(compact);

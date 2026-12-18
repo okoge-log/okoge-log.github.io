@@ -1,0 +1,914 @@
+{
+  "stories": [
+    {
+      "id": "c9760557b341",
+      "name": "アイドル・イン・ワンダーランド",
+      "date": "2025-08-07",
+      "media": "ポータル",
+      "categories": [
+        "CONNECT WITH MUSIC！"
+      ],
+      "characters": [
+        "握野 英雄",
+        "卯月 巻緒",
+        "牙崎 漣",
+        "山村 賢",
+        "天ヶ瀬 冬馬",
+        "齋藤 孝司"
+      ],
+      "units": [
+        "FRAME",
+        "Café Parade",
+        "THE 虎牙道",
+        "315プロダクション",
+        "Jupiter"
+      ],
+      "paidTypes": [
+        "有償",
+        "アソビストアプレミアム会員"
+      ],
+      "tags": [
+        "TRANSCENDENT T@LES"
+      ],
+      "synopsis": "パッション期間終了後の新たな大型企画として、315プロダクションのアイドル総出演による舞台劇プロジェクトが立ち上がった。\nその第1弾として『不思議の国のアリス』をベースにした舞台に出演することになった冬馬・英雄・巻緒・漣。\n4人は一緒に原作を読んだり、レッスンをしたりとチームワークを深めていく。",
+      "episodeCount": 19,
+      "stillCount": 1,
+      "hasVoice": true,
+      "order": 0,
+      "sourceId": "lvk2yk01w5pqg10",
+      "seriesIds": [
+        "686c4406cede"
+      ],
+      "albumIds": [
+        "d9533c720450"
+      ]
+    }
+  ],
+  "series": [
+    {
+      "id": "686c4406cede",
+      "name": "TRANSCENDENT T@LES",
+      "date": "2025-08-07",
+      "media": [
+        "ポータル"
+      ],
+      "categories": [
+        "ストーリー・イベント"
+      ],
+      "altNames": [
+        "トランセンドテイルズ",
+        "TT",
+        "TALES"
+      ],
+      "characters": [
+        "アスラン=BBII世",
+        "ピエール",
+        "握野 英雄",
+        "伊集院 北斗",
+        "伊瀬谷 四季",
+        "卯月 巻緒",
+        "円城寺 道流",
+        "岡村 直央",
+        "花園 百々人",
+        "華村 翔真",
+        "牙崎 漣",
+        "葛之葉 雨彦",
+        "兜 大吾",
+        "橘 志狼",
+        "九十九 一希",
+        "古論 クリス",
+        "御手洗 翔太",
+        "紅井 朱雀",
+        "黒野 玄武",
+        "榊 夏来",
+        "桜庭 薫",
+        "山下 次郎",
+        "山村 賢",
+        "若里 春名",
+        "秋月 涼",
+        "秋山 隼人",
+        "信玄 誠司",
+        "神楽 麗",
+        "神谷 幸広",
+        "水嶋 咲",
+        "清澄 九郎",
+        "蒼井 享介",
+        "蒼井 悠介",
+        "大河 タケル",
+        "鷹城 恭二",
+        "天ヶ瀬 冬馬",
+        "天道 輝",
+        "天峰 秀",
+        "渡辺 みのり",
+        "都築 圭",
+        "冬美 旬",
+        "東雲 荘一郎",
+        "猫柳 キリオ",
+        "柏木 翼",
+        "硲 道夫",
+        "眉見 鋭心",
+        "姫野 かのん",
+        "舞田 類",
+        "北村 想楽",
+        "木村 龍",
+        "齋藤 孝司"
+      ],
+      "units": [
+        "Café Parade",
+        "Beit",
+        "FRAME",
+        "Jupiter",
+        "High×Joker",
+        "THE 虎牙道",
+        "もふもふえん",
+        "C.FIRST",
+        "彩",
+        "Legenders",
+        "F-LAGS",
+        "神速一魂",
+        "DRAMATIC STARS",
+        "S.E.M",
+        "315プロダクション",
+        "Altessimo",
+        "W"
+      ],
+      "storyIds": [
+        "c9760557b341",
+        "cde82dc35b96",
+        "c1ebfd9c9176",
+        "fa4421b9ff84",
+        "ea5e97bbe546",
+        "e9d5c4b11760",
+        "da522da88fc5",
+        "e20c4fcc8fc2",
+        "c2b8187d9508",
+        "c7bed9e7fa10",
+        "f5a2cff83ec3",
+        "eae5545355c9",
+        "d12e70eca1b2",
+        "fa4db373bd58",
+        "f21a42f3ec66",
+        "ff3e5e0acfbc",
+        "e6c2412d55f1",
+        "c757c2938c40",
+        "cd0bfbb76d21",
+        "f9a400113a53",
+        "e630eb7f825e",
+        "d5bb89cb5316",
+        "ff5670f90b6d",
+        "d689c37afc58"
+      ],
+      "hasStories": true,
+      "order": 0,
+      "albumIds": [
+        "d9533c720450",
+        "d81b496325eb",
+        "ea337088ca08",
+        "eec5f008602c",
+        "ec205eb2ffcd",
+        "e7d31e89a059",
+        "db053cfdd198",
+        "eb0e918daade",
+        "d10f77eacd1b",
+        "ccd32f953898",
+        "ec2fed004ae6",
+        "c1765809048c",
+        "cbf16497decb"
+      ]
+    }
+  ],
+  "preferences": [
+    {
+      "characterId": "3",
+      "character": "伊集院 北斗",
+      "category": "苦手な食べ物",
+      "name": "キウイ",
+      "order": 0,
+      "id": "c6082fc1cfcf"
+    },
+    {
+      "id": "c55ebee19247",
+      "characterId": "9",
+      "character": "鷹城 恭二",
+      "category": "苦手なもの・こと",
+      "name": "笑顔をすること",
+      "note": "笑顔が上手く出来ないような台詞が多々ある他、\n\n[【ｻｲﾊﾞﾈﾃｨｸｽ】渡辺 みのり　カード台詞](https://wikiwiki.jp/sidem/%E6%B8%A1%E8%BE%BA%20%E3%81%BF%E3%81%AE%E3%82%8A#z062e007)にて、\n「恭二は笑顔が苦手だって思い込んでる」との証言",
+      "order": 18
+    },
+    {
+      "characterId": "9",
+      "character": "鷹城 恭二",
+      "category": "苦手なもの・こと",
+      "name": "小動物",
+      "order": 0,
+      "id": "53d9c5afdb90"
+    }
+  ],
+  "lights": [
+    {
+      "name": "315 Production presents F＠NTASTIC BATTLE FES ～Wanna step in～ 公式アクリルバングルライト",
+      "shortName": "ファンフェス 〜Wanna step in〜 バングルライト",
+      "kinds": [
+        "バングルライト"
+      ],
+      "type": "ユニット",
+      "batteries": [
+        {
+          "type": "CR2016",
+          "count": 2
+        }
+      ],
+      "event": "315 Production presents F＠NTASTIC BATTLE FES ～Wanna step in～",
+      "date": "2026-12-26",
+      "image": "lights/3e2bef21deca.png",
+      "id": "3e2bef21deca",
+      "needsDriver": true
+    },
+    {
+      "id": "edd4f02c9717",
+      "name": "315 Production presents F＠NTASTIC BATTLE FES ～Who goes first～ 公式マルチカラーライト",
+      "shortName": "ファンフェス 〜Who goes first〜 マルチカラーライト",
+      "kinds": [
+        "マルチカラーライト"
+      ],
+      "colorType": "マルチカラー",
+      "type": "ユニット",
+      "batteries": [
+        {
+          "type": "LR44",
+          "count": 6
+        }
+      ],
+      "event": "t315 Production presents F＠NTASTIC BATTLE FES ～Who goes first～",
+      "date": "2025-10-04",
+      "image": "lights/edd4f02c9717.png",
+      "imageName": "コンサートライト_マルチカラーファンフェス.png"
+    },
+    {
+      "id": "d5dd680a4343",
+      "deleted": true
+    },
+    {
+      "id": "b429c5c9254a",
+      "deleted": true
+    },
+    {
+      "id": "38d27d378f0a",
+      "name": "315 Production presents F＠NTASTIC BATTLE FES ～Wanna step in～ 公式マルチカラーライト",
+      "shortName": "ファンフェス 〜Wanna step in〜 マルチカラーライト",
+      "kinds": [
+        "マルチカラーライト"
+      ],
+      "colorType": "マルチカラー",
+      "type": "ユニット",
+      "batteries": [
+        {
+          "type": "LR44",
+          "count": 6
+        }
+      ],
+      "event": "315 Production presents F＠NTASTIC BATTLE FES ～Wanna step in～",
+      "date": "2026-12-26",
+      "image": "lights/38d27d378f0a.png",
+      "imageName": "コンサートライト_マルチカラーファンフェス.png"
+    },
+    {
+      "id": "f8e92d794b27",
+      "name": "THE IDOLM@STER SideM PASSIONABLE READING SHOW ～魂環の人形～ 公式マルチカラーライト",
+      "shortName": "PRS魂環の人形 マルチカラーライト",
+      "kinds": [
+        "マルチカラーライト"
+      ],
+      "colorType": "マルチカラー",
+      "type": "その他",
+      "batteries": [
+        {
+          "type": "CR2032",
+          "count": 2
+        }
+      ],
+      "needsDriver": true,
+      "event": "THE IDOLM@STER SideM PASSIONABLE READING SHOW ～魂環の人形～",
+      "date": "2026-03-14",
+      "image": "lights/089d6d64-3c40-4ef5-ae44-647444d1bde8.png",
+      "imageName": "コンサートライト_PRS魂環の人形.png"
+    },
+    {
+      "id": "cc56c593f010",
+      "name": "IWSF2026 公式マルチカラーライト",
+      "shortName": "IWSF2026マルチカラーライト",
+      "kinds": [
+        "マルチカラーライト"
+      ],
+      "colorType": "マルチカラー",
+      "type": "その他",
+      "batteries": [
+        {
+          "type": "LR44",
+          "count": 6
+        }
+      ],
+      "event": "THE IDOLM@STER 20th Anniversary MORE RE@LITY LIVE IWSF2026",
+      "date": "2026-07-24",
+      "image": "lights/5c3a9d00-784d-4ec0-a301-88bf442772c4.png",
+      "imageName": "コンサートライト_マルチカラーIWSF2026.png"
+    },
+    {
+      "id": "4f400598bd90",
+      "name": "THE IDOLM@STER SideM PRODUCER MEETING ～AJewelholIc!!!～ 公式リングライト",
+      "shortName": "プロミ 2027個人リングライト",
+      "kinds": [
+        "リングライト"
+      ],
+      "colorType": "単色",
+      "type": "個人",
+      "batteries": [
+        {
+          "type": "CR1616",
+          "count": 2
+        }
+      ],
+      "event": "THE IDOLM@STER SideM PRODUCER MEETING ～AJewelholIc!!!～",
+      "date": "2026-03-13",
+      "image": "lights/4f400598bd90.png",
+      "imageName": "リングライト_斜めダイヤ型.png"
+    },
+    {
+      "id": "f4f96b81c60d",
+      "deleted": true
+    },
+    {
+      "id": "cde717aa9003",
+      "name": "315 Production presents F＠NTASTIC BATTLE FES ～Who goes first～ 公式アクリルバングルライト",
+      "shortName": "ファンフェス 〜Who goes first〜 バングルライト",
+      "kinds": [
+        "バングルライト"
+      ],
+      "colorType": "単色",
+      "type": "ユニット",
+      "batteries": [
+        {
+          "type": "CR2016",
+          "count": 2
+        }
+      ],
+      "needsDriver": true,
+      "event": "315 Production presents F＠NTASTIC BATTLE FES ～Who goes first～",
+      "date": "2025-10-04",
+      "image": "lights/81d630f0-9002-44b3-85bb-02ff63cd2eff.png",
+      "imageName": "バングルライト汎用2.png"
+    }
+  ],
+  "lightItems": [
+    {
+      "id": "b429c5c9254a-01",
+      "deleted": true
+    },
+    {
+      "id": "b429c5c9254a-02",
+      "deleted": true
+    },
+    {
+      "id": "b429c5c9254a-03",
+      "deleted": true
+    },
+    {
+      "id": "b429c5c9254a-04",
+      "deleted": true
+    },
+    {
+      "id": "b429c5c9254a-05",
+      "deleted": true
+    },
+    {
+      "id": "b429c5c9254a-06",
+      "deleted": true
+    },
+    {
+      "id": "b429c5c9254a-07",
+      "deleted": true
+    },
+    {
+      "id": "b429c5c9254a-08",
+      "deleted": true
+    },
+    {
+      "id": "38d27d378f0a-02",
+      "seriesId": "38d27d378f0a",
+      "label": "Jupiter ほか7",
+      "variantType": "ユニット",
+      "units": [
+        "Jupiter",
+        "Altessimo",
+        "Beit",
+        "W",
+        "Café Parade",
+        "もふもふえん",
+        "S.E.M",
+        "C.FIRST"
+      ],
+      "characters": [],
+      "attribute": "",
+      "order": 2,
+      "colors": [
+        "#44db43",
+        "#f6f45e",
+        "#26d4ff",
+        "#f7d828",
+        "#cc66cc",
+        "#ff99d5",
+        "#ff70e2",
+        "#00ccbb"
+      ]
+    },
+    {
+      "id": "38d27d378f0a-01",
+      "deleted": true
+    },
+    {
+      "id": "3e2bef21deca-01",
+      "seriesId": "3e2bef21deca",
+      "label": "Jupiter",
+      "variantType": "ユニット",
+      "units": [
+        "Jupiter"
+      ],
+      "characters": [],
+      "attribute": "",
+      "order": 1,
+      "color": "#44db43"
+    },
+    {
+      "id": "3e2bef21deca-02",
+      "seriesId": "3e2bef21deca",
+      "label": "Altessimo",
+      "variantType": "ユニット",
+      "units": [
+        "Altessimo"
+      ],
+      "characters": [],
+      "attribute": "",
+      "order": 2,
+      "color": "#f6f45e"
+    },
+    {
+      "id": "3e2bef21deca-03",
+      "seriesId": "3e2bef21deca",
+      "label": "W",
+      "variantType": "ユニット",
+      "units": [
+        "W"
+      ],
+      "characters": [],
+      "attribute": "",
+      "order": 3,
+      "color": "#f7d828"
+    },
+    {
+      "id": "3e2bef21deca-04",
+      "seriesId": "3e2bef21deca",
+      "label": "Café Parade",
+      "variantType": "ユニット",
+      "units": [
+        "Café Parade"
+      ],
+      "characters": [],
+      "attribute": "",
+      "order": 4,
+      "color": "#cc66cc"
+    },
+    {
+      "id": "3e2bef21deca-05",
+      "seriesId": "3e2bef21deca",
+      "label": "もふもふえん",
+      "variantType": "ユニット",
+      "units": [
+        "もふもふえん"
+      ],
+      "characters": [],
+      "attribute": "",
+      "order": 5,
+      "color": "#ff99d5"
+    },
+    {
+      "id": "3e2bef21deca-06",
+      "seriesId": "3e2bef21deca",
+      "label": "S.E.M",
+      "variantType": "ユニット",
+      "units": [
+        "S.E.M"
+      ],
+      "characters": [],
+      "attribute": "",
+      "order": 6,
+      "color": "#ff70e2"
+    },
+    {
+      "id": "3e2bef21deca-07",
+      "seriesId": "3e2bef21deca",
+      "label": "C.FIRST",
+      "variantType": "ユニット",
+      "units": [
+        "C.FIRST"
+      ],
+      "characters": [],
+      "attribute": "",
+      "order": 7,
+      "color": "#00ccbb"
+    },
+    {
+      "id": "38d27d378f0a-03",
+      "deleted": true
+    },
+    {
+      "id": "38d27d378f0a-04",
+      "deleted": true
+    },
+    {
+      "id": "38d27d378f0a-05",
+      "deleted": true
+    },
+    {
+      "id": "38d27d378f0a-06",
+      "deleted": true
+    },
+    {
+      "id": "38d27d378f0a-07",
+      "deleted": true
+    },
+    {
+      "id": "38d27d378f0a-08",
+      "deleted": true
+    },
+    {
+      "id": "38d27d378f0a-09",
+      "deleted": true
+    },
+    {
+      "id": "f8e92d794b27-01",
+      "seriesId": "f8e92d794b27",
+      "label": "Jupiter ほか15",
+      "variantType": "ユニット",
+      "units": [
+        "Jupiter",
+        "DRAMATIC STARS",
+        "Altessimo",
+        "Beit",
+        "W",
+        "FRAME",
+        "彩",
+        "High×Joker",
+        "神速一魂",
+        "Café Parade",
+        "もふもふえん",
+        "S.E.M",
+        "THE 虎牙道",
+        "F-LAGS",
+        "Legenders",
+        "C.FIRST"
+      ],
+      "characters": [],
+      "attribute": "",
+      "order": 1,
+      "colors": [
+        "#44db43",
+        "#ffa90b",
+        "#f6f45e",
+        "#26d4ff",
+        "#f7d828",
+        "#348034",
+        "#7e31cd",
+        "#ff0000",
+        "#9ea5ab",
+        "#cc66cc",
+        "#ff99d5",
+        "#ff70e2",
+        "#4a4a4a",
+        "#3d51ff",
+        "#6880a0",
+        "#00ccbb"
+      ]
+    },
+    {
+      "id": "f8e92d794b27-02",
+      "deleted": true
+    },
+    {
+      "id": "f8e92d794b27-03",
+      "deleted": true
+    },
+    {
+      "id": "f8e92d794b27-04",
+      "deleted": true
+    },
+    {
+      "id": "f8e92d794b27-05",
+      "deleted": true
+    },
+    {
+      "id": "f8e92d794b27-06",
+      "deleted": true
+    },
+    {
+      "id": "f8e92d794b27-07",
+      "deleted": true
+    },
+    {
+      "id": "f8e92d794b27-08",
+      "deleted": true
+    },
+    {
+      "id": "f8e92d794b27-09",
+      "deleted": true
+    },
+    {
+      "id": "f8e92d794b27-10",
+      "deleted": true
+    },
+    {
+      "id": "f8e92d794b27-11",
+      "deleted": true
+    },
+    {
+      "id": "f8e92d794b27-12",
+      "deleted": true
+    },
+    {
+      "id": "f8e92d794b27-13",
+      "deleted": true
+    },
+    {
+      "id": "f8e92d794b27-14",
+      "deleted": true
+    },
+    {
+      "id": "f8e92d794b27-15",
+      "deleted": true
+    },
+    {
+      "id": "f8e92d794b27-16",
+      "deleted": true
+    },
+    {
+      "id": "edd4f02c9717-01",
+      "seriesId": "edd4f02c9717",
+      "label": "DRAMATIC STARS ほか7",
+      "variantType": "ユニット",
+      "units": [
+        "DRAMATIC STARS",
+        "FRAME",
+        "彩",
+        "High×Joker",
+        "神速一魂",
+        "THE 虎牙道",
+        "F-LAGS",
+        "Legenders"
+      ],
+      "characters": [],
+      "attribute": "",
+      "order": 1,
+      "colors": [
+        "#ffa90b",
+        "#348034",
+        "#7e31cd",
+        "#ff0000",
+        "#9ea5ab",
+        "#4a4a4a",
+        "#3d51ff",
+        "#6880a0"
+      ]
+    },
+    {
+      "id": "cc56c593f010-01",
+      "seriesId": "cc56c593f010",
+      "label": "Red ほか9",
+      "variantType": "その他",
+      "units": [],
+      "characters": [],
+      "attribute": "",
+      "order": 1,
+      "colors": [
+        "#ff1e32",
+        "#ff4d9e",
+        "#ff7a00",
+        "#fff02a",
+        "#9eff1a",
+        "#1aff6e",
+        "#2ee6ff",
+        "#1a5cff",
+        "#9b30ff",
+        "#f2f7ff"
+      ]
+    }
+  ],
+  "albums": [
+    {
+      "id": "eb0e918daade",
+      "deleted": true
+    }
+  ],
+  "songs": [
+    {
+      "id": "f5371e999f51",
+      "name": "奇想天外狂詩曲-FANTASTIC RHAPSODY-",
+      "albumIds": [
+        "d10f77eacd1b"
+      ],
+      "characters": [
+        "柏木 翼",
+        "都築 圭",
+        "神谷 幸広",
+        "兜 大吾"
+      ],
+      "units": [
+        "DRAMATIC STARS",
+        "Altessimo",
+        "Café Parade",
+        "F-LAGS"
+      ],
+      "composerIds": [
+        "c47afd447a20",
+        "f90a51a6dfd7"
+      ],
+      "lyricistIds": [
+        "c705c20582e3"
+      ],
+      "arrangerIds": [
+        "c47afd447a20"
+      ],
+      "albumNames": [
+        "THE IDOLM@STER SideM TRANSCENDENT T@LES 08"
+      ],
+      "date": "2026-05-06",
+      "order": 801,
+      "originalTypes": [
+        "オリジナル"
+      ],
+      "baseIds": [
+        "f192a9fd26a5",
+        "f12dc93ea7e5",
+        "f96a10583731",
+        "d56633f61445"
+      ],
+      "seriesNames": [
+        "TRANSCENDENT T@LES"
+      ],
+      "trackNo": 1,
+      "groupId": "d56633f61445",
+      "trackType": "original",
+      "isOriginal": true
+    },
+    {
+      "id": "f192a9fd26a5",
+      "name": "奇想天外狂詩曲-FANTASTIC RHAPSODY- (兜 大吾 ソロVer.)",
+      "albumIds": [
+        "d10f77eacd1b"
+      ],
+      "characters": [
+        "兜 大吾"
+      ],
+      "units": [
+        "F-LAGS"
+      ],
+      "solo": true,
+      "composerIds": [
+        "c47afd447a20",
+        "f90a51a6dfd7"
+      ],
+      "lyricistIds": [
+        "c705c20582e3"
+      ],
+      "arrangerIds": [
+        "c47afd447a20"
+      ],
+      "albumNames": [
+        "THE IDOLM@STER SideM TRANSCENDENT T@LES 08"
+      ],
+      "date": "2026-05-06",
+      "order": 802,
+      "baseIds": [
+        "f5371e999f51"
+      ],
+      "seriesNames": [
+        "TRANSCENDENT T@LES"
+      ],
+      "trackNo": 5,
+      "groupId": "d56633f61445",
+      "trackType": "solo_ver"
+    },
+    {
+      "id": "f12dc93ea7e5",
+      "name": "奇想天外狂詩曲-FANTASTIC RHAPSODY- (神谷幸広 ソロVer.)",
+      "albumIds": [
+        "d10f77eacd1b"
+      ],
+      "characters": [
+        "神谷 幸広"
+      ],
+      "units": [
+        "Café Parade"
+      ],
+      "solo": true,
+      "composerIds": [
+        "c47afd447a20",
+        "f90a51a6dfd7"
+      ],
+      "lyricistIds": [
+        "c705c20582e3"
+      ],
+      "arrangerIds": [
+        "c47afd447a20"
+      ],
+      "albumNames": [
+        "THE IDOLM@STER SideM TRANSCENDENT T@LES 08"
+      ],
+      "date": "2026-05-06",
+      "order": 803,
+      "baseIds": [
+        "f5371e999f51"
+      ],
+      "seriesNames": [
+        "TRANSCENDENT T@LES"
+      ],
+      "trackNo": 4,
+      "groupId": "d56633f61445",
+      "trackType": "solo_ver"
+    },
+    {
+      "id": "f96a10583731",
+      "name": "奇想天外狂詩曲-FANTASTIC RHAPSODY- (都築 圭 ソロVer.)",
+      "albumIds": [
+        "d10f77eacd1b"
+      ],
+      "characters": [
+        "都築 圭"
+      ],
+      "units": [
+        "Altessimo"
+      ],
+      "solo": true,
+      "composerIds": [
+        "c47afd447a20",
+        "f90a51a6dfd7"
+      ],
+      "lyricistIds": [
+        "c705c20582e3"
+      ],
+      "arrangerIds": [
+        "c47afd447a20"
+      ],
+      "albumNames": [
+        "THE IDOLM@STER SideM TRANSCENDENT T@LES 08"
+      ],
+      "date": "2026-05-06",
+      "order": 804,
+      "baseIds": [
+        "f5371e999f51"
+      ],
+      "seriesNames": [
+        "TRANSCENDENT T@LES"
+      ],
+      "trackNo": 3,
+      "groupId": "d56633f61445",
+      "trackType": "solo_ver"
+    },
+    {
+      "id": "d56633f61445",
+      "name": "奇想天外狂詩曲-FANTASTIC RHAPSODY- (柏木 翼 ソロVer.)",
+      "albumIds": [
+        "d10f77eacd1b"
+      ],
+      "characters": [
+        "柏木 翼"
+      ],
+      "units": [
+        "DRAMATIC STARS"
+      ],
+      "solo": true,
+      "composerIds": [
+        "c47afd447a20",
+        "f90a51a6dfd7"
+      ],
+      "lyricistIds": [
+        "c705c20582e3"
+      ],
+      "arrangerIds": [
+        "c47afd447a20"
+      ],
+      "albumNames": [
+        "THE IDOLM@STER SideM TRANSCENDENT T@LES 08"
+      ],
+      "date": "2026-05-06",
+      "order": 805,
+      "baseIds": [
+        "f5371e999f51"
+      ],
+      "seriesNames": [
+        "TRANSCENDENT T@LES"
+      ],
+      "trackNo": 2,
+      "groupId": "d56633f61445",
+      "trackType": "solo_ver"
+    }
+  ]
+}

@@ -20,9 +20,9 @@
       {
         "name": "日本語・標準語以外の使用可能言語",
         "type": "text",
-        "status": "migrated",
-        "field": "languages",
-        "note": "",
+        "status": "ignored",
+        "field": "-",
+        "note": "非公式まとめのため取り込まない",
         "filled": 26,
         "total": 56
       },
@@ -281,18 +281,18 @@
       {
         "name": "学歴メモ",
         "type": "text",
-        "status": "migrated",
-        "field": "education",
-        "note": "",
+        "status": "ignored",
+        "field": "-",
+        "note": "非公式まとめのため取り込まない",
         "filled": 51,
         "total": 56
       },
       {
         "name": "所持免許・資格等",
         "type": "text",
-        "status": "migrated",
-        "field": "licenses",
-        "note": "",
+        "status": "ignored",
+        "field": "-",
+        "note": "非公式まとめのため取り込まない",
         "filled": 22,
         "total": 56
       },

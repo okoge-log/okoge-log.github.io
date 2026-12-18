@@ -68,10 +68,10 @@ export interface ChipFacet<T> {
   groups?: () => { heading?: string; values: string[] }[];
   /** 条件の要約に出す値の表記 (既定は値そのまま)。ID を名前に直す用 */
   summaryText?: (value: string) => string;
-  /** false にすると、チップに件数を表示しない (件数 0 のチップを選べなくする挙動は変わらない) */
-  showCount?: boolean;
-  /** チップに足す class (余白の調整など) */
+  /** チップに足す class (余白の調整など)。件数は出さない */
   chipClass?: string;
+  /** URL の値を現在の選択肢へ読み替える (旧パラメータの互換) */
+  normalize?: (value: string) => string;
 }
 export interface HiddenFilter<T> {
   param: string;
@@ -115,6 +115,11 @@ export interface ListPageOptions<T> {
    * 描き直しの直前に呼ばれ、欄どうしの整合を取る (changed: 利用者が変えた欄の param。URL からの読み込み・リセットは null、外からの一括設定は '*')。
    * 条件の写しの更新などで state を書き換えてよい。
    */
+  /**
+   * 絞り込みと既定の並びのあと、表示順を組み直す。
+   * 件数はこの戻り値の長さになる (同じ行を役割ごとに繰り返してよい)。
+   */
+  arrange?: (items: T[]) => T[];
   sync?: (changed: string | null, api: StateApi) => void;
   /** 描き直しのたびに最後に呼ばれる */
   afterRender?: (api: StateApi) => void;
@@ -214,7 +219,10 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     state.toggles = new Set(toggles.filter((t) => p.get(t.param) === '1').map((t) => t.param));
     for (const t of toggles) t.el.checked = state.toggles.has(t.param);
     for (const f of facets) {
-      const wanted = (p.get(f.param) ?? '').split(',').filter((v) => f.values.includes(v));
+      const wanted = (p.get(f.param) ?? '')
+        .split(',')
+        .map((v) => (f.normalize ? f.normalize(v) : v))
+        .filter((v) => f.values.includes(v));
       state.facets.set(f.param, new Set(wanted));
     }
     for (const h of hidden) {
@@ -323,7 +331,7 @@ export function createListPage<T>(o: ListPageOptions<T>): {
         const label = f.label ? f.label(v) : esc(v);
         return chip(
           `data-facet="${esc(f.param)}" data-value="${esc(v)}" ${disabled ? 'disabled' : ''}`,
-          f.showCount === false ? label : `${label}<span class="ml-1 text-[10px] opacity-60">${n}</span>`,
+          label,
           sel.has(v),
           `${f.chipClass ?? ''} ${disabled ? 'pointer-events-none opacity-35' : ''}`,
         );
@@ -410,7 +418,8 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     }
     pendingChange = undefined;
     const compare = resolveCompare(state.sort);
-    const list = prepared.filter((r) => matches(r)).map((r) => r.item).sort(compare);
+    const sorted = prepared.filter((r) => matches(r)).map((r) => r.item).sort(compare);
+    const list = o.arrange ? o.arrange(sorted) : sorted;
     o.countEl.textContent = o.countLabel(list.length, o.items.length);
     const first = view.reset(list.length);
     currentList = list;

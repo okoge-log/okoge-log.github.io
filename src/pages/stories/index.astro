@@ -1,4 +1,6 @@
 ---
+import DetailOpen from '../../components/DetailOpen.astro';
+import ListCardSize from '../../components/ListCardSize.astro';
 import ProgressiveFooter from '../../components/ProgressiveFooter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
@@ -26,13 +28,30 @@ const mangaOnly = onlyBadge(onlyLabel('manga'));
   <p class="-mt-3 mb-6 flex flex-wrap gap-x-4 gap-y-1 text-sm">
     <a href={withBase('/stories/timeline/')}>古い順の年表で見る(キャラクター別・ユニット別の履修ページ)&rarr;</a>
     <a href={withBase('/manga-authors/')}>漫画作者の一覧へ &rarr;</a>
+    {siteConfig.channel === 'work' && <a href={withBase('/edit/?kind=story')}>ストーリーを手動で追加・編集 &rarr;</a>}
   </p>
 
   <section
     id="s-filter"
+    data-filter-surface
     aria-label="検索と絞り込み"
-    class="card sticky top-[var(--s-sticky-top,0px)] z-20 mb-3 shadow-md"
+    class="card filter-surface sticky top-[var(--s-sticky-top,0px)] z-20 mb-3 shadow-md"
   >
+    <div class="flex items-center px-3 pt-2.5">
+      <h2 class="min-w-0 flex-1 text-sm font-bold text-stone-800">
+        <button
+          id="s-filter-toggle"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-md py-0.5 text-left hover:text-stone-950"
+          aria-expanded="true"
+          aria-controls="s-filter-body"
+        >
+          <span id="s-filter-toggle-mark" class="filter-chevron text-[0.7rem] text-stone-500" aria-hidden="true">&#9660;</span>
+          <span aria-hidden="true">絞り込み</span>
+          <span id="s-filter-toggle-label" class="sr-only">絞り込みを閉じる</span>
+        </button>
+      </h2>
+    </div>
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2">
       <div class="min-w-0 basis-full sm:basis-0 sm:flex-1">
         <label for="s-search" class="sr-only">キーワード</label>
@@ -45,28 +64,17 @@ const mangaOnly = onlyBadge(onlyLabel('manga'));
       </div>
       <label for="s-type-select" class="sr-only">種別</label>
       <select id="s-type-select" class="hidden" tabindex="-1" aria-hidden="true"><option value="">すべて</option></select>
-      <button
-        id="s-filter-toggle"
-        type="button"
-        class="btn-outline !px-3 !py-1.5 text-xs"
-        aria-expanded="true"
-        aria-controls="s-filter-body"
-      >
-        <span id="s-filter-toggle-label">絞り込みを閉じる</span>
-        <span id="s-filter-toggle-mark" aria-hidden="true">&#9650;</span>
-      </button>
       <span id="s-sort-wrap" class="relative shrink-0">
         <button
           id="s-sort-btn"
           type="button"
-          class="btn-outline relative !px-2 !py-1.5 text-stone-600"
+          class="btn-outline !px-2 !py-1.5 text-stone-600"
           aria-expanded="false"
           aria-haspopup="dialog"
           aria-label="並べ替え"
           title="並べ替え"
         >
           <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M5 3v10M5 3 3.2 4.8M5 3l1.8 1.8M11 13V3M11 13l1.8-1.8M11 13l-1.8-1.8"/></svg>
-          <span data-sort-badge class="absolute -right-1 -top-1 hidden min-w-[1rem] rounded-full bg-accent-600 px-1 text-[10px] font-medium leading-4 text-white" aria-hidden="true"></span>
         </button>
       </span>
       <p id="s-count" class="min-w-0 flex-auto whitespace-nowrap text-xs text-stone-600 sm:flex-none" role="status" aria-live="polite">読み込み中…</p>
@@ -166,33 +174,16 @@ const mangaOnly = onlyBadge(onlyLabel('manga'));
     </div>
   </section>
 
-  <div class="mb-4 flex flex-wrap items-center gap-2 text-xs text-stone-600">
-    <span id="s-open-mode-label">データカードの開き方</span>
-    <div id="s-open-mode" class="flex flex-wrap gap-1.5" role="group" aria-labelledby="s-open-mode-label"></div>
-  </div>
+  <DetailOpen>
+    <ListCardSize />
+  </DetailOpen>
 
   <div id="s-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
 
-  <ul id="s-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
+  <ul id="s-grid" class="list-card-grid" data-card-size="sm"></ul>
   <p id="s-empty" class="hidden py-12 text-center text-stone-500">条件に一致するストーリー・漫画はありません。</p>
 
   <ProgressiveFooter prefix="s" />
-
-  <dialog
-    id="s-dialog"
-    aria-labelledby="s-dialog-title"
-    class="m-auto h-[min(48rem,90vh)] w-[min(60rem,96vw)] overflow-hidden rounded-xl border border-stone-300 p-0 shadow-2xl backdrop:bg-stone-900/50"
-  >
-    <div class="flex h-full flex-col bg-white">
-      <div class="flex flex-wrap items-center gap-2 border-b border-stone-200 px-3 py-2">
-        <p id="s-dialog-title" class="min-w-0 flex-1 truncate text-sm font-bold text-stone-800"></p>
-        <button id="s-dialog-window" type="button" class="btn-outline !px-3 !py-1.5 text-xs">別ウィンドウで開く</button>
-        <button id="s-dialog-same" type="button" class="btn-outline !px-3 !py-1.5 text-xs">この画面で開く</button>
-        <button id="s-dialog-close" type="button" class="btn-outline !px-3 !py-1.5 text-xs">閉じる</button>
-      </div>
-      <iframe id="s-dialog-frame" title="ストーリー・漫画のデータカード" class="min-h-0 w-full flex-1 bg-white"></iframe>
-    </div>
-  </dialog>
 
   <p
     class="mt-10 text-xs leading-relaxed text-stone-500"

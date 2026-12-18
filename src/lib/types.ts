@@ -153,6 +153,20 @@ export interface QuoteMeta {
   characters: QuoteCharacterMeta[];
 }
 
+/** 好き＆苦手の1項目。`preferences.json` の1行 */
+export interface PreferenceEntry {
+  id: string;
+  characterId: string;
+  character: string;
+  category: string;
+  name: string;
+  note: string;
+  /** 「保留」は詳細ページに出さない */
+  status?: string;
+  order: number;
+  published?: boolean;
+}
+
 /** キャラクターDB 1件。`characters.json` / GAS API はこの形(配列)で返す。数値列は数値または数字文字列、空は null / 空文字 */
 export interface CharacterEntry {
   /** URL・キー用 (Notion の No)。詳細ページは /characters/<id>/ */
@@ -177,9 +191,6 @@ export interface CharacterEntry {
   dislikes: string;
   dislikesFood: string;
   motto: string;
-  education: string;
-  licenses: string;
-  languages: string;
   otherPersonal: string;
   otherAffiliation: string;
   note: string;
@@ -203,6 +214,8 @@ export interface CharacterEntry {
   icon: string;
   /** 共通サムネイル (公式アイコン)。パスの解決は lib/thumbnail.ts に集約 */
   thumbnail: string;
+  /** 公式紹介ページ。呼称表キャラ一覧の同名項目 */
+  officialUrl?: string;
   notionUrl?: string;
 }
 
@@ -263,6 +276,9 @@ export interface StoryEntry {
   /** order(シリーズ): 先頭シリーズの order。シリーズなし・未設定は null */
   seriesOrder: number | null;
   relatedIds: string[];
+  /** 手元で紐づけた楽曲・アルバム。無い行は未設定 */
+  songIds?: string[];
+  albumIds?: string[];
   /** アーカイブサイト側の識別ID (リンク生成用の素の値) */
   sourceId: string;
   videoId: string;
@@ -285,6 +301,9 @@ export interface SeriesEntry {
   units: string[];
   storyIds: string[];
   relatedIds: string[];
+  /** 手元で紐づけた楽曲・アルバム。無い行は未設定 */
+  songIds?: string[];
+  albumIds?: string[];
   wikiUrl: string;
   archiveUrl: string;
   otherUrl: string;
@@ -298,6 +317,8 @@ export interface SeriesEntry {
   orderValue: number | null;
   /** 他DB(フォト＆カード・衣装＆立ち絵・漫画)への関連。短いIDで保持 (それぞれのPRで結合に使う) */
   refs: { cards: string[]; costumes: string[]; manga: string[] };
+  /** 公開用画像。個人用は private 索引 */
+  publicImages: Record<string, string>;
 }
 
 export interface StoryMeta {
@@ -453,7 +474,7 @@ export interface LightEntry {
   /** ライト種別 (コンサートライト / リングライト / バングルライト / マルチカラーライト) */
   kinds: string[];
   colorType: string;
-  /** タイプ (ユニット / 個人 / その他) */
+  /** タイプ (ユニット / 個人 / 属性 / ブランド / その他) */
   type: string;
   /** 必要な電池。電池の型番と個数に分けて保持する (表示用の文字列は組み立てる) */
   batteries: { type: string; count: number }[];
@@ -487,8 +508,10 @@ export interface LightItemEntry {
   characters: string[];
   /** 対象属性 (フィジカル / インテリ / メンタル 等。アイドル別はキャラクターDBから自動補完) */
   attribute: string;
-  /** 任意の発光色 (#rrggbb または色名) */
+  /** 発光色が1色のとき (#rrggbb)。カラー対応表の対応名と一致した色 */
   color: string;
+  /** 発光色が複数のとき (#rrggbb)。マルチカラーライトの対応色 */
+  colors?: string[];
   /** 親と異なる電池仕様の上書き (未指定/空なら親 LightEntry.batteries を継承) */
   batteries?: { type: string; count: number }[];
   /** 親と異なるドライバー要否の上書き (undefined なら親 LightEntry.needsDriver を継承) */

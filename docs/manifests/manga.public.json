@@ -1,6 +1,6 @@
 {
  "db": "manga",
- "generatedAt": "2026-12-02T20:04:51.797Z",
+ "generatedAt": "2026-12-17T04:36:03.577Z",
  "note": "path は R2 バケット内のキー。bytes が null のものは未取得",
  "visibility": "public",
  "files": []

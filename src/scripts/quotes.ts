@@ -4,6 +4,7 @@ import { encodeSortParam, rulesFromSortParam, type SortRule } from '../lib/notio
 import { QUOTE_NOTION_SORT, QUOTE_SORT_KEYS, compareQuotes, migrateLegacyQuoteSort } from '../lib/quote-sort';
 import { bundledQuotes, categoryClass, loadQuotesMeta, normalizeQuotes, prepareQuotes, type PreparedQuote } from '../lib/quotes';
 import { createProgressiveView } from '../lib/progressive-view';
+import { CHARACTER_CHIP_CLASS, characterSearchLabel } from '../lib/search-chip';
 import { thumbnailByName } from '../lib/thumbnail';
 import { progressiveOptions, returnToListTop } from './list-ui';
 import { createNotionSortPopup } from './notion-sort-popup';
@@ -110,13 +111,6 @@ export async function initQuotes(): Promise<void> {
 
   const years = [...new Set(quotes.map((q) => q.year).filter(Boolean))].sort().reverse();
   yearEl.insertAdjacentHTML('beforeend', years.map((y) => `<option value="${y}">${y}年</option>`).join(''));
-
-  const faceThumb = (name: string, size = 'h-5 w-5'): string => {
-    const src = thumbnailByName(name, iconOf.get(name));
-    return src
-      ? `<img src="${esc(src)}" alt="" width="20" height="20" loading="lazy" decoding="async" class="${size} shrink-0 rounded-full bg-white object-cover" />`
-      : `<span aria-hidden="true" class="inline-flex ${size} shrink-0 items-center justify-center rounded-full bg-stone-200 text-[10px] text-stone-600">${esc(name.slice(0, 1))}</span>`;
-  };
 
   /** ストーリー／シリーズ一覧カードと同じキャラ顔アイコン列 */
   const facesHtml = (names: string[]): string => {
@@ -273,7 +267,7 @@ export async function initQuotes(): Promise<void> {
     charsEl.innerHTML = characterNames
       .map(
         (name) =>
-          `<button type="button" class="chip !pl-1.5 gap-1.5" data-character="${esc(name)}" aria-pressed="${state.characters.has(name)}">${faceThumb(name)}${esc(name)}</button>`,
+          `<button type="button" class="chip ${CHARACTER_CHIP_CLASS}" data-character="${esc(name)}" aria-pressed="${state.characters.has(name)}">${characterSearchLabel(name, iconOf.get(name) ?? '')}</button>`,
       )
       .join('');
   }

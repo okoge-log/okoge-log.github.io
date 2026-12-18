@@ -1,26 +1,46 @@
 ---
+import LinkedEntries from '../../components/LinkedEntries.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import MusicNotice from '../../components/MusicNotice.astro';
 import { loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
 import { coverOf } from '../../lib/image-visibility';
 import { dateLabel, hostOf, pickLink, thumbHtml } from '../../lib/music';
 import { loadAlbumsAtBuild, loadMusicCreatorsAtBuild, loadSongsAtBuild } from '../../lib/music-bundled';
+import { formatDate } from '../../lib/stories';
+import { groupByMusicId } from '../../lib/story-music';
+import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { thumbnailByName } from '../../lib/thumbnail';
 import { withBase } from '../../lib/url';
 import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
-  const [songs, albums, characters, units] = await Promise.all([loadSongsAtBuild(), loadAlbumsAtBuild(), loadCharactersAtBuild(), loadUnitsAtBuild()]);
+  const [songs, albums, characters, units, stories, series] = await Promise.all([
+    loadSongsAtBuild(),
+    loadAlbumsAtBuild(),
+    loadCharactersAtBuild(),
+    loadUnitsAtBuild(),
+    loadStoriesAtBuild(),
+    loadSeriesAtBuild(),
+  ]);
+  const storiesByAlbum = groupByMusicId(stories, 'albumIds');
+  const seriesByAlbum = groupByMusicId(series, 'albumIds');
   const songById = new Map(songs.map((s) => [s.id, s]));
   const charId = new Map(characters.map((c) => [c.name, c.id]));
   const unitId = new Map(units.map((u) => [u.name, u.id]));
   return albums.map((entry) => ({
     params: { id: entry.id },
-    props: { entry, songs: entry.songIds.map((id) => songById.get(id)).filter((s) => !!s), charId, unitId },
+    props: {
+      entry,
+      songs: entry.songIds.map((id) => songById.get(id)).filter((s) => !!s),
+      charId,
+      unitId,
+      relatedStories: storiesByAlbum.get(entry.id) ?? [],
+      relatedSeries: seriesByAlbum.get(entry.id) ?? [],
+    },
   }));
 }
 
-const { entry, songs, charId, unitId } = Astro.props;
+const { entry, songs, charId, unitId, relatedStories, relatedSeries } = Astro.props;
 const q = (k: string, v: string) => withBase(`/albums/?${k}=${encodeURIComponent(v)}`);
 const link = pickLink(entry, entry.url);
 const jacket = coverOf({ db: 'albums', id: entry.id })?.url ?? '';
@@ -130,6 +150,17 @@ import { archiveOfficialTitle } from '../../config/site';
         </section>
       )
     }
+
+    <LinkedEntries
+      heading="関連するストーリー"
+      headingId="stories-heading"
+      links={relatedStories.map((s) => ({ href: withBase(`/stories/${encodeURIComponent(s.id)}/`), name: s.name, meta: s.date ? formatDate(s.date) : '' }))}
+    />
+    <LinkedEntries
+      heading="関連するシリーズ"
+      headingId="series-heading"
+      links={relatedSeries.map((s) => ({ href: withBase(`/series/${encodeURIComponent(s.id)}/`), name: s.name, meta: s.date ? formatDate(s.date) : '' }))}
+    />
 
     <MusicNotice personal={!!jacket} />
   </article>

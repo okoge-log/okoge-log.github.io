@@ -56,7 +56,19 @@
     .calls-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2px; }
     .call-token { display: inline-flex; align-items: center; gap: 3px; }
     .call-text.has-note { border-bottom: 1px dotted var(--accent-dark); cursor: pointer; }
-    .note-btn { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 999px; font-size: 10px; line-height: 1; padding: 2px 5px; cursor: pointer; }
+    .note-btn, .edit-btn { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 999px; font-size: 10px; line-height: 1; padding: 2px 5px; cursor: pointer; }
+    .edit-btn { border-color: #99f6e4; background: var(--accent-soft); color: var(--accent-dark); }
+    .edit-back { position: fixed; inset: 0; z-index: 100; background: rgba(17,24,39,0.45); display: none; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow: auto; }
+    .edit-card { width: min(520px, 100%); background: #fff; color: var(--text); border-radius: 12px; padding: 14px 14px 16px; box-shadow: 0 16px 40px rgba(0,0,0,0.2); }
+    .edit-card h2 { margin: 0; font-size: 16px; }
+    .edit-meta { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+    .edit-card label { display: block; margin-top: 10px; font-size: 12px; font-weight: 700; }
+    .edit-card input[type="text"], .edit-card textarea, .edit-card select { width: 100%; margin-top: 4px; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font: inherit; background: #fff; }
+    .edit-card textarea { min-height: 72px; resize: vertical; }
+    .edit-card input::placeholder, .edit-card textarea::placeholder { color: #c5ced8; opacity: 1; }
+    .edit-check { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 13px; font-weight: 600; }
+    .edit-actions { display: flex; gap: 8px; margin-top: 14px; }
+    .edit-err { margin: 10px 0 0; color: #991b1b; font-size: 12px; white-space: pre-wrap; }
     .copy-btn { border: 1px solid var(--border); background: #fff; color: var(--muted); border-radius: 5px; font-size: 11px; padding: 1px 5px; cursor: pointer; margin-left: 2px; }
     .copy-btn:hover { border-color: var(--accent); color: var(--accent-dark); }
     .copy-ok { font-size: 11px; color: var(--accent-dark); font-weight: 700; margin-left: 2px; }
@@ -138,6 +150,43 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="editBack" class="edit-back">
+    <div class="edit-card" role="dialog" aria-labelledby="editTitle">
+      <h2 id="editTitle">呼称を編集</h2>
+      <p id="editMeta" class="edit-meta"></p>
+      <label id="editSourceLabel" for="editSource" style="display:none;">同じ呼び方の行
+        <select id="editSource"></select>
+      </label>
+      <label for="editCall">呼び方
+        <input id="editCall" type="text" />
+      </label>
+      <label for="editPriority">優先度
+        <input id="editPriority" type="text" inputmode="numeric" placeholder="空欄可" />
+      </label>
+      <label for="editNote">備考・ソース
+        <textarea id="editNote" placeholder="空欄にすると備考を消します"></textarea>
+      </label>
+      <label for="editCallPattern">呼称パターン（複数可）
+        <input id="editCallPattern" type="text" placeholder="カンマ区切り" />
+        <select id="editCallPatternAdd" style="margin-top:4px;"></select>
+      </label>
+      <label for="editHonorific">敬称パターン（複数可）
+        <input id="editHonorific" type="text" placeholder="カンマ区切り" />
+        <select id="editHonorificAdd" style="margin-top:4px;"></select>
+      </label>
+      <label for="editFirst">一人称パターン（複数可）
+        <input id="editFirst" type="text" placeholder="カンマ区切り" />
+        <select id="editFirstAdd" style="margin-top:4px;"></select>
+      </label>
+      <label class="edit-check"><input id="editHidden" type="checkbox" />非公開にする</label>
+      <p id="editErr" class="edit-err"></p>
+      <div class="edit-actions">
+        <button id="editSave" class="btn btn-primary" type="button">保存する</button>
+        <button id="editCancel" class="btn" type="button">閉じる</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     (function () {
@@ -266,6 +315,12 @@
         return ca.age + '歳 = ' + cb.age + '歳（同年齢）';
       }
 
+      function personName_(charId) {
+        if (!charId) return '';
+        var c = charMap[charId];
+        return c ? c.name : charId;
+      }
+
       function buildPersonNode_(charId) {
         var c = charMap[charId];
         var wrap = document.createElement('span');
@@ -319,7 +374,121 @@
         return box;
       }
 
-      function buildCallsNode_(items) {
+      var editSources = [];
+      var editBack = document.getElementById('editBack');
+      var editMeta = document.getElementById('editMeta');
+      var editSourceLabel = document.getElementById('editSourceLabel');
+      var editSource = document.getElementById('editSource');
+      var editErr = document.getElementById('editErr');
+      var editSave = document.getElementById('editSave');
+
+      function patternTokens_(value) {
+        var parts = String(value || '').split(/[,、，]/);
+        var out = [];
+        for (var i = 0; i < parts.length; i++) {
+          var token = parts[i].trim();
+          if (token && out.indexOf(token) === -1) out.push(token);
+        }
+        return out;
+      }
+
+      function appendPattern_(input, token) {
+        var next = (token || '').trim();
+        if (!next) return;
+        var parts = patternTokens_(input.value);
+        if (parts.indexOf(next) === -1) parts.push(next);
+        input.value = parts.join(',');
+      }
+
+      function collectPatternChoices_(field) {
+        var seen = {};
+        var list = [];
+        function add(value) {
+          var tokens = patternTokens_(value);
+          for (var i = 0; i < tokens.length; i++) {
+            if (seen[tokens[i]]) continue;
+            seen[tokens[i]] = true;
+            list.push(tokens[i]);
+          }
+        }
+        for (var r = 0; r < allRows.length; r++) {
+          var groups = [allRows[r].call || [], allRows[r].called || []];
+          for (var g = 0; g < groups.length; g++) {
+            for (var i = 0; i < groups[g].length; i++) {
+              var sources = groups[g][i].sources || [];
+              for (var s = 0; s < sources.length; s++) add(sources[s][field]);
+            }
+          }
+        }
+        list.sort(function (a, b) { return a.localeCompare(b, 'ja'); });
+        return list;
+      }
+
+      function fillPatternAddSelect_(select, values) {
+        select.textContent = '';
+        var blank = document.createElement('option');
+        blank.value = '';
+        blank.textContent = '追加';
+        select.appendChild(blank);
+        for (var i = 0; i < values.length; i++) {
+          var opt = document.createElement('option');
+          opt.value = values[i];
+          opt.textContent = values[i];
+          select.appendChild(opt);
+        }
+        select.value = '';
+      }
+
+      function fillEditForm_(source) {
+        document.getElementById('editCall').value = source.callName || '';
+        document.getElementById('editPriority').value = source.priority === null || source.priority === undefined ? '' : String(source.priority);
+        document.getElementById('editNote').value = source.note || '';
+        document.getElementById('editCallPattern').value = source.callPattern || '';
+        document.getElementById('editHonorific').value = source.honorificPattern || '';
+        document.getElementById('editFirst').value = source.firstPersonPattern || '';
+        document.getElementById('editHidden').checked = Boolean(source.hidden);
+        editSave.disabled = !source.id;
+        editErr.textContent = source.id ? '' : 'この行にはIDが無いため、ここからは保存できません。';
+      }
+
+      function openEdit_(title, sources) {
+        closeNotePop_();
+        editSources = sources && sources.length ? sources : [];
+        editMeta.textContent = title || '';
+        editSource.textContent = '';
+        if (editSources.length > 1) {
+          editSourceLabel.style.display = 'block';
+          for (var i = 0; i < editSources.length; i++) {
+            var opt = document.createElement('option');
+            opt.value = String(i);
+            var src = editSources[i];
+            opt.textContent = (src.id || 'IDなし') + (src.note ? ' / ' + src.note : '');
+            editSource.appendChild(opt);
+          }
+          editSource.value = '0';
+        } else {
+          editSourceLabel.style.display = 'none';
+        }
+        fillEditForm_(editSources[0] || { callName: '' });
+        fillPatternAddSelect_(document.getElementById('editCallPatternAdd'), collectPatternChoices_('callPattern'));
+        fillPatternAddSelect_(document.getElementById('editHonorificAdd'), collectPatternChoices_('honorificPattern'));
+        fillPatternAddSelect_(document.getElementById('editFirstAdd'), collectPatternChoices_('firstPersonPattern'));
+        editBack.style.display = 'flex';
+        document.getElementById('editCall').focus();
+      }
+
+      function closeEdit_() {
+        editBack.style.display = 'none';
+        editErr.textContent = '';
+      }
+
+      function currentEditSource_() {
+        if (!editSources.length) return null;
+        var idx = editSources.length > 1 ? Number(editSource.value) : 0;
+        return editSources[idx] || editSources[0];
+      }
+
+      function buildCallsNode_(items, title) {
         var wrap = document.createElement('div');
         wrap.className = 'calls-inline';
         if (!items || !items.length) {
@@ -363,6 +532,15 @@
               nbtn.addEventListener('click', function () { openNotePop_(nbtn, item.text, item.note); });
               token.appendChild(nbtn);
             }
+
+            var ebtn = document.createElement('button');
+            ebtn.type = 'button';
+            ebtn.className = 'edit-btn';
+            ebtn.textContent = '編集';
+            ebtn.addEventListener('click', function () {
+              openEdit_(title ? title + '「' + item.text + '」' : item.text, item.sources || []);
+            });
+            token.appendChild(ebtn);
 
             if (showCopy) {
               var cbtn = document.createElement('button');
@@ -596,11 +774,13 @@
           td2.className = 'col-2';
           td2.appendChild(row.group ? buildGroupNode_(row.group) : buildPersonNode_(row.target));
 
+          var forwardLabel = personName_(row.main) + ' → ' + (row.group ? row.group.name : personName_(row.target));
+          var reverseLabel = personName_(row.target) + ' → ' + personName_(row.main);
           var td3 = document.createElement('td');
-          td3.appendChild(buildCallsNode_(row.call));
+          td3.appendChild(buildCallsNode_(row.call, forwardLabel));
 
           var td4 = document.createElement('td');
-          td4.appendChild(buildCallsNode_(row.called));
+          td4.appendChild(buildCallsNode_(row.called, reverseLabel));
 
           var td5 = document.createElement('td');
           td5.className = 'age-cell';
@@ -631,7 +811,7 @@
           lb1.className = 'row-card-label';
           lb1.textContent = COL_LABELS[2] + ':';
           l1.appendChild(lb1);
-          l1.appendChild(buildCallsNode_(row.call));
+          l1.appendChild(buildCallsNode_(row.call, forwardLabel));
           card.appendChild(l1);
 
           var l2 = document.createElement('div');
@@ -640,7 +820,7 @@
           lb2.className = 'row-card-label';
           lb2.textContent = COL_LABELS[3] + ':';
           l2.appendChild(lb2);
-          l2.appendChild(buildCallsNode_(row.called));
+          l2.appendChild(buildCallsNode_(row.called, reverseLabel));
           card.appendChild(l2);
 
           if (ageText !== '—') {
@@ -657,9 +837,56 @@
         }
       }
 
+      editSource.addEventListener('change', function () {
+        var source = currentEditSource_();
+        if (source) fillEditForm_(source);
+      });
+      [
+        ['editCallPatternAdd', 'editCallPattern'],
+        ['editHonorificAdd', 'editHonorific'],
+        ['editFirstAdd', 'editFirst'],
+      ].forEach(function (pair) {
+        document.getElementById(pair[0]).addEventListener('change', function (ev) {
+          appendPattern_(document.getElementById(pair[1]), ev.currentTarget.value);
+          ev.currentTarget.value = '';
+        });
+      });
+      document.getElementById('editCancel').addEventListener('click', closeEdit_);
+      editBack.addEventListener('click', function (ev) {
+        if (ev.target === editBack) closeEdit_();
+      });
+      editSave.addEventListener('click', function () {
+        var source = currentEditSource_();
+        if (!source || !source.id) return;
+        editErr.textContent = '';
+        editSave.disabled = true;
+        google.script.run
+          .withSuccessHandler(function () {
+            editSave.disabled = false;
+            closeEdit_();
+            showToast_('呼称を更新しました');
+            runSearch_();
+          })
+          .withFailureHandler(function (err) {
+            editSave.disabled = false;
+            editErr.textContent = (err && err.message) ? err.message : String(err);
+          })
+          .updateAddressingRecord({
+            id: source.id,
+            callName: document.getElementById('editCall').value.trim(),
+            priority: document.getElementById('editPriority').value.trim(),
+            note: document.getElementById('editNote').value.trim(),
+            callPattern: document.getElementById('editCallPattern').value.trim(),
+            honorificPattern: document.getElementById('editHonorific').value.trim(),
+            firstPersonPattern: document.getElementById('editFirst').value.trim(),
+            hidden: document.getElementById('editHidden').checked,
+          });
+      });
+
       function runSearch_() {
         showError_('');
         closeNotePop_();
+        closeEdit_();
         var mains = Object.keys(sideState.main.charIds);
         var targets = Object.keys(sideState.target.charIds);
         if (!sideState.main.all && mains.length === 0) {

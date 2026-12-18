@@ -63,7 +63,7 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
 
 | 列名 | 型 | 扱い | 保存先フィールド | 備考 | 入力率 |
 |---|---|---|---|---|---|
-| 日本語・標準語以外の使用可能言語 | text | 移植 | `languages` |  | 26/56 |
+| 日本語・標準語以外の使用可能言語 | text | 無視 | `-` | 非公式まとめのため取り込まない | 26/56 |
 | 敬語基本パターン | text | 移植 | `honorificPattern` |  | 3/56 |
 | 趣味 | text | 移植 | `hobby` |  | 50/56 |
 | 誕生日（月） | number | 移植 | `birthMonth` |  | 50/56 |
@@ -85,8 +85,8 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
 | 星座 | text | 移植 | `zodiac` |  | 50/56 |
 | 好きなこと・もの | text | 移植 | `likes` |  | 33/56 |
 | 体重(kg) | number | 移植 | `weight` |  | 50/56 |
-| 学歴メモ | text | 移植 | `education` |  | 51/56 |
-| 所持免許・資格等 | text | 移植 | `licenses` |  | 22/56 |
+| 学歴メモ | text | 無視 | `-` | 非公式まとめのため取り込まない | 51/56 |
+| 所持免許・資格等 | text | 無視 | `-` | 非公式まとめのため取り込まない | 22/56 |
 | BWH（スリーサイズ） | text | 移植 | `bwh` |  | 4/56 |
 | ユニット詳細 | relation | 移植 | `units` | ユニットDBへのリレーション。ユニット名の配列に正規化 (結合キー=ユニット名) | 52/56 |
 | 年齢 | number | 移植 | `age` |  | 48/56 |
@@ -172,7 +172,7 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
 
 - 一覧はストーリー (`stories.json`) と漫画 (`manga.json`) を両方読み込み、1件ずつ種別 (`story` / `manga`) を持たせて混ぜて表示します。元のデータ構造・取り込みスクリプト・GAS API は変えていません
 - 共通の条件: キーワード・メディア (ストーリーの初出メディアと漫画の媒体を1つの選択肢にまとめる)・初出の年・アーカイブ収録 (ストーリーは識別IDあり、漫画は http(s) のアーカイブURLあり)・キャラクター・ユニット・シリーズ
-- ストーリーのみ: カテゴリ (大/詳細)・有償/無償・ネタバレ解禁 (`spoiler`: 解禁済 / 未解禁 / ネタバレOK)・ボイス・スチル・ストーリータグ (`tag`)。指定すると漫画は当てはまりません (「ボイスなし」でも漫画は含めない)。ネタバレ解禁は Notion 数式の意図どおり、有償は初出から公開経過月数 ≥ 6 (JST) で解禁、無償は OK (`src/lib/story-spoiler.ts`)
+- ストーリーのみ: カテゴリ (大/詳細)・有償/無償・ネタバレ解禁 (`spoiler`: ネタバレOK or 解禁済み / 未解禁。旧 `解禁済`・`ネタバレOK` は前者へ読み替え)・ボイス・スチル・ストーリータグ (`tag`)。指定すると漫画は当てはまりません (「ボイスなし」でも漫画は含めない)。ネタバレ解禁は Notion 数式の意図どおり、有償は初出から公開経過月数 ≥ 6 (JST) で解禁、無償は OK (`src/lib/story-spoiler.ts`)
 - 漫画のみ: 漫画作者 (`author`=作者ID)・場面 (`scene`)・漫画タグ (`mangaTag`)。指定するとストーリーは当てはまりません
 - 種別を「メイン」「漫画」(漫画以外=`story` の表示名は `src/lib/story-manga.ts` の `STORY_KIND_LABEL` 1 か所で管理)にすると、もう一方の種別専用の欄は無効 (淡色) になり、指定していた値は解除されます (URL から読み込んだときも同じ)
 - 並び順: 初出の新しい順/古い順は日付が第1キー。同じ日付はストーリーが先、ストーリーどうしは従来の並び (`story-sort.ts`)、漫画どうしは元DBの order → タイトル。ほかにタイトル順・漫画作者順
@@ -188,6 +188,16 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
 - ストーリー詳細・シリーズ詳細の外部リンクは `target="_blank" rel="noopener noreferrer"`、リンク元のドメインと種別(公式/非公式まとめ等)を併記し、第三者サイトであることを注記
 - 集計(4,260 件・11 ドメイン): asobistory.asobistore.jp 3115, wikiwiki.jp 825, youtube.com 281, idolmaster-official.jp 23, その他 16
 - 到達確認は `scripts/check-links.mjs` (取得日 2026-12-03): YouTube 281/281 件が oEmbed で到達可、wikiwiki.jp は先頭 90 件が 200・残りは 429 (レート制限のため未確認)、その他ドメインは各ドメインのサンプルで 1 件(pixiv大百科の 403 = bot 判定)を除き到達。asobistory は SPA のため存在しないページでも 200 を返す可能性があり、**リンク切れの完全な検出はできていません**
+
+### 個人用画像
+
+- 個人用ビュー: <https://okoge.notion.site/1969ada93e8f80a19a23f46f797104a1?v=1969ada93e8f81b18c78000cbf3c648c>
+- 公開DBとは別コピーで、ページIDは一致しない。ギャラリーのカバーはページ本文の画像 (`gallery_cover: page_content`)
+- スクリプト: `npm run images:stories:index` (索引のみ) / `npm run images:stories:sample` / `npm run images:stories` (`scripts/import-notion-story-images.mjs`)
+  - 公開 `stories.json` の **名前 (NFKC・空白を揃える) + 初出日** で個人用の行を対応づける。同名同日だけエピソード番号、それでも複数なら `order` で一意になる行だけ結ぶ。名前が一致せず、公開側のタイトルが個人用の名前の先頭か末尾で欠けているときは、初出日・話数・order・識別IDが一致する1件に限り個人用の名前で上書きして結ぶ。再取り込み (`import:stories`) でも、その長い名前は短い公開名に戻さない。決められない行・編集作業中の行・中身の無い行は結ばない
+  - 画像は常に個人用 (`forcePrivate`)。パスは `src/data/private/stories.images.json` にだけ書き、`stories.json` や公開メタデータには枚数も有無も入れない
+  - 個人用ビルド (`PUBLIC_R2_PRIVATE_BASE_URL` あり) の一覧カードと詳細ギャラリーにだけ表示する。公開ビルドでは出さない
+  - 取得・R2 へのアップロード手順は「衣装＆立ち絵DB」と共通
 
 ### ストーリーDBの列 (全 85 列)
 
@@ -365,7 +375,7 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
 
 優先順位は上から。**どれにも当たらなければ個人用**です(安全側)。
 
-1. DB 固有の強制設定: フォト&カード・漫画は常に個人用(`forcePrivate`。コードで固定。JSON では変更できません)
+1. DB 固有の強制設定: フォト&カード・漫画・ストーリーは常に個人用(`forcePrivate`。コードで固定。JSON では変更できません)
 2. `src/data/image-visibility.json` の `privateImages`(`"<行ID>/<連番>"` の配列) → 個人用
 3. 同 `publicImages`(`"<行ID>/<連番>"`) → 公開用
 4. 同 `publicRows`(`"<行ID>"`。その行の全画像) → 公開用
@@ -788,8 +798,8 @@ rclone copy "$IMAGE_OUT_DIR/private/" r2:okoge-private/ --progress
 ### 入出力
 
 - 公開ビュー: <https://okoge-p.notion.site/190b0b837a5b80e6a748cac943fd5fa9?v=1b1b0b837a5b8025b8e8000ca0f1d6db>
-- スクリプト: `npm run import:lights`(`scripts/import-notion-lights.mjs`)。出力は `src/data/lights.json`(37件) / `lights.meta.json`
-- **CSV は使っていません**(公開ビューだけで完結します)。添付CSV(36件)より公開ビュー(37件)のほうが新しく、CSV にない「IWSF2026 公式マルチカラーライト」を含みます。「一覧表表示対象外」も CSV は10件、公開ビューは12件です
+- スクリプト: `npm run import:lights:csv`(`scripts/import-lights-csv.mjs`)。移行用 CSV 3 点（必要電池リスト・ライト種類詳細・カラー対応表）から `lights.json` / `light-items.json` / `colors.json` を再生成する。既存ライトは正規化した名前が一致する行の `id` と公開画像を引き継ぐ
+- Notion 公開ビューからの再取得は `npm run import:lights`(`scripts/import-notion-lights.mjs`)。CSV 取り込みのあとで実行すると、CSV 側の件数・個別ライト・カラー対応表は戻らない
 - 画像取得: `npm run images:lights`。ライトのイラストは**公開用**として扱い、一意の添付ファイル23枚(元386KB → WebP 約145KB)を `<出力先>/public/lights/<添付ID>.webp` に出力します(リポジトリにはコミットせず、コミットするのは `docs/manifests/lights.public.json` だけ)。R2 公開バケットへのアップロード手順は「衣装＆立ち絵DB」と共通です。`PUBLIC_R2_BASE_URL` 未設定、またはR2に未配置のときはプレースホルダー表示です。行ごとに同じ汎用イラストを共有しているものが多く、行数(37)より画像数(23)が少なくなります
 
 ### データ構造 (2DB構成: 大種別DB + 個別ライトDB)
@@ -1051,7 +1061,7 @@ rclone copy "${IMAGE_OUT_DIR:-image-out}/private/" r2:okoge-private/ --progress
 | キャラクターDB | 移植済み | `/characters/` `/characters/<No>/` | `characters.json` / `import:characters` | 画像はリポジトリ内 |
 | ユニットDB | 移植済み | `/units/` `/units/<No>/` | `units.json` / `import:characters` | 画像はリポジトリ内 |
 | 語録 | 移植済み (PR #5) | `/quotes/` `/quotes/<id>/` | `quotes.json` / `import:quotes` | 関連キャラは名前で結合 |
-| ストーリーDB | 移植済み | `/stories/` `/stories/<id>/` | `stories.json` / `import:stories` | リンクは素の値から生成。外部リンクの確認は `check:links` |
+| ストーリーDB | 移植済み | `/stories/` `/stories/<id>/` | `stories.json` / `import:stories` `images:stories` | リンクは素の値から生成。外部リンクの確認は `check:links`。本文画像は個人用DBから名前+初出日で対応づけ、常に個人用 (枚数は非公開) |
 | シリーズDB | 移植済み | `/series/` `/series/<id>/` | `series.json` / `import:stories` | `refs` にカード・衣装・漫画DBへの関連IDを保持 |
 | 衣装＆立ち絵DB | 移植済み | `/costumes/` `/costumes/<id>/` | `costumes.json` / `import:costumes` `images:costumes` | 画像は R2 (公開用/個人用)。リポジトリには画像を入れない |
 | 衣装種類DB | 移植済み | `/costume-types/` `/costume-types/<id>/` | `costume-types.json` / `import:costumes` | 立ち絵の親。タグ・説明文・着用キャラ |
@@ -1235,5 +1245,5 @@ npm run images:sync:costumes -- --upload
 
 #### 個人管理用 GAS アプリ・サムネイル配信基盤（`gas/call-table-admin/`・`thumb-host/`）
 
-- **個人管理用 GAS アプリ (`gas/call-table-admin/`)**: 呼称レコード作成 (`Seed.gs`)・管理用検索 UI (`searchui.html`) を持つ `clasp` プロジェクトです。シートへの書き込み権限を持つため、`appsscript.json` は必ず `access: "MYSELF"` を維持します。セットアップ・`clasp push`・スクリプトプロパティ設定の手順は [`gas/call-table-admin/README.md`](../gas/call-table-admin/README.md) を参照してください。
+- **個人管理用 GAS アプリ (`gas/call-table-admin/`)**: キャラクター・ユニット・呼称の追記 (`Entry.gs` / `?page=entry`)、呼称レコードの一括作成 (`Seed.gs`)、管理用検索 UI (`searchui.html`) を持つ `clasp` プロジェクトです。シートへの書き込み権限を持つため、`appsscript.json` は必ず `access: "MYSELF"` を維持します。セットアップ・`clasp push`・スクリプトプロパティ設定の手順は [`gas/call-table-admin/README.md`](../gas/call-table-admin/README.md) を参照してください。
 - **サムネイル配信基盤 (`thumb-host/`)**: Cloudflare Workers 静的アセット (`workers.dev/thumbs`) 用の `wrangler.jsonc`・`public/robots.txt`・`public/_headers` を同梱しています。実サムネイル画像は `.gitignore` で除外し、ブランド別フォルダ（`thumbs/<brand-slug>/<No>.webp`。例: `thumbs/sidem/1.webp`）に配置します。手元での変換・命名チェック・デプロイには `npm run thumbs:prepare -- --src <dir> --brand <slug>` / `npm run thumbs:check` / `npm run thumbs:deploy` (`scripts/prepare-thumbs.mjs`) を使用します（`--brand` 必須・`thumbs/` 直下は不可）。slug 対応表（SideM → `sidem`、シンデレラガールズ → `cinderella`、ミリオンライブ → `million`、シャイニーカラーズ → `shinycolors`。後から追加可）など詳細は [`thumb-host/README.md`](../thumb-host/README.md) を参照してください。`THUMB_BASE_URL`（末尾 `/thumbs`）は従来どおりです。

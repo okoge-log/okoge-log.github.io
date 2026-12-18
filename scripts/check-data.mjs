@@ -42,6 +42,7 @@ const REQUIRED_DBS = [
   { file: 'cards.json', label: 'フォト&カードDB', nameKey: 'name' },
   { file: 'manga.json', label: '漫画DB', nameKey: 'name' },
   { file: 'manga-authors.json', label: '漫画作者DB', nameKey: 'name' },
+  { file: 'colors.json', label: 'カラー対応表', nameKey: 'name', skipCountKeyCheck: true },
   { file: 'lights.json', label: 'ライト大種別DB', nameKey: 'name', skipCountKeyCheck: true },
   { file: 'light-items.json', label: '個別ライトDB', nameKey: 'label', allowEmpty: true, skipCountKeyCheck: true },
   { file: 'songs.json', label: '楽曲DB', nameKey: 'name' },
@@ -158,11 +159,15 @@ async function main() {
   const unitNames = new Set(units.map((u) => u.name));
   const storyMap = new Map(stories.map((s) => [s.id, s]));
   const seriesMap = new Map(series.map((s) => [s.id, s]));
+  const songIds = new Set((loaded.get('songs.json') || []).map((s) => s.id));
+  const albumIds = new Set((loaded.get('albums.json') || []).map((a) => a.id));
   const costumeTypeIds = new Set(costumeTypes.map((t) => t.id));
   const lightIds = new Set(lights.map((l) => l.id));
 
   // ストーリーDB の参照
   const storyMissingSeries = [];
+  const storyMissingSong = [];
+  const storyMissingAlbum = [];
   const storyMissingChar = [];
   const storyMissingRel = [];
   const storyOneWaySeries = [];
@@ -179,6 +184,8 @@ async function main() {
     for (const rid of s.relatedIds || []) {
       if (!storyMap.has(rid)) storyMissingRel.push(`${s.id}->${rid}`);
     }
+    for (const id of s.songIds || []) if (!songIds.has(id)) storyMissingSong.push(`${s.id}->${id}`);
+    for (const id of s.albumIds || []) if (!albumIds.has(id)) storyMissingAlbum.push(`${s.id}->${id}`);
     for (const u of [s.officialUrl, s.otherUrl]) {
       if (u && !isHttpUrl(u)) badStoryUrls.push(`${s.id}:${u}`);
     }
@@ -187,11 +194,15 @@ async function main() {
   summarizeMisses('ストーリー→未登録シリーズID', storyMissingSeries);
   summarizeMisses('ストーリー→未登録キャラクター名', storyMissingChar);
   summarizeMisses('ストーリー→未登録関連ストーリーID', storyMissingRel);
+  summarizeMisses('ストーリー→未登録楽曲ID', storyMissingSong);
+  summarizeMisses('ストーリー→未登録アルバムID', storyMissingAlbum);
   summarizeMisses('ストーリー↔シリーズ片方向参照', storyOneWaySeries);
   summarizeMisses('ストーリー不正URL', badStoryUrls);
 
   // シリーズDB の参照
   const seriesMissingStory = [];
+  const seriesMissingSong = [];
+  const seriesMissingAlbum = [];
   const seriesMissingChar = [];
   const seriesOneWayStory = [];
   const badSeriesUrls = [];
@@ -204,12 +215,16 @@ async function main() {
     for (const c of ser.characters || []) {
       if (!charNames.has(c)) seriesMissingChar.push(`${ser.id}:${c}`);
     }
+    for (const id of ser.songIds || []) if (!songIds.has(id)) seriesMissingSong.push(`${ser.id}->${id}`);
+    for (const id of ser.albumIds || []) if (!albumIds.has(id)) seriesMissingAlbum.push(`${ser.id}->${id}`);
     for (const u of [ser.wikiUrl, ser.archiveUrl, ser.otherUrl]) {
       if (u && !isHttpUrl(u)) badSeriesUrls.push(`${ser.id}:${u}`);
     }
   }
   summarizeMisses('シリーズ→未登録ストーリーID', seriesMissingStory);
   summarizeMisses('シリーズ→未登録キャラクター名', seriesMissingChar);
+  summarizeMisses('シリーズ→未登録楽曲ID', seriesMissingSong);
+  summarizeMisses('シリーズ→未登録アルバムID', seriesMissingAlbum);
   summarizeMisses('シリーズ↔ストーリー片方向参照', seriesOneWayStory);
   summarizeMisses('シリーズ不正URL', badSeriesUrls);
 

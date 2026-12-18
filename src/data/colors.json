@@ -1,0 +1,632 @@
+[
+  {
+    "id": "acd51b1c17f6",
+    "name": "Jupiter",
+    "kind": "ユニット",
+    "hex": "#44db43",
+    "order": 0
+  },
+  {
+    "id": "0b230b84ecfa",
+    "name": "DRAMATIC STARS",
+    "kind": "ユニット",
+    "hex": "#ffa90b",
+    "order": 1
+  },
+  {
+    "id": "f174e41576ba",
+    "name": "Altessimo",
+    "kind": "ユニット",
+    "hex": "#f6f45e",
+    "order": 2
+  },
+  {
+    "id": "261d6b322d8a",
+    "name": "Beit",
+    "kind": "ユニット",
+    "hex": "#26d4ff",
+    "order": 3
+  },
+  {
+    "id": "8bb4fbf90c91",
+    "name": "W",
+    "kind": "ユニット",
+    "hex": "#f7d828",
+    "order": 4
+  },
+  {
+    "id": "4ca0f11385e8",
+    "name": "FRAME",
+    "kind": "ユニット",
+    "hex": "#348034",
+    "order": 5
+  },
+  {
+    "id": "14604a0901e7",
+    "name": "彩",
+    "kind": "ユニット",
+    "hex": "#7e31cd",
+    "order": 6
+  },
+  {
+    "id": "d9e370f07a05",
+    "name": "High×Joker",
+    "kind": "ユニット",
+    "hex": "#ff0000",
+    "order": 7
+  },
+  {
+    "id": "a39f4314ac31",
+    "name": "神速一魂",
+    "kind": "ユニット",
+    "hex": "#9ea5ab",
+    "order": 8
+  },
+  {
+    "id": "72c2b0ab81ac",
+    "name": "Café Parade",
+    "kind": "ユニット",
+    "hex": "#cc66cc",
+    "order": 9
+  },
+  {
+    "id": "78e4b074f303",
+    "name": "もふもふえん",
+    "kind": "ユニット",
+    "hex": "#ff99d5",
+    "order": 10
+  },
+  {
+    "id": "9764439b4dfe",
+    "name": "S.E.M",
+    "kind": "ユニット",
+    "hex": "#ff70e2",
+    "order": 11
+  },
+  {
+    "id": "a77d2854c587",
+    "name": "THE 虎牙道",
+    "kind": "ユニット",
+    "hex": "#4a4a4a",
+    "order": 12
+  },
+  {
+    "id": "4c60669b9460",
+    "name": "F-LAGS",
+    "kind": "ユニット",
+    "hex": "#3d51ff",
+    "order": 13
+  },
+  {
+    "id": "5b0f9e7d21db",
+    "name": "Legenders",
+    "kind": "ユニット",
+    "hex": "#6880a0",
+    "order": 14
+  },
+  {
+    "id": "10998c1f4471",
+    "name": "C.FIRST",
+    "kind": "ユニット",
+    "hex": "#00ccbb",
+    "order": 15
+  },
+  {
+    "id": "359f0996e6ec",
+    "name": "315プロダクション",
+    "kind": "ユニット",
+    "hex": "#0fbe94",
+    "order": 16
+  },
+  {
+    "id": "b4f26a23fd45",
+    "name": "天ヶ瀬 冬馬",
+    "kind": "個人",
+    "hex": "#fe2334",
+    "order": 0
+  },
+  {
+    "id": "c3315c5cc0d5",
+    "name": "御手洗 翔太",
+    "kind": "個人",
+    "hex": "#63d502",
+    "order": 1
+  },
+  {
+    "id": "c75134f9607f",
+    "name": "伊集院 北斗",
+    "kind": "個人",
+    "hex": "#001fb0",
+    "order": 2
+  },
+  {
+    "id": "8a1e29ab1c09",
+    "name": "天道 輝",
+    "kind": "個人",
+    "hex": "#fd2117",
+    "order": 3
+  },
+  {
+    "id": "b882cd99bef8",
+    "name": "桜庭 薫",
+    "kind": "個人",
+    "hex": "#0000ff",
+    "order": 4
+  },
+  {
+    "id": "4a6c260d5789",
+    "name": "柏木 翼",
+    "kind": "個人",
+    "hex": "#02b01e",
+    "order": 5
+  },
+  {
+    "id": "2fee5d559335",
+    "name": "都築 圭",
+    "kind": "個人",
+    "hex": "#c9afea",
+    "order": 6
+  },
+  {
+    "id": "73f5ed9e7435",
+    "name": "神楽 麗",
+    "kind": "個人",
+    "hex": "#004798",
+    "order": 7
+  },
+  {
+    "id": "7f50d9303418",
+    "name": "鷹城 恭二",
+    "kind": "個人",
+    "hex": "#00c8e8",
+    "order": 8
+  },
+  {
+    "id": "8e6db8643785",
+    "name": "ピエール",
+    "kind": "個人",
+    "hex": "#4bdd5c",
+    "order": 9
+  },
+  {
+    "id": "124ad493ee34",
+    "name": "渡辺 みのり",
+    "kind": "個人",
+    "hex": "#ff879d",
+    "order": 10
+  },
+  {
+    "id": "8e9feba30266",
+    "name": "蒼井 悠介",
+    "kind": "個人",
+    "hex": "#fee400",
+    "order": 11
+  },
+  {
+    "id": "cdb02158f594",
+    "name": "蒼井 享介",
+    "kind": "個人",
+    "hex": "#02d928",
+    "order": 12
+  },
+  {
+    "id": "66d25715d98a",
+    "name": "握野 英雄",
+    "kind": "個人",
+    "hex": "#45b7e0",
+    "order": 13
+  },
+  {
+    "id": "6d9bfbf19cb1",
+    "name": "木村 龍",
+    "kind": "個人",
+    "hex": "#ff5400",
+    "order": 14
+  },
+  {
+    "id": "de9c25e2de8d",
+    "name": "信玄 誠司",
+    "kind": "個人",
+    "hex": "#6c8630",
+    "order": 15
+  },
+  {
+    "id": "6a363ba6e2ce",
+    "name": "猫柳 キリオ",
+    "kind": "個人",
+    "hex": "#ffc201",
+    "order": 16
+  },
+  {
+    "id": "aa3aa7487ded",
+    "name": "華村 翔真",
+    "kind": "個人",
+    "hex": "#774690",
+    "order": 17
+  },
+  {
+    "id": "0da518272b15",
+    "name": "清澄 九郎",
+    "kind": "個人",
+    "hex": "#53a5db",
+    "order": 18
+  },
+  {
+    "id": "ec151196f0c7",
+    "name": "秋山 隼人",
+    "kind": "個人",
+    "hex": "#ff7202",
+    "order": 19
+  },
+  {
+    "id": "f3d0a44362dc",
+    "name": "冬美 旬",
+    "kind": "個人",
+    "hex": "#0065ed",
+    "order": 20
+  },
+  {
+    "id": "32d2588faee4",
+    "name": "榊 夏来",
+    "kind": "個人",
+    "hex": "#05cddb",
+    "order": 21
+  },
+  {
+    "id": "a4b66f325f3e",
+    "name": "若里 春名",
+    "kind": "個人",
+    "hex": "#05d53f",
+    "order": 22
+  },
+  {
+    "id": "fd8b290c3a35",
+    "name": "伊瀬谷 四季",
+    "kind": "個人",
+    "hex": "#fe04b8",
+    "order": 23
+  },
+  {
+    "id": "4df63dae3be8",
+    "name": "紅井 朱雀",
+    "kind": "個人",
+    "hex": "#fd392c",
+    "order": 24
+  },
+  {
+    "id": "0911430899f5",
+    "name": "黒野 玄武",
+    "kind": "個人",
+    "hex": "#0116ac",
+    "order": 25
+  },
+  {
+    "id": "61c12cfbe8d4",
+    "name": "神谷 幸広",
+    "kind": "個人",
+    "hex": "#ef8d80",
+    "order": 26
+  },
+  {
+    "id": "935200cb6357",
+    "name": "東雲 荘一郎",
+    "kind": "個人",
+    "hex": "#009071",
+    "order": 27
+  },
+  {
+    "id": "339e12e3ac0c",
+    "name": "アスラン=BBII世",
+    "kind": "個人",
+    "hex": "#6969af",
+    "order": 28
+  },
+  {
+    "id": "10427190e937",
+    "name": "卯月 巻緒",
+    "kind": "個人",
+    "hex": "#fecc5d",
+    "order": 29
+  },
+  {
+    "id": "882ab9e73281",
+    "name": "水嶋 咲",
+    "kind": "個人",
+    "hex": "#ff8eb4",
+    "order": 30
+  },
+  {
+    "id": "b99678b1f49b",
+    "name": "岡村 直央",
+    "kind": "個人",
+    "hex": "#1d175b",
+    "order": 31
+  },
+  {
+    "id": "0cebb72e4fb5",
+    "name": "橘 志狼",
+    "kind": "個人",
+    "hex": "#fc2107",
+    "order": 32
+  },
+  {
+    "id": "4bf3dff28681",
+    "name": "姫野 かのん",
+    "kind": "個人",
+    "hex": "#feb8c4",
+    "order": 33
+  },
+  {
+    "id": "92ae29f8efc4",
+    "name": "硲 道夫",
+    "kind": "個人",
+    "hex": "#1d6aae",
+    "order": 34
+  },
+  {
+    "id": "9ec3b2a49e69",
+    "name": "舞田 類",
+    "kind": "個人",
+    "hex": "#ffd53b",
+    "order": 35
+  },
+  {
+    "id": "4f99a55935fb",
+    "name": "山下 次郎",
+    "kind": "個人",
+    "hex": "#ff7903",
+    "order": 36
+  },
+  {
+    "id": "a7706fea11ce",
+    "name": "大河 タケル",
+    "kind": "個人",
+    "hex": "#0216a8",
+    "order": 37
+  },
+  {
+    "id": "25e6c146cae7",
+    "name": "円城寺 道流",
+    "kind": "個人",
+    "hex": "#ffab04",
+    "order": 38
+  },
+  {
+    "id": "fdc9862d52fb",
+    "name": "牙崎 漣",
+    "kind": "個人",
+    "hex": "#db2232",
+    "order": 39
+  },
+  {
+    "id": "c084bd51789e",
+    "name": "秋月 涼",
+    "kind": "個人",
+    "hex": "#03d543",
+    "order": 40
+  },
+  {
+    "id": "a7766bf1b405",
+    "name": "兜 大吾",
+    "kind": "個人",
+    "hex": "#ff2415",
+    "order": 41
+  },
+  {
+    "id": "c53e0ec6c140",
+    "name": "九十九 一希",
+    "kind": "個人",
+    "hex": "#fe8454",
+    "order": 42
+  },
+  {
+    "id": "b7beb1e29575",
+    "name": "葛之葉 雨彦",
+    "kind": "個人",
+    "hex": "#030217",
+    "order": 43
+  },
+  {
+    "id": "09b9c87635c1",
+    "name": "北村 想楽",
+    "kind": "個人",
+    "hex": "#007922",
+    "order": 44
+  },
+  {
+    "id": "28b129a01e47",
+    "name": "古論 クリス",
+    "kind": "個人",
+    "hex": "#00c4e0",
+    "order": 45
+  },
+  {
+    "id": "ba7f78fa289d",
+    "name": "天峰 秀",
+    "kind": "個人",
+    "hex": "#009af1",
+    "order": 46
+  },
+  {
+    "id": "0a8d759ea724",
+    "name": "花園 百々人",
+    "kind": "個人",
+    "hex": "#9cf002",
+    "order": 47
+  },
+  {
+    "id": "947d5db93471",
+    "name": "眉見 鋭心",
+    "kind": "個人",
+    "hex": "#ff1124",
+    "order": 48
+  },
+  {
+    "id": "3bf019cdff6b",
+    "name": "フィジカル",
+    "kind": "属性",
+    "hex": "#e21b18",
+    "order": 0
+  },
+  {
+    "id": "470263944b7d",
+    "name": "インテリ",
+    "kind": "属性",
+    "hex": "#388fde",
+    "order": 1
+  },
+  {
+    "id": "eaf3c03ab21f",
+    "name": "メンタル",
+    "kind": "属性",
+    "hex": "#ffb81b",
+    "order": 2
+  },
+  {
+    "id": "24236b5611d4",
+    "name": "アイドルマスター",
+    "kind": "ブランド",
+    "hex": "#ff74b8",
+    "order": 0
+  },
+  {
+    "id": "6c9b635579ff",
+    "name": "シンデレラ",
+    "kind": "ブランド",
+    "hex": "#2681c8",
+    "order": 1
+  },
+  {
+    "id": "3758b05deac1",
+    "name": "ミリオン",
+    "kind": "ブランド",
+    "hex": "#ffc30b",
+    "order": 2
+  },
+  {
+    "id": "ea8da8561dff",
+    "name": "SideM",
+    "kind": "ブランド",
+    "hex": "#0fbe94",
+    "order": 3
+  },
+  {
+    "id": "2e630578cc55",
+    "name": "シャイニーカラーズ",
+    "kind": "ブランド",
+    "hex": "#8dbbff",
+    "order": 4
+  },
+  {
+    "id": "39f9c710b334",
+    "name": "学園アイドルマスター",
+    "kind": "ブランド",
+    "hex": "#f39800",
+    "order": 5
+  },
+  {
+    "id": "760518faca31",
+    "name": "vα-liv",
+    "kind": "ブランド",
+    "hex": "#656a75",
+    "order": 6
+  },
+  {
+    "id": "661c94a1a4c4",
+    "name": "人間族",
+    "kind": "天地四心伝",
+    "hex": "#4555a0",
+    "order": 0
+  },
+  {
+    "id": "b2471f09a7f2",
+    "name": "鬼族",
+    "kind": "天地四心伝",
+    "hex": "#971121",
+    "order": 1
+  },
+  {
+    "id": "b87f90778fbf",
+    "name": "竜人族",
+    "kind": "天地四心伝",
+    "hex": "#7b8300",
+    "order": 2
+  },
+  {
+    "id": "9ea182ac9e22",
+    "name": "獣人族",
+    "kind": "天地四心伝",
+    "hex": "#cd9e1c",
+    "order": 3
+  },
+  {
+    "id": "3981a5535571",
+    "name": "Red",
+    "kind": "その他",
+    "hex": "#ff1e32",
+    "order": 0
+  },
+  {
+    "id": "7d817e80a584",
+    "name": "Pink",
+    "kind": "その他",
+    "hex": "#ff4d9e",
+    "order": 1
+  },
+  {
+    "id": "80df4950645c",
+    "name": "Orange",
+    "kind": "その他",
+    "hex": "#ff7a00",
+    "order": 2
+  },
+  {
+    "id": "8078ef82abb7",
+    "name": "Lemon",
+    "kind": "その他",
+    "hex": "#fff02a",
+    "order": 3
+  },
+  {
+    "id": "30b8786fbc51",
+    "name": "Lime",
+    "kind": "その他",
+    "hex": "#9eff1a",
+    "order": 4
+  },
+  {
+    "id": "6d2835cad349",
+    "name": "Light Green",
+    "kind": "その他",
+    "hex": "#1aff6e",
+    "order": 5
+  },
+  {
+    "id": "e58adb3df169",
+    "name": "Ice Blue",
+    "kind": "その他",
+    "hex": "#2ee6ff",
+    "order": 6
+  },
+  {
+    "id": "0c3776bf22e3",
+    "name": "Blue",
+    "kind": "その他",
+    "hex": "#1a5cff",
+    "order": 7
+  },
+  {
+    "id": "f0579efe458a",
+    "name": "Violet",
+    "kind": "その他",
+    "hex": "#9b30ff",
+    "order": 8
+  },
+  {
+    "id": "7ce84e50ee0d",
+    "name": "White",
+    "kind": "その他",
+    "hex": "#f2f7ff",
+    "order": 9
+  }
+]

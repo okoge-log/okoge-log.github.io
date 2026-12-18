@@ -30,7 +30,7 @@ function dropWorkOnlyPages() {
         const { rm } = await import('node:fs/promises');
         const path = await import('node:path');
         const root = fileURLToPath(dir);
-        for (const rel of ['quotes/preview', 'blog/preview', 'quotes/cover-preview', 'quotes/cover-preview.html']) {
+        for (const rel of ['quotes/preview', 'blog/preview', 'quotes/cover-preview', 'quotes/cover-preview.html', 'edit', 'edit.html']) {
           await rm(path.join(root, rel), { recursive: true, force: true });
         }
         console.log('[site-channel] 本番ビルドから作業用ページを除きました');
@@ -42,10 +42,32 @@ function dropWorkOnlyPages() {
   };
 }
 
+/** ストーリー・シリーズの手元追加。開発サーバーにだけ書き込み API を足す */
+function manualEntryRoute() {
+  return {
+    name: 'manual-entry-route',
+    hooks: {
+      'astro:config:setup': ({ command, injectRoute }) => {
+        if (command !== 'dev') return;
+        injectRoute({
+          pattern: '/api/manual-entry',
+          entrypoint: './scripts/dev/manual-entry-route.ts',
+          prerender: false,
+        });
+        injectRoute({
+          pattern: '/api/manual-image',
+          entrypoint: './scripts/dev/manual-image-route.ts',
+          prerender: false,
+        });
+      },
+    },
+  };
+}
+
 export default defineConfig({
   site,
   base,
-  integrations: [mdx(), tinaMediaRoute(), dropWorkOnlyPages()],
+  integrations: [mdx(), tinaMediaRoute(), manualEntryRoute(), dropWorkOnlyPages()],
   vite: {
     plugins: [tailwindcss()],
     define: {

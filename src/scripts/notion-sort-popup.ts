@@ -62,10 +62,11 @@ export function createNotionSortPopup(o: NotionSortPopupOptions): {
   const badge = o.button.querySelector<HTMLElement>('[data-sort-badge]');
 
   const syncBadge = () => {
-    if (!badge) return;
     const n = rules.length;
-    badge.textContent = String(n);
-    badge.classList.toggle('hidden', n === 0);
+    if (badge) {
+      badge.textContent = String(n);
+      badge.classList.toggle('hidden', n === 0);
+    }
     o.button.classList.toggle('!border-accent-500', n > 0);
     o.button.classList.toggle('!text-accent-800', n > 0);
   };
@@ -75,11 +76,23 @@ export function createNotionSortPopup(o: NotionSortPopupOptions): {
     o.onChange(rules.map((r) => ({ ...r })), serializeSortRules(rules));
   };
 
+  const place = () => {
+    const margin = 8;
+    const anchorRect = anchor.getBoundingClientRect();
+    const width = Math.min(26 * 16, window.innerWidth - margin * 2);
+    panel.style.width = `${width}px`;
+    panel.style.right = 'auto';
+    let left = anchorRect.right - width;
+    left = Math.min(Math.max(margin, left), window.innerWidth - margin - width);
+    panel.style.left = `${left - anchorRect.left}px`;
+  };
+
   const setOpen = (open: boolean) => {
     panel.hidden = !open;
     o.button.setAttribute('aria-expanded', String(open));
     if (open) {
       render();
+      place();
       panel.querySelector<HTMLElement>('select, button')?.focus({ preventScroll: true });
     }
   };

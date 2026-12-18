@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>呼称表データ追加</title>
+  <style>
+    :root { --accent: #0fbe94; --accent-dark: #098f6f; --accent-soft: #e6f9f4; --bg: #f6f7f8; --card: #ffffff; --border: #dfe3e8; --text: #1f2937; --muted: #6b7280; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 20px 14px 64px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    h1 { margin: 0; font-size: 20px; }
+    .nav { display: flex; gap: 8px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .tabs, .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .tab-btn { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--muted); }
+    .tab-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .field { margin-bottom: 12px; }
+    .field label, .line-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    select, input[type="text"], input[type="number"], textarea { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 14px; background: #fff; color: var(--text); font-family: inherit; }
+    textarea { min-height: 72px; resize: vertical; }
+    input::placeholder, textarea::placeholder { color: #c5ced8; opacity: 1; }
+    select.is-empty { color: #c5ced8; }
+    select option { color: var(--text); }
+    select option[value=""] { color: #c5ced8; }
+    .checks { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+    .check-item { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; }
+    .scroll-checks { max-height: 220px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: #fff; }
+    .scroll-checks .check-item { display: flex; margin: 4px 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+    .btn, .link-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 700; border: 1px solid var(--border); background: #fff; color: var(--text); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .hint { font-size: 12px; color: var(--muted); }
+    .err { padding: 10px 12px; border-radius: 8px; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; margin-bottom: 12px; display: none; }
+    .ok { padding: 10px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-dark); border: 1px solid #99f6e4; margin-bottom: 12px; display: none; }
+    .warn { margin: 8px 0 0; padding-left: 18px; color: #92400e; font-size: 13px; }
+    .preview-list { margin: 8px 0 0; padding-left: 20px; font-size: 13px; }
+    .call-line { display: grid; gap: 8px; grid-template-columns: 1.4fr 0.6fr 1fr 1fr 1fr auto; align-items: end; margin-bottom: 8px; }
+    .call-scroll { overflow-x: auto; margin-bottom: 10px; }
+    .picker { display: flex; flex-direction: column; gap: 4px; }
+    .picker .char-search { padding: 4px 8px; font-size: 12px; }
+    .call-pair { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; background: #fbfcfd; }
+    .dir-block { margin-top: 8px; }
+    .dir-label { margin: 0 0 6px; font-size: 12px; font-weight: 700; }
+    .reverse-block { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+    .pair-head { display: grid; grid-template-columns: 96px minmax(180px, 1fr) minmax(180px, 1fr) auto; gap: 8px; align-items: end; margin-bottom: 10px; }
+    .line-head, .call-line-row { display: grid; grid-template-columns: 28px minmax(120px, 1.2fr) 52px minmax(100px, 1fr) minmax(110px, 1fr) minmax(110px, 1fr) minmax(110px, 1fr) 64px; gap: 6px; align-items: center; }
+    .line-head { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .call-line-row { margin-bottom: 6px; }
+    .call-line-row select, .call-line-row input, .pair-head select, .pair-head input { width: 100%; }
+    .paste-box { margin-top: 12px; }
+    .paste-box textarea { width: 100%; min-height: 88px; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+    .with-clear { display: flex; gap: 8px; align-items: center; }
+    .with-clear input { flex: 1; }
+    .drag { cursor: grab; user-select: none; text-align: center; color: var(--muted); font-size: 16px; line-height: 1; padding: 6px 0; }
+    .call-line-row.dragging, .member-row.dragging { opacity: 0.45; }
+    .char-edit-list { max-height: 280px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: #fff; margin-top: 8px; }
+    .char-edit-list button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--border); background: #fff; padding: 8px 10px; cursor: pointer; font: inherit; color: var(--text); }
+    .char-edit-list button:hover { background: #f8fafb; }
+    .char-edit-list button[aria-pressed="true"] { background: var(--accent-soft); font-weight: 700; }
+    .char-edit-empty { padding: 10px; color: var(--muted); font-size: 12px; }
+    .member-row { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; margin-top: 6px; background: #fff; }
+    .member-row .name { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>呼称表のキャラクターを編集・追加</h1>
+      <nav class="nav">
+        <a id="linkSearch" class="link-btn" target="_top" href="?page=search">検索</a>
+        <a id="linkSeed" class="link-btn" target="_top" href="?page=seed">一括作成</a>
+        <a id="linkIndex" class="link-btn" target="_top" href="?page=index">メニュー</a>
+      </nav>
+    </header>
+    <p class="hint" style="margin-top:0;">キャラクタータブの先頭で既存キャラクターを検索して読み込み、下のフォームで更新します。新規のときはそのまま入力します。公開サイトへの反映は、シートの「呼称表 API → 公開キャッシュを更新する」が必要なことがあります。</p>
+
+    <div id="errBox" class="err" role="alert"></div>
+    <div id="okBox" class="ok" role="status"></div>
+
+    <div class="card" id="formCard">
+      <div class="tabs" role="group" aria-label="追加するデータ">
+        <button id="tabCharacter" class="tab-btn" type="button" aria-pressed="true">キャラクター</button>
+        <button id="tabUnit" class="tab-btn" type="button" aria-pressed="false">ユニット</button>
+        <button id="tabCall" class="tab-btn" type="button" aria-pressed="false">呼称</button>
+      </div>
+
+      <div id="characterForm">
+        <div class="field">
+          <label>既存キャラクターを編集</label>
+          <div id="charBrandTabs" class="tabs" role="group" aria-label="ブランド"></div>
+          <input id="charExistingSearch" type="text" placeholder="表示中のブランドを名前・読み・ローマ字で絞り込み" autocomplete="off" />
+          <div id="charExistingList" class="char-edit-list" role="listbox" aria-label="キャラクター一覧"></div>
+          <p id="charEditCount" class="hint"></p>
+          <div class="actions" style="margin-top:8px;">
+            <button id="clearCharEdit" class="btn" type="button" style="display:none;">新規追加に戻す</button>
+          </div>
+          <p id="charEditStatus" class="hint"></p>
+        </div>
+        <p id="nextCharacter" class="hint"></p>
+        <div class="grid">
+          <div class="field">
+            <label for="charName">名前</label>
+            <input id="charName" type="text" placeholder="天ヶ瀬 冬馬" />
+          </div>
+          <div class="field">
+            <label for="charReading">読み</label>
+            <div class="with-clear">
+              <input id="charReading" type="text" autocomplete="off" value="" />
+              <button id="clearReading" class="btn" type="button">クリア</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="charNo">No（空欄可）</label>
+            <input id="charNo" type="text" inputmode="numeric" placeholder="55" />
+          </div>
+          <div class="field">
+            <label for="charAge">年齢（空欄可）</label>
+            <input id="charAge" type="text" inputmode="numeric" placeholder="17" />
+          </div>
+          <div class="field">
+            <label for="charAgeLabel">年齢（特殊表記）</label>
+            <input id="charAgeLabel" type="text" placeholder="秘密 など" />
+          </div>
+          <div class="field">
+            <label for="charType">キャラクタータイプ</label>
+            <input id="charType" type="text" list="typeList" placeholder="既存のタイプから選べます" />
+          </div>
+          <div class="field">
+            <label for="charRomaji">ローマ字表記</label>
+            <input id="charRomaji" type="text" placeholder="Touma Amagase" />
+          </div>
+          <div class="field">
+            <label for="charAttribute">属性</label>
+            <input id="charAttribute" type="text" />
+          </div>
+          <div class="field">
+            <label for="charBloodType">血液型</label>
+            <input id="charBloodType" type="text" placeholder="B" />
+          </div>
+          <div class="field">
+            <label for="charHandedness">利き手</label>
+            <input id="charHandedness" type="text" placeholder="右" />
+          </div>
+          <div class="field">
+            <label for="charBirthMonth">誕生日（月）</label>
+            <input id="charBirthMonth" type="text" inputmode="numeric" placeholder="3" />
+          </div>
+          <div class="field">
+            <label for="charBirthDay">誕生日（日）</label>
+            <input id="charBirthDay" type="text" inputmode="numeric" placeholder="3" />
+          </div>
+          <div class="field">
+            <label for="charHeight">身長</label>
+            <input id="charHeight" type="text" inputmode="decimal" placeholder="175" />
+          </div>
+          <div class="field">
+            <label for="charWeight">体重</label>
+            <input id="charWeight" type="text" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="charBust">スリーサイズ(B)</label>
+            <input id="charBust" type="text" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="charHip">スリーサイズ(H)</label>
+            <input id="charHip" type="text" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="charWaist">スリーサイズ(W)</label>
+            <input id="charWaist" type="text" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="charBirthplace">出身地</label>
+            <input id="charBirthplace" type="text" />
+          </div>
+          <div class="field">
+            <label for="charHobby">趣味</label>
+            <input id="charHobby" type="text" />
+          </div>
+        </div>
+        <div class="field">
+          <label>ブランド（複数可）</label>
+          <div id="charBrands" class="checks"></div>
+        </div>
+        <div class="field">
+          <label for="charUnitFilter">ユニット（複数可）</label>
+          <input id="charUnitFilter" type="text" placeholder="ユニット名で絞り込み" />
+          <div id="charUnits" class="scroll-checks"></div>
+        </div>
+        <div class="field">
+          <label for="charMemberFilter">関連アイドル（上から順に登録）</label>
+          <input id="charMemberFilter" type="text" placeholder="名前・読みで検索" autocomplete="off" />
+          <div class="grid" style="margin-top:8px;">
+            <select id="charMemberPick"></select>
+            <button id="addCharMember" class="btn" type="button">追加</button>
+          </div>
+          <div id="charMemberList"></div>
+          <p class="hint">左のつまみで並べた順に紐づけます。相手の関連アイドルにも、このキャラクターを追加します。</p>
+        </div>
+        <div class="field">
+          <label for="charThumb">サムネイル（ファイル名）</label>
+          <input id="charThumb" type="text" placeholder="sidem/55.webp" />
+        </div>
+        <div class="field">
+          <label for="charNote">備考</label>
+          <textarea id="charNote" placeholder="空欄可。編集中に空欄で保存すると消えます"></textarea>
+        </div>
+      </div>
+
+      <div id="unitForm" style="display:none;">
+        <p id="nextUnit" class="hint"></p>
+        <p class="hint">新しいブランドは、この画面ではなくブランドシートに追加してください。</p>
+        <div class="grid">
+          <div class="field">
+            <label for="unitName">名前</label>
+            <input id="unitName" type="text" />
+          </div>
+          <div class="field">
+            <label for="unitYomi">よみがな</label>
+            <div class="with-clear">
+              <input id="unitYomi" type="text" autocomplete="off" value="" />
+              <button id="clearYomi" class="btn" type="button">クリア</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="unitBrand">ブランド</label>
+            <select id="unitBrand"></select>
+          </div>
+          <div class="field">
+            <label for="unitNo">No（空欄可）</label>
+            <input id="unitNo" type="text" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="unitColor">カラーコード</label>
+            <input id="unitColor" type="text" placeholder="#4a7fe0" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="unitMemberFilter">関連アイドル（上から順に登録）</label>
+          <input id="unitMemberFilter" type="text" placeholder="名前・読みで検索" autocomplete="off" />
+          <div class="grid" style="margin-top:8px;">
+            <select id="unitMemberPick"></select>
+            <button id="addUnitMember" class="btn" type="button">追加</button>
+          </div>
+          <div id="unitMemberList"></div>
+          <p class="hint">左のつまみをドラッグすると並び順が変わり、その順で関連アイドルを登録します。</p>
+        </div>
+        <div class="field">
+          <label for="unitNote">備考（新規追加）</label>
+          <textarea id="unitNote" placeholder="空欄可"></textarea>
+        </div>
+        <div class="field">
+          <label for="unitExistingSearch">既存ユニットの備考</label>
+          <input id="unitExistingSearch" type="text" placeholder="名前・よみがなで検索" autocomplete="off" />
+          <select id="unitExistingPick" style="margin-top:8px;"></select>
+          <textarea id="unitExistingNote" style="margin-top:8px;" placeholder="選んだユニットの備考。空欄で保存すると消えます"></textarea>
+          <button id="saveUnitNote" class="btn" type="button" style="margin-top:8px;">この備考を保存</button>
+        </div>
+      </div>
+
+      <div id="callForm" style="display:none;">
+        <p id="nextCall" class="hint"></p>
+        <p class="hint">呼ぶ側と呼ばれる側の組み合わせごとに、呼ぶ側の呼び方と、呼ばれる側からの呼び方をまとめて追加します。それぞれの並びが優先度（上から0, 1, 2…）です。パターンは「追加」かカンマ区切りで複数指定できます。呼び方の空行は無視します（最大100件）。</p>
+        <div id="callPairs"></div>
+        <div class="actions" style="margin-top:0;">
+          <button id="addCallPair" class="btn" type="button">組み合わせを追加</button>
+        </div>
+        <div class="paste-box">
+          <label for="callPaste">表計算から貼り付け（タブ区切り）</label>
+          <p class="hint">列順: 呼ぶ側、呼ばれる側、呼び方、優先度、備考、呼称パターン、敬称パターン、一人称パターン。呼ばれる側が呼ぶ側と同じなら一人称、キャラ名でなければグループ名です。1行目が見出しでも読み飛ばします。</p>
+          <textarea id="callPaste" placeholder="天ヶ瀬 冬馬	御手洗 翔太	翔太	0		名前,肩書	敬称なし"></textarea>
+          <button id="applyPaste" class="btn" type="button" style="margin-top:8px;">貼り付けを行に反映</button>
+        </div>
+        <div class="field" style="margin-top:12px;">
+          <label class="check-item"><input id="callHidden" type="checkbox" />この一覧を非公開として追加する</label>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="previewBtn" class="btn" type="button">プレビュー</button>
+        <button id="commitBtn" class="btn btn-primary" type="button" disabled>追加する</button>
+        <span id="guardHint" class="hint">プレビューと入力が一致しているときだけ追加できます。</span>
+      </div>
+    </div>
+
+    <div id="previewCard" class="card" style="display:none;">
+      <strong id="previewTitle">プレビュー</strong>
+      <ul id="previewList" class="preview-list"></ul>
+      <ul id="previewWarn" class="warn"></ul>
+    </div>
+  </div>
+
+  <datalist id="typeList"></datalist>
+  <datalist id="groupList"></datalist>
+  <datalist id="callPatternList"></datalist>
+  <datalist id="honorificList"></datalist>
+  <datalist id="fpList"></datalist>
+
+  <script>
+    (function () {
+      var APP_URL = <?!= JSON.stringify(appUrl) ?>;
+      if (APP_URL) {
+        document.getElementById('linkIndex').setAttribute('href', APP_URL + '?page=index');
+        document.getElementById('linkSearch').setAttribute('href', APP_URL + '?page=search');
+        document.getElementById('linkSeed').setAttribute('href', APP_URL + '?page=seed');
+      }
+
+      var kind = 'character';
+      var editingCharacterId = '';
+      var charEditBrand = null;
+      var options = { characters: [], brands: [], units: [], types: [], patterns: {}, groupNames: [] };
+      var lastSig = '';
+      var CALL_ROW_MAX = 100;
+
+      var errBox = document.getElementById('errBox');
+      var okBox = document.getElementById('okBox');
+      var previewBtn = document.getElementById('previewBtn');
+      var commitBtn = document.getElementById('commitBtn');
+      var guardHint = document.getElementById('guardHint');
+      var previewCard = document.getElementById('previewCard');
+      var previewTitle = document.getElementById('previewTitle');
+      var previewList = document.getElementById('previewList');
+      var previewWarn = document.getElementById('previewWarn');
+      var callPairs = document.getElementById('callPairs');
+
+      function showErr_(msg) {
+        errBox.textContent = msg || '';
+        errBox.style.display = msg ? 'block' : 'none';
+      }
+      function showOk_(msg) {
+        okBox.textContent = msg || '';
+        okBox.style.display = msg ? 'block' : 'none';
+      }
+      function checkedValues_(root) {
+        var nodes = root.querySelectorAll('input[type="checkbox"]:checked');
+        var out = [];
+        for (var i = 0; i < nodes.length; i++) out.push(nodes[i].value);
+        return out;
+      }
+      function fillSelect_(select, items, placeholder) {
+        select.textContent = '';
+        if (placeholder) {
+          var empty = document.createElement('option');
+          empty.value = '';
+          empty.textContent = placeholder;
+          select.appendChild(empty);
+        }
+        for (var i = 0; i < items.length; i++) {
+          var opt = document.createElement('option');
+          opt.value = items[i].id;
+          opt.textContent = items[i].name + ' (' + items[i].id + ')';
+          select.appendChild(opt);
+        }
+        syncSelectTone_(select);
+      }
+      function syncSelectTone_(select) {
+        if (!select) return;
+        select.classList.toggle('is-empty', !select.value);
+      }
+      function charMatches_(character, query) {
+        var q = (query || '').trim().toLowerCase();
+        if (!q) return false;
+        var reading = character.reading || '';
+        return character.name.toLowerCase().indexOf(q) !== -1 || character.id.toLowerCase().indexOf(q) !== -1 || reading.toLowerCase().indexOf(q) !== -1;
+      }
+      function fillCharSelect_(select, query, placeholder) {
+        var current = select.value;
+        var q = (query || '').trim();
+        var chars = options.characters || [];
+        var items = [];
+        var selected = null;
+        for (var i = 0; i < chars.length; i++) {
+          if (chars[i].id === current) selected = chars[i];
+          if (q && charMatches_(chars[i], q)) items.push(chars[i]);
+        }
+        if (items.length > 40) items = items.slice(0, 40);
+        if (selected) {
+          var has = false;
+          for (var j = 0; j < items.length; j++) if (items[j].id === selected.id) has = true;
+          if (!has) items.unshift(selected);
+        }
+        fillSelect_(select, items, q ? '候補から選択' : placeholder);
+        if (current) select.value = current;
+        syncSelectTone_(select);
+      }
+      function fillDataList_(id, values) {
+        var list = document.getElementById(id);
+        list.textContent = '';
+        for (var i = 0; i < values.length; i++) {
+          var opt = document.createElement('option');
+          opt.value = values[i];
+          list.appendChild(opt);
+        }
+      }
+      function renderChecks_(root, items, nameKey) {
+        root.textContent = '';
+        for (var i = 0; i < items.length; i++) {
+          var label = document.createElement('label');
+          label.className = 'check-item';
+          label.setAttribute('data-name', items[i].name);
+          var input = document.createElement('input');
+          input.type = 'checkbox';
+          input.value = items[i].id;
+          label.appendChild(input);
+          label.appendChild(document.createTextNode(' ' + items[i][nameKey || 'name']));
+          root.appendChild(label);
+        }
+      }
+      function restoreChecks_(root, values) {
+        var boxes = root.querySelectorAll('input[type="checkbox"]');
+        for (var i = 0; i < boxes.length; i++) {
+          if (values.indexOf(boxes[i].value) !== -1) boxes[i].checked = true;
+        }
+      }
+      function filterChecks_(root, query) {
+        var q = (query || '').trim().toLowerCase();
+        var labels = root.querySelectorAll('.check-item');
+        for (var i = 0; i < labels.length; i++) {
+          var name = labels[i].getAttribute('data-name') || '';
+          labels[i].style.display = !q || name.toLowerCase().indexOf(q) !== -1 ? '' : 'none';
+        }
+      }
+
+      function findChar_(nameOrId) {
+        var text = (nameOrId || '').trim();
+        if (!text) return null;
+        var i;
+        for (i = 0; i < options.characters.length; i++) {
+          if (options.characters[i].id === text || options.characters[i].name === text) return options.characters[i];
+        }
+        return null;
+      }
+
+      function syncBatchRow_(row) {
+        var mode = row.querySelector('.mode').value;
+        row.querySelector('.target').style.display = mode === 'person' ? '' : 'none';
+        row.querySelector('.targetSearch').style.display = mode === 'person' ? '' : 'none';
+        row.querySelector('.group').style.display = mode === 'group' ? '' : 'none';
+        row.querySelector('.members').style.display = mode === 'group' ? '' : 'none';
+        var reverse = row.querySelector('.reverse-block');
+        if (reverse) reverse.style.display = mode === 'person' ? '' : 'none';
+      }
+
+      function fillBatchSelects_(row) {
+        fillCharSelect_(row.querySelector('.main'), row.querySelector('.mainSearch').value, '検索して選択');
+        fillCharSelect_(row.querySelector('.target'), row.querySelector('.targetSearch').value, '検索して選択');
+      }
+
+      function callLineCount_() {
+        return callPairs.querySelectorAll('.call-line-row').length;
+      }
+
+      function bindPatternAdds_(root) {
+        var patternAdds = root.querySelectorAll('.pattern-add');
+        for (var p = 0; p < patternAdds.length; p++) {
+          patternAdds[p].addEventListener('change', function (ev) {
+            var select = ev.currentTarget;
+            var fieldClass = select.getAttribute('data-list') === 'honorificList'
+              ? '.honorificPattern'
+              : select.getAttribute('data-list') === 'fpList'
+                ? '.firstPersonPattern'
+                : '.callPattern';
+            appendPattern_(select.parentNode.querySelector(fieldClass), select.value);
+            select.value = '';
+            invalidate_();
+          });
+        }
+      }
+
+      function addCallLine_(pair, preset, box) {
+        if (callLineCount_() >= CALL_ROW_MAX) return null;
+        var linesBox = box || pair.querySelector('.pair-lines');
+        var row = document.createElement('div');
+        row.className = 'call-line-row';
+        row.setAttribute('data-drag-row', '1');
+        row.innerHTML =
+          '<span class="drag" draggable="true" title="ドラッグで並べ替え">↕</span>' +
+          '<input class="callName" type="text" />' +
+          '<input class="priority" type="text" readonly tabindex="-1" />' +
+          '<input class="note" type="text" />' +
+          '<div class="picker"><input class="callPattern" type="text" placeholder="カンマで複数" /><select class="pattern-add" data-list="callPatternList"></select></div>' +
+          '<div class="picker"><input class="honorificPattern" type="text" placeholder="カンマで複数" /><select class="pattern-add" data-list="honorificList"></select></div>' +
+          '<div class="picker"><input class="firstPersonPattern" type="text" placeholder="カンマで複数" /><select class="pattern-add" data-list="fpList"></select></div>' +
+          '<button class="btn removeLine" type="button">削除</button>';
+        if (preset) {
+          row.querySelector('.callName').value = preset.callName || '';
+          row.querySelector('.note').value = preset.note || '';
+          row.querySelector('.callPattern').value = preset.callPattern || '';
+          row.querySelector('.honorificPattern').value = preset.honorificPattern || '';
+          row.querySelector('.firstPersonPattern').value = preset.firstPersonPattern || '';
+        }
+        fillPatternAdds_(row);
+        bindPatternAdds_(row);
+        row.querySelector('.removeLine').addEventListener('click', function () {
+          var lines = linesBox.querySelectorAll('.call-line-row');
+          if (lines.length === 1) {
+            var inputs = row.querySelectorAll('input');
+            for (var i = 0; i < inputs.length; i++) inputs[i].value = '';
+          } else {
+            row.remove();
+          }
+          renumberCallPriorities_();
+          invalidate_();
+        });
+        linesBox.appendChild(row);
+        renumberCallPriorities_();
+        return row;
+      }
+
+      function pairSignature_(mode, mainId, targetId, groupName) {
+        return [
+          mode || 'person',
+          mainId || '',
+          mode === 'person' ? (targetId || '') : '',
+          mode === 'group' ? (groupName || '') : '',
+        ].join('\n');
+      }
+
+      function findCallPair_(preset) {
+        var sig = pairSignature_(preset.mode, preset.mainId, preset.targetId, preset.groupName);
+        var pairs = callPairs.querySelectorAll('.call-pair');
+        for (var i = 0; i < pairs.length; i++) {
+          var pair = pairs[i];
+          var current = pairSignature_(
+            pair.querySelector('.mode').value,
+            pair.querySelector('.main').value,
+            pair.querySelector('.target').value,
+            pair.querySelector('.group').value.trim()
+          );
+          if (pair.querySelector('.main').value && current === sig) return pair;
+        }
+        if (pairs.length === 1 && !pairs[0].querySelector('.main').value) {
+          var only = pairs[0].querySelectorAll('.call-line-row');
+          var allBlank = true;
+          for (var k = 0; k < only.length; k++) if (!lineIsBlank_(only[k])) allBlank = false;
+          if (!only.length || allBlank) {
+            pairs[0].querySelector('.mode').value = preset.mode || 'person';
+            pairs[0].querySelector('.main').value = preset.mainId || '';
+            if (preset.targetId) pairs[0].querySelector('.target').value = preset.targetId;
+            pairs[0].querySelector('.group').value = preset.groupName || '';
+            syncBatchRow_(pairs[0]);
+            return pairs[0];
+          }
+        }
+        return addCallPair_({
+          mode: preset.mode,
+          mainId: preset.mainId,
+          targetId: preset.targetId,
+          groupName: preset.groupName,
+          skipLine: true,
+        });
+      }
+
+      function addCallPair_(preset) {
+        var pair = document.createElement('section');
+        pair.className = 'call-pair';
+        pair.innerHTML =
+          '<div class="pair-head">' +
+            '<select class="mode"><option value="person">個人</option><option value="self">一人称</option><option value="group">グループ</option></select>' +
+            '<div class="picker"><input class="char-search mainSearch" type="text" placeholder="呼ぶ側を検索" autocomplete="off" /><select class="main"></select></div>' +
+            '<div class="picker"><input class="char-search targetSearch" type="text" placeholder="呼ばれる側を検索" autocomplete="off" /><select class="target"></select><input class="group" type="text" list="groupList" placeholder="グループ名" style="display:none" /><input class="members" type="text" placeholder="メンバー名（カンマ）" style="display:none" /></div>' +
+            '<button class="btn removePair" type="button">削除</button>' +
+          '</div>' +
+          '<div class="dir-block forward-block">' +
+            '<p class="dir-label">呼ぶ側の呼び方</p>' +
+            '<div class="line-head"><span></span><span>呼び方</span><span>優先度</span><span>備考</span><span>呼称パターン</span><span>敬称パターン</span><span>一人称パターン</span><span></span></div>' +
+            '<div class="pair-lines"></div>' +
+            '<button class="btn addLine" type="button">呼び方を追加</button>' +
+          '</div>' +
+          '<div class="dir-block reverse-block">' +
+            '<p class="dir-label">呼ばれる側の呼び方</p>' +
+            '<div class="line-head"><span></span><span>呼び方</span><span>優先度</span><span>備考</span><span>呼称パターン</span><span>敬称パターン</span><span>一人称パターン</span><span></span></div>' +
+            '<div class="pair-lines reverse-lines"></div>' +
+            '<button class="btn addReverse" type="button">呼び方を追加</button>' +
+          '</div>';
+        fillBatchSelects_(pair);
+        var previous = callPairs.lastElementChild;
+        if (previous && !preset) pair.querySelector('.main').value = previous.querySelector('.main').value;
+        if (preset) {
+          pair.querySelector('.mode').value = preset.mode || 'person';
+          if (preset.mainId) pair.querySelector('.main').value = preset.mainId;
+          if (preset.targetId) pair.querySelector('.target').value = preset.targetId;
+          pair.querySelector('.group').value = preset.groupName || '';
+          pair.querySelector('.members').value = preset.members || '';
+        }
+        syncBatchRow_(pair);
+        pair.querySelector('.mainSearch').addEventListener('input', function () {
+          fillCharSelect_(pair.querySelector('.main'), pair.querySelector('.mainSearch').value, '検索して選択');
+        });
+        pair.querySelector('.targetSearch').addEventListener('input', function () {
+          fillCharSelect_(pair.querySelector('.target'), pair.querySelector('.targetSearch').value, '検索して選択');
+        });
+        pair.querySelector('.mode').addEventListener('change', function () {
+          syncBatchRow_(pair);
+          if (pair.querySelector('.mode').value === 'person' && !pair.querySelector('.reverse-lines').children.length) {
+            addCallLine_(pair, null, pair.querySelector('.reverse-lines'));
+          }
+        });
+        pair.querySelector('.addLine').addEventListener('click', function () {
+          addCallLine_(pair, null, pair.querySelector('.pair-lines'));
+          invalidate_();
+        });
+        pair.querySelector('.addReverse').addEventListener('click', function () {
+          addCallLine_(pair, null, pair.querySelector('.reverse-lines'));
+          invalidate_();
+        });
+        pair.querySelector('.removePair').addEventListener('click', function () {
+          if (callPairs.children.length === 1) {
+            var inputs = pair.querySelectorAll('input');
+            for (var i = 0; i < inputs.length; i++) inputs[i].value = '';
+            pair.querySelector('.mode').value = 'person';
+            pair.querySelector('.main').value = '';
+            pair.querySelector('.target').value = '';
+            syncBatchRow_(pair);
+            pair.querySelector('.pair-lines').textContent = '';
+            pair.querySelector('.reverse-lines').textContent = '';
+            addCallLine_(pair, null, pair.querySelector('.pair-lines'));
+            addCallLine_(pair, null, pair.querySelector('.reverse-lines'));
+          } else {
+            pair.remove();
+          }
+          renumberCallPriorities_();
+          invalidate_();
+        });
+        enableDragSort_(pair.querySelector('.pair-lines'), function () {
+          renumberCallPriorities_();
+          invalidate_();
+        });
+        enableDragSort_(pair.querySelector('.reverse-lines'), function () {
+          renumberCallPriorities_();
+          invalidate_();
+        });
+        callPairs.appendChild(pair);
+        if (!preset || !preset.skipLine) {
+          addCallLine_(pair, preset, pair.querySelector('.pair-lines'));
+          if ((preset && preset.mode ? preset.mode : 'person') === 'person') {
+            addCallLine_(pair, null, pair.querySelector('.reverse-lines'));
+          }
+        }
+        return pair;
+      }
+
+      function patternTokens_(value) {
+        var parts = String(value || '').split(/[,、，]/);
+        var out = [];
+        for (var i = 0; i < parts.length; i++) {
+          var token = parts[i].trim();
+          if (token && out.indexOf(token) === -1) out.push(token);
+        }
+        return out;
+      }
+
+      function appendPattern_(input, token) {
+        var next = (token || '').trim();
+        if (!next) return;
+        var parts = patternTokens_(input.value);
+        if (parts.indexOf(next) === -1) parts.push(next);
+        input.value = parts.join(',');
+      }
+
+      function patternChoices_(listId) {
+        var patterns = options.patterns || {};
+        if (listId === 'callPatternList') return patterns.call || [];
+        if (listId === 'honorificList') return patterns.honorific || [];
+        if (listId === 'fpList') return patterns.firstPerson || [];
+        return [];
+      }
+
+      function fillPatternAdds_(row) {
+        var selects = row.querySelectorAll('.pattern-add');
+        for (var i = 0; i < selects.length; i++) {
+          var select = selects[i];
+          var values = patternChoices_(select.getAttribute('data-list'));
+          select.textContent = '';
+          var blank = document.createElement('option');
+          blank.value = '';
+          blank.textContent = '追加';
+          select.appendChild(blank);
+          for (var j = 0; j < values.length; j++) {
+            var opt = document.createElement('option');
+            opt.value = values[j];
+            opt.textContent = values[j];
+            select.appendChild(opt);
+          }
+          select.value = '';
+        }
+      }
+
+      function renumberCallPriorities_() {
+        var pairs = callPairs.querySelectorAll('.call-pair');
+        for (var p = 0; p < pairs.length; p++) {
+          var groups = pairs[p].querySelectorAll('.pair-lines');
+          for (var g = 0; g < groups.length; g++) {
+            var rows = groups[g].querySelectorAll('.call-line-row');
+            var n = 0;
+            for (var i = 0; i < rows.length; i++) {
+              rows[i].querySelector('.priority').value = lineIsBlank_(rows[i]) ? '' : String(n++);
+            }
+          }
+        }
+      }
+
+      function enableDragSort_(container, onUpdate) {
+        container.addEventListener('dragstart', function (e) {
+          var handle = e.target.closest ? e.target.closest('.drag') : null;
+          var row = e.target.closest ? e.target.closest('[data-drag-row]') : null;
+          if (!handle || !row || !container.contains(row)) return;
+          row.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          try { e.dataTransfer.setData('text/plain', 'move'); } catch (err) {}
+        });
+        container.addEventListener('dragover', function (e) {
+          var dragging = container.querySelector('.dragging');
+          if (!dragging) return;
+          e.preventDefault();
+          var row = e.target.closest ? e.target.closest('[data-drag-row]') : null;
+          if (!row || row === dragging || !container.contains(row)) return;
+          var rect = row.getBoundingClientRect();
+          var after = e.clientY > rect.top + rect.height / 2;
+          container.insertBefore(dragging, after ? row.nextSibling : row);
+        });
+        container.addEventListener('dragend', function () {
+          var dragging = container.querySelector('.dragging');
+          if (dragging) dragging.classList.remove('dragging');
+          if (onUpdate) onUpdate();
+        });
+      }
+
+      function memberIdsFromText_(text) {
+        var parts = (text || '').split(/[,、，]/);
+        var ids = [];
+        var missing = [];
+        for (var i = 0; i < parts.length; i++) {
+          var name = parts[i].trim();
+          if (!name) continue;
+          var character = findChar_(name);
+          if (!character) missing.push(name);
+          else if (ids.indexOf(character.id) === -1) ids.push(character.id);
+        }
+        return { ids: ids, missing: missing };
+      }
+
+      function lineIsBlank_(row) {
+        var fields = ['callName', 'note', 'callPattern', 'honorificPattern', 'firstPersonPattern'];
+        for (var i = 0; i < fields.length; i++) {
+          if (row.querySelector('.' + fields[i]).value.trim()) return false;
+        }
+        return true;
+      }
+
+      function collectEntries_() {
+        renumberCallPriorities_();
+        var pairs = callPairs.querySelectorAll('.call-pair');
+        var entries = [];
+        var missing = [];
+        for (var p = 0; p < pairs.length; p++) {
+          var pair = pairs[p];
+          var members = memberIdsFromText_(pair.querySelector('.members').value);
+          var mode = pair.querySelector('.mode').value;
+          var mainId = pair.querySelector('.main').value;
+          var targetId = pair.querySelector('.target').value;
+          var groupName = pair.querySelector('.group').value.trim();
+          var directions = [{ box: pair.querySelector('.pair-lines'), reverse: false }];
+          if (mode === 'person') directions.push({ box: pair.querySelector('.reverse-lines'), reverse: true });
+          for (var d = 0; d < directions.length; d++) {
+            var rows = directions[d].box.querySelectorAll('.call-line-row');
+            for (var i = 0; i < rows.length; i++) {
+              var row = rows[i];
+              if (lineIsBlank_(row)) continue;
+              if (!directions[d].reverse) {
+                for (var j = 0; j < members.missing.length; j++) missing.push((p + 1) + '組目: ' + members.missing[j]);
+              }
+              entries.push({
+                mode: mode,
+                mainId: directions[d].reverse ? targetId : mainId,
+                targetId: directions[d].reverse ? mainId : targetId,
+                groupName: directions[d].reverse ? '' : groupName,
+                targetIds: directions[d].reverse ? [] : members.ids,
+                callName: row.querySelector('.callName').value.trim(),
+                priority: row.querySelector('.priority').value.trim(),
+                note: row.querySelector('.note').value.trim(),
+                callPattern: row.querySelector('.callPattern').value.trim(),
+                honorificPattern: row.querySelector('.honorificPattern').value.trim(),
+                firstPersonPattern: row.querySelector('.firstPersonPattern').value.trim(),
+              });
+            }
+          }
+        }
+        return { entries: entries, missing: missing };
+      }
+
+      function buildPayload_() {
+        if (kind === 'character') {
+          return {
+            kind: editingCharacterId ? 'characterUpdate' : 'character',
+            id: editingCharacterId,
+            name: document.getElementById('charName').value.trim(),
+            reading: document.getElementById('charReading').value.trim(),
+            no: document.getElementById('charNo').value.trim(),
+            age: document.getElementById('charAge').value.trim(),
+            ageLabel: document.getElementById('charAgeLabel').value.trim(),
+            type: document.getElementById('charType').value.trim(),
+            romaji: document.getElementById('charRomaji').value.trim(),
+            attribute: document.getElementById('charAttribute').value.trim(),
+            bloodType: document.getElementById('charBloodType').value.trim(),
+            handedness: document.getElementById('charHandedness').value.trim(),
+            birthMonth: document.getElementById('charBirthMonth').value.trim(),
+            birthDay: document.getElementById('charBirthDay').value.trim(),
+            height: document.getElementById('charHeight').value.trim(),
+            weight: document.getElementById('charWeight').value.trim(),
+            bust: document.getElementById('charBust').value.trim(),
+            hip: document.getElementById('charHip').value.trim(),
+            waist: document.getElementById('charWaist').value.trim(),
+            birthplace: document.getElementById('charBirthplace').value.trim(),
+            hobby: document.getElementById('charHobby').value.trim(),
+            brandIds: checkedValues_(document.getElementById('charBrands')),
+            unitIds: checkedValues_(document.getElementById('charUnits')),
+            relatedIds: memberIdsOf_('char'),
+            thumb: document.getElementById('charThumb').value.trim(),
+            note: document.getElementById('charNote').value.trim(),
+          };
+        }
+        if (kind === 'unit') {
+          return {
+            kind: 'unit',
+            name: document.getElementById('unitName').value.trim(),
+            yomi: document.getElementById('unitYomi').value.trim(),
+            brandId: document.getElementById('unitBrand').value,
+            no: document.getElementById('unitNo').value.trim(),
+            color: document.getElementById('unitColor').value.trim(),
+            memberIds: memberIdsOf_('unit'),
+            note: document.getElementById('unitNote').value.trim(),
+          };
+        }
+        var collected = collectEntries_();
+        return {
+          kind: 'call',
+          entries: collected.entries,
+          missingMembers: collected.missing,
+          hidden: document.getElementById('callHidden').checked,
+        };
+      }
+
+      function invalidate_() {
+        var same = lastSig && JSON.stringify(buildPayload_()) === lastSig;
+        commitBtn.disabled = !same;
+        var editing = kind === 'character' && editingCharacterId;
+        commitBtn.textContent = editing ? '更新する' : '追加する';
+        guardHint.textContent = same
+          ? (editing ? 'プレビューと一致しています。「更新する」でこのキャラクターを上書きします。' : 'プレビューと一致しています。「追加する」でシートへ追記します。')
+          : '入力が変わったか、まだプレビューしていません。';
+      }
+
+      function showKind_(next) {
+        kind = next;
+        document.getElementById('tabCharacter').setAttribute('aria-pressed', String(kind === 'character'));
+        document.getElementById('tabUnit').setAttribute('aria-pressed', String(kind === 'unit'));
+        document.getElementById('tabCall').setAttribute('aria-pressed', String(kind === 'call'));
+        document.getElementById('characterForm').style.display = kind === 'character' ? 'block' : 'none';
+        document.getElementById('unitForm').style.display = kind === 'unit' ? 'block' : 'none';
+        document.getElementById('callForm').style.display = kind === 'call' ? 'block' : 'none';
+        invalidate_();
+      }
+
+      function renderPreview_(view) {
+        previewCard.style.display = 'block';
+        previewTitle.textContent = 'プレビュー: ' + (view.sheet || '') + 'シートへ ' + (view.count || 0) + ' 件';
+        previewList.textContent = '';
+        previewWarn.textContent = '';
+        var lines = view.lines || [];
+        for (var i = 0; i < lines.length; i++) {
+          var li = document.createElement('li');
+          li.textContent = lines[i];
+          previewList.appendChild(li);
+        }
+        var warnings = view.warnings || [];
+        for (var j = 0; j < warnings.length; j++) {
+          var wi = document.createElement('li');
+          wi.textContent = warnings[j];
+          previewWarn.appendChild(wi);
+        }
+      }
+
+      function clearAfterCommit_() {
+        if (kind === 'character') {
+          setEditingCharacter_(null);
+        } else if (kind === 'unit') {
+          ['unitName', 'unitYomi', 'unitNo', 'unitColor', 'unitNote', 'unitMemberFilter'].forEach(function (id) {
+            document.getElementById(id).value = '';
+          });
+          document.getElementById('unitMemberList').textContent = '';
+          refillMemberPick_('unit');
+        } else {
+          callPairs.textContent = '';
+          document.getElementById('callPaste').value = '';
+          document.getElementById('callHidden').checked = false;
+          addCallPair_();
+        }
+      }
+
+      document.getElementById('tabCharacter').addEventListener('click', function () { showKind_('character'); });
+      document.getElementById('tabUnit').addEventListener('click', function () { showKind_('unit'); });
+      document.getElementById('tabCall').addEventListener('click', function () { showKind_('call'); });
+      document.getElementById('addCallPair').addEventListener('click', function () {
+        addCallPair_();
+        invalidate_();
+      });
+      document.getElementById('applyPaste').addEventListener('click', function () {
+        var text = document.getElementById('callPaste').value.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        var lines = text.split('\n');
+        var start = 0;
+        if (lines.length && /呼ぶ側|呼び方/.test(lines[0])) start = 1;
+        var added = 0;
+        var unknown = [];
+        for (var i = start; i < lines.length; i++) {
+          if (!lines[i].trim()) continue;
+          var cols = lines[i].split('\t');
+          if (cols.length < 3) {
+            unknown.push((i + 1) + '行目: タブ区切りで呼ぶ側・呼ばれる側・呼び方が必要です');
+            continue;
+          }
+          var speaker = findChar_(cols[0]);
+          var targetText = (cols[1] || '').trim();
+          var target = findChar_(targetText);
+          if (!speaker) {
+            unknown.push((i + 1) + '行目: 呼ぶ側が見つかりません (' + cols[0].trim() + ')');
+            continue;
+          }
+          if (!(cols[2] || '').trim()) {
+            unknown.push((i + 1) + '行目: 呼び方が空です');
+            continue;
+          }
+          var preset = {
+            mainId: speaker.id,
+            callName: cols[2].trim(),
+            priority: (cols[3] || '').trim(),
+            note: (cols[4] || '').trim(),
+            callPattern: (cols[5] || '').trim(),
+            honorificPattern: (cols[6] || '').trim(),
+            firstPersonPattern: (cols[7] || '').trim(),
+          };
+          if (!targetText || targetText === speaker.name || targetText === speaker.id) {
+            preset.mode = 'self';
+          } else if (target) {
+            preset.mode = 'person';
+            preset.targetId = target.id;
+          } else {
+            preset.mode = 'group';
+            preset.groupName = targetText;
+          }
+          var pair = findCallPair_(preset);
+          if (!pair) {
+            unknown.push('100件を超える行は追加していません');
+            break;
+          }
+          var lines = pair.querySelector('.pair-lines').querySelectorAll('.call-line-row');
+          var row = null;
+          if (lines.length === 1 && lineIsBlank_(lines[0]) && !lines[0].querySelector('.callName').value) row = lines[0];
+          else row = addCallLine_(pair, preset);
+          if (!row) {
+            unknown.push('100件を超える行は追加していません');
+            break;
+          }
+          row.querySelector('.callName').value = preset.callName || '';
+          row.querySelector('.note').value = preset.note || '';
+          row.querySelector('.callPattern').value = preset.callPattern || '';
+          row.querySelector('.honorificPattern').value = preset.honorificPattern || '';
+          row.querySelector('.firstPersonPattern').value = preset.firstPersonPattern || '';
+          added += 1;
+          renumberCallPriorities_();
+        }
+        showErr_(unknown.join('\n'));
+        showOk_(added ? added + '行を追加しました。空行は登録時に無視されます。' : '');
+        invalidate_();
+      });
+      document.getElementById('charUnitFilter').addEventListener('input', function (e) {
+        filterChecks_(document.getElementById('charUnits'), e.target.value);
+      });
+      document.getElementById('formCard').addEventListener('input', invalidate_);
+      document.getElementById('formCard').addEventListener('change', function (e) {
+        if (e.target && e.target.tagName === 'SELECT') syncSelectTone_(e.target);
+        invalidate_();
+      });
+
+      function run_(method, onOk) {
+        showErr_('');
+        showOk_('');
+        var payload = buildPayload_();
+        if (payload.missingMembers && payload.missingMembers.length) {
+          showErr_('メンバー名が見つかりません。' + payload.missingMembers.join(' / '));
+          previewBtn.disabled = false;
+          invalidate_();
+          return;
+        }
+        previewBtn.disabled = true;
+        commitBtn.disabled = true;
+        google.script.run
+          .withSuccessHandler(function (view) {
+            previewBtn.disabled = false;
+            onOk(payload, view);
+          })
+          .withFailureHandler(function (err) {
+            previewBtn.disabled = false;
+            showErr_((err && err.message) ? err.message : String(err));
+            invalidate_();
+          })[method](payload);
+      }
+
+      previewBtn.addEventListener('click', function () {
+        run_('previewEntry', function (payload, view) {
+          lastSig = JSON.stringify(payload);
+          renderPreview_(view);
+          invalidate_();
+        });
+      });
+      commitBtn.addEventListener('click', function () {
+        var payload = buildPayload_();
+        if (JSON.stringify(payload) !== lastSig) {
+          invalidate_();
+          return;
+        }
+        run_('commitEntry', function (_payload, view) {
+          lastSig = '';
+          renderPreview_(view);
+          showOk_(view.kind === 'characterUpdate'
+            ? ((view.lines && view.lines[0]) || 'キャラクター') + ' を更新しました。'
+            : (view.sheet || '') + 'シートへ ' + (view.created || 0) + ' 件追加しました。');
+          clearAfterCommit_();
+          loadOptions_();
+        });
+      });
+
+      function applyOptions_(opts) {
+        options = opts || options;
+        document.getElementById('nextCharacter').textContent = '次のキャラクターIDの目安: ' + ((options.nextIds && options.nextIds.character) || '');
+        document.getElementById('nextUnit').textContent = '次のユニットIDの目安: ' + ((options.nextIds && options.nextIds.unit) || '');
+        document.getElementById('nextCall').textContent = '次の呼称IDの目安: ' + ((options.nextIds && options.nextIds.call) || '');
+        var checkedBrands = checkedValues_(document.getElementById('charBrands'));
+        var checkedUnits = checkedValues_(document.getElementById('charUnits'));
+        var brandValue = document.getElementById('unitBrand').value;
+        renderChecks_(document.getElementById('charBrands'), options.brands || [], 'name');
+        renderChecks_(document.getElementById('charUnits'), options.units || [], 'name');
+        restoreChecks_(document.getElementById('charBrands'), checkedBrands);
+        restoreChecks_(document.getElementById('charUnits'), checkedUnits);
+        fillSelect_(document.getElementById('unitBrand'), options.brands || [], 'ブランドを選択');
+        document.getElementById('unitBrand').value = brandValue;
+        syncSelectTone_(document.getElementById('unitBrand'));
+        refillMemberPick_('char');
+        refillMemberPick_('unit');
+        renderCharBrandTabs_();
+        renderCharEditList_();
+        fillNotePick_('unitExistingPick', 'unitExistingSearch', options.units || []);
+        loadExistingNote_('unitExistingPick', 'unitExistingNote', options.units || []);
+        var pairs = callPairs.querySelectorAll('.call-pair');
+        for (var b = 0; b < pairs.length; b++) {
+          fillBatchSelects_(pairs[b]);
+          var lines = pairs[b].querySelectorAll('.call-line-row');
+          for (var n = 0; n < lines.length; n++) fillPatternAdds_(lines[n]);
+        }
+        fillDataList_('typeList', options.types || []);
+        fillDataList_('groupList', (options.groupNames || []).concat((options.units || []).map(function (u) { return u.name; })));
+        var patterns = options.patterns || {};
+        fillDataList_('callPatternList', patterns.call || []);
+        fillDataList_('honorificList', patterns.honorific || []);
+        fillDataList_('fpList', patterns.firstPerson || []);
+        var columns = options.columns || {};
+        document.getElementById('charReading').disabled = false;
+        document.getElementById('unitYomi').disabled = false;
+        document.getElementById('callHidden').disabled = columns.publicFlag === false;
+      }
+
+      function loadOptions_() {
+        google.script.run
+          .withSuccessHandler(function (opts) {
+            applyOptions_(opts);
+            invalidate_();
+          })
+          .withFailureHandler(function (err) {
+            showErr_((err && err.message) ? err.message : String(err));
+          })
+          .getEntryOptions();
+      }
+
+      var memberPickers = {
+        char: { list: 'charMemberList', pick: 'charMemberPick', filter: 'charMemberFilter' },
+        unit: { list: 'unitMemberList', pick: 'unitMemberPick', filter: 'unitMemberFilter' },
+      };
+      function memberIdsOf_(key) {
+        var rows = document.getElementById(memberPickers[key].list).querySelectorAll('[data-drag-row]');
+        var ids = [];
+        for (var i = 0; i < rows.length; i++) ids.push(rows[i].getAttribute('data-id'));
+        return ids;
+      }
+      function refillMemberPick_(key) {
+        var cfg = memberPickers[key];
+        var pick = document.getElementById(cfg.pick);
+        var current = pick.value;
+        var q = document.getElementById(cfg.filter).value.trim();
+        var chosen = memberIdsOf_(key);
+        var items = [];
+        if (q) {
+          for (var i = 0; i < (options.characters || []).length; i++) {
+            var character = options.characters[i];
+            if (chosen.indexOf(character.id) !== -1) continue;
+            if (!charMatches_(character, q)) continue;
+            items.push(character);
+            if (items.length >= 40) break;
+          }
+        }
+        fillSelect_(pick, items, q ? '候補から選択' : '検索して選択');
+        if (current) pick.value = current;
+        syncSelectTone_(pick);
+      }
+      function addMemberRow_(key, character) {
+        if (!character || memberIdsOf_(key).indexOf(character.id) !== -1) return;
+        var list = document.getElementById(memberPickers[key].list);
+        var row = document.createElement('div');
+        row.className = 'member-row';
+        row.setAttribute('data-drag-row', '1');
+        row.setAttribute('data-id', character.id);
+        var handle = document.createElement('span');
+        handle.className = 'drag';
+        handle.draggable = true;
+        handle.title = 'ドラッグで並べ替え';
+        handle.textContent = '↕';
+        var name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = character.name;
+        var remove = document.createElement('button');
+        remove.className = 'btn';
+        remove.type = 'button';
+        remove.textContent = '外す';
+        remove.addEventListener('click', function () {
+          row.remove();
+          refillMemberPick_(key);
+          invalidate_();
+        });
+        row.appendChild(handle);
+        row.appendChild(name);
+        row.appendChild(remove);
+        list.appendChild(row);
+        refillMemberPick_(key);
+      }
+
+      document.getElementById('clearReading').addEventListener('click', function () {
+        var input = document.getElementById('charReading');
+        input.disabled = false;
+        input.value = '';
+        input.focus();
+        invalidate_();
+      });
+      document.getElementById('clearYomi').addEventListener('click', function () {
+        var input = document.getElementById('unitYomi');
+        input.disabled = false;
+        input.value = '';
+        input.focus();
+        invalidate_();
+      });
+      function noteMatches_(item, query) {
+        var q = (query || '').trim().toLowerCase();
+        if (!q) return false;
+        var blob = [item.name || '', item.id || '', item.reading || '', item.yomi || ''].join('\n').toLowerCase();
+        return blob.indexOf(q) !== -1;
+      }
+
+      function currentCharEditBrand_() {
+        if (charEditBrand !== null) return charEditBrand;
+        var brands = options.brands || [];
+        return brands.length ? brands[0].id : '';
+      }
+
+      function renderCharBrandTabs_() {
+        var root = document.getElementById('charBrandTabs');
+        var selected = currentCharEditBrand_();
+        root.textContent = '';
+        var tabs = [{ id: '', name: 'すべて' }].concat(options.brands || []).concat([{ id: '__none__', name: 'ブランドなし' }]);
+        for (var i = 0; i < tabs.length; i++) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tab-btn';
+          btn.textContent = tabs[i].name;
+          btn.setAttribute('aria-pressed', tabs[i].id === selected ? 'true' : 'false');
+          btn.setAttribute('data-brand', tabs[i].id);
+          btn.addEventListener('click', function (ev) {
+            charEditBrand = ev.currentTarget.getAttribute('data-brand') || '';
+            renderCharBrandTabs_();
+            renderCharEditList_();
+          });
+          root.appendChild(btn);
+        }
+      }
+
+      function charactersForEdit_() {
+        var brand = currentCharEditBrand_();
+        var q = document.getElementById('charExistingSearch').value.trim().toLowerCase();
+        var list = options.characters || [];
+        var out = [];
+        for (var i = 0; i < list.length; i++) {
+          var brands = list[i].brandIds || [];
+          if (brand === '__none__') {
+            if (brands.length) continue;
+          } else if (brand && brands.indexOf(brand) === -1) continue;
+          if (q) {
+            var blob = [list[i].name || '', list[i].id || '', list[i].reading || '', list[i].romaji || ''].join('\n').toLowerCase();
+            if (blob.indexOf(q) === -1) continue;
+          }
+          out.push(list[i]);
+        }
+        out.sort(function (a, b) {
+          var an = a.no === '' || a.no === undefined || a.no === null ? Infinity : Number(a.no);
+          var bn = b.no === '' || b.no === undefined || b.no === null ? Infinity : Number(b.no);
+          if (isNaN(an)) an = Infinity;
+          if (isNaN(bn)) bn = Infinity;
+          if (an !== bn) return an - bn;
+          return String(a.name || '').localeCompare(String(b.name || ''), 'ja');
+        });
+        return out;
+      }
+
+      function renderCharEditList_() {
+        var root = document.getElementById('charExistingList');
+        var items = charactersForEdit_();
+        root.textContent = '';
+        document.getElementById('charEditCount').textContent = items.length + ' 件';
+        if (!items.length) {
+          var empty = document.createElement('p');
+          empty.className = 'char-edit-empty';
+          empty.textContent = '該当するキャラクターはいません。';
+          root.appendChild(empty);
+          return;
+        }
+        for (var i = 0; i < items.length; i++) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('aria-pressed', items[i].id === editingCharacterId ? 'true' : 'false');
+          btn.textContent = items[i].name + ' (' + items[i].id + ')';
+          btn.setAttribute('data-id', items[i].id);
+          btn.addEventListener('click', function (ev) {
+            var item = findListed_(options.characters || [], ev.currentTarget.getAttribute('data-id'));
+            if (!item) return;
+            showErr_('');
+            setEditingCharacter_(item);
+          });
+          root.appendChild(btn);
+        }
+      }
+
+      function fillNotePick_(selectId, searchId, list) {
+        var select = document.getElementById(selectId);
+        var query = document.getElementById(searchId).value;
+        var current = select.value;
+        var q = query.trim();
+        var items = [];
+        var selected = null;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].id === current) selected = list[i];
+          if (q && noteMatches_(list[i], q)) items.push(list[i]);
+        }
+        if (items.length > 40) items = items.slice(0, 40);
+        if (selected) {
+          var has = false;
+          for (var j = 0; j < items.length; j++) if (items[j].id === selected.id) has = true;
+          if (!has) items.unshift(selected);
+        }
+        fillSelect_(select, items, q ? '候補から選択' : '検索して選択');
+        if (current) select.value = current;
+        syncSelectTone_(select);
+      }
+
+      function findListed_(list, id) {
+        for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+        return null;
+      }
+
+      function setEditingCharacter_(character) {
+        editingCharacterId = character ? character.id : '';
+        document.getElementById('charName').value = character ? character.name : '';
+        document.getElementById('charReading').value = character ? (character.reading || '') : '';
+        document.getElementById('charNo').value = character ? (character.no || '') : '';
+        document.getElementById('charAge').value = character ? (character.age || '') : '';
+        document.getElementById('charAgeLabel').value = character ? (character.ageLabel || '') : '';
+        document.getElementById('charType').value = character ? (character.type || '') : '';
+        document.getElementById('charRomaji').value = character ? (character.romaji || '') : '';
+        document.getElementById('charAttribute').value = character ? (character.attribute || '') : '';
+        document.getElementById('charBloodType').value = character ? (character.bloodType || '') : '';
+        document.getElementById('charHandedness').value = character ? (character.handedness || '') : '';
+        document.getElementById('charBirthMonth').value = character ? (character.birthMonth || '') : '';
+        document.getElementById('charBirthDay').value = character ? (character.birthDay || '') : '';
+        document.getElementById('charHeight').value = character ? (character.height || '') : '';
+        document.getElementById('charWeight').value = character ? (character.weight || '') : '';
+        document.getElementById('charBust').value = character ? (character.bust || '') : '';
+        document.getElementById('charHip').value = character ? (character.hip || '') : '';
+        document.getElementById('charWaist').value = character ? (character.waist || '') : '';
+        document.getElementById('charBirthplace').value = character ? (character.birthplace || '') : '';
+        document.getElementById('charHobby').value = character ? (character.hobby || '') : '';
+        document.getElementById('charThumb').value = character ? (character.thumb || '') : '';
+        document.getElementById('charNote').value = character ? (character.note || '') : '';
+        document.getElementById('charMemberFilter').value = '';
+        restoreChecks_(document.getElementById('charBrands'), character ? (character.brandIds || []) : []);
+        restoreChecks_(document.getElementById('charUnits'), character ? (character.unitIds || []) : []);
+        document.getElementById('charMemberList').textContent = '';
+        var related = character ? (character.relatedIds || []) : [];
+        for (var i = 0; i < related.length; i++) addMemberRow_('char', findListed_(options.characters || [], related[i]));
+        refillMemberPick_('char');
+        document.getElementById('charEditStatus').textContent = character ? character.id + ' ' + character.name + ' を編集中。空欄にした項目は消えます。' : '';
+        document.getElementById('clearCharEdit').style.display = character ? '' : 'none';
+        document.getElementById('nextCharacter').textContent = character
+          ? '編集中: ' + character.id
+          : '次のキャラクターIDの目安: ' + ((options.nextIds && options.nextIds.character) || '');
+        renderCharEditList_();
+        invalidate_();
+      }
+
+      function loadExistingNote_(selectId, noteId, list) {
+        var item = findListed_(list, document.getElementById(selectId).value);
+        document.getElementById(noteId).value = item ? (item.note || '') : '';
+      }
+
+      function saveExistingNote_(kind, selectId, noteId, list) {
+        var id = document.getElementById(selectId).value;
+        var item = findListed_(list, id);
+        if (!item) {
+          showErr_('備考を保存する対象を検索して選んでください。');
+          return;
+        }
+        showErr_('');
+        showOk_('');
+        var note = document.getElementById(noteId).value.trim();
+        google.script.run
+          .withSuccessHandler(function (view) {
+            item.note = note;
+            showOk_((view.lines || []).join(' / ') || '備考を保存しました。');
+          })
+          .withFailureHandler(function (err) {
+            showErr_((err && err.message) ? err.message : String(err));
+          })
+          .commitEntry({ kind: kind, id: id, note: note });
+      }
+
+      document.getElementById('charExistingSearch').addEventListener('input', function () {
+        renderCharEditList_();
+      });
+      document.getElementById('unitExistingSearch').addEventListener('input', function () {
+        fillNotePick_('unitExistingPick', 'unitExistingSearch', options.units || []);
+      });
+      document.getElementById('clearCharEdit').addEventListener('click', function () {
+        setEditingCharacter_(null);
+      });
+      document.getElementById('unitExistingPick').addEventListener('change', function () {
+        loadExistingNote_('unitExistingPick', 'unitExistingNote', options.units || []);
+        syncSelectTone_(document.getElementById('unitExistingPick'));
+      });
+      document.getElementById('saveUnitNote').addEventListener('click', function () {
+        saveExistingNote_('unitNote', 'unitExistingPick', 'unitExistingNote', options.units || []);
+      });
+      document.getElementById('charMemberFilter').addEventListener('input', function () {
+        refillMemberPick_('char');
+      });
+      document.getElementById('unitMemberFilter').addEventListener('input', function () {
+        refillMemberPick_('unit');
+      });
+      document.getElementById('addCharMember').addEventListener('click', function () {
+        var id = document.getElementById('charMemberPick').value;
+        if (!id) return;
+        addMemberRow_('char', findChar_(id));
+        invalidate_();
+      });
+      document.getElementById('addUnitMember').addEventListener('click', function () {
+        var id = document.getElementById('unitMemberPick').value;
+        if (!id) return;
+        addMemberRow_('unit', findChar_(id));
+        invalidate_();
+      });
+      enableDragSort_(document.getElementById('charMemberList'), invalidate_);
+      enableDragSort_(document.getElementById('unitMemberList'), invalidate_);
+      document.getElementById('charReading').value = '';
+      document.getElementById('unitYomi').value = '';
+      addCallPair_();
+      showKind_('character');
+      loadOptions_();
+    })();
+  </script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 ---
+import LinkedEntries from '../../components/LinkedEntries.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CopyLinkButton from '../../components/CopyLinkButton.astro';
 import StoryList from '../../components/StoryList.astro';
@@ -12,24 +13,30 @@ import { EXTERNAL_LINK_NOTICE, formatDate, mediaLabel } from '../../lib/stories'
 import { storyDetailLinkHostLine } from '../../lib/story-view-link';
 import { compareStoriesOldest } from '../../lib/story-sort';
 import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
+import { dateLabel } from '../../lib/music';
+import { loadAlbumsAtBuild, loadSongsAtBuild } from '../../lib/music-bundled';
 import { richText, stripLinks } from '../../lib/rich-text';
 import { thumbnailByName } from '../../lib/thumbnail';
 import { withBase } from '../../lib/url';
 import { categoryStyle, colorStyle } from '../../lib/category-color';
 import { majorColor } from '../../lib/story-categories';
-import { categoryClass } from '../../lib/notion-colors';
+import { swatch } from '../../lib/palette';
 import { loadUnitsAtBuild } from '../../lib/characters';
 import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
-  const [stories, series, costumes, cards, manga, units] = await Promise.all([
+  const [stories, series, costumes, cards, manga, units, songs, albums] = await Promise.all([
     loadStoriesAtBuild(),
     loadSeriesAtBuild(),
     loadCostumesAtBuild(),
     loadCardsAtBuild(),
     loadMangaAtBuild(),
     loadUnitsAtBuild(),
+    loadSongsAtBuild(),
+    loadAlbumsAtBuild(),
   ]);
+  const songById = new Map(songs.map((s) => [s.id, s]));
+  const albumById = new Map(albums.map((a) => [a.id, a]));
   const mangaBySeries = new Map<string, typeof manga>();
   for (const m of manga) for (const id of m.seriesIds) mangaBySeries.set(id, [...(mangaBySeries.get(id) ?? []), m]);
   const cardsBySeries = new Map<string, typeof cards>();
@@ -49,11 +56,13 @@ export async function getStaticPaths() {
       cards: cardsBySeries.get(entry.id) ?? [],
       manga: mangaBySeries.get(entry.id) ?? [],
       unitByName,
+      songs: (entry.songIds ?? []).map((id) => songById.get(id)).filter((s) => !!s),
+      albums: (entry.albumIds ?? []).map((id) => albumById.get(id)).filter((a) => !!a),
     },
   }));
 }
 
-const { entry, storyById, seriesById, costumes, cards, manga, unitByName } = Astro.props;
+const { entry, storyById, seriesById, costumes, cards, manga, unitByName, songs, albums } = Astro.props;
 const unitHref = (name: string) => {
   const unit = unitByName[name];
   return unit ? withBase(`/units/${encodeURIComponent(unit.id)}/`) : withBase(`/series/?unit=${encodeURIComponent(name)}`);
@@ -70,12 +79,16 @@ const external = [
   { kind: 'other' as const, url: entry.otherUrl },
 ].filter((l) => /^https?:\/\//.test(l.url));
 const LABEL = { wiki: '非公式まとめ(Wiki)', detail: 'アーカイブ', other: 'その他ページ' } as const;
-import { archiveOfficialTitle } from '../../config/site';
+import { archiveOfficialTitle, siteConfig } from '../../config/site';
+import CostumeGallery from '../../components/CostumeGallery.astro';
 ---
 
 <BaseLayout title={entry.name} description={description}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/series/')} id="r-back">&larr; {archiveOfficialTitle('/series/')}へ戻る</a></p>
+    <p class="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      <a href={withBase('/series/')} id="r-back">&larr; {archiveOfficialTitle('/series/')}へ戻る</a>
+      {siteConfig.channel === 'work' && <a href={withBase(`/edit/?kind=series&id=${entry.id}`)}>このシリーズを編集</a>}
+    </p>
 
     <header class="mb-8">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
@@ -126,7 +139,7 @@ import { archiveOfficialTitle } from '../../config/site';
               <dd class="flex flex-wrap gap-1.5">
                 {entry.units.map((u) => (
                   <a href={unitHref(u)} class="chip no-underline">
-                    <span class={`mr-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full border ${categoryClass(unitByName[u]?.color)}`} aria-hidden="true" />
+                    <span class={`mr-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full border ${swatch(u, unitByName[u]?.color ?? '').className}`} style={swatch(u, unitByName[u]?.color ?? '').style} aria-hidden="true" />
                     {u}
                   </a>
                 ))}
@@ -156,6 +169,8 @@ import { archiveOfficialTitle } from '../../config/site';
         </section>
       )
     }
+
+    <CostumeGallery db="series" id={entry.id} publicImages={entry.publicImages} alt={entry.name} />
 
     <section class="mb-8" aria-labelledby="stories-heading">
       <h2 id="stories-heading" class="mb-2 text-lg font-bold text-stone-900">含まれるストーリー <span class="text-sm font-normal text-stone-500">({stories.length}件)</span></h2>
@@ -200,6 +215,17 @@ import { archiveOfficialTitle } from '../../config/site';
         </section>
       )
     }
+
+    <LinkedEntries
+      heading="関連する楽曲"
+      headingId="songs-heading"
+      links={songs.map((s) => ({ href: withBase(`/songs/${encodeURIComponent(s.id)}/`), name: s.name, meta: s.date ? dateLabel(s.date) : '' }))}
+    />
+    <LinkedEntries
+      heading="関連するアルバム"
+      headingId="albums-heading"
+      links={albums.map((a) => ({ href: withBase(`/albums/${encodeURIComponent(a.id)}/`), name: a.name, meta: a.date ? dateLabel(a.date) : '' }))}
+    />
 
     {
       related.length > 0 && (

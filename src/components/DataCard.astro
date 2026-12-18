@@ -1,0 +1,82 @@
+---
+import { richText } from '../lib/rich-text';
+import type { FieldRow } from '../lib/character-fields';
+
+interface Props {
+  /** 見出し列と値を横に並べる。1行に複数セル */
+  lines?: FieldRow[][];
+  /** 見出しを上に敷く1列 */
+  band?: FieldRow;
+  /** 見出し列の幅。複数行で揃えるときに指定する */
+  labelWidth?: string;
+  /** 見出しの文字サイズ */
+  labelSize?: string;
+  /** 枠の外側だけ太くする */
+  strong?: boolean;
+}
+
+const { lines = [], band, labelWidth = '', labelSize = 'text-[11px]', strong = false } = Astro.props;
+const rows = lines.filter((line) => line.length > 0);
+const shell = strong
+  ? 'overflow-hidden rounded border-2 border-stone-300 bg-white'
+  : 'overflow-hidden rounded border border-stone-200 bg-white';
+---
+
+{
+  band ? (
+    <section class={shell}>
+      <h2 class:list={['sheet-label px-2 py-0.5', labelSize]}>{band.label}</h2>
+      <div class="copy-text whitespace-pre-line px-2 py-0.5 text-xs leading-snug text-stone-700" data-copy set:html={richText(band.value)} />
+    </section>
+  ) : (
+    rows.length > 0 && (
+      <dl class={shell}>
+        {rows.map((line, i) => (
+          <div class:list={['sheet-line', i > 0 && 'border-t border-stone-200']} style={`--cols:${line.length}`}>
+            {line.map((cell) => (
+              <div class="sheet-pair grid grid-cols-[auto_minmax(0,1fr)] border-stone-200">
+                <dt class:list={['sheet-label flex items-center px-1.5 py-0.5 leading-none', labelSize, labelWidth]}>{cell.label}</dt>
+                <dd class="flex min-w-0 items-center border-l border-stone-200 px-2 py-0.5 leading-none text-stone-800">
+                  {cell.emphasis ? (
+                    <h1 class="copy-text text-lg font-bold tracking-wide text-stone-900" data-copy>{cell.value}</h1>
+                  ) : cell.html ? (
+                    <span class="copy-text min-w-0 whitespace-pre-line text-xs" data-copy set:html={cell.value} />
+                  ) : (
+                    <span class="copy-text min-w-0 whitespace-pre-line text-xs" data-copy set:html={richText(cell.value)} />
+                  )}
+                </dd>
+              </div>
+            ))}
+          </div>
+        ))}
+      </dl>
+    )
+  )
+}
+
+<style>
+  .sheet-label {
+    background-color: #f5f5f4;
+    color: #57534e;
+    font-weight: 700;
+  }
+  .copy-text {
+    cursor: pointer;
+  }
+  .sheet-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sheet-pair + .sheet-pair {
+    border-top-width: 1px;
+  }
+  @media (min-width: 640px) {
+    .sheet-line {
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    }
+    .sheet-pair + .sheet-pair {
+      border-top-width: 0;
+      border-left-width: 1px;
+    }
+  }
+</style>

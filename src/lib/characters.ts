@@ -72,9 +72,6 @@ export function normalizeCharacters(raw: unknown): CharacterEntry[] {
         dislikes: str(r.dislikes),
         dislikesFood: str(r.dislikesFood),
         motto: str(r.motto),
-        education: str(r.education),
-        licenses: str(r.licenses),
-        languages: str(r.languages),
         otherPersonal: str(r.otherPersonal),
         otherAffiliation: str(r.otherAffiliation),
         note: str(r.note),
@@ -96,6 +93,7 @@ export function normalizeCharacters(raw: unknown): CharacterEntry[] {
         image: str(r.image),
         icon: str(r.icon),
         thumbnail: str(r.thumbnail),
+        ...(str(r.officialUrl) ? { officialUrl: str(r.officialUrl) } : {}),
         ...(notion ? { notionUrl: notion } : {}),
       };
     });
@@ -160,9 +158,6 @@ export function prepareCharacters(entries: CharacterEntry[]): PreparedCharacter[
           e.dislikes,
           e.dislikesFood,
           e.motto,
-          e.education,
-          e.licenses,
-          e.languages,
           e.otherPersonal,
           e.otherAffiliation,
           e.note,
