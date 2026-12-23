@@ -33,6 +33,15 @@ export default {
       });
     }
 
+    if (url.pathname.startsWith('/images/')) {
+      const upstream = await fetch(`https://pub-97c15b121d7d40999d7f03843074afd8.r2.dev${url.pathname}`, {
+        method: request.method === 'HEAD' ? 'HEAD' : 'GET',
+      });
+      const headers = new Headers(upstream.headers);
+      headers.set('x-robots-tag', 'noindex, nofollow');
+      return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
+    }
+
     const response = await env.ASSETS.fetch(request);
     const headers = new Headers(response.headers);
     headers.set('x-robots-tag', 'noindex, nofollow');
