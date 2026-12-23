@@ -14,7 +14,7 @@
  *
  * 環境変数 (.env / .env.local も読み込む。資格情報はログに出さない):
  *   R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_BUCKET / PUBLIC_R2_BASE_URL
- *   SITE_URL (任意) 本番ドメインの Origin。未設定なら https://okoge-log.github.io
+ *   SITE_URL (任意) 本番ドメインの Origin。未設定なら https://passion.okoge-log.com
  *
  * 終了コード: すべて OK なら 0、1 つでも NG なら 1。
  */
@@ -26,7 +26,7 @@ import { createR2Client, r2ConfigFromEnv } from './lib/r2-client.mjs';
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REQUIRED = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET', 'PUBLIC_R2_BASE_URL'];
 const ADMIN_ORIGIN = 'http://localhost:4321';
-const DEFAULT_SITE_ORIGIN = 'https://okoge-log.github.io';
+const DEFAULT_SITE_ORIGIN = 'https://passion.okoge-log.com';
 const TIMEOUT_MS = 15000;
 const PREFIX = '_r2-check';
 
@@ -231,7 +231,7 @@ function loadDotEnv() {
 const HELP = `使い方: npm run r2:check [-- --origin <URL>...]
 
 手元の .env を使って Cloudflare R2 への接続を確認します (一覧取得 / PUT→公開 URL で GET / 削除 / CORS)。
-  --origin <URL>  CORS を確認する Origin を追加 (既定: http://localhost:4321 と SITE_URL、未設定なら https://okoge-log.github.io)
+  --origin <URL>  CORS を確認する Origin を追加 (既定: http://localhost:4321 と SITE_URL、未設定なら https://passion.okoge-log.com)
 `;
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

@@ -73,7 +73,7 @@ npm run preview        # ビルド結果を確認
 | `PUBLIC_R2_PRIVATE_BASE_URL` | 個人用画像のバケット(Cloudflare Access で保護)のURL。**公開サイトのビルドでは必ず未設定にしてください**(`PUBLIC_` の値は配信物に埋め込まれます)。未設定だと個人用画像は表示されず、プレースホルダーになります。設定は自分専用の閲覧環境のビルドだけ。詳細は「個人用画像の置き場所とアクセス保護」 |
 | `PUBLIC_SITE_TITLE` / `PUBLIC_SITE_DESCRIPTION` | サイト名・説明文(未設定時は `src/config/site.ts` の既定値) |
 | `PUBLIC_BRAND_COLOR` | サイト全体のブランドカラー(既定: `#0fbe94`)。`src/config/site.ts` の `theme.brandColor` からも変更でき、CSS変数と `theme-color` に一元反映されます |
-| `SITE_URL` / `BASE_PATH` | ビルド時の `site` / `base`。既定は `https://okoge-log.github.io` と `/` |
+| `SITE_URL` / `BASE_PATH` | ビルド時の `site` / `base`。既定は `https://passion.okoge-log.com` と `/` |
 | `PUBLIC_SITE_CHANNEL` | `work` または `production`。`npm run dev` は作業用、未設定の `npm run build` と GitHub Pages は本番。作業用はサイト全体を noindex にし、下書きプレビューを生成する |
 | `WORK_SITE_PASSWORD` | Cloudflare Pages の作業用配信を閉じるパスワード（ユーザー名 `work`）。`PUBLIC_` は付けない。GitHub Pages には渡さない |
 
@@ -460,7 +460,7 @@ node scripts/scaffold-quote-mdx.mjs <id>   # draft: true で src/content/quotes/
 
 ```bash
 npm run r2:check
-# 確認する Origin を足す場合 (既定は http://localhost:4321 と SITE_URL、未設定なら https://okoge-log.github.io)
+# 確認する Origin を足す場合 (既定は http://localhost:4321 と SITE_URL、未設定なら https://passion.okoge-log.com)
 npm run r2:check -- --origin https://blog.example.com
 ```
 
@@ -484,7 +484,7 @@ e は、ブラウザ(Tina の管理画面)が署名付き URL へ直接 PUT す�
 ```json
 [
   {
-    "AllowedOrigins": ["http://localhost:4321", "https://okoge-log.github.io"],
+    "AllowedOrigins": ["http://localhost:4321", "https://passion.okoge-log.com", "https://okoge-log.github.io"],
     "AllowedMethods": ["GET", "PUT", "HEAD"],
     "AllowedHeaders": ["Content-Type"],
     "ExposeHeaders": ["ETag"],
@@ -540,7 +540,7 @@ Cloudflare ダッシュボード → **Workers & Pages** → **Create** → **Pa
 | `R2_ACCOUNT_ID` / `R2_BUCKET` | 画像 API (Functions) が R2 に接続する | 公開可 |
 | `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | 同上 | Secret |
 | `PUBLIC_R2_BASE_URL` | アップロードした画像の公開 URL の接頭辞(ビルドにも使用) | 公開可 |
-| `SITE_URL` | サイトの URL。未設定だと `https://okoge-log.github.io` になるため、Cloudflare のドメインで公開するときに設定(`BASE_PATH` は未設定のまま) | 公開可 |
+| `SITE_URL` | サイトの URL。未設定だと `https://passion.okoge-log.com` になるため、Cloudflare のドメインで公開するときに設定(`BASE_PATH` は未設定のまま) | 公開可 |
 | `NODE_VERSION` | Node 22 以上(例: `22`) | 公開可 |
 
 - **Settings → Functions → Compatibility flags** に `nodejs_compat` を **Production と Preview の両方**で追加します。これが無いと画像 API が起動しません(AWS SDK が `node:` モジュールを使うため。`wrangler pages dev` で、無しだと起動失敗・有りだと動作を確認)。
@@ -582,7 +582,7 @@ npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
 | | 作業 | 本番 |
 | --- | --- | --- |
 | ブランチ | `dev` | `production` |
-| 見る場所 | 手元の `npm run dev`（画面上部に「作業用環境です」） | `https://okoge-log.github.io` |
+| 見る場所 | 手元の `npm run dev`（画面上部に「作業用環境です」）。外部からは `https://work.okoge-log.com` | `https://passion.okoge-log.com` |
 | GitHub Pages | 更新しない | `production` への push と、毎日の再ビルドで更新 |
 | 下書きプレビュー | `/quotes/preview/`・`/blog/preview/`・`/quotes/cover-preview/` を生成 | これらのパスはビルドに含めない |
 | データ同期の PR | 含まない | スプレッドシート同期と漫画×X は `production` へ PR する |
@@ -591,7 +591,7 @@ npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
 
 ### メンテナンス
 
-`src/data/maintenance.json` の `enabled` が `true` のとき、`https://okoge-log.github.io` はメンテナンス画面だけになります。記事やデータベースの HTML は配信しません。作成者は手元の `npm run dev` で中身を見ます。
+`src/data/maintenance.json` の `enabled` が `true` のとき、`https://passion.okoge-log.com` はメンテナンス画面だけになります。記事やデータベースの HTML は配信しません。作成者は手元の `npm run dev` で中身を見ます。
 
 スマホからは、サーバーを起動せずに [Deploy to GitHub Pages](https://github.com/okoge-log/okoge-log.github.io/actions/workflows/deploy.yml) の **Run workflow** で「メンテナンスにする」または「公開する」を選びます。選んだ値は `src/data/maintenance.json` に残り、公開サイトを作り直します。OFF にしても出るのは `production` の内容で、`dev` の作業中ページは出ません。
 
@@ -626,7 +626,7 @@ Cloudflare Pages は管理サーバです。ブランチに関係なく Basic �
 2. GitHub の **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にします。
 3. (任意)**Settings → Secrets and variables → Actions → Variables** に `PUBLIC_R2_BASE_URL` / `PUBLIC_GAS_CALLTABLE_API_URL` などを登録します(公開される値のため Secrets ではなく Variables を使います)。
 4. (任意・スプレッドシート自動同期を使う場合) 同じ **Variables** に `SHEET_CSV_SERIES_URL` / `SHEET_CSV_STORIES_URL` / `SHEET_CSV_COSTUME_TYPES_URL` / `SHEET_CSV_COSTUMES_URL` を登録し、**Settings → Actions → General → Workflow permissions** で **Allow GitHub Actions to create and approve pull requests** を有効化します。`.github/workflows/sync-data.yml` が毎日 03:00 JST および手動実行でスプレッドシートを取り込み、差分がある時だけ PR を自動作成します（失敗時は `data-sync-failed` ラベルの Issue を自動起票）。詳細は [`docs/databases.md`](docs/databases.md) を参照してください。
-5. いま公開されているコミットを `production` ブランチとして push します。作業は `dev` で進めます。`.github/workflows/deploy.yml` は `production` だけを `check:data`・ビルド・`verify:private` して `https://okoge-log.github.io/` へ出します。`dev` への push ではデプロイしません。自動作成された同期 PR のマージ先も `production` です。定期実行の定義は、GitHub のデフォルトブランチ（いまは `main`）にあるこのファイルが使われます。
+5. いま公開されているコミットを `production` ブランチとして push します。作業は `dev` で進めます。`.github/workflows/deploy.yml` は `production` だけを `check:data`・ビルド・`verify:private` して `https://passion.okoge-log.com/` へ出します。`dev` への push ではデプロイしません。自動作成された同期 PR のマージ先も `production` です。定期実行の定義は、GitHub のデフォルトブランチ（いまは `main`）にあるこのファイルが使われます。
 6. 独自ドメインやプロジェクトサイト(サブディレクトリ)で公開する場合は、Variables の `SITE_URL` / `BASE_PATH`(例: `/repo-name`)を設定してください。
 
 > 注意: Markdown 内に直接書いた `/quotes/` のようなリンクは base を自動付与しません。サブディレクトリ公開時は base 付きで記述してください。

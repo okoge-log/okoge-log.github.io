@@ -1,6 +1,11 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "okoge-log-github-io",
+  "workers_dev": true,
+  "preview_urls": true,
+  "routes": [
+    { "pattern": "work.okoge-log.com", "custom_domain": true }
+  ],
   "compatibility_date": "2026-12-09",
   "compatibility_flags": ["nodejs_compat"],
   "main": "workers/admin.js",

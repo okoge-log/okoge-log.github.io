@@ -52,7 +52,7 @@ npm run img -- --dry-run ~/Pictures/photo.jpg
 3. **公開 URL を環境変数へ**: `PUBLIC_R2_BASE_URL=https://img.example.com` (末尾スラッシュなし。GitHub Actions では Repository variables の `PUBLIC_R2_BASE_URL`)。サイトの全画像で共通の既存設定です。
 4. **API トークン**: R2 の概要ページ → 「API」→「R2 API トークンを管理」→「API トークンを作成」。権限は **「オブジェクト読み取りと書き込み」**、対象は**このバケットだけ**に絞って作成します。表示される **Access Key ID** と **Secret Access Key** は**作成時の一度しか表示されません**。
 5. **`.env` に書く**: `cp .env.example .env` のうえ、`R2_ACCOUNT_ID` (アカウント ID)、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`R2_BUCKET` (バケット名) を設定します。`.env` / `.env.local` は `.gitignore` 済みです。シェルの環境変数でも構いません。`PUBLIC_` を付けないでください (ブラウザ向けビルドに入ります)。
-6. **CORS**: **`<img>` や Markdown の画像表示には不要**です。JavaScript から `fetch` や canvas で画像を読む場合だけ、バケットの CORS ポリシーでサイトのオリジン (`https://okoge-log.github.io`) の `GET` を許可してください。アップロードは Node から行うため CORS は関係ありません。
+6. **CORS**: **`<img>` や Markdown の画像表示には不要**です。JavaScript から `fetch` や canvas で画像を読む場合だけ、バケットの CORS ポリシーでサイトのオリジン (`https://passion.okoge-log.com`) の `GET` を許可してください。アップロードは Node から行うため CORS は関係ありません。
 
 ## 認証情報の扱い
 

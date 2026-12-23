@@ -688,7 +688,7 @@ export default defineConfig({
             name: 'enabled',
             label: '公開サイトをメンテナンスにする',
             description:
-              'ON で https://okoge-log.github.io はメンテナンス画面だけになります。OFF でも公開されるのは production の内容で、dev の作業中ページは出ません。保存が dev に載ると本番を作り直します。Actions の Variable SITE_MAINTENANCE が on / off のときは、そちらが優先されます。',
+              'ON で https://passion.okoge-log.com はメンテナンス画面だけになります。OFF でも公開されるのは production の内容で、dev の作業中ページは出ません。保存が dev に載ると本番を作り直します。Actions の Variable SITE_MAINTENANCE が on / off のときは、そちらが優先されます。',
           },
           { type: 'string', name: 'title', label: '見出し', required: true },
           {

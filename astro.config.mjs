@@ -6,9 +6,9 @@ import tinaMediaRoute from './tina/media/astro-integration.mjs';
 import { isAstroDev, resolveSiteChannel } from './scripts/site-channel.mjs';
 import { publishMaintenanceOnly, resolveMaintenance } from './scripts/maintenance.mjs';
 
-// ユーザーサイト (okoge-log.github.io) は base が "/" で動作する。
+// 公開 URL は passion.okoge-log.com。base は "/" で動作する。
 // サブディレクトリ公開 (プロジェクトサイト) にする場合は BASE_PATH=/repo-name を設定する。
-const site = process.env.SITE_URL || 'https://okoge-log.github.io';
+const site = process.env.SITE_URL || 'https://passion.okoge-log.com';
 const base = process.env.BASE_PATH || '/';
 
 // 作業は dev。GitHub Pages に出るのは production ブランチだけ。

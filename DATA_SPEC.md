@@ -13,12 +13,12 @@
 
 ## 公開環境
 
-作業中の内容を `https://okoge-log.github.io` に載せない。
+作業中の内容を `https://passion.okoge-log.com` に載せない。
 
 | 環境 | ブランチ | 配信 |
 | --- | --- | --- |
-| 作業 | `dev` | ローカルの `npm run dev`。Cloudflare Pages に出る場合は Basic 認証（パスワード未設定なら 403）。GitHub Pages には出ない |
-| 本番 | `production` | `https://okoge-log.github.io`。このブランチへの push と、毎日の再ビルドだけが公開サイトを更新する |
+| 作業 | `dev` | ローカルの `npm run dev`。外部からは `https://work.okoge-log.com`（Cloudflare Worker）。Basic 認証（パスワード未設定なら 403）。GitHub Pages には出ない |
+| 本番 | `production` | `https://passion.okoge-log.com`。このブランチへの push と、毎日の再ビルドだけが公開サイトを更新する |
 
 `src/data/maintenance.json` の `enabled` が true のとき、本番ビルドはメンテナンス画面だけを出す。管理は Cloudflare Pages（`/manage` と Tina の `/admin`）。`/manage` は Basic 認証のうしろでこのファイルを `dev` に保存し、そのファイルだけを `production` に載せて公開サイトを作り直す。中身のページは `production` のまま。Actions の Variable `SITE_MAINTENANCE`（`on` / `off`）がファイルより優先される。手元の `npm run dev` は中身を表示する。GitHub Pages は Functions を実行しないので、`/manage` は公開 URL には出ない。
 
