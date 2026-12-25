@@ -15,7 +15,6 @@ import { CHARACTER_CHIP_CLASS, UNIT_CHIP_CLASS, characterSearchLabel, unitSearch
 import { coverOf, loadWorkPrivateIndexes } from '../lib/image-visibility';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
-import { normalizeXPostUrl } from '../lib/x-post';
 import { stripLinks } from '../lib/rich-text';
 import { $, collator, detailOpenAttr, esc, progressiveOptions } from './list-ui';
 import { createListPage } from './list-page';
@@ -217,12 +216,8 @@ export async function initStories(): Promise<void> {
     const coverHtml = cover
       ? `<span class="mb-2 flex max-h-32 items-center justify-center overflow-hidden rounded-lg bg-stone-100"><img src="${esc(cover)}" alt="" loading="lazy" decoding="async" data-img-fallback class="max-h-32 w-full object-contain" /></span>`
       : '';
-    const xPostUrl = normalizeXPostUrl(s.xPostUrl);
-    const xPostRow = xPostUrl
-      ? `<div class="border-t border-stone-100 px-4 py-2 text-[11px]"><a href="${esc(xPostUrl)}" target="_blank" rel="noopener noreferrer" class="font-medium text-stone-700">X の公式告知<span aria-hidden="true"> ↗</span><span class="sr-only">(別タブで開きます)</span></a></div>`
-      : '';
-    // 項目順: 個人用画像 → タイトル → メディア(枠付き) → カテゴリ(改行) → あらすじ → キャラクター → 関連 → アーカイブ → X (日付は設定時のみメディア行。画像は個人用ビルドだけ)
-    const foot = `${related}${renderViewLinks(s, detailHref)}${xPostRow}`;
+    // 項目順: 個人用画像 → タイトル → メディア(枠付き) → カテゴリ(改行) → あらすじ → キャラクター → 関連 → アーカイブ (日付は設定時のみメディア行。画像は個人用ビルドだけ。X 告知は詳細ページ)
+    const foot = `${related}${renderViewLinks(s, detailHref)}`;
     return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow" data-kind="story">
   <a href="${esc(detailHref)}" ${detailOpenAttr(s.name)} class="block p-3 no-underline">
     ${KIND_SR.story}

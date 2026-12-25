@@ -9,12 +9,16 @@ import {
   renderMaintenanceJson,
   renderManageHtml,
 } from '../scripts/admin-maintenance.mjs';
+import { publishProductionData } from '../scripts/publish-production-data.mjs';
 
 interface AdminEnv {
   WORK_SITE_PASSWORD?: string;
   ADMIN_GITHUB_TOKEN?: string;
   ADMIN_GIT_BRANCH?: string;
   ADMIN_GITHUB_REPO?: string;
+  PRIVATE_IMAGES?: {
+    get: (key: string) => Promise<{ text?: () => Promise<string>; body?: ReadableStream } | null>;
+  };
 }
 
 const NOINDEX = {
@@ -61,8 +65,25 @@ async function writeFile(token: string, repo: string, branch: string, sha: strin
   if (!response.ok) throw new Error(`保存に失敗しました (${response.status})`);
 }
 
+async function readWorkFile(env: AdminEnv, name: string) {
+  const object = await env.PRIVATE_IMAGES?.get(`work-data/${name}`);
+  if (!object) return null;
+  if (typeof object.text === 'function') return object.text();
+  if (object.body) return new Response(object.body).text();
+  return null;
+}
+
 function page(html: string, status = 200) {
   return new Response(html, { status, headers: NOINDEX });
+}
+
+function manageState(json: { enabled?: boolean; title?: string; message?: string }, empty: { title: string; message: string }) {
+  return {
+    enabled: Boolean(json.enabled),
+    title: String(json.title || empty.title),
+    message: String(json.message || empty.message),
+    tokenReady: true,
+  };
 }
 
 export const onRequest = async (context: { request: Request; env: AdminEnv }): Promise<Response> => {
@@ -97,22 +118,30 @@ export const onRequest = async (context: { request: Request; env: AdminEnv }): P
 
   try {
     const current = await readFile(token, repo, branch);
+    const view = manageState(current.json, empty);
     if (context.request.method === 'POST') {
-      const parsed = parseMaintenanceForm(await context.request.formData());
+      const form = await context.request.formData();
+      if (String(form.get('action') || '') === 'publish-data') {
+        const result = await publishProductionData({
+          token,
+          repo,
+          readWorkFile: (name) => readWorkFile(context.env, name),
+        });
+        const publishedNote = result.deployed
+          ? result.skippedCommit
+            ? '作業データはすでに本番と同じです。公開ビルドを開始しました。'
+            : '作業データを本番へ載せました。公開ビルドが終わると反映されます。'
+          : `作業データは production に載せました。${result.deployMessage || '公開ビルドは手動で開始してください。'}`;
+        return page(renderManageHtml({ ...view, published: true, publishedNote }));
+      }
+      const parsed = parseMaintenanceForm(form);
       if (parsed.errors.length) {
         return page(renderManageHtml({ ...parsed, tokenReady: true }), 400);
       }
       await writeFile(token, repo, branch, current.sha, renderMaintenanceJson(current.json, parsed));
       return page(renderManageHtml({ ...parsed, saved: true, tokenReady: true }));
     }
-    return page(
-      renderManageHtml({
-        enabled: Boolean(current.json.enabled),
-        title: String(current.json.title || empty.title),
-        message: String(current.json.message || empty.message),
-        tokenReady: true,
-      }),
-    );
+    return page(renderManageHtml(view));
   } catch (error) {
     const message = error instanceof Error ? error.message : '失敗しました。';
     return page(renderManageHtml({ ...empty, errors: [message], tokenReady: true }), 502);

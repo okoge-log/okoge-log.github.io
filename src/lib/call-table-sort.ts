@@ -87,6 +87,32 @@ const cmpList = (a: number[], b: number[]): number => {
 const targetPrefersCallerBrand = (key: CallSortKey): boolean =>
   key.targetBrandRank === -1 || key.targetBrandRank === key.callerBrandRank;
 
+/**
+ * 呼ぶ側のブランドを選んだときの優先度。
+ * 0: そのブランドのアイドルが呼ぶ側
+ * 1: そのブランドのアイドル以外が呼ぶ側
+ * 2: 呼ぶ側はそのブランドではなく、呼ばれる側にそのブランドのアイドルがいる
+ * 3: 呼ばれる側だけそのブランド
+ * 4: どちらもそのブランドではない
+ * ブランドが「すべて」のときは差を付けない。
+ */
+export function selectedCallerBrandRank(o: {
+  brand: string;
+  callerBrandIds: readonly string[];
+  targetBrandIds: readonly string[];
+  callerIdol: boolean;
+  targetIdol: boolean;
+}): number {
+  if (!o.brand || o.brand === 'all') return 0;
+  const callerOn = o.callerBrandIds.includes(o.brand);
+  const targetOn = o.targetBrandIds.includes(o.brand);
+  if (callerOn && o.callerIdol) return 0;
+  if (callerOn) return 1;
+  if (targetOn && o.targetIdol) return 2;
+  if (targetOn) return 3;
+  return 4;
+}
+
 export function compareCallSortKey(a: CallSortKey, b: CallSortKey, preferCallerBrandOnTarget = false): number {
   const caller =
     cmpNum(a.callerBrandRank, b.callerBrandRank) ||

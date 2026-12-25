@@ -1,7 +1,7 @@
 /** キャラクターDB (src/data/characters.json) の編集内容を整える */
 import { cleanText, toNumber } from './call-table-data.mjs';
 
-const TEXT = ['name', 'reading', 'romaji', 'copy', 'selfIntro', 'cv', 'cv2', 'zodiac', 'bloodType', 'birthplace', 'bwh', 'hobby', 'skill', 'motto', 'education', 'licenses', 'languages', 'otherPersonal', 'otherAffiliation', 'note', 'callPattern', 'honorificPattern', 'attribute', 'handedness', 'firstPerson', 'producerCallName', 'image', 'icon', 'thumbnail'];
+const TEXT = ['name', 'reading', 'romaji', 'copy', 'selfIntro', 'cv', 'cv2', 'zodiac', 'bloodType', 'birthplace', 'bwh', 'hobby', 'skill', 'motto', 'education', 'licenses', 'languages', 'otherPersonal', 'otherAffiliation', 'otherAffiliationNote', 'note', 'callPattern', 'honorificPattern', 'attribute', 'handedness', 'firstPerson', 'producerCallName', 'image', 'icon', 'thumbnail'];
 const NUMBERS = ['no', 'age', 'height', 'weight', 'shoeSize', 'birthMonth', 'birthDay'];
 
 export function nextArchiveCharacterId(characters) {

@@ -6,6 +6,7 @@ import {
   effectiveUnitBrandIds,
   groupUnitsByBrand,
   matchBrand,
+  matchCallerFilter,
   migrateCallTableQuery,
   pruneToGroups,
   sideSearchText,
@@ -19,6 +20,13 @@ import { normalizeCallTableDataset } from '../src/lib/normalize.ts';
 const side = { id: 'S', brandIds: ['B01'], unitIds: ['U1'] };
 const mlt = { id: 'M', brandIds: ['B02'], unitIds: ['U3'] };
 const multi = { id: 'X', brandIds: ['B01', 'B02'], unitIds: ['U1', 'U3'] };
+
+test('呼ばれる側を指定していない呼ぶ側の条件は、呼ばれる側だけ合う行も残す', () => {
+  assert.equal(matchCallerFilter(['B01'], ['B02'], 'B02', false), true);
+  assert.equal(matchCallerFilter(['B01'], ['B02'], 'B02', true), false);
+  assert.equal(matchCallerFilter(['B02'], ['B01'], 'B02', true), true);
+  assert.equal(matchCallerFilter(['B01'], ['B02'], ALL_BRANDS, true), true);
+});
 
 test('呼ぶ側と呼ばれる側のブランドは独立に判定できる', () => {
   const callerBrandIds = brandIdsOf([side]);

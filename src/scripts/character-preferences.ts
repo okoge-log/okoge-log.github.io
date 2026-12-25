@@ -8,7 +8,7 @@ const escapeHtml = (value: string): string =>
     .replace(/"/g, '&quot;');
 
 const preferenceItemHtml = (name: string, note: string): string => {
-  if (!note) return escapeHtml(name);
+  if (!note) return `<span class="copy-text cursor-pointer" data-copy>${escapeHtml(name)}</span>`;
   return `<span data-note-trigger="1" data-note-title="${escapeHtml(name)}" data-note-body="${escapeHtml(note)}" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="c-note-pop" class="cursor-help rounded-sm underline decoration-stone-400 decoration-dotted underline-offset-4 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500">${escapeHtml(name)}<span class="sr-only">（説明）</span></span>`;
 };
 
@@ -29,7 +29,7 @@ const paintCard = (host: HTMLElement, blocks: { category: string; html: string }
   host.replaceChildren();
   for (const block of blocks) {
     const row = document.createElement('div');
-    row.className = 'grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 border-stone-200 py-1.5 [&:not(:last-child)]:border-b';
+    row.className = 'grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 border-stone-200 px-3 py-1.5 [&:not(:last-child)]:border-b';
     const label = document.createElement('span');
     label.className = 'text-[10px] font-bold text-stone-600';
     label.textContent = block.category;
@@ -63,14 +63,13 @@ export async function refreshCharacterPreferences(root: HTMLElement) {
   const nextDigest = digest(rows);
   if (baked && baked === nextDigest) return;
 
-  const likeHost = root.querySelector<HTMLElement>('[data-pref-like]');
-  const dislikeHost = root.querySelector<HTMLElement>('[data-pref-dislike]');
-  if (!likeHost || !dislikeHost) return;
+  const card = root.querySelector<HTMLElement>('[data-pref-card]');
+  if (!card) return;
 
   if (!rows.length) {
     if (source === 'legacy') return;
-    paintCard(likeHost, []);
-    paintCard(dislikeHost, []);
+    paintCard(card, []);
+    card.toggleAttribute('hidden', true);
     root.classList.add('hidden');
     root.toggleAttribute('hidden', true);
     root.dataset.preferenceDigest = nextDigest;
@@ -78,11 +77,10 @@ export async function refreshCharacterPreferences(root: HTMLElement) {
   }
 
   root.dataset.preferenceDigest = nextDigest;
-  const likeBlocks = linesFor(rows, ['好きな食べ物', '好きなもの・こと']);
-  const dislikeBlocks = linesFor(rows, ['苦手な食べ物', '苦手なもの・こと']);
-  paintCard(likeHost, likeBlocks);
-  paintCard(dislikeHost, dislikeBlocks);
-  const empty = !likeBlocks.length && !dislikeBlocks.length;
+  const blocks = linesFor(rows, ['好きな食べ物', '好きなもの・こと', '苦手な食べ物', '苦手なもの・こと']);
+  paintCard(card, blocks);
+  const empty = !blocks.length;
+  card.toggleAttribute('hidden', empty);
   root.classList.toggle('hidden', empty);
   root.toggleAttribute('hidden', empty);
   root.dataset.preferenceSource = 'list';

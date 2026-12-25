@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tinaMediaRoute from './tina/media/astro-integration.mjs';
 import { isAstroDev, resolveSiteChannel } from './scripts/site-channel.mjs';
-import { publishMaintenanceOnly, resolveMaintenance } from './scripts/maintenance.mjs';
+import { resolveMaintenance, writeMaintenanceAssets } from './scripts/maintenance.mjs';
 
 // 公開 URL は passion.okoge-log.com。base は "/" で動作する。
 // サブディレクトリ公開 (プロジェクトサイト) にする場合は BASE_PATH=/repo-name を設定する。
@@ -63,9 +63,10 @@ function dropWorkOnlyPages() {
           await rm(path.join(root, rel), { recursive: true, force: true });
         }
         console.log('[site-channel] 本番ビルドから作業用ページを除きました');
-        if (!maintenance.enabled) return;
-        await publishMaintenanceOnly(root, maintenance);
-        console.log('[maintenance] 公開ビルドをメンテナンス画面だけにしました');
+        await writeMaintenanceAssets(root, maintenance);
+        if (maintenance.enabled) {
+          console.log('[maintenance] 中身は残し、未認証向けのメンテナンス画面を書きました');
+        }
       },
     },
   };

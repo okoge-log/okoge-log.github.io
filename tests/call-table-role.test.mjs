@@ -10,7 +10,10 @@ import {
   isCharRole,
   isTargetChar,
   matchCharRole,
+  callFocusRank,
+  focusGroupName,
   orderAllMode,
+  orderByCallFocus,
 } from '../src/lib/call-table-role.ts';
 
 const single = { caller: 'ユウ', callerId: 'C1', target: 'ミオ', targetId: 'C2' };
@@ -103,6 +106,37 @@ test('全てでキャラを指定したときは、呼ぶ側の行を先、呼�
   ];
   const ordered = orderAllMode(rows, (row) => row, 'ユウ', 'C1', ['ユウ', 'ミオ'], (a, b) => a.id.localeCompare(b.id));
   assert.deepEqual(ordered.map((row) => row.id), ['out', 'in']);
+});
+
+test('キャラ指定の並びは、呼び方、呼ばれ方の順', () => {
+  const yu = { name: 'ユウ', id: 'C1', side: 'both' };
+  assert.equal(callFocusRank(single, yu), 0);
+  assert.equal(callFocusRank({ caller: 'ミオ', callerId: 'C2', target: 'ユウ', targetId: 'C1' }, yu), 1);
+  assert.equal(callFocusRank(self, yu), 0);
+  const callerOnly = { name: 'ユウ', id: 'C1', side: 'caller' };
+  assert.equal(callFocusRank(single, callerOnly), 0);
+  assert.equal(callFocusRank({ ...single, callName: '' }, yu), 1);
+  const targetOnly = { name: 'ミオ', id: 'C2', side: 'target' };
+  assert.equal(callFocusRank(single, targetOnly), 1);
+});
+
+test('キャラを複数指定したときは、キャラごとに呼び方・呼ばれ方をまとめ、グループ呼称はグループ名ごとに後ろへ置く', () => {
+  const rows = [
+    { id: 'g-mio', caller: 'ソラ', callerId: 'C3', target: '', targetGroup: '夜', targetMembers: ['ミオ'], targetIds: ['C2'] },
+    { id: 'in-yu', caller: 'ミオ', callerId: 'C2', target: 'ユウ', targetId: 'C1' },
+    { id: 'out-mio', caller: 'ミオ', callerId: 'C2', target: 'ハル', targetId: 'C4' },
+    { id: 'out-yu', caller: 'ユウ', callerId: 'C1', target: 'ミオ', targetId: 'C2' },
+    { id: 'g-yu', caller: 'ソラ', callerId: 'C3', target: '', targetGroup: '朝', targetMembers: ['ユウ', 'ミオ'], targetIds: ['C1', 'C2'] },
+  ];
+  const focuses = [
+    { name: 'ユウ', id: 'C1', side: 'both' },
+    { name: 'ミオ', id: 'C2', side: 'both' },
+  ];
+  const ordered = orderByCallFocus(rows, (row) => row, focuses, (a, b) => a.id.localeCompare(b.id));
+  assert.deepEqual(ordered.map((row) => row.id), ['out-yu', 'in-yu', 'out-mio', 'g-yu', 'g-mio']);
+  assert.equal(focusGroupName(rows[4], focuses), undefined);
+  assert.equal(focusGroupName(rows[3], focuses), 'ユウ');
+  assert.equal(focusGroupName(rows[0], focuses), undefined);
 });
 
 test('クイック検索のキャラの選択肢は、選択中のブランドで絞られる', () => {

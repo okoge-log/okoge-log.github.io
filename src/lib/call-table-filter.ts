@@ -31,6 +31,13 @@ export const unitIdsOf = (chars: SideChar[]): string[] => union(chars.map((c) =>
 /** ブランド絞り込み。'all' は絞り込みなし、それ以外はそのブランドに属するキャラが1人でもいれば該当 */
 export const matchBrand = (brandIds: string[], value: string): boolean => value === ALL_BRANDS || brandIds.includes(value);
 
+/**
+ * 呼ぶ側の条件。呼ばれる側を指定していないときは、呼ばれる側だけ条件に合う行も残す。
+ * 呼ばれる側を指定しているときは、呼ぶ側だけを見る。
+ */
+export const matchCallerFilter = (callerIds: string[], targetIds: string[], value: string, targetSpecified: boolean): boolean =>
+  matchBrand(callerIds, value) || (!targetSpecified && matchBrand(targetIds, value));
+
 const QUERY_UNIT_ROLES = ['caller', 'target'] as const;
 
 /**

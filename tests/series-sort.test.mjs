@@ -75,12 +75,11 @@ test('名前順', () => {
   assert.deepEqual(ids(sortSeries(list, rules)), ['あ', 'い', 'う']);
 });
 
-test('型ごとの方向ラベル', () => {
-  assert.equal(DIRECTION_LABELS.date.asc, '古い順');
-  assert.equal(DIRECTION_LABELS.date.desc, '新しい順');
-  assert.equal(DIRECTION_LABELS.number.asc, '低い→高い');
-  assert.equal(DIRECTION_LABELS.text.asc, 'A→Z');
-  assert.equal(DIRECTION_LABELS.select.asc, '昇順で並べ替え');
+test('方向ラベルは昇順と降順', () => {
+  for (const type of ['date', 'number', 'text', 'select']) {
+    assert.equal(DIRECTION_LABELS[type].asc, '昇順');
+    assert.equal(DIRECTION_LABELS[type].desc, '降順');
+  }
 });
 
 test('シリアライズ / パース / none', () => {

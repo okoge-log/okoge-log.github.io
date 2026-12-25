@@ -1,6 +1,6 @@
 /**
  * Notion 風の並べ替えポップアップ。
- * ツールバーの⇅ボタンで開き、各行でキーと昇降順 (型ごとのラベル) を選ぶ。
+ * ツールバーの⇅ボタンで開き、各行でキーと昇順・降順を選ぶ。
  */
 import {
   type SortDir,
@@ -125,7 +125,7 @@ export function createNotionSortPopup(o: NotionSortPopupOptions): {
     panel.innerHTML = `<div class="space-y-1.5">${rows || '<p class="px-1 py-2 text-xs text-stone-500">並べ替えなし</p>'}
 <div class="flex flex-wrap items-center gap-2 border-t border-stone-100 pt-2">
   ${addButton}
-  <button type="button" data-role="reset" class="ml-auto text-xs text-stone-500 hover:text-stone-800 hover:underline">既定に戻す</button>
+  <button type="button" data-role="reset" class="ml-auto text-xs text-stone-500 hover:text-stone-800 hover:underline">並び順をリセット</button>
 </div></div>`;
   }
 

@@ -29,7 +29,7 @@ const siblingsOf = (story: StoryEntry, series: SeriesEntry[], storyById: Map<str
 };
 
 const COPY_ICON = `<svg class="h-3.5 w-3.5" width="14" height="14" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="currentColor"><rect x="115.774" y="335.487" width="194.387" height="18.588"></rect><rect x="115.774" y="260.208" width="194.387" height="18.527"></rect><rect x="115.774" y="184.862" width="194.387" height="18.588"></rect><rect x="218.582" y="109.576" width="91.58" height="18.588"></rect><path d="M385.112,396.188V39.614c0-2.294-0.197-4.603-0.592-6.768C381.3,14.19,365.006,0,345.438,0H184.686c-11.561,0-22.598,4.603-30.741,12.747L53.637,112.986c-8.151,8.22-12.747,19.249-12.747,30.818v252.384c0,21.802,17.806,39.607,39.683,39.607h264.864C367.308,435.795,385.112,417.99,385.112,396.188z M170.634,27.529v89.074c0,9.662-3.745,13.399-13.339,13.399H68.222L170.634,27.529z M63.163,396.188V149.775h106.02c3.486,0,6.768-0.85,9.655-2.362c4.079-2.036,7.361-5.324,9.328-9.328c1.519-2.894,2.302-6.115,2.302-9.526V22.272h154.97c7.156,0,13.331,4.33,15.959,10.574c0.92,2.104,1.376,4.337,1.376,6.768v356.574c0,9.518-7.748,17.342-17.335,17.342H80.574C70.98,413.53,63.163,405.706,63.163,396.188z"></path><path d="M431.488,76.205h-26.732l1.375,22.272h25.356c9.594,0,17.349,7.748,17.349,17.342v356.573c0,9.519-7.755,17.342-17.349,17.342H166.562c-7.163,0-13.339-4.406-15.968-10.581c-0.85-2.097-1.374-4.33-1.374-6.761V456.89h-22.272v15.503c0,2.294,0.198,4.589,0.593,6.761c3.22,18.588,19.515,32.846,39.022,32.846h264.926c21.877,0,39.622-17.805,39.622-39.607V115.82C471.11,93.943,453.365,76.205,431.488,76.205z"></path></svg>`;
-const CHECK_ICON = `<svg class="h-3.5 w-3.5" width="14" height="14" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="currentColor"><polygon points="186.301,418.125 40.5,272.324 85.926,226.898 186.301,327.273 426.074,87.5 471.5,132.926"></polygon></svg>`;
+const COPY_HOVER_LABEL = 'リンクをコピーする';
 
 export interface StoryDetailMaps {
   stories: StoryEntry[];
@@ -46,12 +46,20 @@ function storyFilter(key: string, value: string): string {
   return withBase(`/stories/?type=story&${key}=${encodeURIComponent(value)}`);
 }
 
+const LINK_URL_TIP =
+  'pointer-events-none absolute bottom-full left-0 z-30 mb-1 hidden w-max max-w-[min(36rem,calc(100vw-2rem))] break-all rounded bg-stone-900 px-2 py-1.5 text-[11px] font-normal leading-snug text-white shadow group-hover:block group-focus-visible:block';
+
+/** エピソードリンク。ホバーとフォーカスで行き先の URL を出す。 */
+export function storyEpisodeLinkHtml(url: string, label: string): string {
+  return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="group relative font-medium">${escapeHtml(label)}<span aria-hidden="true"> ↗</span><span class="${LINK_URL_TIP}" aria-hidden="true">${escapeHtml(url)}</span></a>`;
+}
+
 function copyButton(url: string, name: string): string {
-  return `<span class="inline-flex items-center gap-1 align-middle">
-  <button type="button" class="copy-link-btn inline-flex h-7 w-7 shrink-0 select-none items-center justify-center rounded border border-transparent text-stone-500 [-webkit-touch-callout:none] transition hover:border-stone-300 hover:bg-stone-100 hover:text-stone-700 focus-visible:border-stone-400 focus-visible:text-stone-800 data-[copied=1]:border-stone-300 data-[copied=1]:bg-stone-100 data-[copied=1]:text-stone-700 data-[copied=fail]:border-stone-300 data-[copied=fail]:bg-stone-100 data-[copied=fail]:text-stone-700 sm:h-6 sm:w-6" data-copy-link="${escapeHtml(url)}" data-copy-name="${escapeHtml(name)}" data-copied="0" aria-label="${escapeHtml(name)}のURLをコピー">
+  return `<span class="relative inline-flex items-center gap-1 align-middle">
+  <button type="button" class="copy-link-btn peer inline-flex h-7 w-7 shrink-0 select-none items-center justify-center rounded border border-transparent text-stone-500 [-webkit-touch-callout:none] transition hover:border-stone-300 hover:bg-stone-100 hover:text-stone-700 focus-visible:border-stone-400 focus-visible:text-stone-800 data-[copied=1]:border-stone-300 data-[copied=1]:bg-stone-100 data-[copied=1]:text-stone-700 data-[copied=fail]:border-stone-300 data-[copied=fail]:bg-stone-100 data-[copied=fail]:text-stone-700 sm:h-6 sm:w-6" data-copy-link="${escapeHtml(url)}" data-copy-name="${escapeHtml(name)}" data-copied="0" aria-label="${escapeHtml(name)}のURLをコピー">
     <span data-copy-idle class="inline-flex">${COPY_ICON}</span>
-    <span data-copy-done class="inline-flex">${CHECK_ICON}</span>
   </button>
+  <span class="pointer-events-none absolute bottom-full left-0 z-30 mb-1 hidden w-max rounded bg-stone-900 px-2 py-1.5 text-[11px] font-normal leading-snug text-white shadow peer-hover:block peer-focus-visible:block" aria-hidden="true">${COPY_HOVER_LABEL}</span>
   <span data-copy-feedback class="hidden text-[11px] font-medium leading-none text-stone-500" aria-live="polite"></span>
 </span>`;
 }
@@ -62,7 +70,7 @@ function linkList(title: string, links: { kind: Parameters<typeof storyDetailLin
     .map((link) => {
       const label = storyDetailLinkLabel(link.kind, link.url);
       return `<li class="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5 text-sm">
-        <a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer" class="font-medium">${escapeHtml(label)}<span aria-hidden="true"> ↗</span></a>
+        ${storyEpisodeLinkHtml(link.url, label)}
         <span class="text-xs text-stone-500">${escapeHtml(storyDetailLinkHostLine(link.kind, link.url))}</span>
         ${copyButton(link.url, label)}
       </li>`;

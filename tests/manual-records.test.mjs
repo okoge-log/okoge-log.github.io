@@ -433,3 +433,38 @@ test('マルチカラーライトのバリエーションは1行にまとまる'
   assert.deepEqual(bundled[0].units, ['Jupiter', 'DRAMATIC STARS']);
   assert.deepEqual(bundled[0].colors, ['#44db43', '#ffa90b']);
 });
+
+test('呼称キャラはタイプ候補を返し、好き＆嫌いは持たない', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'okoge-call-character-'));
+  await fs.writeFile(path.join(dir, 'units.json'), '[]\n');
+  await fs.writeFile(path.join(dir, 'characters.json'), '[{"id":"1","name":"天道 輝"}]\n');
+  await fs.writeFile(
+    path.join(dir, 'call-table.json'),
+    JSON.stringify({
+      brands: [],
+      units: [],
+      characters: [
+        { id: 'C0001', name: '天道 輝', type: 'アイドル', likes: 'カレー' },
+        { id: 'C0002', name: '関係者', type: '親族・関係者' },
+      ],
+      items: [],
+    }),
+  );
+  await fs.writeFile(path.join(dir, 'preferences.json'), '[{"id":"bbbbbbbbbbbb","character":"天道 輝","category":"好きな食べ物","name":"カレー"}]\n');
+  const listed = await listRecordOptions('callCharacter', { dataDir: dir });
+  assert.equal(listed.fields.some((field) => field.key === 'preferences'), false);
+  assert.equal(listed.fields.some((field) => field.key === 'type'), true);
+  assert.deepEqual(listed.typeChoices.slice(0, 5), ['アイドル', 'プロデューサー', '社長', '事務員', 'マスコット']);
+  assert.equal(listed.typeChoices.includes('親族・関係者'), true);
+  const character = await listRecordOptions('character', { dataDir: dir });
+  assert.equal(character.fields.some((field) => field.key === 'preferences'), true);
+  const saved = await commitManualRecord(
+    { kind: 'callCharacter', id: 'C0001', name: '天道 輝', type: 'アイドル' },
+    { dataDir: dir },
+  );
+  assert.equal(saved.ok, true);
+  const table = JSON.parse(await fs.readFile(path.join(dir, 'call-table.json'), 'utf8'));
+  assert.equal(table.characters[0].likes, 'カレー');
+  const preferences = JSON.parse(await fs.readFile(path.join(dir, 'preferences.json'), 'utf8'));
+  assert.equal(preferences[0].name, 'カレー');
+});

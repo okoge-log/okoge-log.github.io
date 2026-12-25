@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { callPairKey, groupCallEntries, hasNameWithPatterns, matchCallNames } from '../src/lib/call-table-group.ts';
+import { callPairKey, groupCallEntries, hasNameWithPatterns, matchCallNames, withReverseOnlyPairs } from '../src/lib/call-table-group.ts';
 import { normalizeCallTableDataset } from '../src/lib/normalize.ts';
 
 const e = (callerId, targetId, callName, extra = {}) => ({ id: `${callerId}-${targetId}-${callName}`, callerId, caller: callerId, targetId, target: targetId, callName, ...extra });
@@ -16,6 +16,18 @@ test('同じ (呼ぶ側→呼ばれる側) の呼称は1組にまとまり、優
   assert.equal(groups.length, 3);
   assert.deepEqual(groups[0].map((m) => m.entry.callName), ['まず', 'あとで', 'ふつう']);
   assert.deepEqual(groups.map((g) => g[0].entry.caller + '>' + g[0].entry.target), ['A>B', 'A>C', 'B>A']);
+});
+
+test('呼び方が無く逆方向だけある組は、呼び方の空いた組を足す', () => {
+  const groups = withReverseOnlyPairs(groupCallEntries([
+    e('A', 'B', '呼び'),
+    e('B', 'A', '呼ばれ'),
+    e('C', 'A', 'あまとう'),
+    e('A', 'A', '俺', { isSelf: true }),
+    { ...e('A', '', 'みんな', { targetGroup: 'G1' }), targetId: undefined, target: '' },
+  ]));
+  const labels = groups.map((g) => `${g[0].entry.caller}>${g[0].entry.target || g[0].entry.targetGroup}:${g[0].entry.callName}`);
+  assert.deepEqual(labels, ['A>B:呼び', 'B>A:呼ばれ', 'C>A:あまとう', 'A>A:俺', 'A>G1:みんな', 'A>C:']);
 });
 
 test('同じ優先度なら元の並びを保つ。グループ宛て・一人称はそれぞれ別の組', () => {

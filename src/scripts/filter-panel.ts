@@ -1,4 +1,4 @@
-import { $ } from './list-ui';
+import { $, scrollSearchAreaAfterReset } from './list-ui';
 import { registerOutsideClose } from './outside-close';
 
 /**
@@ -103,7 +103,13 @@ export function initFilterPanel(
 
   const openPanel = () => applyOpen(true);
   openByPrefix.set(prefix, openPanel);
-  document.getElementById(`${prefix}-reset`)?.addEventListener('click', openPanel);
+  document.getElementById(`${prefix}-reset`)?.addEventListener('click', () => {
+    scrollLockedUntil = performance.now() + 1400;
+    lastScrollY = window.scrollY;
+    applyOpen(true, { instant: true });
+    const resetEl = document.getElementById(`${prefix}-reset`);
+    if (resetEl) scrollSearchAreaAfterReset(resetEl);
+  });
 
   const toggleFromUi = () => {
     scrollLockedUntil = performance.now() + 400;

@@ -349,7 +349,6 @@ export async function initCharacters(): Promise<void> {
         ${img ? `<img src="${esc(resolveImageUrl(img))}" alt="" width="360" height="360" loading="lazy" decoding="async" class="h-full w-full object-cover" />` : ''}
       </span>
       ${c.no !== null && c.hasIdolNo ? `<span class="absolute left-1.5 top-1.5 rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-medium text-stone-600">No.${c.no}</span>` : ''}
-      ${c.isUnitLeader ? '<span class="absolute right-1.5 top-1.5 rounded bg-accent-600/90 px-1.5 py-0.5 text-[10px] font-medium text-white">リーダー</span>' : ''}
     </span>
     <span class="block h-0.5 shrink-0" style="${mine ? `background-color:${esc(mine)}` : ''}" aria-hidden="true"></span>
     <span class="flex flex-1 flex-col gap-1 p-2.5">

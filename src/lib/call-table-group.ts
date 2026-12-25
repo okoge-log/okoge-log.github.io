@@ -24,6 +24,33 @@ export function groupCallEntries(entries: CallEntry[]): { entry: CallEntry; inde
   return [...pairs.values()].map((members) => members.sort(compareByPriority));
 }
 
+/**
+ * 呼び方の組が無く、逆方向の呼称だけがあるときは、呼び方の空いた組を足す。
+ * グループ宛てと一人称は対象外。既に両方向ある組は足さない。
+ */
+export function withReverseOnlyPairs(
+  groups: { entry: CallEntry; index: number }[][],
+): { entry: CallEntry; index: number }[][] {
+  const keys = new Set(groups.map((members) => callPairKey(members[0].entry)));
+  const extra: { entry: CallEntry; index: number }[][] = [];
+  for (const members of groups) {
+    const entry = members[0].entry;
+    if (entry.targetGroup || entry.isSelf || !entry.target || entry.caller === entry.target) continue;
+    const reverse: CallEntry = {
+      caller: entry.target,
+      callerId: entry.targetId,
+      target: entry.caller,
+      targetId: entry.callerId,
+      callName: '',
+    };
+    const key = callPairKey(reverse);
+    if (keys.has(key)) continue;
+    keys.add(key);
+    extra.push([{ entry: reverse, index: members[0].index }]);
+  }
+  return extra.length ? [...groups, ...extra] : groups;
+}
+
 export interface CallNameMatchInput {
   callPatterns: string[];
   honorificPatterns: string[];

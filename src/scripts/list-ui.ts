@@ -45,11 +45,14 @@ export function progressiveOptions(prefix: string, wide: number, extra: { narrow
   };
 }
 
+let skipReturnToListTop = false;
+
 /**
  * 結果を下までスクロールした後に条件を変えたら、結果の先頭へ戻す。先頭付近にいる間は動かさない。
  * 絞り込み欄が固定表示 (sticky) のときは、その直下に結果の先頭が来る位置へ。そうでなければ絞り込み欄の先頭へ
  */
 export function returnToListTop(searchEl: HTMLElement, gridEl: HTMLElement): void {
+  if (skipReturnToListTop) return;
   const section = searchEl.closest('section');
   if (!section) return;
   if (getComputedStyle(section).position !== 'sticky') {
@@ -59,6 +62,129 @@ export function returnToListTop(searchEl: HTMLElement, gridEl: HTMLElement): voi
   const stuckTop = Number.parseFloat(getComputedStyle(section).top) || 0;
   const y = Math.max(0, gridEl.getBoundingClientRect().top + window.scrollY - stuckTop - section.getBoundingClientRect().height - 12);
   if (window.scrollY > y) window.scrollTo({ top: y, behavior: 'instant' });
+}
+
+/** リセットボタンから、そのページの検索エリア要素を探す */
+export function searchAreaOf(from: HTMLElement): HTMLElement | null {
+  return (
+    from.closest<HTMLElement>('#ct-sticky-stack') ??
+    from.closest<HTMLElement>('[data-filter-surface]') ??
+    from.closest<HTMLElement>('section[aria-label="検索と絞り込み"]') ??
+    from.closest('section')
+  );
+}
+
+/** sticky で張り付いている見た目位置ではなく、文書上の本来の上端 */
+const documentFlowTop = (el: HTMLElement): number => {
+  const stuck = getComputedStyle(el).position === 'sticky';
+  const prev = el.style.position;
+  if (stuck) el.style.position = 'static';
+  const top = el.getBoundingClientRect().top + window.scrollY;
+  if (stuck) el.style.position = prev;
+  return top;
+};
+
+function scrollWindowTo(y: number): void {
+  const root = document.documentElement;
+  const prev = root.style.scrollBehavior;
+  root.style.scrollBehavior = 'auto';
+  window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+  if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y);
+  root.style.scrollBehavior = prev;
+}
+
+const measureSearchTarget = (from: HTMLElement): { body: HTMLElement | null; y: number } | null => {
+  const area = searchAreaOf(from);
+  if (!area) return null;
+  const header = document.querySelector<HTMLElement>('body > header');
+  const headerH = header?.getBoundingClientRect().height ?? 0;
+  return {
+    body: area.querySelector<HTMLElement>('[id$="-filter-body"]'),
+    y: Math.max(0, documentFlowTop(area) - headerH),
+  };
+};
+
+/** 検索エリアの上端が、固定ヘッダーの直下に来る位置へ戻す。絞り込み本体の内側スクロールも先頭へ */
+export function scrollToSearchArea(from: HTMLElement): void {
+  const measured = measureSearchTarget(from);
+  if (!measured) return;
+  if (measured.body) measured.body.scrollTop = 0;
+  if (Math.abs(window.scrollY - measured.y) < 2) return;
+  scrollWindowTo(measured.y);
+}
+
+let resetScrollToken = 0;
+let resetAnimFrame = 0;
+let resetScrollBehavior = '';
+
+const stopResetAnimation = (): void => {
+  if (resetAnimFrame) cancelAnimationFrame(resetAnimFrame);
+  resetAnimFrame = 0;
+  if (resetScrollBehavior !== '') {
+    document.documentElement.style.scrollBehavior = resetScrollBehavior;
+    resetScrollBehavior = '';
+  }
+};
+
+/** 検索条件リセットのあと、結果先頭ではなく検索エリア上端へ戻す */
+export function scrollSearchAreaAfterReset(from: HTMLElement): void {
+  skipReturnToListTop = true;
+  stopResetAnimation();
+  const token = ++resetScrollToken;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (token !== resetScrollToken) return;
+      const measured = measureSearchTarget(from);
+      if (!measured) {
+        skipReturnToListTop = false;
+        return;
+      }
+      const bodyFrom = measured.body?.scrollTop ?? 0;
+      const startY = window.scrollY;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const span = Math.max(Math.abs(measured.y - startY), bodyFrom);
+      const finish = () => {
+        if (token !== resetScrollToken) return;
+        const again = measureSearchTarget(from);
+        const y = again?.y ?? measured.y;
+        if (measured.body) measured.body.scrollTop = 0;
+        if (Math.abs(window.scrollY - y) > 2) scrollWindowTo(y);
+        stopResetAnimation();
+        skipReturnToListTop = false;
+      };
+      if (reduce || span < 2) {
+        finish();
+        return;
+      }
+      const root = document.documentElement;
+      resetScrollBehavior = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto';
+      const duration = Math.min(560, Math.max(280, span * 0.28));
+      const t0 = performance.now();
+      const onUserScroll = () => {
+        if (token !== resetScrollToken) return;
+        stopResetAnimation();
+        skipReturnToListTop = false;
+      };
+      window.addEventListener('wheel', onUserScroll, { passive: true, once: true });
+      window.addEventListener('touchmove', onUserScroll, { passive: true, once: true });
+      const step = (now: number) => {
+        if (token !== resetScrollToken) return;
+        const t = Math.min(1, (now - t0) / duration);
+        const eased = 1 - (1 - t) ** 3;
+        window.scrollTo(0, startY + (measured.y - startY) * eased);
+        if (measured.body) measured.body.scrollTop = bodyFrom * (1 - eased);
+        if (t < 1) {
+          resetAnimFrame = requestAnimationFrame(step);
+          return;
+        }
+        window.removeEventListener('wheel', onUserScroll);
+        window.removeEventListener('touchmove', onUserScroll);
+        finish();
+      };
+      resetAnimFrame = requestAnimationFrame(step);
+    });
+  });
 }
 
 export interface IndexItem {

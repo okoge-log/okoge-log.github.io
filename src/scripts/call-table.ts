@@ -6,14 +6,15 @@ import {
   effectiveUnitBrandIds,
   groupUnitsByBrand,
   matchBrand,
+  matchCallerFilter,
   migrateCallTableQuery,
   sideSearchText,
   targetSideChars,
   unitIdsOf,
   visibleByBrand,
 } from '../lib/call-table-filter';
-import { groupCallEntries, hasNameWithPatterns, matchCallNames } from '../lib/call-table-group';
-import { decodeCallNameInfo, encodeCallNameInfo, isFirstPersonName, splitPatterns } from '../lib/call-table-patterns';
+import { groupCallEntries, hasNameWithPatterns, matchCallNames, withReverseOnlyPairs, type CallNameMatchInput } from '../lib/call-table-group';
+import { decodeCallNameInfo, encodeCallNameInfo, isFirstPersonName, sortPatterns, splitPatterns } from '../lib/call-table-patterns';
 import { callNameDetailRows, characterProfileRows, profileIndex, profileKey, type DetailRow } from '../lib/call-table-profile';
 import {
   DETAIL_PARAMS,
@@ -27,19 +28,22 @@ import {
   CALL_TABLE_PARAM_ORDER,
   type QuickCondition,
 } from '../lib/call-table-quick';
-import { CHAR_ROLE_LABELS, CHAR_ROLES, DEFAULT_CHAR_ROLE, charChoices, isCharRole, orderAllMode, type CharRole } from '../lib/call-table-role';
+import { charChoices, focusGroupName, orderAllMode, orderByCallFocus, type CallFocus, type CharRole } from '../lib/call-table-role';
+import { normalizeText } from '../lib/kana';
 import { splitLinks } from '../lib/linkify';
 import {
   CALL_TABLE_PRODUCER_NAME,
   CALL_TABLE_BRAND_SORT_IDS,
+  brandIdsForCallTableCharacter,
   callTableCharacterSortMeta,
   callTableCharacterSortOrdinal,
+  callTableProducerBrandIds,
   compareCallTableCharacters,
   isCallTablePrimaryType,
   isCallTableProducer,
   sortCallTableBrands,
 } from '../lib/call-table-character-sort';
-import { callSortKey, compareCallSortKey, type CallSortKey } from '../lib/call-table-sort';
+import { callSortKey, compareCallSortKey, selectedCallerBrandRank, type CallSortKey } from '../lib/call-table-sort';
 import { entryIconHtml } from '../lib/entry-icon';
 import { formatCallAgeDiff, normalizeCallTableDataset } from '../lib/normalize';
 import { personalColor } from '../lib/palette';
@@ -47,6 +51,7 @@ import { CHARACTER_CHIP_CLASS, UNIT_CHIP_CLASS, characterSearchLabel, unitSearch
 import { thumbnailByName } from '../lib/thumbnail';
 import type { CallEntry, CallTableCharacter, CallTableDataset, CharacterEntry } from '../lib/types';
 import { withBase } from '../lib/url';
+import { encodeSortParam, parseSortToken, rulesFromSortParam, type SortRule } from '../lib/notion-sort';
 import { createListPage, type StateApi } from './list-page';
 import { $, chip, esc, progressiveOptions } from './list-ui';
 import { createNotionSortPopup } from './notion-sort-popup';
@@ -150,17 +155,13 @@ export function initCallTableStickyStack(): void {
 export async function initCallTable(): Promise<void> {
   const callerBrandEl = $<HTMLSelectElement>('ct-caller-brand');
   const targetBrandEl = $<HTMLSelectElement>('ct-target-brand');
-  const callerEl = $<HTMLSelectElement>('ct-caller');
-  const targetEl = $<HTMLSelectElement>('ct-target');
   const charEl = $<HTMLSelectElement>('ct-char');
   const charBrandEl = $<HTMLSelectElement>('ct-char-brand');
-  const charRoleEl = $<HTMLSelectElement>('ct-char-role');
-  const charRoleChipsEl = $('ct-char-role-chips');
-  const toggleCopyEl = $<HTMLInputElement>('ct-toggle-copy');
+  const callerIconQueryEl = $<HTMLInputElement>('ct-caller-icon-q');
+  const targetIconQueryEl = $<HTMLInputElement>('ct-target-icon-q');
   const callPatternEl = $<HTMLSelectElement>('ct-call-pattern');
   const honorificEl = $<HTMLSelectElement>('ct-honorific-pattern');
   const errorEl = $('ct-error');
-  const toastEl = document.getElementById('ct-toast');
 
   const { dataset, error } = await loadDataset();
   const { entries, units, characters: rawCharacters } = dataset;
@@ -168,6 +169,11 @@ export async function initCallTable(): Promise<void> {
   if (error) {
     errorEl.textContent = error;
     errorEl.classList.remove('hidden');
+  }
+
+  const producerBrandIds = callTableProducerBrandIds(brands);
+  for (const c of rawCharacters) {
+    if (isCallTableProducer(c)) c.brandIds = brandIdsForCallTableCharacter(c, producerBrandIds);
   }
 
   const charById = new Map<string, CallTableCharacter>(rawCharacters.map((c) => [c.id, c]));
@@ -182,7 +188,6 @@ export async function initCallTable(): Promise<void> {
     return undefined;
   };
 
-  const allBrandIds = brands.map((b) => b.id);
   const compareCharName = (a: string, b: string): number => {
     const ca = charByName.get(a);
     const cb = charByName.get(b);
@@ -273,7 +278,7 @@ export async function initCallTable(): Promise<void> {
   const brandById = new Map(brands.map((b) => [b.id, b]));
   const namesOf = (ids: string[], map: Map<string, { name: string }>): string[] => ids.map((id) => map.get(id)?.name ?? '').filter(Boolean);
 
-  const pairs = groupCallEntries(entries);
+  const pairs = withReverseOnlyPairs(groupCallEntries(entries));
 
   const prepared: PreparedCall[] = pairs.map((members, order) => {
     const e = members[0].entry;
@@ -302,7 +307,7 @@ export async function initCallTable(): Promise<void> {
     const callerUnitIds = unitIdsOf(callerChars);
     const targetUnitIds = unitIdsOf(targetSide);
     const targetNames = e.targetGroup ? (e.targetMembers ?? []) : isSelf ? [e.caller] : [e.target];
-    const names: PreparedName[] = members.map(({ entry: m }) => {
+    const names: PreparedName[] = members.filter(({ entry: m }) => m.callName).map(({ entry: m }) => {
       const callPatterns = splitPatterns(m.callPattern || callerMeta?.callPattern);
       return {
         entry: m,
@@ -340,7 +345,9 @@ export async function initCallTable(): Promise<void> {
         brandNames: namesOf(brandIdsOf(targetSide), brandById),
         extra: [e.targetGroup],
       }),
-      haystack: names.map((n) => n.haystack).join(' '),
+      haystack: names.length
+        ? names.map((n) => n.haystack).join(' ')
+        : reverse.flatMap((r) => r.calls.map((call) => [call.callName, call.note].join(' '))).join(' '),
     };
   });
 
@@ -365,18 +372,6 @@ export async function initCallTable(): Promise<void> {
     return `<span class="${shape} inline-flex items-center justify-center" style="background-color:${esc(bg)}" aria-hidden="true">${glyph}</span>`;
   };
 
-  let toastTimer: number | null = null;
-  const showToast = (msg: string): void => {
-    if (!toastEl) return;
-    toastEl.textContent = msg;
-    toastEl.classList.remove('hidden');
-    if (toastTimer !== null) window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => {
-      toastEl.classList.add('hidden');
-      toastTimer = null;
-    }, 2200);
-  };
-
   const fallbackCopy = (text: string): void => {
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -392,51 +387,6 @@ export async function initCallTable(): Promise<void> {
     ta.remove();
   };
 
-  const iconOf = (id: string): string => document.getElementById(id)?.innerHTML ?? '';
-  const copyIconHtml = iconOf('ct-icon-copy');
-  const checkIconHtml = iconOf('ct-icon-check');
-  const COPY_LABEL = 'コピー';
-  const COPIED_LABEL = 'コピーしました';
-
-  const setCopyState = (btnEl: HTMLButtonElement, copied: boolean): void => {
-    const text = btnEl.dataset.copyText ?? '';
-    const label = copied ? COPIED_LABEL : COPY_LABEL;
-    btnEl.dataset.copied = copied ? '1' : '0';
-    btnEl.setAttribute('aria-label', `${text} を${label}`);
-    const icon = btnEl.querySelector('[data-copy-icon]');
-    if (icon) icon.innerHTML = copied ? checkIconHtml : copyIconHtml;
-    const tip = btnEl.querySelector('[data-copy-tip]');
-    if (tip) tip.textContent = label;
-  };
-
-  const copyTimers = new WeakMap<HTMLButtonElement, number>();
-  const copyCallName = (text: string, btnEl: HTMLButtonElement): void => {
-    const onDone = () => {
-      showToast(`コピーしました: ${text}`);
-      setCopyState(btnEl, true);
-      const prev = copyTimers.get(btnEl);
-      if (prev !== undefined) window.clearTimeout(prev);
-      copyTimers.set(
-        btnEl,
-        window.setTimeout(() => {
-          if (btnEl.isConnected) setCopyState(btnEl, false);
-        }, 1800),
-      );
-    };
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(text).then(onDone, () => {
-        fallbackCopy(text);
-        onDone();
-      });
-    } else {
-      fallbackCopy(text);
-      onDone();
-    }
-  };
-
-  const copyButtonHtml = (text: string): string =>
-    `<span class="group/copy relative inline-flex align-middle"><button type="button" data-copy-text="${esc(text)}" data-copied="0" class="inline-flex h-7 w-7 select-none items-center justify-center rounded border border-transparent text-stone-500 [-webkit-touch-callout:none] hover:border-accent-500 hover:text-accent-800 focus-visible:border-accent-500 focus-visible:text-accent-800 data-[copied=1]:border-accent-500 data-[copied=1]:bg-accent-50 data-[copied=1]:text-accent-700 sm:h-6 sm:w-6" aria-label="${esc(text)} を${COPY_LABEL}"><span data-copy-icon class="inline-flex">${copyIconHtml}</span><span data-copy-tip role="tooltip" class="pointer-events-none absolute bottom-full left-0 z-30 mb-1 hidden whitespace-nowrap rounded bg-stone-900 px-2 py-1 text-[11px] font-medium leading-none text-white shadow group-hover/copy:block group-focus-within/copy:block group-data-[tip=1]/copy:block">${COPY_LABEL}</span></button></span>`;
-
   /** いま有効な呼称単位の条件 (呼称パターン・敬称パターン・キーワード) に合う呼称を、組ごとに求める */
   const matchedNames = (p: PreparedCall): Set<PreparedName> | null =>
     matchCallNames(p.names, {
@@ -445,6 +395,18 @@ export async function initCallTable(): Promise<void> {
       query: $<HTMLInputElement>('ct-search').value,
       cardText: '',
     });
+
+  /** 呼び方が無い組は、呼ばれ方のパターンで絞り込む */
+  const patternNames = (p: PreparedCall): CallNameMatchInput[] =>
+    p.names.length
+      ? p.names
+      : p.reverse.flatMap((r) =>
+          r.calls.map((call) => ({
+            callPatterns: call.callPatterns,
+            honorificPatterns: call.honorificPatterns,
+            haystack: call.callName,
+          })),
+        );
 
   const charTriggerHtml = (name: string, id: string | undefined, cls: string): string =>
     `<span data-note-trigger="1" data-pop-kind="char" data-char-name="${esc(name)}" data-char-id="${esc(id ?? '')}" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="ct-note-pop" class="cursor-help rounded-sm underline decoration-stone-400 decoration-dotted underline-offset-4 hover:text-accent-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 ${cls}">${esc(name)}<span class="sr-only">(プロフィール)</span></span>`;
@@ -488,7 +450,6 @@ export async function initCallTable(): Promise<void> {
       ? `<span class="sr-only">グループ</span><span class="font-medium text-stone-900">${esc(e.targetGroup)}</span>`
       : charTriggerHtml(isSelf ? e.caller : e.target, isSelf ? e.callerId : e.targetId, 'font-medium text-stone-900');
     const matched = matchedNames(p);
-    const showCopy = toggleCopyEl.checked;
     const rowIsFirstPerson = isSelf || (p.names.length > 0 && p.names.every((n) => n.isFirstPerson));
     const nameParts = p.names.map((n, i) => {
       const isHit = matched?.has(n) ?? false;
@@ -496,32 +457,32 @@ export async function initCallTable(): Promise<void> {
       const hitMark = isHit ? '<span class="sr-only">(条件に一致)</span>' : '';
       const name = n.entry.callName;
       const mark = rowIsFirstPerson ? (i === p.names.length - 1 ? firstPersonMark : '') : n.isFirstPerson ? firstPersonMark : '';
-      return `<span data-call-name="1">${callTriggerHtml(name, { isFirstPerson: n.isFirstPerson, callPatterns: n.callPatterns, honorificPatterns: n.honorificPatterns, firstPersonPatterns: n.firstPersonPatterns, note: n.entry.note?.trim() ?? '' }, stateCls, isHit, { from: e.caller, to: e.targetGroup || e.target })}${hitMark}</span>${mark}${showCopy ? copyButtonHtml(name) : ''}`;
+      return `<span data-call-name="1">${callTriggerHtml(name, { isFirstPerson: n.isFirstPerson, callPatterns: n.callPatterns, honorificPatterns: n.honorificPatterns, firstPersonPatterns: n.firstPersonPatterns, note: n.entry.note?.trim() ?? '' }, stateCls, isHit, { from: e.caller, to: e.targetGroup || e.target })}${hitMark}</span>${mark}`;
     });
     // 話者が1人ならキャラ名は呼ばれる側の列にあるので省く。グループ宛てで話者が複数のときだけ、誰の呼び方かを残す
     const reverseParts = p.reverse.flatMap((r) =>
       r.calls.map((call, i) => {
         const prefix = p.reverse.length > 1 && i === 0 ? `<span class="text-stone-500">${esc(r.name)}：</span>` : '';
         const mark = call.isFirstPerson ? firstPersonMark : '';
-        return `${prefix}<span data-call-name="1">${callTriggerHtml(call.callName, call, '', false, { from: r.name, to: e.caller })}</span>${mark}${showCopy ? copyButtonHtml(call.callName) : ''}`;
+        return `${prefix}<span data-call-name="1">${callTriggerHtml(call.callName, call, '', false, { from: r.name, to: e.caller })}</span>${mark}`;
       }),
     );
     const ageHtml = p.ageDiff === '—' ? '<span class="text-stone-400">—</span>' : esc(p.ageDiff);
     return `<tr>
   <td class="${STUB_CELL}">${sideHtml(faceHtml(e.caller, 'h-6 w-6'), charTriggerHtml(e.caller, e.callerId, 'font-medium text-stone-900'))}</td>
-  <td class="${STUB_CELL}">${sideHtml(targetIcon, targetName)}</td>
+  <td class="${STUB_CELL} border-l border-stone-200">${sideHtml(targetIcon, targetName)}</td>
   <td class="${DATA_CELL} border-l border-stone-200"><div aria-label="呼び方(優先度順)">${callLine(nameParts)}</div></td>
-  <td class="${DATA_CELL}">${reverseParts.length ? `<div aria-label="呼ばれ方">${callLine(reverseParts)}</div>` : ''}</td>
-  <td class="${DATA_CELL} whitespace-nowrap text-stone-600" data-age-diff="1">${ageHtml}</td>
+  <td class="${DATA_CELL} border-l border-stone-200">${reverseParts.length ? `<div aria-label="呼ばれ方">${callLine(reverseParts)}</div>` : ''}</td>
+  <td class="${DATA_CELL} border-l border-stone-200 whitespace-nowrap text-stone-600" data-age-diff="1">${ageHtml}</td>
 </tr>`;
   };
 
   if (brands.length > 0) for (const el of document.querySelectorAll('[data-ct-brand-field]')) el.classList.remove('hidden');
   if (units.length > 0) for (const el of document.querySelectorAll('[data-ct-unit-field]')) el.classList.remove('hidden');
-  const patternValues = (pick: (n: PreparedName) => string[]): string[] =>
-    [...new Set(prepared.flatMap((p) => p.names.flatMap(pick)))].sort((a, b) => a.localeCompare(b, 'ja'));
-  const callPatterns = patternValues((n) => n.callPatterns);
-  const honorificPatterns = patternValues((n) => n.honorificPatterns);
+  const patternValues = (kind: 'call' | 'honorific', pick: (n: PreparedName) => string[]): string[] =>
+    sortPatterns(kind, [...new Set(prepared.flatMap((p) => p.names.flatMap(pick)))]);
+  const callPatterns = patternValues('call', (n) => n.callPatterns);
+  const honorificPatterns = patternValues('honorific', (n) => n.honorificPatterns);
   if (callPatterns.length > 0) $('ct-call-pattern-wrap').classList.remove('hidden');
   if (honorificPatterns.length > 0) $('ct-honorific-pattern-wrap').classList.remove('hidden');
   if (callPatterns.length > 0 || honorificPatterns.length > 0) $('ct-patterns-wrap').classList.remove('hidden');
@@ -545,7 +506,6 @@ export async function initCallTable(): Promise<void> {
   const brandsOfName = (name: string): string[] => {
     const c = charByName.get(name);
     if (!c) return [];
-    if (isCallTableProducer(c)) return allBrandIds;
     return c.brandIds ?? [];
   };
   const groupBrandIds = new Map<string, string[]>();
@@ -572,7 +532,11 @@ export async function initCallTable(): Promise<void> {
   const callerNameSet = new Set(callers);
   const targetNameSet = new Set([...targetChars, ...entries.flatMap((e) => (e.targetGroup ? (e.targetMembers ?? []) : []))]);
   const charAll = characters.filter((n) => callerNameSet.has(n) || targetNameSet.has(n));
-  const currentRole = (): CharRole => (isCharRole(charRoleEl.value) ? charRoleEl.value : DEFAULT_CHAR_ROLE);
+  const currentRole = (): CharRole => 'all';
+  const brandChosen = (value: string): boolean => Boolean(value) && value !== ALL_BRANDS;
+  const iconQuery = (el: HTMLInputElement): string => normalizeText(el.value.trim());
+  const iconMatches = (query: string, ...parts: string[]): boolean =>
+    !query || normalizeText(parts.filter(Boolean).join('\n')).includes(query);
   const charVisible = (): Set<string> =>
     charChoices(currentRole(), {
       callers: [...callerNameSet],
@@ -580,16 +544,13 @@ export async function initCallTable(): Promise<void> {
       brandsOf: brandsOfName,
       brand: charBrandEl.value || ALL_BRANDS,
     });
-  const quickOf = (api: StateApi): QuickCondition => {
-    const role = api.select('charRole');
-    return {
-      char: api.select('char'),
-      role: isCharRole(role) ? role : DEFAULT_CHAR_ROLE,
-      brand: api.select('charBrand') || ALL_BRANDS,
-      units: api.facet('charUnits'),
-    };
-  };
-  const quickActive = (api: StateApi): boolean => isQuickActive(quickOf(api));
+  const quickOf = (api: StateApi): QuickCondition => ({
+    char: api.select('char'),
+    role: 'all',
+    brand: api.select('charBrand') || ALL_BRANDS,
+    units: api.facet('charUnits'),
+  });
+  const quickActive = (api: StateApi): boolean => isQuickActive(quickOf(api), defaultBrand || ALL_BRANDS);
   const quickUnitsSelected = (): boolean => Boolean($('ct-char-units').querySelector('[data-facet="charUnits"][aria-pressed="true"]'));
   /** クイック検索中、または呼ばれる側のブランドが未指定なら、呼ばれる側も呼ぶ側のブランドを先に並べる */
   const preferCallerBrandOnTarget = (): boolean =>
@@ -598,37 +559,154 @@ export async function initCallTable(): Promise<void> {
       role: currentRole(),
       brand: charBrandEl.value || ALL_BRANDS,
       units: quickUnitsSelected() ? ['x'] : [],
-    }) ||
+    }, defaultBrand || ALL_BRANDS) ||
     !targetBrandEl.value ||
     targetBrandEl.value === ALL_BRANDS;
-  const comparePrepared = (a: PreparedCall, b: PreparedCall): number =>
-    compareCallSortKey(a.sortKey, b.sortKey, preferCallerBrandOnTarget()) || a.index - b.index;
+  const isIdol = (id: string | undefined, name: string | undefined): boolean => resolveChar(id, name)?.type === 'アイドル';
+  const selectedBrandTargetOrder = (p: PreparedCall, brand: string): number => {
+    const names = p.entry.targetGroup ? (p.entry.targetMembers ?? []) : [p.entry.target];
+    const ids = p.entry.targetGroup ? (p.entry.targetIds ?? []) : [p.entry.targetId];
+    let best = Number.POSITIVE_INFINITY;
+    names.forEach((name, i) => {
+      const c = resolveChar(ids[i], name);
+      if (!(c?.brandIds ?? []).includes(brand)) return;
+      best = Math.min(best, charOrder.get(c.name) ?? Number.POSITIVE_INFINITY);
+    });
+    return best;
+  };
+  const brandRankOfCall = (p: PreparedCall, brand: string): number =>
+    selectedCallerBrandRank({
+      brand,
+      callerBrandIds: p.callerBrandIds,
+      targetBrandIds: p.targetBrandIds,
+      callerIdol: isIdol(p.entry.callerId, p.entry.caller),
+      targetIdol: p.entry.targetGroup
+        ? (p.entry.targetMembers ?? []).some((name, i) => {
+            const c = resolveChar(p.entry.targetIds?.[i], name);
+            return c?.type === 'アイドル' && (c.brandIds ?? []).includes(brand);
+          })
+        : isIdol(p.entry.targetId, p.entry.target) && p.targetBrandIds.includes(brand),
+    });
+  const callerCharOrder = (p: PreparedCall): number => charOrder.get(p.entry.caller) ?? Number.POSITIVE_INFINITY;
+  const CALL_SORT_KEYS = [{ id: 'caller', label: '呼ぶ側の並び', type: 'text' as const }];
+  const CALL_DEFAULT_SORT: SortRule[] = [{ key: 'caller', dir: 'asc' }];
+  const initialCallSort = rulesFromSortParam(new URLSearchParams(location.search).get('sort'), CALL_SORT_KEYS, CALL_DEFAULT_SORT);
+  let callSortRules: SortRule[] = initialCallSort.map((rule) => ({ ...rule }));
+  const callSortDesc = (): boolean => callSortRules[0]?.key === 'caller' && callSortRules[0]?.dir === 'desc';
+  const comparePreparedAsc = (a: PreparedCall, b: PreparedCall): number => {
+    const brand = callerBrandEl.value;
+    if (brand && brand !== ALL_BRANDS) {
+      const rankA = brandRankOfCall(a, brand);
+      const rank = rankA - brandRankOfCall(b, brand);
+      if (rank) return rank;
+      const charDiff =
+        rankA >= 2 ? selectedBrandTargetOrder(a, brand) - selectedBrandTargetOrder(b, brand) : callerCharOrder(a) - callerCharOrder(b);
+      if (charDiff) return charDiff;
+    } else {
+      const brandDiff = a.sortKey.callerBrandRank - b.sortKey.callerBrandRank;
+      if (brandDiff) return brandDiff;
+      const charDiff = callerCharOrder(a) - callerCharOrder(b);
+      if (charDiff) return charDiff;
+    }
+    return compareCallSortKey(a.sortKey, b.sortKey, preferCallerBrandOnTarget()) || a.index - b.index;
+  };
+  const comparePrepared = (a: PreparedCall, b: PreparedCall): number => {
+    const cmp = comparePreparedAsc(a, b);
+    return callSortDesc() ? -cmp : cmp;
+  };
   const detailBase = detailDefaults(defaultBrand || ALL_BRANDS);
   let prevQuickActive = false;
   const unitsWithBrand = units.map((u) => ({ id: u.id, brandIds: effectiveUnitBrandIds(u, charMaster) }));
+  /** ユニットボタンの上にブランド名は出さない。複数ブランドのユニットは1回だけ出す */
+  const unitChoices = (brandValue: string, allow?: Set<string>): { values: string[] }[] => {
+    const seen = new Set<string>();
+    const values: string[] = [];
+    for (const group of groupUnitsByBrand(brands, unitsWithBrand, brandValue)) {
+      for (const id of group.values) {
+        if (seen.has(id) || (allow && !allow.has(id))) continue;
+        seen.add(id);
+        values.push(id);
+      }
+    }
+    return values.length ? [{ values }] : [];
+  };
 
   const cfg = $('ct-config').dataset;
   const progressive = progressiveOptions('ct', Number(cfg.pageSize) || siteConfig.callTablePageSize, { narrow: Number(cfg.mobilePageSize) || siteConfig.callTableMobilePageSize });
 
-  const CALL_SORT_KEYS = [{ id: 'caller', label: '呼ぶ側の並び', type: 'text' as const }];
-  const CALL_DEFAULT_SORT = [{ key: 'caller', dir: 'asc' as const }];
+  let listApi: StateApi | null = null;
+  const picked = (param: 'caller' | 'target' | 'callerUnits' | 'targetUnits'): string[] => listApi?.facet(param) ?? [];
+  const focusId = (name: string): string | undefined => charByName.get(name)?.id;
+  /** キャラ指定があるときだけ、キャラごとの表示に切り替える */
+  const targetSpecified = (): boolean =>
+    brandChosen(targetBrandEl.value) || picked('target').length > 0 || picked('targetUnits').length > 0;
+  const targetNamesOf = (p: PreparedCall): string[] => {
+    const e = p.entry;
+    const values = new Set<string>();
+    if (e.caller) values.add(e.caller);
+    if (e.target) values.add(e.target);
+    if (e.targetGroup) {
+      values.add(`${GROUP_PREFIX}${e.targetGroup}`);
+      for (const n of e.targetMembers ?? []) values.add(n);
+      for (const id of e.targetIds ?? []) {
+        const name = charById.get(id)?.name;
+        if (name) values.add(name);
+      }
+    }
+    return [...values];
+  };
+  const callFocuses = (): CallFocus[] => {
+    const quick = charEl.value;
+    if (quick) return [{ name: quick, id: focusId(quick), side: 'both' }];
+    const byCallerSort = (a: string, b: string): number => {
+      const order = byCharOrder(a, b);
+      return callSortDesc() ? -order : order;
+    };
+    const callers = [...picked('caller')].sort(byCallerSort);
+    if (callers.length) {
+      const side = targetSpecified() ? ('caller' as const) : ('both' as const);
+      return callers.map((name) => ({ name, id: focusId(name), side }));
+    }
+    const targets = picked('target').filter((value) => !value.startsWith(GROUP_PREFIX)).sort(byCallerSort);
+    return targets.map((name) => ({ name, id: focusId(name), side: 'target' as const }));
+  };
+
+  $('ct-reset').addEventListener('click', () => {
+    callSortRules = CALL_DEFAULT_SORT.map((rule) => ({ ...rule }));
+  });
 
   const { render, setState, setSort } = createListPage<PreparedCall>({
     items: prepared,
     haystack: (p) => p.haystack,
     renderItem: itemHtml,
+    groupOf: (p) => {
+      const focuses = callFocuses();
+      if (!focuses.length) return undefined;
+      if (p.entry.targetGroup) return p.entry.targetGroup;
+      return focusGroupName(p.entry, focuses);
+    },
+    groupHeading: (group) =>
+      `<tr data-char-group="${esc(group)}"><td colspan="5" class="border-b-2 border-stone-300 bg-stone-100 px-1.5 py-1 text-xs font-bold text-stone-700">${esc(group)}</td></tr>`,
     searchEl: $<HTMLInputElement>('ct-search'),
     searchLabel: '呼称キーワード',
-    texts: [
-      { param: 'callerQ', el: $<HTMLInputElement>('ct-caller-q'), haystack: (p) => p.callerText },
-      { param: 'targetQ', el: $<HTMLInputElement>('ct-target-q'), haystack: (p) => p.targetText },
-    ],
     sorts: [
       {
         value: 'caller',
         compare: comparePrepared,
       },
     ],
+    customSort: {
+      parse: (value) => {
+        if (value === 'caller') {
+          callSortRules = CALL_DEFAULT_SORT.map((rule) => ({ ...rule }));
+          return comparePrepared;
+        }
+        const rules = parseSortToken(value, CALL_SORT_KEYS);
+        if (!rules) return null;
+        callSortRules = rules.map((rule) => ({ ...rule }));
+        return comparePrepared;
+      },
+    },
     selects: [
       {
         param: 'char',
@@ -638,29 +716,22 @@ export async function initCallTable(): Promise<void> {
           visible: charVisible,
           render: (vis) => optionHtml('', '指定しない') + charAll.filter((n) => !vis || vis.has(n)).map((n) => optionHtml(n, n)).join(''),
         },
-        // 絞り込みは、詳細検索の該当する側の欄 (sync で写す) が行う
-        test: () => true,
-        summaryLabel: 'キャラクター',
-      },
-      {
-        param: 'charRole',
-        el: charRoleEl,
-        options: CHAR_ROLES.map((r) => ({ value: r, label: CHAR_ROLE_LABELS[r] })),
-        defaultValue: DEFAULT_CHAR_ROLE,
-        inactive: (api) => !quickActive(api),
-        // 全て は呼ぶ側・呼ばれる側の AND では表せないので、ここでどちらかに一致するカードだけ残す
-        test: (p, v) => {
-          if (v !== 'all') return true;
+        // クイックは呼ぶ側・呼ばれる側の両方を残す。ブランドとキャラの一致もここで見る
+        test: (p) => {
           const name = charEl.value;
-          return matchQuick(p, { char: name, role: 'all', brand: charBrandEl.value || ALL_BRANDS, units: [] }, name ? charByName.get(name)?.id : undefined);
+          return matchQuick(
+            p,
+            { char: name, role: 'all', brand: charBrandEl.value || ALL_BRANDS, units: [] },
+            name ? charByName.get(name)?.id : undefined,
+          );
         },
-        summaryLabel: '絞り込みタイプ',
+        summaryLabel: 'キャラクター',
       },
       {
         param: 'charBrand',
         el: charBrandEl,
         options: brandOptions,
-        defaultValue: defaultBrand || ALL_BRANDS,
+        defaultValue: ALL_BRANDS,
         test: () => true,
         summaryLabel: 'ブランド',
       },
@@ -670,71 +741,75 @@ export async function initCallTable(): Promise<void> {
         el: callerBrandEl,
         options: brandOptions,
         defaultValue: defaultBrand || ALL_BRANDS,
-        test: (p, v) => matchBrand(p.callerBrandIds, v),
+        test: (p, v) => matchCallerFilter(p.callerBrandIds, p.targetBrandIds, v, targetSpecified()),
       },
       {
         param: 'targetBrand',
         inactive: quickActive,
         el: targetBrandEl,
         options: brandOptions,
-        defaultValue: defaultBrand || ALL_BRANDS,
+        defaultValue: ALL_BRANDS,
         test: (p, v) => matchBrand(p.targetBrandIds, v),
-      },
-      {
-        param: 'caller',
-        inactive: quickActive,
-        el: callerEl,
-        options: callers.map((n) => ({ value: n, label: n })),
-        dynamic: {
-          visible: callerVisible,
-          render: (vis) => optionHtml('', 'すべて') + callers.filter((n) => !vis || vis.has(n)).map((n) => optionHtml(n, n)).join(''),
-        },
-        test: (p, v) => p.entry.caller === v,
-      },
-      {
-        param: 'target',
-        inactive: quickActive,
-        el: targetEl,
-        options: [...targetSelectChars.map((n) => ({ value: n, label: n })), ...targetGroups.map((g) => ({ value: `${GROUP_PREFIX}${g}`, label: g }))],
-        dynamic: {
-          visible: targetVisible,
-          render: (vis) => {
-            const chars = targetSelectChars.filter((n) => !vis || vis.has(n)).map((n) => optionHtml(n, n)).join('');
-            const groups = targetGroups.filter((g) => !vis || vis.has(`${GROUP_PREFIX}${g}`)).map((g) => optionHtml(`${GROUP_PREFIX}${g}`, g)).join('');
-            if (!groups) return optionHtml('', 'すべて') + chars;
-            return `${optionHtml('', 'すべて')}<optgroup label="キャラクター">${chars}</optgroup><optgroup label="グループ">${groups}</optgroup>`;
-          },
-        },
-        test: (p, v) => {
-          const e = p.entry;
-          if (v.startsWith(GROUP_PREFIX)) return e.targetGroup === v.slice(GROUP_PREFIX.length);
-          // 個別キャラ選択時: 個別行に加えて、そのキャラをメンバーに含むグループ呼称もヒットさせる
-          if (e.target === v) return true;
-          if (!e.targetGroup) return false;
-          const id = charByName.get(v)?.id;
-          return (e.targetMembers?.includes(v) ?? false) || (Boolean(id) && (e.targetIds?.includes(id as string) ?? false));
-        },
       },
       {
         param: 'callPattern',
         el: callPatternEl,
         options: callPatterns.map((v) => ({ value: v, label: patternLabel(v) })),
-        test: (p, v) => hasNameWithPatterns(p.names, v, honorificEl.value),
+        test: (p, v) => hasNameWithPatterns(patternNames(p), v, honorificEl.value),
       },
       {
         param: 'honorificPattern',
         el: honorificEl,
         options: honorificPatterns.map((v) => ({ value: v, label: patternLabel(v) })),
-        test: (p, v) => hasNameWithPatterns(p.names, callPatternEl.value, v),
+        test: (p, v) => hasNameWithPatterns(patternNames(p), callPatternEl.value, v),
       },
     ],
     facets: [
       {
+        param: 'caller',
+        el: $('ct-caller-icons'),
+        values: callers,
+        get: (p) => (targetSpecified() ? (p.entry.caller ? [p.entry.caller] : []) : targetNamesOf(p)),
+        title: '呼ぶ側のキャラクター',
+        inactive: quickActive,
+        groups: () => {
+          const vis = callerVisible();
+          return [{ values: vis ? [...vis] : callers }];
+        },
+      },
+      {
+        param: 'target',
+        el: $('ct-target-icons'),
+        values: [...targetSelectChars, ...targetGroups.map((g) => `${GROUP_PREFIX}${g}`)],
+        get: (p) => {
+          const e = p.entry;
+          const values = new Set<string>();
+          if (e.target) values.add(e.target);
+          if (e.targetGroup) {
+            values.add(`${GROUP_PREFIX}${e.targetGroup}`);
+            for (const n of e.targetMembers ?? []) values.add(n);
+            for (const id of e.targetIds ?? []) {
+              const name = charById.get(id)?.name;
+              if (name) values.add(name);
+            }
+          }
+          return [...values];
+        },
+        title: '呼ばれる側のキャラクター',
+        summaryText: (v) => (v.startsWith(GROUP_PREFIX) ? v.slice(GROUP_PREFIX.length) : v),
+        inactive: quickActive,
+        groups: () => {
+          const vis = targetVisible();
+          const all = [...targetSelectChars, ...targetGroups.map((g) => `${GROUP_PREFIX}${g}`)];
+          return [{ values: vis ? [...vis] : all }];
+        },
+      },
+      {
         ...unitFacet,
         param: 'callerUnits',
         el: $('ct-caller-units'),
-        get: (p) => p.callerUnitIds,
-        groups: () => groupUnitsByBrand(brands, unitsWithBrand, callerBrandEl.value),
+        get: (p) => (targetSpecified() ? p.callerUnitIds : [...new Set([...p.callerUnitIds, ...p.targetUnitIds])]),
+        groups: () => unitChoices(callerBrandEl.value),
         title: '呼ぶ側のユニット',
         inactive: quickActive,
         linked: ['charUnits'],
@@ -744,7 +819,7 @@ export async function initCallTable(): Promise<void> {
         param: 'targetUnits',
         el: $('ct-target-units'),
         get: (p) => p.targetUnitIds,
-        groups: () => groupUnitsByBrand(brands, unitsWithBrand, targetBrandEl.value),
+        groups: () => unitChoices(targetBrandEl.value),
         title: '呼ばれる側のユニット',
         inactive: quickActive,
         linked: ['charUnits'],
@@ -756,11 +831,9 @@ export async function initCallTable(): Promise<void> {
         get: (p) =>
           quickUnitIds(p, { char: charEl.value, role: currentRole(), brand: charBrandEl.value || ALL_BRANDS }, charByName.get(charEl.value)?.id),
         groups: () => {
-          const grouped = groupUnitsByBrand(brands, unitsWithBrand, charBrandEl.value || ALL_BRANDS);
           const name = charEl.value;
-          if (!name) return grouped;
-          const allowed = new Set(charByName.get(name)?.unitIds ?? []);
-          return grouped.map((g) => ({ ...g, values: g.values.filter((id) => allowed.has(id)) })).filter((g) => g.values.length > 0);
+          const allowed = name ? new Set(charByName.get(name)?.unitIds ?? []) : undefined;
+          return unitChoices(charBrandEl.value || ALL_BRANDS, allowed);
         },
         title: 'ユニット',
         linked: ['callerUnits', 'targetUnits'],
@@ -780,8 +853,10 @@ export async function initCallTable(): Promise<void> {
     gridEl: $('ct-grid'),
     emptyEl: $('ct-empty'),
     progressive,
-    arrange: (items) =>
-      currentRole() === 'all'
+    arrange: (items) => {
+      const focuses = callFocuses();
+      if (focuses.length) return orderByCallFocus(items, (p) => p.entry, focuses, comparePrepared);
+      return currentRole() === 'all'
         ? orderAllMode(
             items,
             (p) => p.entry,
@@ -790,100 +865,195 @@ export async function initCallTable(): Promise<void> {
             charAll,
             comparePrepared,
           )
-        : items,
+        : items;
+    },
     copyEl: $<HTMLButtonElement>('ct-copy-url'),
     resetEl: $('ct-reset'),
     sync: (changed, api) => {
+      listApi = api;
       const q = quickOf(api);
       if (changed === null) {
-        if (isQuickActive(q)) api.set(quickToDetail(q));
+        if (isQuickActive(q, defaultBrand || ALL_BRANDS)) api.set(quickToDetail(q));
       } else if ((QUICK_PARAMS as readonly string[]).includes(changed)) {
-        if (isQuickActive(q) || q.brand === ALL_BRANDS) api.set(quickToDetail(q));
+        if (isQuickActive(q, defaultBrand || ALL_BRANDS) || q.brand === ALL_BRANDS) api.set(quickToDetail(q));
         else if (prevQuickActive) api.set(detailBase);
-      } else if (DETAIL_PARAMS.includes(changed) && isQuickActive(q)) {
+      } else if (DETAIL_PARAMS.includes(changed) && isQuickActive(q, defaultBrand || ALL_BRANDS)) {
         // 詳細側を編集したら、クイックの指定は解除する (写しだった値は詳細の条件としてそのまま残る)
         api.set(clearedQuick());
       }
       prevQuickActive = quickActive(api);
     },
     afterRender: (api) => {
-      renderBrandIcons();
-      renderCharIcons();
-      renderRoleChips();
+      listApi = api;
+      renderDetailPicks();
       renderModeNotes(api);
+      syncTableHead();
     },
   });
 
-  createNotionSortPopup({
+  const initialCallSortParam = encodeSortParam(initialCallSort, CALL_DEFAULT_SORT) || 'caller';
+  const sortPopup = createNotionSortPopup({
     button: $<HTMLButtonElement>('ct-sort-btn'),
     anchor: $('ct-sort-wrap'),
     keys: CALL_SORT_KEYS,
     defaultRules: CALL_DEFAULT_SORT,
+    initialRules: initialCallSort,
     allowAdd: false,
-    onChange: () => setSort('caller'),
+    onChange: (rules) => {
+      callSortRules = rules.map((rule) => ({ ...rule }));
+      setSort(encodeSortParam(rules, CALL_DEFAULT_SORT) || 'caller');
+    },
   });
+  if (initialCallSortParam !== 'caller') setSort(initialCallSortParam);
+  $('ct-reset').addEventListener('click', () => sortPopup.setRules(CALL_DEFAULT_SORT.map((rule) => ({ ...rule }))));
 
-  toggleCopyEl.checked = false;
-  toggleCopyEl.addEventListener('change', () => render());
-
-  // --- クイック検索 / 詳細検索の切り替えと、クイックの役割 (呼ぶ側 / 呼ばれる側) ---
-  function renderBrandIcons(): void {
-    const brandIconsEl = $('ct-char-brand-icons');
-    const cur = charBrandEl.value || defaultBrand || ALL_BRANDS;
-    const items = [{ id: ALL_BRANDS, name: 'すべて', color: '' }, ...brands.map((b) => ({ id: b.id, name: b.shortName || b.name, color: b.color }))];
-    brandIconsEl.innerHTML = items
-      .map((b) => {
-        const mark = b.color
-          ? `<span aria-hidden="true" class="inline-block h-4 w-4 rounded-full border border-black/15" style="background-color:${esc(b.color)}"></span>`
-          : '';
-        return chip(`data-brand="${esc(b.id)}"`, `${mark}${esc(b.name)}`, b.id === cur, '!gap-1 !px-2 !py-1');
-      })
-      .join('');
+  function faceChipHtml(n: string, selected: Set<string>, side: 'caller' | 'target'): string {
+    return chip(
+      `data-facet="${side}" data-value="${esc(n)}"`,
+      characterSearchLabel(n, callThumbFallback(charByName.get(n)?.thumb)),
+      selected.has(n),
+      CHARACTER_CHIP_CLASS,
+    );
   }
-  function renderCharIcons(): void {
-    const charIconsEl = $('ct-char-icons');
-    const vis = charVisible();
-    const names = charAll.filter((n) => !vis || vis.has(n));
-    const cur = charEl.value;
-    const none = chip('data-char=""', '指定しない', cur === '');
-    const faceChip = (n: string): string =>
-      chip(`data-char="${esc(n)}"`, characterSearchLabel(n, callThumbFallback(charByName.get(n)?.thumb)), n === cur, CHARACTER_CHIP_CLASS);
 
+  function groupedCharHtml(names: string[], selected: Set<string>, side: 'caller' | 'target'): string {
+    const faceChip = (n: string): string => faceChipHtml(n, selected, side);
     const producers = names.filter((n) => n === CALL_TABLE_PRODUCER_NAME);
     const rest = names.filter((n) => n !== CALL_TABLE_PRODUCER_NAME);
     const primary = rest.filter((n) => isCallTablePrimaryType(charByName.get(n)?.type));
     const secondary = rest.filter((n) => !isCallTablePrimaryType(charByName.get(n)?.type));
-
     const primaryHtml = [...producers, ...primary].map(faceChip).join('');
     const secondaryHtml =
       secondary.length > 0
         ? `<details class="w-full min-w-0 rounded-lg border border-stone-200 bg-stone-50/80 p-2 open:pb-2"><summary class="cursor-pointer select-none text-xs font-medium text-stone-600">その他のキャラクター（${secondary.length}）</summary><div class="mt-2 flex w-full flex-wrap gap-1.5" role="presentation">${secondary.map(faceChip).join('')}</div></details>`
         : '';
-
-    charIconsEl.innerHTML = none + primaryHtml + secondaryHtml;
+    return primaryHtml + secondaryHtml;
   }
-  $('ct-char-brand-icons').addEventListener('click', (ev) => {
-    const id = (ev.target as HTMLElement).closest<HTMLElement>('[data-brand]')?.dataset.brand;
-    if (id === undefined || id === charBrandEl.value) return;
-    charBrandEl.value = id;
-    charBrandEl.dispatchEvent(new Event('change'));
-  });
-  $('ct-char-icons').addEventListener('click', (ev) => {
-    const btn = (ev.target as HTMLElement).closest<HTMLElement>('[data-char]');
-    if (!btn || (btn.dataset.char ?? '') === charEl.value) return;
-    charEl.value = btn.dataset.char ?? '';
-    charEl.dispatchEvent(new Event('change'));
-  });
 
-  function renderRoleChips(): void {
-    const cur = currentRole();
-    charRoleChipsEl.innerHTML = CHAR_ROLES.map((r) => chip(`data-role="${r}"`, esc(CHAR_ROLE_LABELS[r]), r === cur)).join('');
+  function selectedChipHtml(side: 'caller' | 'target', param: 'caller' | 'target' | 'callerUnits' | 'targetUnits', value: string, label: string): string {
+    return `<button type="button" class="chip !py-0.5 text-xs" data-clear-pick="${side}" data-clear-param="${param}" data-clear-value="${esc(value)}" aria-label="${esc(label)}の指定を解除">${esc(label)}<span aria-hidden="true" class="ml-1 opacity-70">×</span></button>`;
   }
-  charRoleChipsEl.addEventListener('click', (ev) => {
-    const role = (ev.target as HTMLElement).closest<HTMLElement>('[data-role]')?.dataset.role ?? '';
-    if (!isCharRole(role) || role === currentRole()) return;
-    charRoleEl.value = role;
-    charRoleEl.dispatchEvent(new Event('change'));
+
+  function renderSelectedPicks(side: 'caller' | 'target'): void {
+    const box = $(side === 'caller' ? 'ct-caller-selected' : 'ct-target-selected');
+    const chars = picked(side);
+    const unitParam = side === 'caller' ? 'callerUnits' : 'targetUnits';
+    const unitsPicked = picked(unitParam);
+    const html = [
+      ...chars.map((v) => selectedChipHtml(side, side, v, v.startsWith(GROUP_PREFIX) ? v.slice(GROUP_PREFIX.length) : v)),
+      ...unitsPicked.map((id) => selectedChipHtml(side, unitParam, id, unitById.get(id)?.name ?? id)),
+    ].join('');
+    box.innerHTML = html;
+    box.classList.toggle('hidden', html === '');
+  }
+
+  function setPickVisible(side: 'caller' | 'target', on: boolean): void {
+    const pick = document.querySelector<HTMLElement>(`[data-ct-${side}-pick]`);
+    const unit = document.querySelector<HTMLElement>(`[data-ct-unit-field][data-ct-side="${side}"]`);
+    const query = side === 'caller' ? callerIconQueryEl : targetIconQueryEl;
+    const icons = $(side === 'caller' ? 'ct-caller-icons' : 'ct-target-icons');
+    const note = $(side === 'caller' ? 'ct-caller-pick-note' : 'ct-target-pick-note');
+    query.classList.toggle('hidden', !on);
+    icons.classList.toggle('hidden', !on);
+    note.classList.toggle('hidden', on);
+    if (pick) pick.classList.toggle('hidden', false);
+    if (unit && units.length > 0) unit.classList.toggle('hidden', !on);
+  };
+
+  function targetSelected(): boolean {
+    return brandChosen(targetBrandEl.value) || picked('target').length > 0 || picked('targetUnits').length > 0;
+  }
+
+  function syncSideLayout(): void {
+    const layout = $('ct-side-layout');
+    const open = !$('ct-target-panel').hidden;
+    layout.classList.toggle('sm:grid-cols-2', open);
+  }
+
+  /** 見出し帯の列幅と左端を、一覧の実寸に合わせる */
+  function syncTableHead(): void {
+    const head = document.getElementById('ct-table-head-bar');
+    const wrap = document.getElementById('ct-table-wrap');
+    const parent = head?.parentElement;
+    if (!head || !wrap || !parent || getComputedStyle(head).display === 'none') return;
+    const row = [...document.querySelectorAll<HTMLTableRowElement>('#ct-grid tr')].find((tr) => tr.cells.length === 5);
+    if (!row) return;
+    const wrapBox = wrap.getBoundingClientRect();
+    const parentBox = parent.getBoundingClientRect();
+    head.style.width = `${wrapBox.width}px`;
+    head.style.marginLeft = `${wrapBox.left - parentBox.left}px`;
+    head.style.marginRight = '0px';
+    head.style.gridTemplateColumns = [...row.cells].map((cell) => `${cell.getBoundingClientRect().width}px`).join(' ');
+  }
+
+  function renderDetailPicks(): void {
+    const callerOn = brandChosen(callerBrandEl.value) || picked('caller').length > 0 || picked('callerUnits').length > 0;
+    const targetOn = targetSelected();
+    setPickVisible('caller', callerOn);
+    setPickVisible('target', targetOn);
+    if (callerOn) renderSideIcons('caller');
+    if (targetOn) renderSideIcons('target');
+    renderSelectedPicks('caller');
+    renderSelectedPicks('target');
+    syncSideLayout();
+  }
+
+  function renderSideIcons(side: 'caller' | 'target'): void {
+    const iconsEl = $(side === 'caller' ? 'ct-caller-icons' : 'ct-target-icons');
+    const query = iconQuery(side === 'caller' ? callerIconQueryEl : targetIconQueryEl);
+    const selected = new Set(picked(side));
+    const visible = side === 'caller' ? callerVisible() : targetVisible();
+    const none = chip(`data-clear-chars="${side}"`, '指定しない', selected.size === 0);
+    if (side === 'caller') {
+      const names = callers.filter((n) => (!visible || visible.has(n)) && (selected.has(n) || iconMatches(query, n, charByName.get(n)?.reading ?? '')));
+      iconsEl.innerHTML = none + groupedCharHtml(names, selected, 'caller');
+      return;
+    }
+    const names = targetSelectChars.filter(
+      (n) => (!visible || visible.has(n)) && (selected.has(n) || iconMatches(query, n, charByName.get(n)?.reading ?? '')),
+    );
+    const groups = targetGroups.filter((g) => {
+      const value = `${GROUP_PREFIX}${g}`;
+      return (!visible || visible.has(value)) && (selected.has(value) || iconMatches(query, g));
+    });
+    const groupHtml = groups
+      .map((g) => {
+        const value = `${GROUP_PREFIX}${g}`;
+        return chip(`data-facet="target" data-value="${esc(value)}"`, esc(g), selected.has(value));
+      })
+      .join('');
+    iconsEl.innerHTML = none + groupedCharHtml(names, selected, 'target') + groupHtml;
+  }
+  const bindSideClears = (side: 'caller' | 'target'): void => {
+    const icons = $(side === 'caller' ? 'ct-caller-icons' : 'ct-target-icons');
+    icons.addEventListener('click', (ev) => {
+      const btn = (ev.target as HTMLElement).closest<HTMLElement>('[data-clear-chars]');
+      if (!btn || picked(side).length === 0) return;
+      setState({ facets: { [side]: [] } });
+    });
+  };
+  bindSideClears('caller');
+  bindSideClears('target');
+  const bindSelectedClears = (side: 'caller' | 'target'): void => {
+    $(side === 'caller' ? 'ct-caller-selected' : 'ct-target-selected').addEventListener('click', (ev) => {
+      const btn = (ev.target as HTMLElement).closest<HTMLElement>('[data-clear-param]');
+      const param = btn?.dataset.clearParam;
+      const value = btn?.dataset.clearValue;
+      if (!param || value == null) return;
+      setState({ facets: { [param]: picked(param as 'caller' | 'target' | 'callerUnits' | 'targetUnits').filter((v) => v !== value) } });
+    });
+  };
+  bindSelectedClears('caller');
+  bindSelectedClears('target');
+  for (const input of [callerIconQueryEl, targetIconQueryEl]) {
+    input.addEventListener('input', () => {
+      renderDetailPicks();
+    });
+  }
+  $('ct-reset').addEventListener('click', () => {
+    callerIconQueryEl.value = '';
+    targetIconQueryEl.value = '';
+    renderDetailPicks();
   });
 
   /** 詳細検索の 呼ぶ側/呼ばれる側 のブランド・ユニット・キャラが、既定のまま (絞り込みなし相当) か */
@@ -897,57 +1067,52 @@ export async function initCallTable(): Promise<void> {
   function renderModeNotes(api: StateApi): void {
     const active = quickActive(api);
     const detailNote = document.getElementById('ct-detail-note');
-    const quickNote = document.getElementById('ct-quick-note');
     if (detailNote) {
-      detailNote.textContent = 'クイック検索の指定を、呼ぶ側/呼ばれる側の該当する欄に反映しています。ここを編集するとクイック検索の指定は解除され、この内容が詳細検索の条件になります。';
+      detailNote.textContent = 'キャラクター指定で、呼ぶ側と呼ばれる側の両方を表示しています。呼ぶ側か呼ばれる側を編集すると、この指定は解除されます。';
       detailNote.classList.toggle('hidden', !active);
     }
-    if (quickNote) {
-      const text = active
-        ? ''
-        : !detailIsDefault(api)
-          ? '詳細検索の条件で絞り込み中です(詳細検索タブで確認できます)。ここで条件を指定すると、詳細検索の呼ぶ側/呼ばれる側の指定はクイックの内容に置き換わります。'
-          : defaultBrand
-            ? 'ブランドを選ぶと、そのブランドのキャラクターとユニットだけを表示します。'
-            : '';
-      quickNote.textContent = text;
-      quickNote.classList.toggle('hidden', !text);
-    }
   }
 
-  const modeTabs = { quick: $('ct-mode-quick'), detail: $('ct-mode-detail') };
-  const modePanes = { quick: $('ct-pane-quick'), detail: $('ct-pane-detail') };
-  const setMode = (mode: 'quick' | 'detail', focus = false): void => {
-    for (const m of ['quick', 'detail'] as const) {
-      const on = m === mode;
-      modeTabs[m].setAttribute('aria-selected', String(on));
-      modeTabs[m].tabIndex = on ? 0 : -1;
-      modeTabs[m].className = `rounded-md px-4 py-1 text-xs font-bold ${on ? 'bg-white text-accent-800 shadow-sm' : 'text-stone-600 hover:text-stone-900'}`;
-      modePanes[m].hidden = !on;
-    }
-    if (focus) modeTabs[mode].focus();
+  const targetPanel = $('ct-target-panel');
+  const targetToggle = $<HTMLButtonElement>('ct-target-toggle');
+  const setTargetOpen = (open: boolean): void => {
+    targetPanel.hidden = !open;
+    targetToggle.setAttribute('aria-expanded', String(open));
+    targetToggle.classList.toggle('bg-accent-50', open);
+    targetToggle.textContent = open ? '呼ばれる側の指定を解除' : '呼ばれる側を指定';
+    syncSideLayout();
   };
-  for (const m of ['quick', 'detail'] as const) {
-    modeTabs[m].addEventListener('click', () => setMode(m));
-    modeTabs[m].addEventListener('keydown', (ev) => {
-      if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight' && ev.key !== 'Home' && ev.key !== 'End') return;
-      ev.preventDefault();
-      setMode(ev.key === 'ArrowLeft' || ev.key === 'Home' ? 'quick' : 'detail', true);
+  const clearTargetSpec = (): void => {
+    targetIconQueryEl.value = '';
+    setState({
+      selects: { targetBrand: ALL_BRANDS },
+      facets: { target: [], targetUnits: [] },
     });
+  };
+  targetToggle.addEventListener('click', () => {
+    if (targetPanel.hidden) {
+      setTargetOpen(true);
+      return;
+    }
+    clearTargetSpec();
+    setTargetOpen(false);
+  });
+  const targetParams = new URLSearchParams(location.search);
+  const targetBrandParam = targetParams.get('targetBrand');
+  if ((targetBrandParam && targetBrandParam !== ALL_BRANDS) || ['target', 'targetUnits'].some((key) => targetParams.has(key))) {
+    setTargetOpen(true);
   }
-  // 詳細検索の条件が URL にあるときは詳細検索タブから開く (クイックの指定、または条件なしならクイック)
-  const detailInUrl = DETAIL_PARAMS.some((k) => new URLSearchParams(location.search).has(k));
-  setMode(detailInUrl ? 'detail' : 'quick');
+  $('ct-reset').addEventListener('click', () => setTargetOpen(false));
+  window.addEventListener('resize', syncTableHead);
 
-  /** 指定キャラを、その役割で探す。クイック検索へ入力した形にして、詳細検索の該当する側へ写す。ブランド・ユニットは外す (他ブランドのキャラでも 0 件にしない) */
-  const searchCharAs = (name: string, role: CharRole): void => {
-    const q: QuickCondition = { char: name, role, brand: ALL_BRANDS, units: [] };
+  /** 指定キャラの呼称を探す。呼ぶ側の行と呼ばれる側の行をどちらも出す。ブランド・ユニットは外す */
+  const searchCharAs = (name: string): void => {
+    const q: QuickCondition = { char: name, role: 'all', brand: ALL_BRANDS, units: [] };
     const d = quickToDetail(q);
     setState({
-      selects: { char: name, charRole: role, charBrand: ALL_BRANDS, ...d.selects },
+      selects: { char: name, charBrand: ALL_BRANDS, ...d.selects },
       facets: { charUnits: [], ...d.facets },
     });
-    setMode('quick');
   };
   // --- 備考ポップアップ: マウスはホバーで表示(ポップアップ上に移動しても消えない)、クリック/タップ/Enterで固定。
   //     Esc・外側クリック・×で閉じる。本文は textContent / createElement のみで組み立て、リンクは http(s) に限る ---
@@ -960,11 +1125,21 @@ export async function initCallTable(): Promise<void> {
   let noteTrigger: HTMLElement | null = null;
   let notePinned = false;
   let refocusing = false;
-  let noteTimer: number | null = null;
+  let hoverLocked = false;
+  let noteOpenTimer: number | null = null;
+  let noteCloseTimer: number | null = null;
 
+  const clearNoteOpenTimer = (): void => {
+    if (noteOpenTimer !== null) window.clearTimeout(noteOpenTimer);
+    noteOpenTimer = null;
+  };
+  const clearNoteCloseTimer = (): void => {
+    if (noteCloseTimer !== null) window.clearTimeout(noteCloseTimer);
+    noteCloseTimer = null;
+  };
   const clearNoteTimer = (): void => {
-    if (noteTimer !== null) window.clearTimeout(noteTimer);
-    noteTimer = null;
+    clearNoteOpenTimer();
+    clearNoteCloseTimer();
   };
 
   const placeNotePop = (): void => {
@@ -985,13 +1160,16 @@ export async function initCallTable(): Promise<void> {
 
   function closeNotePop(returnFocus = false): void {
     clearNoteTimer();
-    if (!notePopEl || !noteTrigger) return;
+    clearProfileCopyStatus();
+    if (!notePopEl) return;
     const trigger = noteTrigger;
     notePopEl.classList.add('hidden');
-    trigger.setAttribute('aria-expanded', 'false');
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
     noteTrigger = null;
     notePinned = false;
-    if (returnFocus && trigger.isConnected) {
+    // 閉じた直後、下にあった名前へポインタが乗ってもホバーで開き直さない
+    hoverLocked = true;
+    if (returnFocus && trigger?.isConnected) {
       // フォーカスを戻したときに focusin でポップアップが開き直さないようにする
       refocusing = true;
       trigger.focus();
@@ -1017,56 +1195,166 @@ export async function initCallTable(): Promise<void> {
 
   const notePopActionsEl = document.getElementById('ct-note-pop-actions');
 
-  /** 暗い詳細カード上のパターンチップ。参考レイアウトに合わせ、塗りは濃く文字は明るくする */
-  const DARK_CHIP: Record<string, string> = {
-    gray: 'border-stone-500 bg-transparent text-stone-200',
-    brown: 'border-amber-700 bg-amber-900 text-amber-100',
-    orange: 'border-orange-700 bg-orange-900 text-orange-100',
-    yellow: 'border-yellow-700 bg-yellow-900 text-yellow-100',
-    green: 'border-green-700 bg-green-800 text-green-100',
-    blue: 'border-sky-700 bg-sky-900 text-sky-100',
-    purple: 'border-purple-700 bg-purple-900 text-purple-100',
-    pink: 'border-pink-700 bg-pink-900 text-pink-100',
-    red: 'border-red-700 bg-red-900 text-red-100',
+  /** 暗い詳細カード上のパターンチップ。色味を抑えた無彩色 */
+  const DARK_CHIP_CLASS = 'border-stone-500 bg-stone-800 text-stone-200';
+
+  const PROFILE_COPY_LABEL = 'コピーしました';
+  let profileCopyTimer: number | null = null;
+
+  const markProfileCopy = (el: HTMLElement, text: string, label: string): void => {
+    const value = text.trim();
+    if (!value) return;
+    el.dataset.copyProfile = '1';
+    el.dataset.copyText = value;
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', `${label}をコピー`);
+    el.classList.add('cursor-pointer', 'rounded-sm', 'hover:bg-stone-800');
   };
-  const darkChipClass = (color: string | undefined): string => DARK_CHIP[color ?? 'gray'] ?? DARK_CHIP.gray;
+
+  const clearProfileCopyStatus = (): void => {
+    if (profileCopyTimer !== null) window.clearTimeout(profileCopyTimer);
+    profileCopyTimer = null;
+    notePopEl?.querySelectorAll('[data-copy-status]').forEach((node) => node.remove());
+  };
+
+  const showProfileCopied = (host: HTMLElement): void => {
+    clearProfileCopyStatus();
+    const status = document.createElement('span');
+    status.dataset.copyStatus = '1';
+    status.className = 'ml-1 text-[11px] font-medium leading-none text-accent-300';
+    status.textContent = PROFILE_COPY_LABEL;
+    if (host.classList.contains('grid')) host.lastElementChild?.append(status);
+    else if (host.closest('[role="list"]')) host.after(status);
+    else host.append(status);
+    profileCopyTimer = window.setTimeout(() => {
+      status.remove();
+      profileCopyTimer = null;
+    }, 1600);
+    placeNotePop();
+  };
+
+  const copyProfileValue = (host: HTMLElement): void => {
+    const text = host.dataset.copyText ?? '';
+    if (!text) return;
+    const done = (): void => showProfileCopied(host);
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(text).then(done, () => {
+        fallbackCopy(text);
+        done();
+      });
+    } else {
+      fallbackCopy(text);
+      done();
+    }
+  };
+
+  const fillDetailValue = (dd: HTMLElement, r: DetailRow): void => {
+    dd.className = 'whitespace-pre-wrap break-words leading-relaxed text-stone-100';
+    if (r.chips) {
+      dd.className = 'flex flex-wrap gap-1';
+      dd.setAttribute('role', 'list');
+      dd.setAttribute('aria-label', r.label);
+      for (const chip of r.chips) {
+        const span = document.createElement('span');
+        span.setAttribute('role', 'listitem');
+        span.className = `inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] leading-none ${DARK_CHIP_CLASS}`;
+        span.textContent = chip.text;
+        if (r.plain) markProfileCopy(span, chip.text, r.label);
+        dd.append(span);
+      }
+      return;
+    }
+    if (r.href) {
+      const a = document.createElement('a');
+      a.href = r.href;
+      a.textContent = r.value;
+      a.title = r.title || r.href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.className = 'text-accent-300 underline underline-offset-2 hover:text-white';
+      dd.append(a);
+      return;
+    }
+    if (r.linked) appendLinkedText(dd, r.value);
+    else dd.textContent = r.value;
+  };
+
+  const detailRowEl = (r: DetailRow, className: string): HTMLElement => {
+    const row = document.createElement('div');
+    row.className = className;
+    const dt = document.createElement('div');
+    dt.className = 'pt-0.5 text-[11px] text-stone-400';
+    dt.textContent = r.label;
+    const dd = document.createElement('div');
+    fillDetailValue(dd, r);
+    row.append(dt, dd);
+    return row;
+  };
+
+  const appendEmpty = (emptyText: string): void => {
+    if (!notePopBodyEl) return;
+    const p = document.createElement('p');
+    p.className = 'text-stone-400';
+    p.textContent = emptyText;
+    notePopBodyEl.append(p);
+  };
 
   const appendRows = (rows: DetailRow[], emptyText: string): void => {
     if (!notePopBodyEl) return;
     if (rows.length === 0) {
-      const p = document.createElement('p');
-      p.className = 'text-stone-400';
-      p.textContent = emptyText;
-      notePopBodyEl.append(p);
+      appendEmpty(emptyText);
       return;
     }
     for (const r of rows) {
-      const row = document.createElement('div');
-      row.className = 'mt-2 grid grid-cols-[5.25rem_minmax(0,1fr)] items-start gap-x-2 first:mt-0';
-      const dt = document.createElement('div');
-      dt.className = 'pt-0.5 text-[11px] text-stone-400';
-      dt.textContent = r.label;
-      const dd = document.createElement('div');
-      dd.className = 'whitespace-pre-wrap break-words leading-relaxed text-stone-100';
-      if (r.chips) {
-        dd.className = 'flex flex-wrap gap-1';
-        dd.setAttribute('role', 'list');
-        dd.setAttribute('aria-label', r.label);
-        for (const chip of r.chips) {
-          const span = document.createElement('span');
-          span.setAttribute('role', 'listitem');
-          span.className = `inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] leading-none ${darkChipClass(chip.color)}`;
-          span.textContent = chip.text;
-          dd.append(span);
-        }
-      } else if (r.linked) appendLinkedText(dd, r.value);
-      else dd.textContent = r.value;
-      row.append(dt, dd);
-      notePopBodyEl.append(row);
+      notePopBodyEl.append(detailRowEl(r, 'mt-2 grid grid-cols-[5.25rem_minmax(0,1fr)] items-start gap-x-2 first:mt-0'));
     }
   };
 
-  // キャラクターDB (詳細ページと同じデータ) は初回に遅延読み込みし、呼称表マスタに無いプロフィール項目 (誕生日・身長・出身など) を補う
+  /** キャラ情報は幅があるとき2列。趣味など長い項目は横いっぱい。ブランドとタイプは罫線なしの1行 */
+  const appendProfileRows = (rows: DetailRow[], emptyText: string): void => {
+    if (!notePopBodyEl) return;
+    if (rows.length === 0) {
+      appendEmpty(emptyText);
+      return;
+    }
+    const header = rows.filter((r) => r.plain);
+    const rest = rows.filter((r) => !r.plain);
+    if (header.length > 0) {
+      const line = document.createElement('div');
+      line.className = rest.length > 0 ? 'pt-1 mb-1.5 flex flex-wrap items-center gap-1' : 'pt-1 flex flex-wrap items-center gap-1';
+      for (const r of header) {
+        const group = document.createElement('div');
+        fillDetailValue(group, r);
+        line.append(group);
+      }
+      notePopBodyEl.append(line);
+    }
+    if (rest.length === 0) return;
+    const grid = document.createElement('div');
+    grid.className = 'grid grid-cols-1 border-t border-stone-600 sm:grid-cols-2';
+    const wideLabels = new Set(['関連キャラクター', '趣味', '好きなもの', '苦手なもの', '備考', '公式紹介ページ']);
+    let column = 0;
+    for (let i = 0; i < rest.length; i++) {
+      const r = rest[i];
+      const wide = wideLabels.has(r.label) || r.value.length > 16;
+      const next = rest[i + 1];
+      const nextWide = Boolean(next && (wideLabels.has(next.label) || next.value.length > 16));
+      const span = wide || (!wide && column === 0 && (!next || nextWide));
+      const side = span ? ' sm:col-span-2' : column === 0 ? ' sm:border-r sm:border-stone-600 sm:pr-3' : ' sm:pl-3';
+      const nowrap = r.label === '公式紹介ページ' ? ' whitespace-nowrap' : '';
+      const row = detailRowEl(
+        r,
+        `grid grid-cols-[5.25rem_minmax(0,1fr)] items-start gap-x-2 border-b border-stone-600 py-1.5${side}${nowrap}`,
+      );
+      markProfileCopy(row, r.href || r.value, r.label);
+      grid.append(row);
+      column = span ? 0 : column === 0 ? 1 : 0;
+    }
+    notePopBodyEl.append(grid);
+  };
+
+  // キャラクターDB は詳細ページへのリンク判定だけに使う。プロフィールの値は呼称表マスタから出す
   let profiles: Map<string, CharacterEntry> | null = null;
   let profilesPromise: Promise<void> | null = null;
   const ensureProfiles = (): Promise<void> => {
@@ -1091,12 +1379,11 @@ export async function initCallTable(): Promise<void> {
   const renderCharBody = (t: HTMLElement): void => {
     if (!notePopBodyEl) return;
     const { meta, entry } = profileOf(t);
-    appendRows(
+    appendProfileRows(
       characterProfileRows({
         meta,
         brandNames: namesOf(meta?.brandIds ?? [], brandById),
         unitNames: namesOf(meta?.unitIds ?? [], unitById),
-        profile: entry,
       }),
       profiles ? 'プロフィール情報は登録されていません。' : 'プロフィールを読み込み中…',
     );
@@ -1109,7 +1396,7 @@ export async function initCallTable(): Promise<void> {
       const a = document.createElement('a');
       a.href = withBase(`/characters/${entry.id}/`);
       a.textContent = 'キャラクター詳細ページへ';
-      a.className = 'mt-2 inline-block text-accent-300 underline underline-offset-2 hover:text-white';
+      a.className = 'mt-6 inline-block text-accent-300 underline underline-offset-2 hover:text-white';
       notePopBodyEl.append(a);
     }
   };
@@ -1127,32 +1414,45 @@ export async function initCallTable(): Promise<void> {
       notePopActionsEl.append(btn);
       notePopActionsEl.classList.remove('hidden');
       notePopActionsEl.classList.add('flex');
-      return;
+    } else {
+      const name = t.dataset.popKind === 'char' ? (t.dataset.charName ?? '') : '';
+      const canSearch = Boolean(name) && (callerNameSet.has(name) || targetNameSet.has(name));
+      if (canSearch) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.searchChar = name;
+        btn.className =
+          'rounded-full border border-stone-500 px-2.5 py-1 text-[11px] font-medium text-stone-100 hover:border-accent-300 hover:text-accent-300 focus-visible:outline-2 focus-visible:outline-accent-300';
+        btn.textContent = 'このキャラの呼称を探す';
+        notePopActionsEl.append(btn);
+      }
+      notePopActionsEl.classList.toggle('hidden', !canSearch);
+      notePopActionsEl.classList.toggle('flex', canSearch);
     }
-    const name = t.dataset.popKind === 'char' ? (t.dataset.charName ?? '') : '';
-    const roles: CharRole[] = !name ? [] : [...(callerNameSet.has(name) ? (['caller'] as const) : []), ...(targetNameSet.has(name) ? (['target'] as const) : [])];
-    for (const role of roles) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.dataset.searchRole = role;
-      btn.dataset.searchChar = name;
-      btn.className =
-        'rounded-full border border-stone-500 px-2.5 py-1 text-[11px] font-medium text-stone-100 hover:border-accent-300 hover:text-accent-300 focus-visible:outline-2 focus-visible:outline-accent-300';
-      btn.textContent = role === 'caller' ? '呼ぶ側で探す' : '呼ばれる側で探す';
-      notePopActionsEl.append(btn);
-    }
-    notePopActionsEl.classList.toggle('hidden', roles.length === 0);
-    notePopActionsEl.classList.toggle('flex', roles.length > 0);
+    // キャラ情報の最終行が下線を持つので、操作欄の上線は重ねない
+    const ruled = t.dataset.popKind === 'char' && Boolean(notePopBodyEl?.querySelector(':scope > .border-t'));
+    notePopActionsEl.classList.toggle('border-t', !ruled);
+    notePopActionsEl.classList.toggle('border-stone-700', !ruled);
+    notePopActionsEl.classList.toggle('pt-2', !ruled);
   };
 
   function renderNoteBody(t: HTMLElement): void {
     if (!notePopBodyEl || !notePopTitleEl) return;
     notePopBodyEl.textContent = '';
+    if (notePopEl) notePopEl.dataset.wide = t.dataset.popKind === 'char' ? '1' : '';
     if (t.dataset.popKind === 'char') {
-      notePopTitleEl.textContent = t.dataset.charName ?? '';
+      const name = t.dataset.charName ?? '';
+      notePopTitleEl.textContent = name;
+      markProfileCopy(notePopTitleEl, name, '名前');
       renderCharBody(t);
     } else {
       notePopTitleEl.textContent = t.dataset.noteTitle ?? '';
+      delete notePopTitleEl.dataset.copyProfile;
+      delete notePopTitleEl.dataset.copyText;
+      notePopTitleEl.removeAttribute('role');
+      notePopTitleEl.removeAttribute('aria-label');
+      notePopTitleEl.removeAttribute('tabindex');
+      notePopTitleEl.classList.remove('cursor-pointer', 'rounded-sm', 'hover:bg-stone-800');
       const from = t.dataset.noteFrom ?? '';
       const to = t.dataset.noteTo ?? '';
       if (from && to) {
@@ -1194,8 +1494,9 @@ export async function initCallTable(): Promise<void> {
 
   const scheduleNoteClose = (): void => {
     if (notePinned) return;
-    clearNoteTimer();
-    noteTimer = window.setTimeout(() => closeNotePop(), HOVER_CLOSE_MS);
+    clearNoteOpenTimer();
+    clearNoteCloseTimer();
+    noteCloseTimer = window.setTimeout(() => closeNotePop(), HOVER_CLOSE_MS);
   };
 
   const noteTriggerOf = (ev: Event): HTMLElement | null =>
@@ -1203,14 +1504,15 @@ export async function initCallTable(): Promise<void> {
 
   const gridEl = $('ct-grid');
   gridEl.addEventListener('pointerover', (ev) => {
-    if ((ev as PointerEvent).pointerType !== 'mouse') return;
+    if ((ev as PointerEvent).pointerType !== 'mouse' || hoverLocked) return;
     const t = noteTriggerOf(ev);
     if (!t || t === noteTrigger) {
-      if (t) clearNoteTimer();
+      if (t) clearNoteCloseTimer();
       return;
     }
-    clearNoteTimer();
-    noteTimer = window.setTimeout(() => openNotePop(t, false), HOVER_OPEN_MS);
+    // 別の名前へ移っても、閉じる予約は残す。通り過ぎただけなら元の表示を閉じる
+    clearNoteOpenTimer();
+    noteOpenTimer = window.setTimeout(() => openNotePop(t, false), HOVER_OPEN_MS);
   });
   gridEl.addEventListener('pointerout', (ev) => {
     if ((ev as PointerEvent).pointerType !== 'mouse') return;
@@ -1218,9 +1520,12 @@ export async function initCallTable(): Promise<void> {
     if (!t) return;
     const to = (ev as PointerEvent).relatedTarget as Node | null;
     if (to && (t.contains(to) || notePopEl?.contains(to))) return;
-    if (noteTrigger === t) scheduleNoteClose();
-    else clearNoteTimer();
+    clearNoteOpenTimer();
+    if (noteTrigger) scheduleNoteClose();
   });
+  window.addEventListener('pointermove', () => {
+    hoverLocked = false;
+  }, { passive: true });
   gridEl.addEventListener('focusin', (ev) => {
     const t = noteTriggerOf(ev);
     if (t && !refocusing) openNotePop(t, false);
@@ -1248,7 +1553,7 @@ export async function initCallTable(): Promise<void> {
     openNotePop(t, true);
     notePopEl?.focus();
   });
-  notePopEl?.addEventListener('pointerenter', clearNoteTimer);
+  notePopEl?.addEventListener('pointerenter', clearNoteCloseTimer);
   notePopEl?.addEventListener('pointerleave', (ev) => {
     if (ev.pointerType === 'mouse') scheduleNoteClose();
   });
@@ -1258,6 +1563,26 @@ export async function initCallTable(): Promise<void> {
     scheduleNoteClose();
   });
   notePopCloseEl?.addEventListener('click', () => closeNotePop(true));
+  notePopEl?.addEventListener('click', (ev) => {
+    const target = ev.target as HTMLElement | null;
+    const host = target?.closest<HTMLElement>('[data-copy-profile]');
+    if (!host || !notePopEl.contains(host)) return;
+    const anchor = target?.closest('a');
+    if (anchor && notePopEl.contains(anchor)) {
+      const href = anchor.getAttribute('href') ?? '';
+      if (href !== host.dataset.copyText) return;
+    }
+    notePinned = true;
+    copyProfileValue(host);
+  });
+  notePopEl?.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    const host = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-copy-profile]');
+    if (!host || !notePopEl.contains(host) || ev.target !== host) return;
+    ev.preventDefault();
+    notePinned = true;
+    copyProfileValue(host);
+  });
   notePopActionsEl?.addEventListener('click', (ev) => {
     const copyBtn = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-call-copy]');
     if (copyBtn) {
@@ -1275,12 +1600,11 @@ export async function initCallTable(): Promise<void> {
       }
       return;
     }
-    const btn = (ev.target as HTMLElement).closest<HTMLElement>('[data-search-role]');
-    const role = btn?.dataset.searchRole ?? '';
-    if (!btn || !isCharRole(role)) return;
-    const name = btn.dataset.searchChar ?? '';
+    const btn = (ev.target as HTMLElement).closest<HTMLElement>('[data-search-char]');
+    const name = btn?.dataset.searchChar ?? '';
+    if (!btn || !name) return;
     closeNotePop();
-    searchCharAs(name, role);
+    searchCharAs(name);
   });
   window.setTimeout(() => void ensureProfiles(), 1200);
   document.addEventListener('keydown', (ev) => {
@@ -1297,44 +1621,5 @@ export async function initCallTable(): Promise<void> {
   new MutationObserver(() => {
     if (noteTrigger && !noteTrigger.isConnected) closeNotePop();
   }).observe(gridEl, { childList: true, subtree: true });
-
-  const LONG_PRESS_MS = 450;
-  const TIP_VISIBLE_MS = 1600;
-  let pressTimer: number | null = null;
-  const copyBtnOf = (ev: Event): HTMLButtonElement | null => (ev.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-copy-text]') ?? null;
-  const clearPress = (): void => {
-    if (pressTimer !== null) window.clearTimeout(pressTimer);
-    pressTimer = null;
-  };
-  // タッチ端末はホバーが無いので、長押しで「コピー」の説明を出す (そのときはコピーしない)
-  $('ct-grid').addEventListener('pointerdown', (ev) => {
-    const btn = copyBtnOf(ev);
-    if (!btn || ev.pointerType !== 'touch') return;
-    clearPress();
-    delete btn.dataset.longpress;
-    pressTimer = window.setTimeout(() => {
-      pressTimer = null;
-      const wrap = btn.parentElement;
-      if (!wrap) return;
-      btn.dataset.longpress = '1';
-      wrap.dataset.tip = '1';
-      window.setTimeout(() => delete wrap.dataset.tip, TIP_VISIBLE_MS);
-    }, LONG_PRESS_MS);
-  });
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'scroll']) {
-    $('ct-grid').addEventListener(type, clearPress, { passive: true });
-  }
-  $('ct-grid').addEventListener('contextmenu', (ev) => {
-    if (copyBtnOf(ev)) ev.preventDefault();
-  });
-  $('ct-grid').addEventListener('click', (ev) => {
-    const btn = copyBtnOf(ev);
-    if (!btn) return;
-    if (btn.dataset.longpress === '1') {
-      delete btn.dataset.longpress;
-      return;
-    }
-    copyCallName(btn.dataset.copyText ?? '', btn);
-  });
 
 }

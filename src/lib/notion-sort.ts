@@ -1,6 +1,6 @@
 /**
  * Notion 風の並べ替え UI / シリアライズ用の共通定義。
- * 方向ラベルはプロパティ型ごとに変える (Notion の日本語 UI に合わせる)。
+ * 方向ラベルは型によらず昇順・降順。
  */
 
 export type SortDir = 'asc' | 'desc';
@@ -19,12 +19,12 @@ export interface SortRule {
   dir: SortDir;
 }
 
-/** 型ごとの昇順/降順ラベル (Notion 寄せ) */
+/** 並べ替え方向の表示。型によらず昇順・降順 */
 export const DIRECTION_LABELS: Record<SortValueType, { asc: string; desc: string }> = {
-  date: { asc: '古い順', desc: '新しい順' },
-  number: { asc: '低い→高い', desc: '高い→低い' },
-  text: { asc: 'A→Z', desc: 'Z→A' },
-  select: { asc: '昇順で並べ替え', desc: '降順で並べ替え' },
+  date: { asc: '昇順', desc: '降順' },
+  number: { asc: '昇順', desc: '降順' },
+  text: { asc: '昇順', desc: '降順' },
+  select: { asc: '昇順', desc: '降順' },
 };
 
 export function directionLabel(type: SortValueType, dir: SortDir): string {

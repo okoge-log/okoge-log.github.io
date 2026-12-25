@@ -92,6 +92,7 @@ export function normalizeCharacters(raw: unknown): CharacterEntry[] {
         languages: str(r.languages),
         otherPersonal: str(r.otherPersonal),
         otherAffiliation: str(r.otherAffiliation),
+        otherAffiliationNote: str(r.otherAffiliationNote),
         note: str(r.note),
         callPattern: str(r.callPattern),
         honorificPattern: str(r.honorificPattern),
