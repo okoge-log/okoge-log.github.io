@@ -1,51 +1,56 @@
 ---
 import DetailOpen from '../../components/DetailOpen.astro';
-import ListFilter from '../../components/ListFilter.astro';
 import ProgressiveFooter from '../../components/ProgressiveFooter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
+import MusicFilter from '../../components/MusicFilter.astro';
 import MusicTabs from '../../components/MusicTabs.astro';
 import MusicNotice from '../../components/MusicNotice.astro';
 import { siteConfig } from '../../config/site';
-import { songsVersion } from '../../lib/music-bundled';
-import { withBase } from '../../lib/url';
+import { SUMMARY_ICON_CLASS, pageIcon } from '../../lib/entry-icon-view';
+import { creatorsVersion, songsVersion } from '../../lib/music-bundled';
 ---
 
 <BaseLayout
+  fluid
   title="楽曲クリエイター"
   description="SideM の楽曲を手がけた作詞家・作曲家・編曲家の一覧と、担当楽曲数です。"
 >
-  <SectionHeading title="楽曲クリエイター(作詞・作曲・編曲)" lead="楽曲を手がけた作詞家・作曲家・編曲家の一覧です。名前から担当楽曲の一覧に進めます。" />
-  {siteConfig.channel === 'work' && (
-    <p class="-mt-3 mb-4 text-sm"><a href={withBase('/edit/?kind=creator')}>クリエイターを手動で追加・編集 &rarr;</a></p>
-  )}
+  <SectionHeading title="楽曲クリエイター(作詞・作曲・編曲)" iconHtml={pageIcon('character', SUMMARY_ICON_CLASS)} lead="担当曲数は合計と、作詞・作曲・編曲の内訳です。キャラクターやシリーズは、その人が手がけた曲から絞ります。" />
   <MusicTabs current="creators" />
-
-  <ListFilter prefix="c" placeholder="名前・よみがな・別名義">
-    <div>
-      <label for="c-role" class="mb-1 block text-xs font-medium text-stone-600">担当</label>
-      <select id="c-role" class="field"><option value="">すべて</option></select>
+  <MusicFilter prefix="c" placeholder="名前・よみがな・別名義・担当曲名">
+    <span slot="sort" id="c-sort-wrap" class="relative shrink-0">
+      <button id="c-sort-btn" type="button" class="btn-outline !px-2 !py-1.5 text-stone-600" aria-expanded="false" aria-haspopup="dialog" aria-label="並べ替え" title="並べ替え">
+        <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M5 3v10M5 3 3.2 4.8M5 3l1.8 1.8M11 13V3M11 13l1.8-1.8M11 13l-1.8-1.8"/></svg>
+      </button>
+    </span>
+    <div slot="fields" class="grid gap-3 sm:grid-cols-2">
+      <div>
+        <label for="c-role" class="mb-1 block text-xs font-medium text-stone-600">担当</label>
+        <select id="c-role" class="field"><option value="">すべて</option></select>
+      </div>
+      <div>
+        <label for="c-series" class="mb-1 block text-xs font-medium text-stone-600">シリーズ</label>
+        <select id="c-series" class="field"><option value="">すべて</option></select>
+      </div>
     </div>
-    <div class="flex justify-end">
-      <button id="c-copy" type="button" class="btn-outline !px-3 !py-1.5 text-xs">この条件のURLをコピー</button>
-    </div>
-  </ListFilter>
+  </MusicFilter>
 
   <DetailOpen />
 
   <div id="c-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
-  <ul id="c-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"></ul>
+  <ul id="c-grid" class="list-card-grid"></ul>
   <p id="c-empty" class="hidden py-12 text-center text-stone-500">条件に一致するクリエイターはいません。</p>
   <ProgressiveFooter prefix="c" />
 
-  <div class="mt-10" id="c-config" data-page-size={siteConfig.musicCreatorsPageSize} data-version={songsVersion()}>
+  <div class="mt-10" id="c-config" data-page-size={siteConfig.musicCreatorsPageSize} data-version={creatorsVersion()} data-songs-version={songsVersion()}>
     <MusicNotice />
   </div>
 </BaseLayout>
 
 <script>
-  import { initMusicCreators } from '../../scripts/music-creators';
   import { initFilterPanel } from '../../scripts/filter-panel';
+  import { initMusicCreators } from '../../scripts/music-creators';
   initFilterPanel({ defaultOpen: true, idPrefix: 'c', closeOnScroll: true });
   initMusicCreators();
 </script>

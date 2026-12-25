@@ -19,6 +19,15 @@ export function characterThumbnail(c: { thumbnail?: string; icon?: string; image
   return thumbnailUrl(c.thumbnail || c.icon || c.image);
 }
 
+/** 呼称表 thumb (`sidem/1.webp`) を、サイトの共通アイコン (`/images/icons/01.webp`) にする */
+export function callThumbLocalUrl(thumb: string | undefined | null): string {
+  const matched = /^([a-z0-9][a-z0-9-]*)\/(\d+)\.webp$/i.exec((thumb ?? '').trim().replace(/^\/+/, ''));
+  if (!matched) return '';
+  const slug = matched[1].toLowerCase();
+  const file = `${String(Number(matched[2])).padStart(2, '0')}.webp`;
+  return slug === 'sidem' ? `/images/icons/${file}` : `/images/icons/${slug}/${file}`;
+}
+
 /** キャラクター名から (語録・ストーリー・衣装・カードなど他DBのキャラ表示用)。無ければ fallbackPath を使う */
 export function thumbnailByName(name: string, fallbackPath = ''): string {
   return thumbnailUrl(BY_NAME.get(name) || fallbackPath);

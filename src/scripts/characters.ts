@@ -235,6 +235,24 @@ export async function initCharacters(): Promise<void> {
     return sorted;
   }
 
+  const summaryEl = $('c-summary');
+
+  function renderSummary(): void {
+    const parts: string[] = [];
+    if (state.q) parts.push(`キーワード: ${esc(state.q)}`);
+    if (state.characters.size) parts.push(`キャラクター: ${[...state.characters].map(esc).join('、')}`);
+    if (state.units.size) parts.push(`ユニット: ${[...state.units].map(esc).join('、')}`);
+    if (state.attributes.size) parts.push(`属性: ${[...state.attributes].map(esc).join('、')}`);
+    if (state.bloods.size) parts.push(`血液型: ${[...state.bloods].map((b) => esc(bloodLabel(b))).join('、')}`);
+    if (state.hands.size) parts.push(`利き手: ${[...state.hands].map(esc).join('、')}`);
+    if (state.kind) parts.push(`カテゴリ: ${esc(KIND_LABELS[state.kind])}`);
+    if (state.month) parts.push(`誕生月: ${esc(`${state.month}月生まれ`)}`);
+    if (state.place) parts.push(`出身地: ${esc(state.place)}`);
+    summaryEl.innerHTML = parts.length
+      ? parts.map((x) => `<span class="chip max-w-full !cursor-default whitespace-normal !py-0.5 hover:!border-stone-300 hover:!bg-white hover:!text-stone-600">${x}</span>`).join('')
+      : '<span class="text-xs text-stone-500">絞り込み条件なし</span>';
+  }
+
   function renderFilters(): void {
     charsEl.innerHTML = characterNames
       .map(
@@ -372,6 +390,7 @@ export async function initCharacters(): Promise<void> {
     view.update();
     emptyEl.classList.toggle('hidden', list.length > 0);
     renderFilters();
+    renderSummary();
     writeUrl();
     if (rendered) returnToListTop(searchEl, gridEl);
     rendered = true;

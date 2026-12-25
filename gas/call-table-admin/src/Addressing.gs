@@ -31,10 +31,6 @@ function loadAddressingRecords_(force) {
       callName: callName,
       priority: toNullableNumber_(r[CT_ADMIN_ADDR_COLS.PRIORITY]),
       note: cleanText_(r[CT_ADMIN_ADDR_COLS.NOTE]),
-      callPattern: cleanText_(r[CT_ADMIN_ADDR_COLS.CALL_PATTERN]),
-      honorificPattern: cleanText_(r[CT_ADMIN_ADDR_COLS.HONORIFIC_PATTERN]),
-      firstPersonPattern: cleanText_(r[CT_ADMIN_ADDR_COLS.FIRST_PERSON_PATTERN]),
-      hidden: isHiddenAddressingFlag_(r[CT_ADMIN_ADDR_COLS.PUBLIC]),
       order: i,
     });
   }
@@ -61,10 +57,8 @@ function mergeCallItems_(rawList) {
       if (item.note && (!prev.note || prev.note.indexOf(item.note) === -1)) {
         prev.note = prev.note ? prev.note + ' / ' + item.note : item.note;
       }
-      if (!prev.sources) prev.sources = [];
-      prev.sources.push(addressingSource_(item));
     } else {
-      const entry = { text: item.callName, note: item.note || '', sources: [addressingSource_(item)] };
+      const entry = { text: item.callName, note: item.note || '' };
       byText[item.callName] = entry;
       merged.push(entry);
     }
@@ -248,126 +242,5 @@ function searchAddressing(params) {
   return {
     rows: individualRows.concat(groupRows),
     warnings: warnings,
-  };
-}
-
-function addressingSource_(item) {
-  const src = item || {};
-  return {
-    id: src.id || '',
-    callName: src.callName || '',
-    priority: src.priority === null || src.priority === undefined ? '' : src.priority,
-    note: src.note || '',
-    callPattern: src.callPattern || '',
-    honorificPattern: src.honorificPattern || '',
-    firstPersonPattern: src.firstPersonPattern || '',
-    hidden: Boolean(src.hidden),
-  };
-}
-
-function isHiddenAddressingFlag_(value) {
-  if (value === false) return true;
-  const s = cleanText_(value).toLowerCase();
-  return s === 'false' || s === '0' || s === 'no' || s === '非公開' || s === '×';
-}
-
-/**
- * 検索結果の1行を更新する。
- * updateAddressingRecord({ id, callName, priority, note, callPattern, honorificPattern, firstPersonPattern, hidden })
- */
-function updateAddressingRecord(payload) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(30000);
-  try {
-    const headers = listSheetHeaders_(CT_ADMIN_SHEETS.ADDRESSING);
-    const rows = getSheetRows_(CT_ADMIN_SHEETS.ADDRESSING);
-    const planned = planAddressingUpdate_(payload, rows, headers);
-    if (!hasHeader_(headers, CT_ADMIN_ADDR_COLS.CALL_NAME)) {
-      throw new Error('「呼び方」列がありません');
-    }
-    const needed = [];
-    const keys = Object.keys(planned.fields);
-    for (let i = 0; i < keys.length; i++) {
-      if (keys[i] === CT_ADMIN_ADDR_COLS.CALL_NAME) continue;
-      if (!hasHeader_(headers, keys[i])) needed.push(keys[i]);
-    }
-    ensureHeaders_(CT_ADMIN_SHEETS.ADDRESSING, needed);
-    updateRowFields_(CT_ADMIN_SHEETS.ADDRESSING, CT_ADMIN_ADDR_COLS.ID, planned.id, planned.fields);
-    clearChunkedCache_(CT_ADMIN_CACHE_KEYS.ADDRESSING);
-    return attachRefreshWarning_(planned.view);
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function planAddressingUpdate_(payload, rows, headers) {
-  const src = payload || {};
-  const id = cleanText_(src.id);
-  if (!id) throw new Error('編集する呼称IDがありません');
-  const callName = requireText_(src.callName, '呼び方', 200);
-  const priority = optionalInt_(src.priority, '優先度', null);
-  const note = cleanText_(src.note);
-  if (note.length > 2000) throw new Error('備考が長すぎます');
-  const callPattern = joinTags_(src.callPattern);
-  const honorificPattern = joinTags_(src.honorificPattern);
-  const firstPersonPattern = joinTags_(src.firstPersonPattern);
-  const hidden = Boolean(src.hidden);
-
-  const list = rows || [];
-  let found = -1;
-  for (let i = 0; i < list.length; i++) {
-    if (cleanText_(list[i][CT_ADMIN_ADDR_COLS.ID]) === id) {
-      found = i;
-      break;
-    }
-  }
-  if (found < 0) throw new Error('呼称が見つかりません: ' + id);
-
-  const current = list[found];
-  const mainId = cleanText_(current[CT_ADMIN_ADDR_COLS.MAIN_CHAR_ID]);
-  const groupName = cleanText_(current[CT_ADMIN_ADDR_COLS.TARGET_GROUP]);
-  const targetIds = splitIdList_(current[CT_ADMIN_ADDR_COLS.TARGET_CHAR_ID]);
-  const key = callDedupeKey_(mainId, groupName, targetIds, callName);
-  for (let i = 0; i < list.length; i++) {
-    if (i === found) continue;
-    const otherMain = cleanText_(list[i][CT_ADMIN_ADDR_COLS.MAIN_CHAR_ID]);
-    const otherName = cleanText_(list[i][CT_ADMIN_ADDR_COLS.CALL_NAME]);
-    if (!otherMain || !otherName) continue;
-    const otherKey = callDedupeKey_(
-      otherMain,
-      cleanText_(list[i][CT_ADMIN_ADDR_COLS.TARGET_GROUP]),
-      splitIdList_(list[i][CT_ADMIN_ADDR_COLS.TARGET_CHAR_ID]),
-      otherName
-    );
-    if (otherKey !== key) continue;
-    const otherId = cleanText_(list[i][CT_ADMIN_ADDR_COLS.ID]);
-    throw new Error('同じ呼び方が既にあります' + (otherId ? ' (' + otherId + ')' : '') + ': 「' + callName + '」');
-  }
-
-  const fields = {};
-  fields[CT_ADMIN_ADDR_COLS.CALL_NAME] = callName;
-  fields[CT_ADMIN_ADDR_COLS.PRIORITY] = priority;
-  fields[CT_ADMIN_ADDR_COLS.NOTE] = note;
-  fields[CT_ADMIN_ADDR_COLS.CALL_PATTERN] = callPattern;
-  fields[CT_ADMIN_ADDR_COLS.HONORIFIC_PATTERN] = honorificPattern;
-  fields[CT_ADMIN_ADDR_COLS.FIRST_PERSON_PATTERN] = firstPersonPattern;
-  fields[CT_ADMIN_ADDR_COLS.PUBLIC] = hidden ? 'FALSE' : '';
-
-  const warnings = [];
-  if (!hasHeader_(headers, CT_ADMIN_ADDR_COLS.CALL_NAME)) warnings.push('「呼び方」列がありません');
-  return {
-    id: id,
-    fields: fields,
-    view: {
-      id: id,
-      callName: callName,
-      priority: priority,
-      note: note,
-      callPattern: callPattern,
-      honorificPattern: honorificPattern,
-      firstPersonPattern: firstPersonPattern,
-      hidden: hidden,
-      warnings: warnings,
-    },
   };
 }

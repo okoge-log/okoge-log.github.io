@@ -4,6 +4,7 @@ import { ALL_BRANDS } from '../src/lib/call-table-filter.ts';
 import {
   CHAR_ROLES,
   DEFAULT_CHAR_ROLE,
+  allRoleOrder,
   charChoices,
   isCallerChar,
   isCharRole,
@@ -16,7 +17,7 @@ const single = { caller: 'ユウ', callerId: 'C1', target: 'ミオ', targetId: '
 const group = { caller: 'ソラ', callerId: 'C3', target: '', targetGroup: '朝焼けトリオ', targetMembers: ['ユウ', 'ミオ'], targetIds: ['C1', 'C2'] };
 const self = { caller: 'ユウ', callerId: 'C1', target: 'ユウ', targetId: 'C1' };
 
-test('役割の既定は「全て」で、全て / 呼ぶ側 / 呼ばれる側 だけ受け付ける', () => {
+test('表示する呼称の種類の既定は「全て」で、全て / 呼ぶ側 / 呼ばれる側 だけ受け付ける', () => {
   assert.equal(DEFAULT_CHAR_ROLE, 'all');
   assert.deepEqual(CHAR_ROLES, ['all', 'caller', 'target']);
   assert.equal(isCharRole('all'), true);
@@ -60,16 +61,24 @@ test('一人称は、呼ぶ側にも呼ばれる側にも一致する', () => {
   assert.equal(matchCharRole(self, 'target', 'ユウ', 'C1'), true);
 });
 
-const brandsOf = (name) => ({ ユウ: ['B01'], ミオ: ['B01'], ソラ: ['B01'], ハル: ['B02'] })[name] ?? [];
-const base = { callers: ['ユウ', 'ソラ'], targets: ['ミオ', 'ハル'], brandsOf };
-
-test('全て は呼ぶ側と呼ばれる側のどちらにも一致する', () => {
+test('全ては、呼ぶ側か呼ばれる側のどちらかに一致する', () => {
   assert.equal(matchCharRole(single, 'all', 'ユウ', 'C1'), true);
   assert.equal(matchCharRole(single, 'all', 'ミオ', 'C2'), true);
-  assert.equal(matchCharRole(group, 'all', 'ソラ', 'C3'), true);
-  assert.equal(matchCharRole(group, 'all', 'ミオ', 'C2'), true);
   assert.equal(matchCharRole(single, 'all', 'ソラ', 'C3'), false);
+  assert.equal(matchCharRole(group, 'all', 'ミオ', 'C2'), true);
+  assert.equal(matchCharRole(group, 'all', 'ソラ', 'C3'), true);
 });
+
+test('全ての並びは、呼ぶ側の組を先、呼ばれる側だけの組を後にする', () => {
+  assert.equal(allRoleOrder(single, 'ユウ', 'C1'), 0);
+  assert.equal(allRoleOrder(single, 'ミオ', 'C2'), 1);
+  assert.equal(allRoleOrder(self, 'ユウ', 'C1'), 0);
+  assert.equal(allRoleOrder(group, 'ソラ', 'C3'), 0);
+  assert.equal(allRoleOrder(group, 'ミオ', 'C2'), 1);
+});
+
+const brandsOf = (name) => ({ ユウ: ['B01'], ミオ: ['B01'], ソラ: ['B01'], ハル: ['B02'] })[name] ?? [];
+const base = { callers: ['ユウ', 'ソラ'], targets: ['ミオ', 'ハル'], brandsOf };
 
 test('クイック検索のキャラの選択肢は、役割に応じて呼ぶ側 / 呼ばれる側に現れるキャラだけになる', () => {
   const o = { ...base, brand: ALL_BRANDS };
@@ -78,23 +87,26 @@ test('クイック検索のキャラの選択肢は、役割に応じて呼ぶ�
   assert.deepEqual([...charChoices('target', o)].sort(), ['ハル', 'ミオ']);
 });
 
+test('全てでキャラ未指定のときは、渡した並びのまま各行を1回だけ出す', () => {
+  const rows = [
+    { id: 'b', caller: 'ミオ', target: 'ユウ' },
+    { id: 'a', caller: 'ユウ', target: 'ミオ' },
+  ];
+  const ordered = orderAllMode(rows, (row) => row, '', undefined, ['ユウ', 'ミオ'], (a, b) => a.id.localeCompare(b.id));
+  assert.deepEqual(ordered.map((row) => row.id), ['a', 'b']);
+});
+
+test('全てでキャラを指定したときは、呼ぶ側の行を先、呼ばれる側だけの行を後にする', () => {
+  const rows = [
+    { id: 'in', caller: 'ミオ', target: 'ユウ' },
+    { id: 'out', caller: 'ユウ', target: 'ミオ' },
+  ];
+  const ordered = orderAllMode(rows, (row) => row, 'ユウ', 'C1', ['ユウ', 'ミオ'], (a, b) => a.id.localeCompare(b.id));
+  assert.deepEqual(ordered.map((row) => row.id), ['out', 'in']);
+});
+
 test('クイック検索のキャラの選択肢は、選択中のブランドで絞られる', () => {
   assert.deepEqual([...charChoices('caller', { ...base, brand: 'B02' })], []);
   assert.deepEqual([...charChoices('target', { ...base, brand: 'B01' })], ['ミオ']);
   assert.deepEqual([...charChoices('target', { ...base, brand: 'B02' })], ['ハル']);
-});
-
-test('全て は指定キャラの呼ぶ側を先、呼ばれる側を後に並べる', () => {
-  const rows = [single, group, self];
-  const ordered = orderAllMode(rows, (row) => row, 'ユウ', 'C1', ['ユウ', 'ソラ', 'ミオ'], (a, b) => rows.indexOf(a) - rows.indexOf(b));
-  assert.deepEqual(ordered.map((row) => `${row.caller}->${row.target || row.targetGroup}`), ['ユウ->ミオ', 'ユウ->ユウ', 'ソラ->朝焼けトリオ']);
-});
-
-test('全て でキャラ未指定のときはキャラごとに呼ぶ側、呼ばれる側の順', () => {
-  const rows = [single, group];
-  const ordered = orderAllMode(rows, (row) => row, '', undefined, ['ユウ', 'ミオ', 'ソラ'], (a, b) => rows.indexOf(a) - rows.indexOf(b));
-  assert.deepEqual(
-    ordered.map((row) => `${row.caller}->${row.target || row.targetGroup}`),
-    ['ユウ->ミオ', 'ソラ->朝焼けトリオ', 'ユウ->ミオ', 'ソラ->朝焼けトリオ', 'ソラ->朝焼けトリオ'],
-  );
 });

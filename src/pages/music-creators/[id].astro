@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import MusicNotice from '../../components/MusicNotice.astro';
+import { archiveOfficialTitle } from '../../config/site';
 import { ROLE_LABELS, dateLabel } from '../../lib/music';
 import { loadMusicCreatorsAtBuild, loadSongsAtBuild } from '../../lib/music-bundled';
 import { withBase } from '../../lib/url';
@@ -8,59 +9,63 @@ import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
   const [songs, creators] = await Promise.all([loadSongsAtBuild(), loadMusicCreatorsAtBuild()]);
-  return creators.map((entry) => ({
-    params: { id: entry.id },
-    props: {
-      entry,
-      byRole: {
-        lyricist: songs.filter((s) => s.lyricistIds.includes(entry.id)),
-        composer: songs.filter((s) => s.composerIds.includes(entry.id)),
-        arranger: songs.filter((s) => s.arrangerIds.includes(entry.id)),
-      },
-    },
-  }));
+  return creators.map((entry) => {
+    const works = songs
+      .filter((s) => s.composerIds.includes(entry.id) || s.lyricistIds.includes(entry.id) || s.arrangerIds.includes(entry.id))
+      .map((song) => {
+        const ids = { composer: song.composerIds, lyricist: song.lyricistIds, arranger: song.arrangerIds };
+        return {
+          song,
+          roles: (['composer', 'lyricist', 'arranger'] as const).filter((role) => ids[role].includes(entry.id)),
+        };
+      })
+      .sort((a, b) => (a.song.date || '9999').localeCompare(b.song.date || '9999') || a.song.name.localeCompare(b.song.name, 'ja'));
+    return { params: { id: entry.id }, props: { entry, works } };
+  });
 }
 
-const { entry, byRole } = Astro.props;
-const roles = (['lyricist', 'composer', 'arranger'] as const).filter((r) => byRole[r].length > 0);
-import { archiveOfficialTitle } from '../../config/site';
+const { entry, works } = Astro.props;
+const roleCount = (role: keyof typeof ROLE_LABELS) => works.filter((work) => work.roles.includes(role)).length;
 ---
 
 <BaseLayout title={entry.name} description={`${entry.name}の担当楽曲(${entry.counts.songs}曲)`}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/music-creators/')}>&larr; クリエイター一覧へ戻る</a></p>
+    <p class="detail-back mb-4 text-sm"><a href={withBase('/music-creators/')}>&larr; クリエイター一覧へ戻る</a></p>
 
     <header class="mb-6">
       <h1 class={DETAIL_TITLE_H1_CLASS}>
-        <Fragment set:html={pageIcon('music')} />
+        <Fragment set:html={pageIcon('character')} />
         <span class="min-w-0">{entry.name}</span>
       </h1>
       {entry.reading && <p class="mt-1 text-sm text-stone-500">{entry.reading}</p>}
       {entry.aliases && entry.aliases.length > 0 && <p class="mt-1 text-sm text-stone-500">別名義: {entry.aliases.join(' / ')}</p>}
+      {entry.nameChangeDate && <p class="mt-1 text-sm text-stone-500">表記変更: {dateLabel(entry.nameChangeDate)}</p>}
       <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-stone-600">
         <span>担当 {entry.counts.songs} 曲</span>
-        {roles.map((r) => <span class="chip !py-0 !text-[11px]">{ROLE_LABELS[r]} {byRole[r].length}</span>)}
+        {(Object.keys(ROLE_LABELS) as (keyof typeof ROLE_LABELS)[]).filter((role) => roleCount(role) > 0).map((role) => (
+          <span class="chip !py-0 !text-[11px]">{ROLE_LABELS[role]} {roleCount(role)}</span>
+        ))}
         <a href={withBase(`/songs/?creator=${encodeURIComponent(entry.id)}`)} class="text-xs">{archiveOfficialTitle('/songs/')}で絞り込む &rarr;</a>
       </p>
     </header>
 
     {
-      roles.map((r) => (
-        <section class="mb-8" aria-labelledby={`role-${r}`}>
-          <h2 id={`role-${r}`} class="mb-2 text-lg font-bold text-stone-900">{ROLE_LABELS[r]} <span class="text-sm font-normal text-stone-500">({byRole[r].length}曲)</span></h2>
+      works.length > 0 && (
+        <section class="mb-8" aria-labelledby="works-heading">
+          <h2 id="works-heading" class="mb-2 text-lg font-bold text-stone-900">担当楽曲 <span class="text-sm font-normal text-stone-500">({works.length}曲・発売日順)</span></h2>
           <ul class="card divide-y divide-stone-100 text-sm">
-            {byRole[r].map((s) => (
+            {works.map(({ song, roles }) => (
               <li>
-                <a href={withBase(`/songs/${encodeURIComponent(s.id)}/`)} class="flex items-baseline gap-3 px-3 py-2 no-underline hover:bg-stone-50">
-                  <span class="min-w-0 flex-1 truncate font-medium text-stone-900">{s.name}</span>
-                  <span class="hidden shrink-0 truncate text-[11px] text-stone-500 sm:block sm:max-w-[14rem]">{s.unitCredit || s.characters.join('・')}</span>
-                  <span class="shrink-0 text-[11px] text-stone-400">{s.date ? dateLabel(s.date) : ''}</span>
+                <a href={withBase(`/songs/${encodeURIComponent(song.id)}/`)} class="flex items-baseline gap-3 px-3 py-2 no-underline hover:bg-stone-50">
+                  <span class="flex shrink-0 gap-1">{roles.map((role) => <span class="chip !py-0 !text-[10px]">{ROLE_LABELS[role]}</span>)}</span>
+                  <span class="min-w-0 flex-1 truncate font-medium text-stone-900">{song.name}</span>
+                  <span class="shrink-0 text-[11px] text-stone-400">{song.date ? dateLabel(song.date) : '発売日未定'}</span>
                 </a>
               </li>
             ))}
           </ul>
         </section>
-      ))
+      )
     }
 
     <MusicNotice />

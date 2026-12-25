@@ -271,6 +271,22 @@ test('コンサートライトの削除は個別ライトも外し、削除印�
   assert.deepEqual(manual.lightItems, [{ id: 'aaaaaaaaaaaa-01', deleted: true }]);
 });
 
+test('編集画面のキャラクターとユニットは No 順', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'okoge-people-order-'));
+  await fs.writeFile(path.join(dir, 'units.json'), '[{"id":"2","no":2,"name":"DRAMATIC STARS","reading":"ドラマチックスターズ"},{"id":"1","no":1,"name":"Jupiter","reading":"ジュピター"}]\n');
+  await fs.writeFile(path.join(dir, 'characters.json'), '[{"id":"4","no":4,"name":"天道 輝","reading":"てんどう あきら"},{"id":"1","no":1,"name":"天ヶ瀬 冬馬","reading":"あまがせ とうま"}]\n');
+  await fs.writeFile(path.join(dir, 'albums.json'), '[]\n');
+  await fs.writeFile(path.join(dir, 'songs.json'), '[]\n');
+  await fs.writeFile(path.join(dir, 'music-creators.json'), '[]\n');
+  const listed = await listRecordOptions('album', { dataDir: dir });
+  const units = listed.fields.find((field) => field.key === 'units');
+  const characters = listed.fields.find((field) => field.key === 'characters');
+  assert.equal(units.picker, true);
+  assert.equal(characters.picker, true);
+  assert.deepEqual(units.options.map((row) => row.value), ['Jupiter', 'DRAMATIC STARS']);
+  assert.deepEqual(characters.options.map((row) => row.value), ['天ヶ瀬 冬馬', '天道 輝']);
+});
+
 test('ライト個別のボタンはユニット番号、アイドル番号の順', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'okoge-light-order-'));
   await fs.writeFile(path.join(dir, 'units.json'), '[{"id":"2","no":2,"name":"DRAMATIC STARS"},{"id":"1","no":1,"name":"Jupiter"}]\n');
@@ -280,8 +296,8 @@ test('ライト個別のボタンはユニット番号、アイドル番号の�
   const listed = await listRecordOptions('lightItem', { dataDir: dir });
   const units = listed.fields.find((field) => field.key === 'units');
   const characters = listed.fields.find((field) => field.key === 'characters');
-  assert.deepEqual(units.options, ['Jupiter', 'DRAMATIC STARS']);
-  assert.deepEqual(characters.options, ['天ヶ瀬 冬馬', '天道 輝']);
+  assert.deepEqual(units.options.map((row) => row.value || row), ['Jupiter', 'DRAMATIC STARS']);
+  assert.deepEqual(characters.options.map((row) => row.value || row), ['天ヶ瀬 冬馬', '天道 輝']);
 });
 
 test('コンサートライトの保存は押したバリエーションだけ残す', async () => {
@@ -317,6 +333,25 @@ test('コンサートライトの保存は押したバリエーションだけ�
   assert.deepEqual(listed.variationCatalog.units.map((row) => row.name), ['Jupiter']);
   assert.equal(listed.variationCatalog.attributes[0].name, 'フィジカル');
   assert.deepEqual(listed.variationCatalog.named.map((row) => row.name), ['Red', 'Pink']);
+});
+
+test('ライトの関連シリーズを保存できる', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'okoge-light-series-'));
+  await fs.writeFile(path.join(dir, 'characters.json'), '[]\n');
+  await fs.writeFile(path.join(dir, 'units.json'), '[]\n');
+  await fs.writeFile(path.join(dir, 'series.json'), '[{"id":"bbbbbbbbbbbb","name":"既存シリーズ"}]\n');
+  await fs.writeFile(path.join(dir, 'lights.json'), '[{"id":"aaaaaaaaaaaa","name":"親ライト","event":"既存シリーズ"}]\n');
+  await fs.writeFile(path.join(dir, 'light-items.json'), '[]\n');
+  await fs.writeFile(path.join(dir, 'colors.json'), '[]\n');
+  const listed = await listRecordOptions('light', { dataDir: dir });
+  assert.equal(listed.fields.some((field) => field.key === 'seriesIds' && field.label === '関連シリーズ'), true);
+  const saved = await commitManualRecord(
+    { kind: 'light', id: 'aaaaaaaaaaaa', name: '親ライト', event: '既存シリーズ', seriesIds: ['bbbbbbbbbbbb'] },
+    { dataDir: dir },
+  );
+  assert.equal(saved.ok, true);
+  const lights = JSON.parse(await fs.readFile(path.join(dir, 'lights.json'), 'utf8'));
+  assert.deepEqual(lights[0].seriesIds, ['bbbbbbbbbbbb']);
 });
 
 test('カラー対応表を保存でき、その色をライトのバリエーションにできる', async () => {

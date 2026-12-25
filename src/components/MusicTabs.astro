@@ -7,8 +7,8 @@ interface Props {
 const { current } = Astro.props;
 const tabs = [
   { id: 'albums', label: 'アルバム', href: '/albums/' },
-  { id: 'songs', label: '楽曲データベース', href: '/songs/' },
-  { id: 'creators', label: '作詞・作曲・編曲', href: '/music-creators/' },
+  { id: 'songs', label: '楽曲', href: '/songs/' },
+  { id: 'creators', label: '楽曲クリエイター', href: '/music-creators/' },
 ] as const;
 ---
 
@@ -17,6 +17,7 @@ const tabs = [
     tabs.map((t) => (
       <a
         href={withBase(t.href)}
+        data-music-tab
         aria-current={t.id === current ? 'page' : undefined}
         class={`rounded-lg px-4 py-2 text-sm font-bold no-underline transition ${t.id === current ? 'bg-accent-600 text-white' : 'text-stone-600 hover:bg-accent-50 hover:text-accent-800'}`}
       >
@@ -25,3 +26,14 @@ const tabs = [
     ))
   }
 </nav>
+<script>
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-music-tab]')) {
+    link.addEventListener('click', () => {
+      const next = new URLSearchParams(location.search);
+      next.delete('sort');
+      const qs = next.toString();
+      const path = new URL(link.href, location.origin).pathname;
+      link.href = `${path}${qs ? `?${qs}` : ''}`;
+    });
+  }
+</script>

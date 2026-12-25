@@ -3,10 +3,11 @@ import charactersJson from '../data/characters.json';
 import charactersMeta from '../data/characters.meta.json';
 import unitsJson from '../data/units.json';
 import { loadClient, loadFromApi } from './data-source';
+import { withBase } from './url';
 import { type IndexRow, indexOf, normalizeText } from './kana';
 import { str, toArray, toTags } from './normalize';
 import { stripLinks } from './rich-text';
-import type { CharacterEntry, CharacterMeta, UnitEntry } from './types';
+import type { CharacterCvSpan, CharacterEntry, CharacterMeta, UnitEntry } from './types';
 
 /** 区分: 属性を持つ=アイドル / 315プロダクション所属=関係者 / それ以外=マスコット等 */
 export type CharacterKind = 'idol' | 'staff' | 'other';
@@ -44,6 +45,19 @@ const num = (v: unknown): number | null => {
 
 const bool = (v: unknown): boolean => v === true || ['true', 'yes', '1', '○'].includes(str(v).toLowerCase());
 
+function cvHistoryOf(v: unknown): CharacterCvSpan[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const spans = v.flatMap((item) => {
+    const row = item as Record<string, unknown>;
+    const cv = str(row?.cv);
+    if (!cv) return [];
+    const until = str(row.until);
+    const from = str(row.from);
+    return [{ cv, ...(until ? { until } : {}), ...(from ? { from } : {}), ...(row.undated === true ? { undated: true } : {}) }];
+  });
+  return spans.length ? spans : undefined;
+}
+
 /** GAS が配列・{items:[]} のいずれで返しても、配列列がカンマ区切り文字列でも受け付ける */
 export function normalizeCharacters(raw: unknown): CharacterEntry[] {
   return toArray(raw)
@@ -61,6 +75,7 @@ export function normalizeCharacters(raw: unknown): CharacterEntry[] {
         selfIntro: str(r.selfIntro),
         cv: str(r.cv),
         cv2: str(r.cv2),
+        ...(cvHistoryOf(r.cvHistory) ? { cvHistory: cvHistoryOf(r.cvHistory) } : {}),
         zodiac: str(r.zodiac),
         bloodType: str(r.bloodType),
         birthplace: str(r.birthplace),
@@ -72,6 +87,9 @@ export function normalizeCharacters(raw: unknown): CharacterEntry[] {
         dislikes: str(r.dislikes),
         dislikesFood: str(r.dislikesFood),
         motto: str(r.motto),
+        education: str(r.education),
+        licenses: str(r.licenses),
+        languages: str(r.languages),
         otherPersonal: str(r.otherPersonal),
         otherAffiliation: str(r.otherAffiliation),
         note: str(r.note),
@@ -93,7 +111,6 @@ export function normalizeCharacters(raw: unknown): CharacterEntry[] {
         image: str(r.image),
         icon: str(r.icon),
         thumbnail: str(r.thumbnail),
-        ...(str(r.officialUrl) ? { officialUrl: str(r.officialUrl) } : {}),
         ...(notion ? { notionUrl: notion } : {}),
       };
     });
@@ -158,6 +175,9 @@ export function prepareCharacters(entries: CharacterEntry[]): PreparedCharacter[
           e.dislikes,
           e.dislikesFood,
           e.motto,
+          e.education,
+          e.licenses,
+          e.languages,
           e.otherPersonal,
           e.otherAffiliation,
           e.note,
@@ -214,11 +234,11 @@ export const loadUnitsAtBuild = (): Promise<UnitEntry[]> =>
 
 /** ブラウザ側の取得。API 失敗時は同梱JSONとエラーメッセージを返す */
 export const loadCharactersClient = async () => {
-  const r = await loadClient(siteConfig.charactersApiUrl, normalizeCharacters, BUNDLED_CHARACTERS);
+  const r = await loadClient(siteConfig.charactersApiUrl || withBase('/data/characters.json'), normalizeCharacters, BUNDLED_CHARACTERS);
   return { characters: r.items, error: r.error };
 };
 export const loadUnitsClient = async () => {
-  const r = await loadClient(siteConfig.unitsApiUrl, normalizeUnits, BUNDLED_UNITS);
+  const r = await loadClient(siteConfig.unitsApiUrl || withBase('/data/units.json'), normalizeUnits, BUNDLED_UNITS);
   return { units: r.items, error: r.error };
 };
 

@@ -2,10 +2,9 @@
 /**
  * 手元だけで個人用画像を見ながら開発サーバーを起動する。
  * image-out/private を 127.0.0.1:8788 で配信し、その URL を PUBLIC_R2_PRIVATE_BASE_URL にして astro dev を起動する。
- * 公開ビルドはこの URL を使わない。
+ * 公開ビルドと npm run deploy:work はこれを使わない。
  *
  *   npm run dev:private
- *   npm run dev:private -- --images-only
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -14,31 +13,10 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-
-function envFileValue(key) {
-  let text = '';
-  try {
-    text = fs.readFileSync(path.join(root, '.env.local'), 'utf8');
-  } catch {
-    return '';
-  }
-  for (const line of text.split('\n')) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-    const eq = trimmed.indexOf('=');
-    if (eq > 0 && trimmed.slice(0, eq) === key) return trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
-  }
-  return '';
-}
-
-const outDir = path.resolve(root, process.env.IMAGE_OUT_DIR || envFileValue('IMAGE_OUT_DIR') || 'image-out');
-const imageRoot = path.join(outDir, 'private');
-const publicRoot = path.join(outDir, 'public');
+const imageRoot = path.resolve(root, process.env.IMAGE_OUT_DIR || 'image-out', 'private');
 const host = '127.0.0.1';
 const port = Number(process.env.PRIVATE_IMAGE_PORT || 8788);
-const publicPort = Number(process.env.PUBLIC_IMAGE_PORT || 8787);
 const base = `http://${host}:${port}`;
-const publicBase = `http://${host}:${publicPort}`;
 
 export function privateFilePath(rootDir, pathname) {
   let rel = String(pathname || '/');
@@ -64,13 +42,13 @@ function contentType(file) {
   return 'application/octet-stream';
 }
 
-function createImageServer(dir, origin) {
+function createImageServer() {
   return http.createServer((req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405).end();
       return;
     }
-    const file = privateFilePath(dir, new URL(req.url || '/', origin).pathname);
+    const file = privateFilePath(imageRoot, new URL(req.url || '/', base).pathname);
     if (!file) {
       res.writeHead(403).end();
       return;
@@ -91,14 +69,22 @@ function createImageServer(dir, origin) {
   });
 }
 
+async function imageServerAlreadyServes() {
+  try {
+    const res = await fetch(base, { signal: AbortSignal.timeout(800) });
+    return res.status < 500;
+  } catch {
+    return false;
+  }
+}
+
 function startAstro(stopImageServer) {
-  console.log(`公開用画像: ${publicBase}`);
   console.log(`個人用画像: ${base}`);
-  console.log('開発サーバーを起動します。表示された Local の URL で開いてください。');
-  const child = spawn('npx', ['astro', 'dev', '--host', host, '--port', '4322'], {
+  console.log('開発サーバーを起動します。表示された Local の URL で /cards/ を開いてください。');
+  const child = spawn('npx', ['astro', 'dev', '--host', host], {
     cwd: root,
     stdio: 'inherit',
-    env: { ...process.env, PUBLIC_R2_BASE_URL: publicBase, PUBLIC_R2_PRIVATE_BASE_URL: base },
+    env: { ...process.env, PUBLIC_R2_PRIVATE_BASE_URL: base },
   });
   let stopped = false;
   const stop = () => {
@@ -120,47 +106,17 @@ if (invokedDirectly && !fs.existsSync(imageRoot)) {
   console.error(`${imageRoot} がありません。個人用画像を書き出してから実行してください。`);
   process.exit(1);
 }
-function listenImageServer(server, listenPort, origin) {
-  return new Promise((resolve, reject) => {
-    server.on('error', async (error) => {
-      if (error.code === 'EADDRINUSE') {
-        try {
-          const res = await fetch(origin, { signal: AbortSignal.timeout(800) });
-          if (res.status < 500) {
-            console.log(`${origin} は既に画像を配信しています。`);
-            resolve(null);
-            return;
-          }
-        } catch {
-          /* 別用途 */
-        }
-        reject(new Error(`${origin} は別の用途で使用中です。`));
-        return;
-      }
-      reject(error);
-    });
-    server.listen(listenPort, host, () => {
-      console.log(`画像: ${origin}`);
-      resolve(server);
-    });
-  });
-}
-
 if (invokedDirectly) {
-  const imagesOnly = process.argv.includes('--images-only');
-  const servers = [];
-  try {
-    const priv = await listenImageServer(createImageServer(imageRoot, base), port, base);
-    if (priv) servers.push(priv);
-    if (fs.existsSync(publicRoot)) {
-      const pub = await listenImageServer(createImageServer(publicRoot, publicBase), publicPort, publicBase);
-      if (pub) servers.push(pub);
-    }
-  } catch (error) {
-    console.error(error.message);
-    process.exit(1);
+
+const server = createImageServer();
+server.on('error', async (error) => {
+  if (error.code === 'EADDRINUSE' && (await imageServerAlreadyServes())) {
+    console.log(`${base} は既に個人用画像を配信しています。そのまま開発サーバーを起動します。`);
+    startAstro(() => {});
+    return;
   }
-  if (!imagesOnly) startAstro(() => {
-    for (const server of servers) server.close();
-  });
+  console.error(error.code === 'EADDRINUSE' ? `${base} は別の用途で使用中です。` : error.message);
+  process.exit(1);
+});
+server.listen(port, host, () => startAstro(() => server.close()));
 }

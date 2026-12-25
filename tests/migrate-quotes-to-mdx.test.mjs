@@ -14,21 +14,21 @@ test('語録 HTML を Tina の MDX ブロックへ変換する', () => {
 `, stats);
 
   assert.match(body, /\*\*強調\*\*/);
-  assert.match(body, /赤い文字/);
-  assert.doesNotMatch(body, /nb-red/);
+  assert.match(body, /<span class="nb-red">赤い文字<\/span>/);
   assert.match(body, /<Figure[\s\S]*src=\{"\/images\/quotes\/a\.webp"\}[\s\S]*caption=\{"図の説明"\}/);
   assert.match(body, /<ImageRow[\s\S]*\/images\/quotes\/l\.webp[\s\S]*\/images\/quotes\/r\.webp/);
-  assert.match(body, /<ExtLinkCard[\s\S]*caption=\{"補足です"\}[\s\S]*x=\{true\}/);
-  assert.match(body, /^> 引用です/m);
-  assert.match(body, /href=\{"https:\/\/www\.youtube\.com\/watch\?v=abc&t=3s"\}/);
-  assert.match(body, /title=\{"動画タイトル"\}/);
+  assert.match(body, /<XPost url=\{"https:\/\/x\.com\/SideM_official\/status\/1"\} \/>/);
+  assert.match(body, /補足です/);
+  assert.match(body, /<Callout background=\{"gray"\} border=\{"gray"\}>[\s\S]*引用です/);
+  assert.match(body, /<YouTube[\s\S]*href=\{"https:\/\/www\.youtube\.com\/watch\?v=abc&t=3s"\}[\s\S]*title=\{"動画タイトル"\}/);
   assert.equal(stats.colorSpans, 1);
   assert.equal(stats.figures, 1);
   assert.equal(stats.imageRows, 1);
   assert.equal(stats.imageWidthsDropped, 1);
   assert.equal(stats.callouts, 1);
   assert.equal(stats.youtubeEmbeds, 1);
-  assert.equal(stats.extCards, 2);
+  assert.equal(stats.xEmbeds, 1);
+  assert.equal(stats.extCards, 0);
 });
 
 test('フロントマターは下書きで、公開用メタを残す', () => {
@@ -55,10 +55,19 @@ test('フロントマターは下書きで、公開用メタを残す', () => {
   assert.match(mdx, /^---\n/);
   assert.match(mdx, /draft: true/);
   assert.match(mdx, /title: "H@NDMAN\(ハンドマン\)"/);
-  assert.match(mdx, /cover: \/images\/quotes\/cover\.webp/);
-  assert.match(mdx, /searchText: 検索用/);
+  assert.match(mdx, /cover: "\/images\/quotes\/cover\.webp"/);
+  assert.match(mdx, /searchText: "検索用"/);
   assert.match(mdx, /notionUrl: "https:\/\/okoge-p\.notion\.site\/example"/);
-  assert.match(mdx, /date: 2023-10-28/);
+  assert.match(mdx, /date: "2023-10-28"/);
+  assert.match(mdx, /firstAppearance: "2023-09-28"/);
+  assert.match(mdx, /addedAt: "2026-08-10"/);
   assert.match(mdx, /短い本文/);
   assert.doesNotMatch(mdx, /hasBody/);
+
+  const published = buildQuoteMdx({
+    id: 'e600fd9d3e5b',
+    title: 'H@NDMAN(ハンドマン)',
+    addedAt: '2026-08-10',
+  }, '<p>短い本文</p>', createStats(), { draft: false });
+  assert.match(published, /draft: false/);
 });

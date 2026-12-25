@@ -1,11 +1,16 @@
 import { siteConfig } from '../config/site';
 import { loadClientLazy } from './data-source';
 import { normalizeText } from './kana';
-import { isPublished, str, toArray, toTags } from './normalize';
+import { str, toArray, toTags } from './normalize';
 import type { DocumentEntry } from './types';
 import { withBase } from './url';
 
 const rec = (r: unknown) => r as Record<string, unknown>;
+const optNum = (v: unknown): number | null => {
+  const text = str(v).replace(/,/g, '');
+  const n = Number(text);
+  return text !== '' && Number.isFinite(n) ? n : null;
+};
 const int = (v: unknown): number => {
   const n = Number(str(v).replace(/,/g, ''));
   return Number.isFinite(n) ? n : 0;
@@ -24,7 +29,7 @@ const publicPaths = (v: unknown): Record<string, string> => {
 export function normalizeDocuments(raw: unknown): DocumentEntry[] {
   return toArray(raw)
     .map(rec)
-    .filter((r) => r && str(r.id) && str(r.name) && isPublished(r))
+    .filter((r) => r && str(r.id) && str(r.name))
     .map((r, i) => ({
       id: str(r.id),
       name: str(r.name),
@@ -41,9 +46,29 @@ export function normalizeDocuments(raw: unknown): DocumentEntry[] {
       url: str(r.url),
       imageCredit: str(r.imageCredit),
       order: Number.isFinite(Number(r.order)) && r.order !== undefined && str(r.order) !== '' ? Number(r.order) : 9999 + i,
+      sortOrder: optNum(r.order),
       date: str(r.date),
       publicImages: publicPaths(r.publicImages),
-    }));
+    }))
+    .filter((doc) => {
+      if (!doc.name.trim()) return false;
+      return Boolean(
+        doc.category ||
+          doc.costumeName ||
+          doc.text ||
+          doc.note ||
+          doc.url ||
+          doc.imageCredit ||
+          doc.date ||
+          doc.tags.length ||
+          doc.media.length ||
+          doc.characters.length ||
+          doc.units.length ||
+          doc.relatedCharacters.length ||
+          doc.seriesIds.length ||
+          Object.keys(doc.publicImages).length,
+      );
+    });
 }
 
 export interface PreparedDocument extends DocumentEntry {

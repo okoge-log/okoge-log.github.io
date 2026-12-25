@@ -61,7 +61,7 @@ export const POST: APIRoute = async ({ request }) => {
   const file = form.get('file');
   if (!(file instanceof File)) return json({ ok: false, errors: ['ファイルがありません'] }, 400);
   if (file.type && !file.type.startsWith('image/')) return json({ ok: false, errors: ['画像ファイルを選んでください'] }, 400);
-  if (String(form.get('kind') || '') === 'callCharacter') {
+  if (['callCharacter', 'character'].includes(String(form.get('kind') || ''))) {
     const result = await saveCallThumb({
       bytes: Buffer.from(await file.arrayBuffer()),
       no: String(form.get('no') || ''),

@@ -58,7 +58,7 @@ npm run preview        # ビルド結果を確認
 | 変数 | 説明 |
 | --- | --- |
 | `PUBLIC_R2_BASE_URL` | Cloudflare R2 の公開URL(例: `https://pub-xxxx.r2.dev`)。データ内の画像パスが `http` で始まらない相対パス(例: `db/item01.jpg`)のとき、この値と結合して表示します。独自ドメインへ変更しても、この1箇所を変えるだけで全画像が切り替わります。未設定時は `public/` 配下を参照します |
-| `PUBLIC_GAS_CALLTABLE_API_URL` | 使わない。呼称表の正本は `src/data/call-table.json`。この変数は `npm run import:call-table` の初回取り込みだけが読む |
+| `PUBLIC_GAS_CALLTABLE_API_URL` | `src/data/call-table.json` がサンプルのあいだだけ使う呼称表 API。取り込みは `npm run import:call-table` |
 | `PUBLIC_GAS_QUOTES_API_URL` | 語録まとめ用 GAS 公開 Web API の URL。未設定時は `src/data/quotes.json`(Notion から取り込んだ静的データ) |
 | `PUBLIC_GAS_CHARACTERS_API_URL` / `PUBLIC_GAS_UNITS_API_URL` | キャラクターDB・ユニットDB用 GAS 公開 Web API の URL。未設定時は `src/data/characters.json` / `units.json`(Notion から取り込んだ静的データ) |
 | `PUBLIC_GAS_STORIES_API_URL` / `PUBLIC_GAS_SERIES_API_URL` | ストーリーDB・シリーズDB用 GAS 公開 Web API の URL。未設定時は `src/data/stories.json` / `series.json`(Notion から取り込んだ静的データ) |
@@ -73,7 +73,7 @@ npm run preview        # ビルド結果を確認
 | `PUBLIC_R2_PRIVATE_BASE_URL` | 個人用画像のバケット(Cloudflare Access で保護)のURL。**公開サイトのビルドでは必ず未設定にしてください**(`PUBLIC_` の値は配信物に埋め込まれます)。未設定だと個人用画像は表示されず、プレースホルダーになります。設定は自分専用の閲覧環境のビルドだけ。詳細は「個人用画像の置き場所とアクセス保護」 |
 | `PUBLIC_SITE_TITLE` / `PUBLIC_SITE_DESCRIPTION` | サイト名・説明文(未設定時は `src/config/site.ts` の既定値) |
 | `PUBLIC_BRAND_COLOR` | サイト全体のブランドカラー(既定: `#0fbe94`)。`src/config/site.ts` の `theme.brandColor` からも変更でき、CSS変数と `theme-color` に一元反映されます |
-| `SITE_URL` / `BASE_PATH` | ビルド時の `site` / `base`。既定は `https://okoge-log.github.io` と `/` |
+| `SITE_URL` / `BASE_PATH` | ビルド時の `site` / `base`。既定は `https://passion.okoge-log.com` と `/` |
 | `PUBLIC_SITE_CHANNEL` | `work` または `production`。`npm run dev` は作業用、未設定の `npm run build` と GitHub Pages は本番。作業用はサイト全体を noindex にし、下書きプレビューを生成する |
 | `WORK_SITE_PASSWORD` | Cloudflare Pages の作業用配信を閉じるパスワード（ユーザー名 `work`）。`PUBLIC_` は付けない。GitHub Pages には渡さない |
 
@@ -142,22 +142,22 @@ npm run build
 
 ### ストーリー(`/stories/`)・シリーズ(`/series/`)
 
-Notion のストーリーDB(約3,300件)・シリーズDB(約850件)を静的ファイルとして取り込んだ別ページです。**漫画DB(2,458件)もこの一覧に統合**しており、ストーリーと漫画を一緒に検索・表示します(下の「漫画・漫画作者」も参照)。列の扱い・データ構造・URL設計・外部リンクの扱いは [`docs/databases.md`](docs/databases.md) を参照してください。
+Notion のストーリーDB(約3,300件)・シリーズDB(約850件)を静的ファイルとして取り込んだ別ページです。**漫画DB(2,456件)もこの一覧に統合**しており、ストーリーと漫画を一緒に検索・表示します(下の「漫画・漫画作者」も参照)。列の扱い・データ構造・URL設計・外部リンクの扱いは [`docs/databases.md`](docs/databases.md) を参照してください。
 
 **機能**: キーワード検索 / 種別(すべて・ストーリー・漫画。`type=story|manga`)/ メディア・初出の年 / カテゴリ・有償無償・ネタバレ解禁・ボイス・スチル・ストーリータグ(ストーリーのみ)/ 漫画作者・場面・漫画タグ(漫画のみ)/ アーカイブ収録・ユニット・キャラクター(共通。キャラは「全員が登場」)/ 並び順(新しい順・古い順・タイトル順・漫画作者順)/ 段階的読み込み / 条件のURL共有(`/stories/?character=天ヶ瀬 冬馬,御手洗 翔太&media=サイスタ`)/ ストーリー詳細(シリーズ・登場キャラ・エピソード情報のネタバレ解禁状態・外部リンク・同シリーズ・関連)/ シリーズ詳細(含まれるストーリー・関連する漫画の一覧)/ キャラクター詳細の「関連するストーリー」。
 
 「ストーリーのみ」の条件(有償/無償・ネタバレ解禁・ボイスなど)を指定すると漫画は除外され、「漫画のみ」の条件(漫画作者・漫画タグなど)を指定するとストーリーは除外されます。ネタバレ解禁は有償が公開後半年(JST・公開経過月数≥6)で解禁、無償は OK (`src/lib/story-spoiler.ts`、テスト: `tests/story-spoiler.test.mjs`)。種別で「ストーリー」「漫画」を選ぶと、もう一方の種別専用の欄は無効になり、指定していた値は解除されます。カードには種別のバッジ(ストーリー/漫画)が付きます。種別まわりの判定と旧 URL の読み替えは `src/lib/story-manga.ts`(テスト: `tests/story-manga.test.mjs`)。 **種別アイコン**: カードと詳細ページのタイトル横に、種別アイコン(`public/icons/`、`currentColor` のSVGをマスクで描画。装飾なので `aria-hidden`、種別名はバッジ・カテゴリ表示で読み上げ)を表示します。漫画 → `manga.svg`、大カテゴリが「雑誌」のストーリー → `manga.svg`、大カテゴリが「リアルイベント」→ `performance.svg`(公演アイコン)、それ以外のストーリー → `story.svg`。判定は `src/lib/entry-icon.ts`(`storyIconKey`)。ストーリーまとめ自体(ナビ・一覧の見出し)は `dictionary.svg`。色はカテゴリの色(漫画は紫)。
 
 ```bash
-npm run import:stories           # 公開ビューから再取得 (ffmpeg 不要)
-npm run images:stories:index     # 個人用DBの本文画像を公開ストーリーへ対応づけ (索引のみ・常に個人用)
-npm run images:stories           # 画像を取得して WebP 化 → 出力先 (要 ffmpeg)
-npm run check:links              # 外部リンクのドメイン別集計 (-- --check で到達確認)
+npm run import:stories     # 公開ビューから再取得 (ffmpeg 不要)
+npm run images:stories     # 個人用ストーリー画像を取得して WebP 化 (要 ffmpeg・常に個人用)
+npm run images:series:index # シリーズ本文画像の索引 (公開コピー=公開、個人用コピー=個人用)
+npm run images:series      # シリーズ画像を取得して WebP 化 (要 ffmpeg)
+npm run check:links        # 外部リンクのドメイン別集計 (-- --check で到達確認)
 npm run build
 ```
 
-- ストーリー本文の画像は個人用 Notion にだけあり、公開サイトには出しません。個人用ビルド (`PUBLIC_R2_PRIVATE_BASE_URL`) の一覧と詳細だけに表示します。手順は [`docs/databases.md`](docs/databases.md) の「個人用画像」を参照してください。
-
+- シリーズ本文の画像は、公開用 Notion と個人用 Notion でコピーが違います。公開サイトには公開コピーの画像だけが出ます。手順は [`docs/databases.md`](docs/databases.md) の「シリーズの画像」を参照してください。
 - 外部リンク(アソビストア アーカイブ・wikiwiki・YouTube など)は第三者サイトです。`rel="noopener noreferrer"` で別タブに開き、詳細ページに注記を出しています。リンク先の都合で閲覧できなくなる場合があります。
 - `stories.json` / `series.json` はビルド時に `dist/data/` へ出力され、一覧ページを開いたときに実行時 fetch で読み込まれます(ページのJSには埋め込みません)。
 - カテゴリごとの色は `src/data/category-colors.json`(`#rrggbb`)で設定できます。Pages CMS の「カテゴリの色」からも編集可能です。
@@ -203,7 +203,7 @@ npm run images:cards                       # 画像を取得 → 出力先 (個�
 
 ### 漫画・漫画作者(`/stories/?type=manga` `/manga/<ID>/` `/manga-authors/`)
 
-Notion の漫画DB(2,458件)と漫画作者DB(18名)を取り込んだデータです。**漫画の一覧はストーリーまとめ(`/stories/`)に統合**し、種別「漫画」で絞り込んだ状態(`/stories/?type=manga`)が漫画の一覧です。漫画の詳細(`/manga/<ID>/`)・漫画作者の一覧と詳細(`/manga-authors/`)は従来どおりで、漫画作者↔漫画の相互リンク、シリーズ詳細の「関連する漫画」があります。画面上の「作者」は「漫画作者」と表示します。漫画本体は外部のアーカイブサイトへのリンクで、列の扱い・CSV補完・壊れたURLは [`docs/databases.md`](docs/databases.md) を参照してください。
+Notion の漫画DB(2,456件)と漫画作者DB(18名)を取り込んだデータです。**漫画の一覧はストーリーまとめ(`/stories/`)に統合**し、種別「漫画」で絞り込んだ状態(`/stories/?type=manga`)が漫画の一覧です。漫画の詳細(`/manga/<ID>/`)・漫画作者の一覧と詳細(`/manga-authors/`)は従来どおりで、漫画作者↔漫画の相互リンク、シリーズ詳細の「関連する漫画」があります。画面上の「作者」は「漫画作者」と表示します。漫画本体は外部のアーカイブサイトへのリンクで、列の扱い・CSV補完・壊れたURLは [`docs/databases.md`](docs/databases.md) を参照してください。
 
 - 漫画DBのタグは、ストーリーのタグとは別の「漫画タグ」(`mangaTag`)で絞り込みます
 - 旧一覧 `/manga/?...` は転送ページで、条件を読み替えて `/stories/?type=manga&...` へ移動します(`tag`→`mangaTag`、`withLink=1`→`archive=yes`、`media` は先頭の1つ)
@@ -212,7 +212,8 @@ Notion の漫画DB(2,458件)と漫画作者DB(18名)を取り込んだデータ�
 ```bash
 npm run import:manga                          # 公開ビューから再取得(約1分)
 npm run import:manga -- --csv <漫画DB.csv>    # 公開ビューに無い行・列をCSVで補う(任意)
-npm run images:manga                          # 画像を取得 → 出力先 (常に個人用)
+npm run images:manga                          # 公開 Notion の本文画像 (個人用アカウントの画像は含まない)
+npm run images:manga:notion                   # 個人用 Notion の本文画像 → image-out/private (公開 JSON には書かない)
 X_BEARER_TOKEN=... npm run sync:manga-x       # 漫画(ポプマス/サイスタ)と公式アカウントの X ポストを紐づけ (src/data/manga-x-links.json)
 npm run sync:manga-x -- --fixture tests/fixtures/manga-x-posts.json --dry-run   # トークン無しで動作確認
 ```
@@ -240,7 +241,7 @@ npm run import:light-items -- --csv <file.csv>   # 個別ライト CSV から静
 | 個人用 | **個人用バケット**(`PUBLIC_R2_PRIVATE_BASE_URL`) | 自分専用ビルドだけが持つ索引 + `PUBLIC_R2_PRIVATE_BASE_URL` | Cloudflare Access でログインした自分だけ |
 | 未配置・取得失敗・個人用で閲覧不可 | - | プレースホルダー(`public/images/placeholder.svg`) | - |
 
-フォト＆カード・漫画の画像は常に個人用です。それ以外(衣装＆立ち絵・雑録)は、`src/data/image-visibility.json` で公開してよいと指定した画像だけが公開用で、**指定がなければ個人用**(安全側)です。判定ルールは [`docs/databases.md`](docs/databases.md#画像の公開用--個人用の判定ルール) を参照してください。
+公開用は衣装＆立ち絵、衣装種類、雑録（`image-visibility.json` の `publicDbs`）と、公式ライトのイラストです。フォト＆カード・漫画・アルバムジャケットなどそれ以外は個人用です。判定ルールは [`docs/databases.md`](docs/databases.md#画像の公開用--個人用の判定ルール) を参照してください。
 
 #### 個人用画像の置き場所とアクセス保護(Cloudflare R2 + Zero Trust Access)
 
@@ -251,6 +252,8 @@ npm run import:light-items -- --csv <file.csv>   # 個別ライト CSV から静
    - Access で保護された Worker(R2 バケットをバインドして配信)を使う方法でも構いません。その場合も Worker のドメインを同じ Access アプリで保護します。
 5. 個人用画像を表示したい**自分専用の閲覧環境**だけで、`PUBLIC_R2_PRIVATE_BASE_URL=https://img.example.com` を設定してビルドします。この環境(サイト本体)も Access で保護してください(同じ親ドメイン配下に置くと、ログインのCookieが画像リクエストにも送られて確実です。別サイトのドメインから読み込む構成では、ブラウザのサードパーティCookie制限で表示されないことがあります)。
 6. **公開サイト(GitHub Pages)のビルドには `PUBLIC_R2_PRIVATE_BASE_URL` を設定しません。** 未設定のビルドには、個人用画像のパス索引そのものが取り込まれません。
+
+手元の確認だけなら `npm run dev:private` です。`image-out/private` を `127.0.0.1:8788` で配信し、その URL を付けて開発サーバーを起動します。`npm run deploy:work` と公開ビルドはこの URL を使いません。
 
 > フォルダ名(個人用画像のパス)は `<出力先>/.private-salt` から作る HMAC で推測しにくくしていますが、**秘匿の本体は Access です**。パスを知られても Access をすり抜けられなければ画像は取得できません。`.private-salt` はコミットせず、バックアップしてください(失うとパスが変わります)。
 
@@ -330,6 +333,19 @@ npm run notion:assets -- --page <ID> --limit 5                        # お試�
 - **URL の失効**: Notion の file URL は約 1 時間で失効するため、ブロックを見つけたらすぐダウンロードします。失効(403 など)した場合は API から URL を取り直して 1 回だけ再試行します。レート制限(429 / `Retry-After`)は待って再試行します。
 - トークンの権限は読み取りのみで足ります。**トークンをコミット・共有しないでください**(スクリプトはログ・エラー文・manifest にトークンや署名付き URL を出しません)。取得した画像は第三者の著作物を含み得るので、リポジトリには入れません。
 - テスト(Notion API はモック): `npm run test:notion-assets`
+
+### 衣装DBへの画像の紐づけ(`npm run images:costumes:notion`)
+
+`.notion-assets` に保存済みの画像を、衣装＆立ち絵の行（ページ ID の末尾 12 桁）へまとめて紐づけます。原本は再ダウンロードせず、R2 に置くファイルは長辺 1400px・品質 70 の WebP に揃えます。公開範囲は `src/data/image-visibility.json` です。衣装は公開用として `image-out/public/costumes/` と `costumes.json` の `publicImages` に出ます。個人用に戻した画像だけ `src/data/private/costumes.images.json` と `image-out/private/` に出ます。
+
+```bash
+npm run images:costumes:notion -- --dry-run
+npm run images:costumes:notion
+# 変換済み WebP を R2 へ差分アップロードする場合
+RCLONE_PRIVATE_REMOTE="r2:okoge-private" npm run images:costumes:notion -- --upload
+```
+
+途中で止めても `image-out/state.costumes.notion-assets.json` を見て続きから変換します。`--limit` は変換の試し打ち用で、索引は書き換えません。
 
 ### 楽曲(`/songs/`)・アルバム(`/albums/`)・楽曲クリエイター(`/music-creators/`)
 
@@ -419,7 +435,7 @@ git add -A && git commit -m "語録まとめを更新" && git push
 本番 (TinaCloud + Cloudflare Pages) の接続は、下の「[本番セットアップ](#本番セットアップ-tinacloud--cloudflare-pages)」を参照してください。ここはローカルで編集画面を試す手順です。
 
 1. `.env` に `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` / `PUBLIC_R2_BASE_URL` を設定します(値はコミットしない)。画像アップロードを試さないだけなら、この手順はスキップして 2 へ進んで構いません。
-2. `npm run tina:dev` を実行し、`http://localhost:4321/admin/index.html` を開きます。
+2. `npm run tina:dev` を実行します。未起動ならサーバを起動し、起動済みならその管理画面を開きます。
 3. 左メニューから編集対象を選びます。
    - **パッション語録** … `src/content/quotes/*.mdx`。カバー / OGP・カテゴリ・関連リンクと、本文のリンクカードを編集できます。サンプルは `tina-sample-quote`（`/quotes/tina-sample-quote/`）。
    - **ブログ記事 / note (Tina 用 / MDX)** … `src/content/blog/tina/*.mdx`。目次は `toc`。
@@ -444,7 +460,7 @@ Tina のプレビュー導線（`ui.router`）も上の専用プレビュー URL
 
 ### パッション語録を Tina で追加・編集する
 
-1. `npm run tina:dev` → `http://localhost:4321/admin/index.html`
+1. `npm run tina:dev`（起動済みなら、その管理画面を開いて終わります）
 2. 「パッション語録」→ **Create New**（または既存の `Tina語録サンプル` を開く）
 3. ファイル名が URL の id になります（`/quotes/<ファイル名>/`）。英数字タイトルならそこから、そうでなければ 12 桁 hex が付きます。既存語録を移すときはファイル名を JSON の id に合わせてください。
 4. カバー / OGP・本文を書き、**プレビュー**で確認 → 下書き OFF で公開。
@@ -464,7 +480,7 @@ node scripts/scaffold-quote-mdx.mjs <id>   # draft: true で src/content/quotes/
 
 ```bash
 npm run r2:check
-# 確認する Origin を足す場合 (既定は http://localhost:4321 と SITE_URL、未設定なら https://okoge-log.github.io)
+# 確認する Origin を足す場合 (既定は http://localhost:4321 と SITE_URL、未設定なら https://passion.okoge-log.com)
 npm run r2:check -- --origin https://blog.example.com
 ```
 
@@ -488,7 +504,7 @@ e は、ブラウザ(Tina の管理画面)が署名付き URL へ直接 PUT す�
 ```json
 [
   {
-    "AllowedOrigins": ["http://localhost:4321", "https://okoge-log.github.io"],
+    "AllowedOrigins": ["http://localhost:4321", "https://passion.okoge-log.com", "https://okoge-log.github.io"],
     "AllowedMethods": ["GET", "PUT", "HEAD"],
     "AllowedHeaders": ["Content-Type"],
     "ExposeHeaders": ["ETag"],
@@ -539,10 +555,12 @@ Cloudflare ダッシュボード → **Workers & Pages** → **Create** → **Pa
 | `NEXT_PUBLIC_TINA_CLIENT_ID` | TinaCloud の Client ID。管理画面に埋め込まれ、画像 API の認可にも使う | 公開可 |
 | `TINA_TOKEN` | TinaCloud の Read Only Token。ビルド時だけ使う | Secret |
 | `NEXT_PUBLIC_TINA_BRANCH` | Tina が読み書きするブランチ。未設定なら `dev` | 公開可 |
+| `WORK_SITE_PASSWORD` | `/admin` と `/manage` のパスワード。ユーザー名は `work` | Secret |
+| `ADMIN_GITHUB_TOKEN` | `/manage` が `dev` のメンテナンス設定を更新するトークン。Contents の読み書き | Secret |
 | `R2_ACCOUNT_ID` / `R2_BUCKET` | 画像 API (Functions) が R2 に接続する | 公開可 |
 | `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | 同上 | Secret |
 | `PUBLIC_R2_BASE_URL` | アップロードした画像の公開 URL の接頭辞(ビルドにも使用) | 公開可 |
-| `SITE_URL` | サイトの URL。未設定だと `https://okoge-log.github.io` になるため、Cloudflare のドメインで公開するときに設定(`BASE_PATH` は未設定のまま) | 公開可 |
+| `SITE_URL` | サイトの URL。未設定だと `https://passion.okoge-log.com` になるため、Cloudflare のドメインで公開するときに設定(`BASE_PATH` は未設定のまま) | 公開可 |
 | `NODE_VERSION` | Node 22 以上(例: `22`) | 公開可 |
 
 - **Settings → Functions → Compatibility flags** に `nodejs_compat` を **Production と Preview の両方**で追加します。これが無いと画像 API が起動しません(AWS SDK が `node:` モジュールを使うため。`wrangler pages dev` で、無しだと起動失敗・有りだと動作を確認)。
@@ -575,7 +593,7 @@ npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
 - Pages のダッシュボードの変数が `context.env` として Functions に渡ること、`nodejs_compat` のダッシュボード設定の画面名は、実環境では未確認です。
 - 認可は `@tinacms/auth` の `isAuthorized`(公式のメディアハンドラー例と同じ仕組み)を使い、`verified` の確認に加えて `enabled: false` の拒否を独自に足しています。有効なトークンでの成功は実アカウントでは未確認です。
 - 無料プランの制限(ユーザー数・プロジェクト数)は、料金ページで最新を確認してください。
-- 作業ブランチは `dev` です。`production` 以外の Cloudflare Pages 配信は `functions/_middleware.ts` が Basic 認証（Secret `WORK_SITE_PASSWORD`、ユーザー名 `work`）で閉じ、未設定なら 403 にします。Tina が読み書きするブランチは `NEXT_PUBLIC_TINA_BRANCH` (未設定なら `dev`) です。
+- 作業ブランチは `dev` です。Cloudflare Pages は管理サーバなので、`functions/_middleware.ts` がどのブランチも Basic 認証（Secret `WORK_SITE_PASSWORD`、ユーザー名 `work`）で閉じ、未設定なら 403 にします。Tina が読み書きするブランチは `NEXT_PUBLIC_TINA_BRANCH` (未設定なら `dev`) です。
 
 ## 作業用と本番
 
@@ -584,7 +602,7 @@ npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
 | | 作業 | 本番 |
 | --- | --- | --- |
 | ブランチ | `dev` | `production` |
-| 見る場所 | 手元の `npm run dev`（画面上部に「作業用環境です」） | `https://okoge-log.github.io` |
+| 見る場所 | 手元の `npm run dev`（画面上部に「作業用環境です」）。外部からは `https://work.okoge-log.com` | `https://passion.okoge-log.com` |
 | GitHub Pages | 更新しない | `production` への push と、毎日の再ビルドで更新 |
 | 下書きプレビュー | `/quotes/preview/`・`/blog/preview/`・`/quotes/cover-preview/` を生成 | これらのパスはビルドに含めない |
 | データ同期の PR | 含まない | スプレッドシート同期と漫画×X は `production` へ PR する |
@@ -593,17 +611,32 @@ npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
 
 ### メンテナンス
 
-`src/data/maintenance.json` の `enabled` が `true` のとき、`https://okoge-log.github.io` はメンテナンス画面だけになります。記事やデータベースの HTML は配信しません。作成者は手元の `npm run dev` で中身を見ます。
+`src/data/maintenance.json` の `enabled` が `true` のとき、`https://passion.okoge-log.com` はメンテナンス画面だけになります。記事やデータベースの HTML は配信しません。作成者は手元の `npm run dev` で中身を見ます。
 
-切り替え方は次のどれかです。変えたあとは `production` のデプロイが走るまで公開サイトは変わりません。
+スマホからは、サーバーを起動せずに [Deploy to GitHub Pages](https://github.com/okoge-log/okoge-log.github.io/actions/workflows/deploy.yml) の **Run workflow** で「メンテナンスにする」または「公開する」を選びます。選んだ値は `src/data/maintenance.json` に残り、公開サイトを作り直します。OFF にしても出るのは `production` の内容で、`dev` の作業中ページは出ません。
+
+手元の Tina で見出しや本文も変えるときは `npm run tina:dev` です。起動済みなら管理画面を開くだけで、拡張子 `.json` は URL に付けません。メンテナンスは `#/collections/edit/maintenance/maintenance` です。保存すると `dev` のファイルが `production` に載ります。`npm run dev` は、ON のときも中身を表示します。
 
 | 方法 | 操作 | 毎日の再ビルド |
 | --- | --- | --- |
-| ファイル | `enabled` を変えて `production` に載せる | ファイルに従う |
+| スマホ / GitHub | Actions の Deploy to GitHub Pages を手動実行し、「メンテナンスにする」または「公開する」 | 保存されたファイルに従う |
+| 管理画面 | Tina の「メンテナンス」で保存する | 保存されたファイルに従う |
 | Actions の Variable `SITE_MAINTENANCE` | `on` または `off`。未設定ならファイルに従う | Variable に従う |
-| Actions の Deploy to GitHub Pages を手動実行 | 「メンテナンスにする」または「公開する」 | その実行だけ。次の再ビルドは上の設定に戻る |
+| 管理サーバ | Cloudflare Pages の `/manage`（ユーザー名 `work`） | 保存されたファイルに従う |
 
-Cloudflare Pages を繋いでいる場合、`production` 以外のブランチ（`dev` を含む）は Basic 認証のうしろに置きます。ユーザー名は `work`、パスワードは Cloudflare の Secret `WORK_SITE_PASSWORD`（Production と Preview の両方）です。未設定のときは 403 で中身を返しません。GitHub Pages はこの認証を通さず、本番ブランチのビルドだけを配信します。
+### 管理サーバ
+
+編集とメンテナンスの操作は Cloudflare Pages にまとめ、公開 URL は GitHub Pages のままです。追加のサーバ料金はありません。
+
+- アドレスは `https://<プロジェクト名>.pages.dev`。Production branch は `dev` にする。公開ドメインはこちらに向けない。
+- `/admin/index.html` が Tina。語録と記事の編集。
+- `/manage` がメンテナンス。保存すると `dev` の `src/data/maintenance.json` だけが `production` に載り、公開サイトを作り直す。
+- どちらも Basic 認証。ユーザー名 `work`、パスワードは Secret `WORK_SITE_PASSWORD`。未設定なら 403。
+- Secret `ADMIN_GITHUB_TOKEN` は、このリポジトリの Contents の読み書きができる Fine-grained PAT。`/manage` だけが使い、画面には出さない。
+
+Cloudflare の接続手順は下の「本番セットアップ」です。トークンとパスワードを入れるまでは、スマホからは [Deploy to GitHub Pages](https://github.com/okoge-log/okoge-log.github.io/actions/workflows/deploy.yml) の **Run workflow** を使います。
+
+Cloudflare Pages は管理サーバです。ブランチに関係なく Basic 認証のうしろに置き、ユーザー名は `work`、パスワードは Secret `WORK_SITE_PASSWORD` です。未設定のときは 403 で中身を返しません。公開サイトの GitHub Pages はこの認証を通さず、`production` のビルドだけを配信します。
 
 リポジトリ自体が public のときは、ブランチ上のファイルは GitHub 上から読めます。隠せるのは公開サイトの表示です。ソースも外に出したくない場合は、作業用リポジトリを private にする必要があります。
 
@@ -613,7 +646,7 @@ Cloudflare Pages を繋いでいる場合、`production` 以外のブランチ�
 2. GitHub の **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にします。
 3. (任意)**Settings → Secrets and variables → Actions → Variables** に `PUBLIC_R2_BASE_URL` / `PUBLIC_GAS_CALLTABLE_API_URL` などを登録します(公開される値のため Secrets ではなく Variables を使います)。
 4. (任意・スプレッドシート自動同期を使う場合) 同じ **Variables** に `SHEET_CSV_SERIES_URL` / `SHEET_CSV_STORIES_URL` / `SHEET_CSV_COSTUME_TYPES_URL` / `SHEET_CSV_COSTUMES_URL` を登録し、**Settings → Actions → General → Workflow permissions** で **Allow GitHub Actions to create and approve pull requests** を有効化します。`.github/workflows/sync-data.yml` が毎日 03:00 JST および手動実行でスプレッドシートを取り込み、差分がある時だけ PR を自動作成します（失敗時は `data-sync-failed` ラベルの Issue を自動起票）。詳細は [`docs/databases.md`](docs/databases.md) を参照してください。
-5. いま公開されているコミットを `production` ブランチとして push します。作業は `dev` で進めます。`.github/workflows/deploy.yml` は `production` だけを `check:data`・ビルド・`verify:private` して `https://okoge-log.github.io/` へ出します。`dev` への push ではデプロイしません。自動作成された同期 PR のマージ先も `production` です。定期実行の定義は、GitHub のデフォルトブランチ（いまは `main`）にあるこのファイルが使われます。
+5. いま公開されているコミットを `production` ブランチとして push します。作業は `dev` で進めます。`.github/workflows/deploy.yml` は `production` だけを `check:data`・ビルド・`verify:private` して `https://passion.okoge-log.com/` へ出します。`dev` への push ではデプロイしません。自動作成された同期 PR のマージ先も `production` です。定期実行の定義は、GitHub のデフォルトブランチ（いまは `main`）にあるこのファイルが使われます。
 6. 独自ドメインやプロジェクトサイト(サブディレクトリ)で公開する場合は、Variables の `SITE_URL` / `BASE_PATH`(例: `/repo-name`)を設定してください。
 
 > 注意: Markdown 内に直接書いた `/quotes/` のようなリンクは base を自動付与しません。サブディレクトリ公開時は base 付きで記述してください。

@@ -21,7 +21,11 @@
  */
 
 import path from 'node:path';
+import { canonicalCategoryName } from '../src/lib/story-categories.ts';
 import { buildStoryLinks } from '../src/lib/story-links.ts';
+import { keepCutOffTitles } from './lib/story-image-match.mjs';
+import { moveRealEventsToSeries } from './lib/move-real-events.mjs';
+import { migrateSeriesOfficialUrls } from './lib/series-official-url.mjs';
 import { DATA_DIR, compact, parseArgs, preserveFieldById, readJson, writeJson } from './lib/notion-import.mjs';
 import { normalizeXPostUrl } from '../src/lib/x-post.ts';
 import {
@@ -35,7 +39,6 @@ import {
   sanitizeHttpUrl,
 } from './lib/sheets-csv.mjs';
 import { appendSummaryFile, computeDiffSummary, formatDiffConsole, formatDiffMarkdown } from './lib/diff-summary.mjs';
-import { MANUAL_ADDITIONS_FILE, manualOwnedIds, mergeManualAdditions } from './lib/manual-entry.mjs';
 
 const { option, flag } = parseArgs();
 const OPT = {
@@ -82,6 +85,9 @@ const SERIES_ALIASES = {
   'Wiki URL': 'wikiUrl',
   archiveUrl: 'archiveUrl',
   アーカイブURL: 'archiveUrl',
+  officialUrl: 'officialUrl',
+  公式URL: 'officialUrl',
+  公式ページURL: 'officialUrl',
   otherUrl: 'otherUrl',
   その他URL: 'otherUrl',
   text: 'text',
@@ -221,11 +227,16 @@ function parseSeriesRows(rows, warn) {
     if (seen.has(id)) throw new Error(`シリーズ行の id が重複しています (行 ${r._line}: "${id}")`);
     seen.add(id);
 
+    const categories = parseList(r.categories).map(canonicalCategoryName);
+    const archiveUrl = normalizeUrlField(r.archiveUrl, `series:${id}.archiveUrl`, warn);
+    const officialUrl = normalizeUrlField(r.officialUrl, `series:${id}.officialUrl`, warn);
+    const realEvent = categories.includes('リアルイベント');
+
     out.push({
       id,
       name: name || '(無題)',
       date: normalizeDateField(r.date, `series:${id}.date`, warn),
-      categories: parseList(r.categories),
+      categories,
       media: parseList(r.media),
       altNames: parseList(r.altNames),
       characters: parseList(r.characters),
@@ -233,7 +244,8 @@ function parseSeriesRows(rows, warn) {
       isSerial: parseBool(r.isSerial),
       portalId: String(r.portalId ?? '').trim(),
       wikiUrl: normalizeUrlField(r.wikiUrl, `series:${id}.wikiUrl`, warn),
-      archiveUrl: normalizeUrlField(r.archiveUrl, `series:${id}.archiveUrl`, warn),
+      officialUrl: realEvent ? officialUrl || archiveUrl : officialUrl,
+      archiveUrl: realEvent ? '' : archiveUrl,
       otherUrl: normalizeUrlField(r.otherUrl, `series:${id}.otherUrl`, warn),
       text: String(r.text ?? '').trim(),
       note: String(r.note ?? '').trim(),
@@ -278,7 +290,7 @@ function parseStoryRows(rows, warn) {
       name: name || '(無題)',
       date,
       media: String(r.media ?? '').trim(),
-      categories: parseList(r.categories),
+      categories: parseList(r.categories).map(canonicalCategoryName),
       seriesIds: parseList(r.seriesIds),
       characters: parseList(r.characters),
       pickupCharacters: parseList(r.pickupCharacters),
@@ -399,33 +411,17 @@ async function main() {
     }));
   }
 
-  const manual = await readJson(path.join(DATA_DIR, MANUAL_ADDITIONS_FILE), { stories: [], series: [] });
-  const kept = mergeManualAdditions(seriesOut, storiesOut, manual);
-  if (kept.stories || kept.series || kept.replacedStories || kept.replacedSeries || kept.removedStories || kept.removedSeries) {
-    console.log(
-      `手動追加を維持: ストーリー 追加${kept.stories} 更新${kept.replacedStories} 削除${kept.removedStories} / シリーズ 追加${kept.series} 更新${kept.replacedSeries} 削除${kept.removedSeries}`,
-    );
-  }
-
-  /* 双方向リレーション (ストーリー <-> シリーズ) の和集合正規化と units 再計算。
-     手元で保存した行のリンク一覧は正とし、シート側からの付け直しでは戻さない。 */
+  /* 双方向リレーション (ストーリー <-> シリーズ) の和集合正規化と units 再計算 */
   const seriesById = new Map(seriesOut.map((s) => [s.id, s]));
   const storyById = new Map(storiesOut.map((s) => [s.id, s]));
-  const owned = manualOwnedIds(manual);
 
   for (const st of storiesOut) {
     const validSeries = [];
-    for (const sid of st.seriesIds || []) {
+    for (const sid of st.seriesIds) {
       if (seriesById.has(sid)) {
-        const ser = seriesById.get(sid);
-        const storyOwned = owned.stories.has(st.id);
-        const seriesOwned = owned.series.has(ser.id);
-        if (seriesOwned && !storyOwned && !(ser.storyIds || []).includes(st.id)) continue;
         validSeries.push(sid);
-        if (!(ser.storyIds || []).includes(st.id) && !(seriesOwned && !storyOwned)) {
-          if (!Array.isArray(ser.storyIds)) ser.storyIds = [];
-          ser.storyIds.push(st.id);
-        }
+        const ser = seriesById.get(sid);
+        if (!ser.storyIds.includes(st.id)) ser.storyIds.push(st.id);
       } else {
         warn(`ストーリー ${st.id} の seriesIds に存在しないシリーズID: ${sid}`);
       }
@@ -436,17 +432,11 @@ async function main() {
 
   for (const ser of seriesOut) {
     const validStories = [];
-    for (const stId of uniq(ser.storyIds || [])) {
+    for (const stId of uniq(ser.storyIds)) {
       if (storyById.has(stId)) {
-        const st = storyById.get(stId);
-        const storyOwned = owned.stories.has(st.id);
-        const seriesOwned = owned.series.has(ser.id);
-        if (storyOwned && !seriesOwned && !(st.seriesIds || []).includes(ser.id)) continue;
         validStories.push(stId);
-        if (!(st.seriesIds || []).includes(ser.id) && !(storyOwned && !seriesOwned)) {
-          if (!Array.isArray(st.seriesIds)) st.seriesIds = [];
-          st.seriesIds.push(ser.id);
-        }
+        const st = storyById.get(stId);
+        if (!st.seriesIds.includes(ser.id)) st.seriesIds.push(ser.id);
       }
     }
     ser.storyIds = validStories;
@@ -458,8 +448,15 @@ async function main() {
     st.seriesIds = uniq(st.seriesIds);
     st.relatedIds = uniq(st.relatedIds).filter((id) => storyById.has(id) && id !== st.id);
   }
+  const movedEvents = moveRealEventsToSeries(storiesOut, seriesOut, prevSeries);
+  if (movedEvents) console.log(`リアルイベント ${movedEvents} 件をシリーズへ移しました`);
+  migrateSeriesOfficialUrls(seriesOut);
 
   preserveFieldById(prevStories, storiesOut, 'xPostUrl');
+  preserveFieldById(prevSeries, seriesOut, 'publicImages');
+  preserveFieldById(prevSeries, seriesOut, 'officialUrl');
+  const keptTitles = keepCutOffTitles(prevStories, storiesOut);
+  if (keptTitles) console.log(`文字切れのタイトルを個人用の名前のまま残しました: ${keptTitles} 件`);
 
   /* 並び順: 初出の新しい順 → order の大きい順 (既存と同一) */
   storiesOut.sort((a, b) => b.date.localeCompare(a.date) || (b.order ?? 0) - (a.order ?? 0));

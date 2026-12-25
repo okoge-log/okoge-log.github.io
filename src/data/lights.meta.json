@@ -1,15 +1,15 @@
 {
   "source": "csv:データ移行用 - SideM公式ライト・必要電池リスト.csv",
-  "fetchedAt": "2026-12-16T21:07:42.229Z",
+  "fetchedAt": "2026-12-24T06:34:12.445Z",
   "counts": {
-    "lights": 46,
+    "lights": 45,
     "hiddenInTable": 13,
-    "withImage": 46,
-    "reusedIds": 46,
+    "withImage": 45,
+    "reusedIds": 45,
     "added": 0,
     "removed": 1
   },
   "warnings": [
-    "CSV に無く既存から外したライト: THE IDOLM@STER SideM PM WELCOME TO PLEASURE 315 G@RDEN!!! 公式バングルライト（プロミ2021）"
+    "シート上の「その他・公式コンサートライト」は手動削除済みのため取り込まない"
   ]
 }

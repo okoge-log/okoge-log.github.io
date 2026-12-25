@@ -1,68 +1,77 @@
 ---
 import DetailOpen from '../../components/DetailOpen.astro';
-import ListFilter from '../../components/ListFilter.astro';
 import ProgressiveFooter from '../../components/ProgressiveFooter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
+import ListSortButton from '../../components/ListSortButton.astro';
+import MusicFilter from '../../components/MusicFilter.astro';
 import MusicTabs from '../../components/MusicTabs.astro';
 import MusicNotice from '../../components/MusicNotice.astro';
 import { archiveOfficialTitle, siteConfig } from '../../config/site';
-import { albumsVersion, songsVersion } from '../../lib/music-bundled';
-import { withBase } from '../../lib/url';
+import { SUMMARY_ICON_CLASS, pageIcon } from '../../lib/entry-icon-view';
+import { albumsVersion, creatorsVersion, songsVersion } from '../../lib/music-bundled';
 ---
 
 <BaseLayout
+  fluid
   title={archiveOfficialTitle('/songs/')}
-  description="SideM の楽曲(約870曲)を、キャラクター・ユニット・シリーズ・作詞作曲編曲者で絞り込み、キーワード検索できます。"
+  description="SideM の楽曲を、キャラクター・ユニット・シリーズ・ボーカル・ソロ・カバーで絞り込み、キーワード検索できます。"
 >
   <SectionHeading
     title={archiveOfficialTitle('/songs/')}
-    lead="SideM の楽曲のまとめです。キャラクター・ユニット・シリーズ・クレジットで絞り込めます。サムネイルは視聴動画・通販・公式サイトへのリンクです(歌詞とジャケットは個人用のため公開していません)。"
+    iconHtml={pageIcon('music', SUMMARY_ICON_CLASS)}
+    lead="SideM の楽曲のまとめです。キャラクターは選択した人全員が参加する曲、ユニットはいずれかに該当する曲に絞れます。タブを替えても検索条件は残ります。サムネイルは視聴動画・通販・公式サイトへのリンクです。"
   />
-  {siteConfig.channel === 'work' && (
-    <p class="-mt-3 mb-4 text-sm"><a href={withBase('/edit/?kind=song')}>楽曲を手動で追加・編集 &rarr;</a></p>
-  )}
   <MusicTabs current="songs" />
-
-  <ListFilter prefix="s" placeholder="曲名・キャラ名・ユニット名・アルバム名・作詞作曲編曲者など">
-    <div class="grid gap-3 sm:grid-cols-3">
-      <div>
-        <label for="s-series" class="mb-1 block text-xs font-medium text-stone-600">シリーズ</label>
-        <select id="s-series" class="field"><option value="">すべて</option></select>
+  <MusicFilter prefix="s" placeholder="曲名・グループ名・よみがな・アルバム名・シリーズ名・クリエイター名・別名義">
+    <ListSortButton slot="sort" prefix="s" />
+    <div slot="fields" class="space-y-4">
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div>
+          <label for="s-series" class="mb-1 block text-xs font-medium text-stone-600">シリーズ</label>
+          <select id="s-series" class="field"><option value="">すべて</option></select>
+        </div>
+        <div>
+          <label for="s-vocal" class="mb-1 block text-xs font-medium text-stone-600">ボーカル</label>
+          <select id="s-vocal" class="field"><option value="">すべて</option></select>
+        </div>
+        <div>
+          <label for="s-solo" class="mb-1 block text-xs font-medium text-stone-600">ソロ</label>
+          <select id="s-solo" class="field"><option value="">すべて</option></select>
+        </div>
+        <div>
+          <label for="s-cover" class="mb-1 block text-xs font-medium text-stone-600">カバー</label>
+          <select id="s-cover" class="field"><option value="">すべて</option></select>
+        </div>
+        <div>
+          <label for="s-allstars" class="mb-1 block text-xs font-medium text-stone-600">全体曲</label>
+          <select id="s-allstars" class="field"><option value="">含める</option></select>
+        </div>
       </div>
-      <div>
-        <label for="s-unit" class="mb-1 block text-xs font-medium text-stone-600">ユニット</label>
-        <select id="s-unit" class="field"><option value="">すべて</option></select>
-      </div>
-      <div>
-        <label for="s-character" class="mb-1 block text-xs font-medium text-stone-600">キャラクター</label>
-        <select id="s-character" class="field"><option value="">すべて</option></select>
+      <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-stone-700">
+        <label class="flex items-center gap-2"><input id="s-cv" type="checkbox" class="h-4 w-4 rounded border-stone-300" />CVを表示</label>
+        <label class="flex items-center gap-2"><input id="s-detail" type="checkbox" class="h-4 w-4 rounded border-stone-300" />ユニットメンバーを表示</label>
+        <label class="flex items-center gap-2"><input id="s-show-albums" type="checkbox" class="h-4 w-4 rounded border-stone-300" />収録元アルバムを表示</label>
+        <label class="flex items-center gap-2"><input id="s-linked" type="checkbox" class="h-4 w-4 rounded border-stone-300" />視聴・通販リンクがあるもの</label>
       </div>
     </div>
-    <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-700">
-      <label class="flex items-center gap-2"><input id="s-solo" type="checkbox" class="h-4 w-4 rounded border-stone-300" />ソロ曲だけ</label>
-      <label class="flex items-center gap-2"><input id="s-linked" type="checkbox" class="h-4 w-4 rounded border-stone-300" />視聴動画・通販リンクがあるものだけ</label>
-    </div>
-    <div class="flex justify-end">
-      <button id="s-copy" type="button" class="btn-outline !px-3 !py-1.5 text-xs">この条件のURLをコピー</button>
-    </div>
-  </ListFilter>
+  </MusicFilter>
 
   <DetailOpen />
 
   <div id="s-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
-  <ul id="s-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
+  <ul id="s-grid" class="list-card-grid"></ul>
   <p id="s-empty" class="hidden py-12 text-center text-stone-500">条件に一致する楽曲はありません。</p>
   <ProgressiveFooter prefix="s" />
 
-  <div class="mt-10" id="s-config" data-page-size={siteConfig.songsPageSize} data-version={songsVersion()} data-albums-version={albumsVersion()} data-creators-version={songsVersion()}>
+  <div class="mt-10" id="s-config" data-page-size={siteConfig.songsPageSize} data-version={songsVersion()} data-albums-version={albumsVersion()} data-creators-version={creatorsVersion()}>
     <MusicNotice />
   </div>
 </BaseLayout>
 
 <script>
-  import { initSongs } from '../../scripts/songs';
   import { initFilterPanel } from '../../scripts/filter-panel';
+  import { initSongs } from '../../scripts/songs';
   initFilterPanel({ defaultOpen: true, idPrefix: 's', closeOnScroll: true });
   initSongs();
 </script>

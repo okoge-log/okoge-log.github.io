@@ -137,13 +137,12 @@ export function initLightsCalc(opts: {
   }
   const unitsEl = $('lc-units');
   const charsBlockEl = $('lc-chars-block');
-  const charsEl = $('lc-chars');
+  const charsEl = $('lc-characters');
   const attrsEl = $('lc-attrs');
   const batteriesEl = $('lc-batteries');
   const seriesBannerEl = $('lc-series-banner');
-  const countEl = $('lc-count');
   const clearSelBtns = document.querySelectorAll<HTMLButtonElement>('[data-clear-selection]');
-  const resetFilterBtn = $<HTMLButtonElement>('lc-reset-filters');
+  const resetFilterBtn = $<HTMLButtonElement>('lc-reset');
   const listEl = $('lc-series-list');
   const emptyEl = $('lc-empty');
   const summaryDesktopEl = $('lc-summary-desktop');
@@ -278,7 +277,6 @@ export function initLightsCalc(opts: {
       bySeries.set(it.seriesId, list);
     }
 
-    countEl.textContent = `${matched.length} 項目表示中`;
     for (const button of clearSelBtns) button.disabled = currentSummary.totalLights === 0;
 
     if (matched.length === 0) {
@@ -477,8 +475,25 @@ export function initLightsCalc(opts: {
     mobileBarEl.classList.toggle('hidden', !isActive);
   }
 
+  const filterSummaryEl = $('lc-summary');
+
+  function renderFilterSummary(): void {
+    const parts: string[] = [];
+    const q = searchEl.value.trim();
+    if (q) parts.push(`キーワード: ${esc(q)}`);
+    if (selectedChars.size) parts.push(`個人: ${[...selectedChars].map(esc).join('、')}`);
+    if (selectedUnits.size) parts.push(`ユニット: ${[...selectedUnits].map(esc).join('、')}`);
+    if (selectedAttrs.size) parts.push(`属性: ${[...selectedAttrs].map(esc).join('、')}`);
+    if (selectedBatteries.size) parts.push(`電池: ${[...selectedBatteries].map(esc).join('、')}`);
+    if (kindFilter) parts.push(`ライト種別: ${esc(kindFilter)}`);
+    filterSummaryEl.innerHTML = parts.length
+      ? parts.map((x) => `<span class="chip max-w-full !cursor-default whitespace-normal !py-0.5 hover:!border-stone-300 hover:!bg-white hover:!text-stone-600">${x}</span>`).join('')
+      : '<span class="text-xs text-stone-500">絞り込み条件なし</span>';
+  }
+
   let lastMatched: IndexedItem[] = [];
   function render(): void {
+    renderFilterSummary();
     renderFacets();
     renderSummary();
     lastMatched = filteredItems();

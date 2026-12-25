@@ -1,5 +1,5 @@
 import { siteConfig } from '../config/site';
-import { coverOf } from '../lib/image-visibility';
+import { coverOf, loadWorkPrivateIndexes } from '../lib/image-visibility';
 import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
 import { MEDIA_ORDER, type PreparedSeries, formatDate, loadSeriesClient, loadStoryMeta, prepareSeries } from '../lib/stories';
 import { categoryDot, categoryStyle } from '../lib/category-color';
@@ -29,6 +29,7 @@ export async function initSeries(): Promise<void> {
     loadSeriesClient(),
     loadCharactersClient(),
     loadUnitsClient(),
+    loadWorkPrivateIndexes(['series']),
   ]);
   const error = rErr || cErr;
   const errorEl = $('r-error');
@@ -142,8 +143,6 @@ export async function initSeries(): Promise<void> {
       { param: 'media', el: $('r-medias'), values: medias, get: (s) => s.media },
       { param: 'category', el: $('r-categories'), values: categories, get: (s) => s.categories, label: (n) => `${categoryDot(n)}${esc(n)}` },
     ],
-    countEl: $('r-count'),
-    countLabel: (m, t) => (m === t ? `全 ${t} シリーズ` : `${m} シリーズヒット(全 ${t} 件)`),
     gridEl: $('r-grid'),
     emptyEl: $('r-empty'),
     bannerEl: $('r-banner'),

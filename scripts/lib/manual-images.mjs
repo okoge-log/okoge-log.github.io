@@ -18,6 +18,7 @@ const SAFE_REL = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,180}$/;
 
 export const IMAGE_KINDS = {
   story: { db: 'stories', file: 'stories.json', forcePrivate: true },
+  series: { db: 'series', file: 'series.json', field: 'publicImages', privateIndexOffset: 10000 },
   costume: { db: 'costumes', file: 'costumes.json', field: 'publicImages' },
   costumeType: { db: 'costume-types', file: 'costume-types.json', field: 'publicImages' },
   document: { db: 'documents', file: 'documents.json', field: 'publicImages' },
@@ -75,15 +76,23 @@ export async function ensureImageId(kind, id, opts = {}) {
   return { id: newHexId(new Set(rows.map((row) => row.id))), spec };
 }
 
-function nextIndex(images) {
-  const nums = images.map((image) => Number(image.n)).filter((n) => Number.isInteger(n) && n > 0);
-  return Math.max(0, ...nums) + 1;
+function nextIndex(images, { visibility, privateIndexOffset } = {}) {
+  const offset = Number(privateIndexOffset) || 0;
+  const nums = images
+    .map((image) => Number(image.n))
+    .filter((n) => Number.isInteger(n) && n > 0)
+    .filter((n) => {
+      if (!offset) return true;
+      return visibility === 'private' ? n > offset : n <= offset;
+    });
+  const floor = visibility === 'private' && offset ? offset : 0;
+  return Math.max(floor, 0, ...nums) + 1;
 }
 
 export async function listManualImages(kind, id, opts = {}) {
   const spec = IMAGE_KINDS[kind];
   if (!spec || !/^[0-9a-f]{12}$/.test(String(id || ''))) return { images: [] };
-  const { dataDir, privateDataDir, imageOutDir } = dirsOf(opts);
+  const { dataDir, privateDataDir, imageOutDir, manifestDir } = dirsOf(opts);
   const rows = rowsOf(await readJson(path.join(dataDir, spec.file), []));
   const row = rows.find((item) => item.id === id);
   const images = [];
@@ -92,7 +101,13 @@ export async function listManualImages(kind, id, opts = {}) {
     if (rel) images.push(await describeImage({ n: 1, visibility: 'public', rel, imageOutDir, remoteBase: opts.remoteBase }));
     return { images };
   }
-  const pub = spec.field && row?.[spec.field] && typeof row[spec.field] === 'object' ? row[spec.field] : {};
+  const pub = spec.field && row?.[spec.field] && typeof row[spec.field] === 'object' ? { ...row[spec.field] } : {};
+  if (spec.field) {
+    const manifest = await readJson(path.join(manifestDir, `${spec.db}.public.json`), { files: [] });
+    for (const file of Array.isArray(manifest.files) ? manifest.files : []) {
+      if (file?.rowId === id && file.index && file.path && !pub[String(file.index)]) pub[String(file.index)] = String(file.path);
+    }
+  }
   for (const [n, rel] of Object.entries(pub)) {
     images.push(await describeImage({ n: Number(n), visibility: 'public', rel: String(rel), imageOutDir, remoteBase: opts.remoteBase }));
   }
@@ -161,8 +176,20 @@ export async function saveManualImage({ kind, id, bytes, visibility, convert = t
   const { imageOutDir, privateDataDir, manifestDir } = dirsOf(opts);
   const existing = await listManualImages(kind, rowId, { ...opts, remoteBase });
   const chosen = spec.forcePrivate ? 'private' : spec.forcePublic ? 'public' : visibility === 'public' ? 'public' : 'private';
-  const n = spec.single ? 1 : nextIndex(existing.images);
-  const rel = spec.single ? `${spec.db}/${rowId}.webp` : chosen === 'public' ? `${spec.db}/${rowId}/${n}.webp` : `${await privateFolder(imageOutDir, spec.db, rowId)}/${n}.webp`;
+  // ジャケットは1枚。差し替えは今のファイルを置き、2枚目としては残さない。
+  const replaceJacket = kind === 'album';
+  const currentJacket = replaceJacket ? existing.images.find((image) => image.n === 1) || existing.images[0] : null;
+  const jacketFolder = currentJacket?.rel?.includes('/')
+    ? currentJacket.rel.slice(0, currentJacket.rel.lastIndexOf('/'))
+    : '';
+  const n = spec.single || replaceJacket ? 1 : nextIndex(existing.images, { visibility: chosen, privateIndexOffset: spec.privateIndexOffset });
+  const rel = spec.single
+    ? `${spec.db}/${rowId}.webp`
+    : replaceJacket
+      ? `${jacketFolder || (await privateFolder(imageOutDir, spec.db, rowId))}/1.webp`
+      : chosen === 'public'
+        ? `${spec.db}/${rowId}/${n}.webp`
+        : `${await privateFolder(imageOutDir, spec.db, rowId)}/${n}.webp`;
   const dest = path.join(imageOutDir, chosen, rel);
   await fs.mkdir(path.dirname(dest), { recursive: true });
   let storedRel = rel;
@@ -176,7 +203,16 @@ export async function saveManualImage({ kind, id, bytes, visibility, convert = t
   }
   if (chosen === 'private') {
     const index = await readPrivateIndex(privateDataDir, spec.db);
-    index[rowId] = { ...(index[rowId] || {}), [String(n)]: storedRel };
+    if (replaceJacket) {
+      for (const image of existing.images) {
+        if (image.rel === storedRel) continue;
+        const file = await localImageFile(image.rel, imageOutDir);
+        if (file) await fs.unlink(file).catch(() => {});
+      }
+      index[rowId] = { 1: storedRel };
+    } else {
+      index[rowId] = { ...(index[rowId] || {}), [String(n)]: storedRel };
+    }
     await writePrivateIndex(privateDataDir, spec.db, index);
   } else {
     await addPublicManifest(manifestDir, spec.db, { path: storedRel, rowId, index: n });

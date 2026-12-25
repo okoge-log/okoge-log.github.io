@@ -7,17 +7,19 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { callThumbFromWeb, callThumbRel, webFromCallThumb } from './call-table-data.mjs';
 import { REPO_ROOT } from './notion-import.mjs';
+
+export { callThumbRel };
 
 const execFileAsync = promisify(execFile);
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
-const REL_RE = /(?:^|\/)([a-z0-9][a-z0-9-]*)\/([1-9]\d*)\.webp$/i;
 const MAX_BYTES = 12 * 1024 * 1024;
 
 /** ブランド ID → thumb-host のフォルダ名。README の対応表に、手元のブランドを足したもの */
 export const CALL_THUMB_SLUG = {
-  B01: 'idolmaster',
+  B01: '765',
   B02: 'cinderella',
   B03: 'million',
   B04: 'sidem',
@@ -29,17 +31,6 @@ export const CALL_THUMB_SLUG = {
 
 export const thumbsDirOf = (dir) => dir || path.join(REPO_ROOT, 'thumb-host', 'public', 'thumbs');
 
-/** 相対パスか、末尾が slug/No.webp の URL を sidem/1.webp に揃える。それ以外は空 */
-export function callThumbRel(value) {
-  const text = String(value ?? '')
-    .trim()
-    .split(/[?#]/)[0];
-  if (text.includes('..') || text.includes('\\')) return '';
-  const m = text.match(REL_RE);
-  if (!m || !SLUG_RE.test(m[1].toLowerCase())) return '';
-  return `${m[1].toLowerCase()}/${m[2]}.webp`;
-}
-
 export async function localCallThumb(rel, thumbsDir = thumbsDirOf()) {
   const safe = callThumbRel(rel);
   if (!safe || safe !== String(rel || '').trim()) return null;
@@ -48,7 +39,17 @@ export async function localCallThumb(rel, thumbsDir = thumbsDirOf()) {
   if (file !== root && !file.startsWith(`${root}${path.sep}`)) return null;
   try {
     const stat = await fs.stat(file);
-    return stat.isFile() ? file : null;
+    if (stat.isFile()) return file;
+  } catch {
+    /* fall through to the public icon */
+  }
+  if (thumbsDir !== thumbsDirOf()) return null;
+  const web = webFromCallThumb(safe);
+  if (!web) return null;
+  const publicFile = path.join(REPO_ROOT, 'public', web);
+  try {
+    const stat = await fs.stat(publicFile);
+    return stat.isFile() ? publicFile : null;
   } catch {
     return null;
   }
@@ -63,7 +64,8 @@ export async function saveCallThumb({ bytes, no, brandId, currentThumb, thumbsDi
   if (bytes.length > MAX_BYTES) return { ok: false, errors: ['12MB を超える画像は受け付けません'] };
   const existing = callThumbRel(currentThumb);
   const slug = existing ? existing.split('/')[0] : CALL_THUMB_SLUG[String(brandId || '')] || '';
-  const num = existing ? Number(existing.split('/')[1].replace(/\.webp$/, '')) : Number(no);
+  const givenNo = Number(no);
+  const num = existing ? Number(existing.split('/')[1].replace(/\.webp$/, '')) : Number.isInteger(givenNo) && givenNo >= 1 ? givenNo : 1;
   if (!slug || !SLUG_RE.test(slug)) return { ok: false, errors: ['ブランドを先に選んでください'] };
   if (!Number.isInteger(num) || num < 1) return { ok: false, errors: ['No を先に入力してください'] };
   const rel = `${slug}/${num}.webp`;
@@ -88,10 +90,14 @@ export async function saveCallThumb({ bytes, no, brandId, currentThumb, thumbsDi
       '-frames:v',
       '1',
       '-vf',
-      "scale='min(200,iw)':'min(200,ih)':force_original_aspect_ratio=decrease:flags=lanczos",
+      'scale=256:256:force_original_aspect_ratio=increase:flags=lanczos,crop=256:256',
       scaled,
     ]);
-    await execFileAsync('cwebp', ['-q', '82', scaled, '-o', dest]);
+    await execFileAsync('cwebp', ['-quiet', '-q', '82', '-m', '6', scaled, '-o', dest]);
+    const web = webFromCallThumb(rel);
+    const publicDest = path.join(REPO_ROOT, 'public', web);
+    await fs.mkdir(path.dirname(publicDest), { recursive: true });
+    await fs.copyFile(dest, publicDest);
   } catch (error) {
     const detail = error instanceof Error ? error.message.split('\n').map((line) => line.trim()).find((line) => line && !line.startsWith('Command failed')) : '';
     return { ok: false, errors: [`画像を保存できませんでした${detail ? `（${detail.slice(0, 160)}）` : ''}`] };

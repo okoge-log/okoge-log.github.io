@@ -42,7 +42,7 @@ export const DETAIL_CATEGORIES: readonly DetailDef[] = [
   { label: 'SideMemories', major: 'モバエム', shade: 0.2 },
   { label: '315 DRAMA ON ST@GE', major: 'モバエム', shade: -0.2 },
   { label: '雑誌', major: '雑誌', shade: 0 },
-  { label: '日常での１コマ', major: '1コマ', shade: 0.2 },
+  { label: '日常での１コマ', major: '1コマ', shade: 0.2, raw: ['日常での1コマ'] },
   { label: 'サイスタ・メインストーリー', major: 'サイスタ', shade: 0 },
   { label: 'サイスタ・イベントストーリー', major: 'サイスタ', shade: 0.15 },
   { label: 'サイスタ・アイドルエピソード', major: 'サイスタ', shade: 0.3 },
@@ -62,6 +62,9 @@ const LABEL_BY_RAW = new Map<string, string>(DETAIL_CATEGORIES.flatMap((d) => (d
 
 export const majorNames: string[] = MAJOR_CATEGORIES.map((m) => m.name);
 export const detailLabels: string[] = DETAIL_CATEGORIES.map((d) => d.label);
+
+/** シリーズ側の半角「1」を、ストーリーと同じ全角「１」に揃える */
+export const canonicalCategoryName = (name: string): string => (name === '日常での1コマ' ? '日常での１コマ' : name);
 
 /** 元データのカテゴリ名 → 詳細カテゴリの表示名 (未知の名前はそのまま) */
 export const detailLabelOf = (raw: string): string => LABEL_BY_RAW.get(raw) ?? raw;

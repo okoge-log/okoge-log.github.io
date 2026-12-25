@@ -34,6 +34,35 @@ export interface CallTableCharacter {
   type?: string;
   /** 読み (任意。キーワード検索の対象。ひらがな・カタカナは区別しない) */
   reading?: string;
+  /** 呼称表キャラクターシートの備考。人物ホバーに出す */
+  note?: string;
+  romaji?: string;
+  cv?: string;
+  relatedIds?: string[];
+  attribute?: string;
+  bloodType?: string;
+  handedness?: string;
+  birthMonth?: number;
+  birthDay?: number;
+  height?: number;
+  weight?: number;
+  weightLabel?: string;
+  bust?: number;
+  hip?: number;
+  waist?: number;
+  bustLabel?: string;
+  waistLabel?: string;
+  hipLabel?: string;
+  birthplace?: string;
+  hobby?: string;
+  skill?: string;
+  likes?: string;
+  affiliation?: string;
+  otherAffiliation?: string;
+  grade?: number;
+  color?: string;
+  officialUrl?: string;
+  zodiacLabel?: string;
   thumb?: string;
   /** キャラクター既定の呼称パターン / 敬称パターン (行側に値が無いときの絞り込み用。任意) */
   callPattern?: string;
@@ -153,18 +182,14 @@ export interface QuoteMeta {
   characters: QuoteCharacterMeta[];
 }
 
-/** 好き＆苦手の1項目。`preferences.json` の1行 */
-export interface PreferenceEntry {
-  id: string;
-  characterId: string;
-  character: string;
-  category: string;
-  name: string;
-  note: string;
-  /** 「保留」は詳細ページに出さない */
-  status?: string;
-  order: number;
-  published?: boolean;
+export interface CharacterCvSpan {
+  cv: string;
+  /** この日付以前（含む） */
+  until?: string;
+  /** この日付以降（含む） */
+  from?: string;
+  /** 発売日が空の曲にもこの CV を使う */
+  undated?: boolean;
 }
 
 /** キャラクターDB 1件。`characters.json` / GAS API はこの形(配列)で返す。数値列は数値または数字文字列、空は null / 空文字 */
@@ -180,6 +205,8 @@ export interface CharacterEntry {
   selfIntro: string;
   cv: string;
   cv2: string;
+  /** 初出日で切り替える CV。画面が出している現在の cv / cv2 とは別 */
+  cvHistory?: CharacterCvSpan[];
   zodiac: string;
   bloodType: string;
   birthplace: string;
@@ -191,6 +218,9 @@ export interface CharacterEntry {
   dislikes: string;
   dislikesFood: string;
   motto: string;
+  education: string;
+  licenses: string;
+  languages: string;
   otherPersonal: string;
   otherAffiliation: string;
   note: string;
@@ -214,8 +244,6 @@ export interface CharacterEntry {
   icon: string;
   /** 共通サムネイル (公式アイコン)。パスの解決は lib/thumbnail.ts に集約 */
   thumbnail: string;
-  /** 公式紹介ページ。呼称表キャラ一覧の同名項目 */
-  officialUrl?: string;
   notionUrl?: string;
 }
 
@@ -276,9 +304,6 @@ export interface StoryEntry {
   /** order(シリーズ): 先頭シリーズの order。シリーズなし・未設定は null */
   seriesOrder: number | null;
   relatedIds: string[];
-  /** 手元で紐づけた楽曲・アルバム。無い行は未設定 */
-  songIds?: string[];
-  albumIds?: string[];
   /** アーカイブサイト側の識別ID (リンク生成用の素の値) */
   sourceId: string;
   videoId: string;
@@ -301,11 +326,10 @@ export interface SeriesEntry {
   units: string[];
   storyIds: string[];
   relatedIds: string[];
-  /** 手元で紐づけた楽曲・アルバム。無い行は未設定 */
-  songIds?: string[];
-  albumIds?: string[];
   wikiUrl: string;
   archiveUrl: string;
+  /** カテゴリがリアルイベントのときの公式ページ。それ以外のシリーズは持たない */
+  officialUrl: string;
   otherUrl: string;
   text: string;
   note: string;
@@ -317,7 +341,7 @@ export interface SeriesEntry {
   orderValue: number | null;
   /** 他DB(フォト＆カード・衣装＆立ち絵・漫画)への関連。短いIDで保持 (それぞれのPRで結合に使う) */
   refs: { cards: string[]; costumes: string[]; manga: string[] };
-  /** 公開用画像。個人用は private 索引 */
+  /** 公開用画像のみ ({ 連番: R2相対パス })。個人用のパスはデータに含めない */
   publicImages: Record<string, string>;
 }
 
@@ -394,6 +418,8 @@ export interface DocumentEntry {
   url: string;
   imageCredit: string;
   order: number;
+  /** Order 列の素の値。未設定は null。一覧の既定順はこちらを使う */
+  sortOrder: number | null;
   date: string;
   publicImages: Record<string, string>;
 }
@@ -474,7 +500,7 @@ export interface LightEntry {
   /** ライト種別 (コンサートライト / リングライト / バングルライト / マルチカラーライト) */
   kinds: string[];
   colorType: string;
-  /** タイプ (ユニット / 個人 / 属性 / ブランド / その他) */
+  /** タイプ (ユニット / 個人 / その他) */
   type: string;
   /** 必要な電池。電池の型番と個数に分けて保持する (表示用の文字列は組み立てる) */
   batteries: { type: string; count: number }[];
@@ -483,6 +509,8 @@ export interface LightEntry {
   hiddenInTable: boolean;
   event: string;
   date: string;
+  /** 関連イベントに結びつけたシリーズ DB の id。個別ライトの seriesId（親ライト）とは別 */
+  seriesIds: string[];
   /** 公開用 R2 の相対パス (resolveImageUrl で解決)。空ならプレースホルダー */
   image: string;
   imageName: string;
@@ -508,9 +536,9 @@ export interface LightItemEntry {
   characters: string[];
   /** 対象属性 (フィジカル / インテリ / メンタル 等。アイドル別はキャラクターDBから自動補完) */
   attribute: string;
-  /** 発光色が1色のとき (#rrggbb)。カラー対応表の対応名と一致した色 */
+  /** 任意の発光色 (#rrggbb または色名) */
   color: string;
-  /** 発光色が複数のとき (#rrggbb)。マルチカラーライトの対応色 */
+  /** 複数色。空なら color を使う */
   colors?: string[];
   /** 親と異なる電池仕様の上書き (未指定/空なら親 LightEntry.batteries を継承) */
   batteries?: { type: string; count: number }[];
@@ -555,6 +583,17 @@ export interface SongEntry {
   solo?: boolean;
   /** 元DBの「ユニット名義」などの表記 (例: 「DRAMATIC STARS & S.E.M」) */
   unitCredit?: string;
+  /** インスト (Off Vocal を含む) */
+  instrumental?: boolean;
+  originalTypes?: string[];
+  baseIds?: string[];
+  /** ベースVer でまとめた楽曲グループ */
+  groupId?: string;
+  trackType?: 'original' | 'solo_ver' | 'alt_ver' | 'instrumental' | 'cover';
+  isOriginal?: boolean;
+  /** その時代の 315 全員が揃っている */
+  allStars?: boolean;
+  artistAlias?: string;
 }
 
 export interface AlbumEntry {
@@ -574,6 +613,8 @@ export interface AlbumEntry {
   reading?: string;
   /** 元DBの紹介文 (収録内容の説明など) */
   text?: string;
+  /** ドラマパート */
+  drama?: boolean;
 }
 
 export interface MusicCreatorEntry {
@@ -582,6 +623,8 @@ export interface MusicCreatorEntry {
   reading: string;
   counts: { composer: number; lyricist: number; arranger: number; songs: number };
   aliases?: string[];
+  /** 表記を変えた日 (YYYY-MM-DD)。空なら未設定 */
+  nameChangeDate?: string;
 }
 
 /** gas/ (旧 4 シート版 GAS) の ?type=bundle 形式。UI 側は normalizeCallTableDataset で CallTableDataset に変換して扱う */

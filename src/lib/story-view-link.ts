@@ -30,8 +30,8 @@ export const LINK_POLICY = {
 
 export type LinkOrigin = 'official' | 'unofficial' | 'unknown';
 
-/** ストーリーカードに出す優先順 (閲覧に直結するものが先頭)。非公式まとめ (wiki) は閲覧URLではないので出さない */
-const STORY_KIND_PRIORITY: StoryLinkKind[] = ['play', 'detail', 'official', 'magazine', 'other'];
+/** ストーリーカードに出す優先順。詳細ページを上、その下に再生。非公式まとめ (wiki) は閲覧URLではないので出さない */
+const STORY_KIND_PRIORITY: StoryLinkKind[] = ['detail', 'play', 'official', 'magazine', 'other'];
 /** シリーズカード: アーカイブ(公式) → その他 → Wiki */
 const SERIES_KIND_PRIORITY: StoryLinkKind[] = ['official', 'other', 'wiki'];
 /** 衣装・カード一覧: Wiki URL のみ */
@@ -73,8 +73,21 @@ export function partitionStoryLinks(links: readonly StoryLink[]): { official: St
   return { official, unofficial };
 }
 
-/** ストーリー詳細のリンク表示名。非公式の再生 URL は「関連リンク」 */
+/** Wiki として扱うドメイン。ピクシブ百科事典は dic.pixiv.net だけ (pixiv.net 全体は含めない) */
+const WIKI_DOMAINS = ['wikiwiki.jp', 'wikipedia.org', 'fandom.com', 'wikia.com'];
+
+export const WIKI_PAGE_LABEL = 'Wikiページ';
+
+export function isWikiSite(url: string): boolean {
+  const host = hostnameOf(url);
+  if (!host) return false;
+  if (host === 'dic.pixiv.net') return true;
+  return WIKI_DOMAINS.some((d) => matchesDomain(host, d));
+}
+
+/** ストーリー詳細のリンク表示名。Wiki 系のリンク先は専用ラベル。非公式の再生 URL は「関連リンク」 */
 export function storyDetailLinkLabel(kind: StoryLinkKind, url: string): string {
+  if (isWikiSite(url)) return WIKI_PAGE_LABEL;
   if (kind === 'play' && classifyLink(kind, url) === 'unofficial') return '関連リンク';
   return DETAIL_KIND_LABEL[kind];
 }
@@ -149,6 +162,8 @@ export interface PickViewLinksOptions {
   max?: number;
   priority?: readonly StoryLinkKind[];
   labels?: Partial<Record<StoryLinkKind, string>>;
+  /** カード上でリンクを縦に積む (詳細ページが再生の上に来る) */
+  stack?: boolean;
 }
 
 /** カードに出すリンクを優先順に最大 maxLinks 件選ぶ。hidden は選ばれなかった件数 */
@@ -164,38 +179,45 @@ export function pickViewLinks(
   const shown = candidates.slice(0, max).map((l) => ({
     kind: l.kind,
     url: l.url,
-    label: labels[l.kind] ?? KIND_LABEL[l.kind] ?? 'リンク',
+    label: isWikiSite(l.url) ? WIKI_PAGE_LABEL : (labels[l.kind] ?? KIND_LABEL[l.kind] ?? 'リンク'),
     host: hostnameOf(l.url),
     origin: classifyLink(l.kind, l.url),
   }));
   return { shown, hidden: Math.max(0, candidates.length - shown.length) };
 }
 
-const ORIGIN_VIEW: Record<LinkOrigin, { badge: string; hint: string; box: string; badgeBox: string; icon: string }> = {
+/**
+ * 公式 / 非公式は、渡された SVG をそのまま表示する。パスの書き直しや画像からの変換はしない。
+ * 公式か不明は渡された図形が無いので、このファイルの疑問符のまま。
+ */
+const ORIGIN_VIEW: Record<LinkOrigin, { badge: string; hint: string; box: string; badgeBox: string; src?: string; icon?: string }> = {
   official: {
     badge: '公式',
     hint: '公式のページ',
-    // 一覧で目立たないようサイト chrome と同じ stone の無彩色（emerald 等の彩度色は使わない）
     box: 'border-stone-300 bg-stone-50 text-stone-800 hover:border-stone-500',
     badgeBox: 'bg-stone-600 text-white',
-    icon: '<path d="M12 2.5 4.5 5.6v5.7c0 4.6 3.1 8.6 7.5 10.2 4.4-1.6 7.5-5.6 7.5-10.2V5.6L12 2.5Zm-1.2 13.3-3.3-3.3 1.4-1.4 1.9 1.9 4.4-4.4 1.4 1.4-5.8 5.8Z"/>',
+    src: '/icons/link-official.svg',
   },
   unofficial: {
     badge: '非公式',
     hint: '第三者が運営する非公式のページ',
-    // 警告色 (amber 等) は使わず、公式リンクと同系の stone を一段淡くして区別する
     box: 'border-stone-200 bg-stone-50 text-stone-500 hover:border-stone-300',
     badgeBox: 'bg-stone-400 text-white',
-    icon: '<path d="M12 3.2 1.8 20.8h20.4L12 3.2Zm-1 6.6h2v5.4h-2V9.8Zm0 6.8h2v2h-2v-2Z"/>',
+    src: '/icons/link-unofficial.svg',
   },
   unknown: {
     badge: '公式か不明',
     hint: '運営者を判定できないページ',
     box: 'border-stone-300 bg-stone-50 text-stone-800 hover:border-stone-500',
     badgeBox: 'bg-stone-600 text-white',
-    icon: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1 15v-2h2v2h-2Zm3.1-6.2-.9.9c-.5.5-.7.9-.7 1.8h-2v-.4c0-.8.3-1.5.9-2.1l1.2-1.2a1.5 1.5 0 0 0-.4-2.4 1.7 1.7 0 0 0-2.4.9l-1.8-.8a3.7 3.7 0 0 1 6.5-.1c.5 1 .3 2.4-.4 3.4Z"/>',
+    icon: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" class="shrink-0"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1 15v-2h2v2h-2Zm3.1-6.2-.9.9c-.5.5-.7.9-.7 1.8h-2v-.4c0-.8.3-1.5.9-2.1l1.2-1.2a1.5 1.5 0 0 0-.4-2.4 1.7 1.7 0 0 0-2.4.9l-1.8-.8a3.7 3.7 0 0 1 6.5-.1c.5 1 .3 2.4-.4 3.4Z"/></svg>',
   },
 };
+
+function iconSrc(path: string): string {
+  const raw = typeof import.meta.env?.BASE_URL === 'string' ? import.meta.env.BASE_URL : '/';
+  return `${raw.replace(/\/+$/, '')}${path}`;
+}
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -207,20 +229,21 @@ export function renderViewLinkList(links: readonly StoryLink[], detailHref: stri
   const { shown, hidden } = pickViewLinks(links, opts);
   if (shown.length === 0) return '';
   const more = hidden > 0 ? `<a href="${esc(detailHref)}" class="self-center text-[11px] text-stone-500">ほか ${hidden} 件(詳細ページ)</a>` : '';
-  return linkRow(shown.map(viewLinkHtml).join('') + more);
+  return linkRow(shown.map(viewLinkHtml).join('') + more, opts?.stack === true);
 }
 
 /**
  * ストーリーカード下部のリンク行。リンクが無ければ空文字。
  * 外部リンクは別タブ + rel="noopener noreferrer"。公式/非公式は文字・色・アイコンの 3 つで示す。
+ * ホスト名はカード上には出さず、マウスオーバーとスクリーンリーダー用の文言で示す。
  */
 export function renderViewLinks(story: StoryLinkSource, detailHref: string, wikiUrl = ''): string {
-  return renderViewLinkList(buildStoryLinks(story, wikiUrl), detailHref);
+  return renderViewLinkList(buildStoryLinks(story, wikiUrl), detailHref, { stack: true });
 }
 
-/** シリーズカード下部。アーカイブURLは公式、その他／Wiki は通常判定 */
+/** シリーズカード下部。公式URL／アーカイブURLは公式、その他／Wiki は通常判定 */
 export function renderSeriesViewLinks(
-  series: { archiveUrl?: string; otherUrl?: string; wikiUrl?: string },
+  series: { officialUrl?: string; archiveUrl?: string; otherUrl?: string; wikiUrl?: string; categories?: readonly string[] },
   detailHref: string,
 ): string {
   return renderViewLinkList(buildSeriesLinks(series), detailHref, {
@@ -251,9 +274,17 @@ export function renderMangaXLink(url: string, label = 'Xの投稿へ'): string {
   return `<div class="border-t border-stone-100 px-4 py-2 text-[11px]" data-x-post-link><a href="${esc(url.trim())}" target="_blank" rel="noopener noreferrer" class="font-medium text-stone-700">${esc(label)}<span aria-hidden="true"> ↗</span><span class="sr-only">(X の公式アカウントのポスト・別タブで開きます)</span></a></div>`;
 }
 
-const linkRow = (inner: string): string => `<div class="flex flex-wrap gap-x-2 gap-y-1.5 border-t border-stone-100 px-4 py-2.5" data-view-links>${inner}</div>`;
+const linkRow = (inner: string, stack = false): string =>
+  `<div class="${stack ? 'flex flex-col items-start gap-1.5' : 'flex flex-wrap gap-x-2 gap-y-1.5'} border-t border-stone-100 px-4 py-2.5" data-view-links>${inner}</div>`;
 
 function viewLinkHtml(l: ViewLink): string {
   const v = ORIGIN_VIEW[l.origin];
-  return `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" data-origin="${l.origin}" title="${esc(`${v.hint}: ${l.host}`)}" class="inline-flex max-w-full items-center gap-1.5 rounded-md border px-1.5 py-1 text-[11px] leading-none no-underline transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-stone-500 ${v.box}"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" class="shrink-0">${v.icon}</svg><span class="shrink-0 whitespace-nowrap rounded px-1 py-0.5 font-bold ${v.badgeBox}">${v.badge}</span><span class="truncate">${esc(l.label)}</span><span class="hidden truncate text-[10px] opacity-70 sm:inline">${esc(l.host)}</span><span aria-hidden="true">↗</span><span class="sr-only">(別タブで開きます)</span></a>`;
+  const mark = v.src
+    ? `<img src="${esc(iconSrc(v.src))}" width="14" height="14" alt="" class="h-3.5 w-3.5 shrink-0" />`
+    : v.icon;
+  const hostLine = storyDetailLinkHostLine(l.kind, l.url);
+  const tip = hostLine
+    ? `<span aria-hidden="true" class="pointer-events-none absolute bottom-full left-0 z-30 mb-1 hidden w-max max-w-64 rounded bg-stone-900 px-2 py-1.5 text-left text-[11px] font-normal leading-snug text-white shadow group-hover/vlink:block group-focus-visible/vlink:block"><span class="block font-medium">${esc(l.label)}</span><span class="mt-0.5 block break-all text-stone-200">${esc(hostLine)}</span></span>`
+    : '';
+  return `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" data-origin="${l.origin}" class="group/vlink relative z-0 inline-flex max-w-full items-center gap-1.5 rounded-md border px-1.5 py-1 text-[11px] leading-none no-underline transition hover:z-30 focus-visible:z-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-stone-500 ${v.box}">${mark}<span class="shrink-0 rounded px-1 py-0.5 font-bold ${v.badgeBox}">${v.badge}</span><span class="truncate">${esc(l.label)}</span><span aria-hidden="true">↗</span><span class="sr-only">${hostLine ? ` ${esc(hostLine)}` : ''}(別タブで開きます)</span>${tip}</a>`;
 }

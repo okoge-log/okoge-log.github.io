@@ -15,6 +15,10 @@ export const GET: APIRoute = async ({ request }) => {
   const url = new URL(request.url);
   const kind = url.searchParams.get('kind') || '';
   const id = url.searchParams.get('id') || '';
+  if (url.searchParams.get('list') === '1' && (kind === 'call' || kind === 'preference')) {
+    const { readManualList } = await import('../lib/manual-records.mjs');
+    return json(await readManualList(kind, url.searchParams));
+  }
   if ((kind === 'story' || kind === 'series') && id) {
     const { readManualEntry } = await import('../lib/manual-entry.mjs');
     return json(await readManualEntry(kind, id));

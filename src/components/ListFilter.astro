@@ -1,69 +1,71 @@
 ---
 /**
- * 一覧の検索バー。ストーリー一覧と同じく、見出しの矢印で絞り込みを開き、
- * キーワード・並べ替え・件数・リセットは閉じても残す。
+ * 一覧共通の検索バー。
+ * キーワード・並べ替え・リセット・適用中の要約は閉じても残り、絞り込み本体だけ開閉する。
+ * ツールバー (種別・並べ替え) は `toolbar` スロット。条件の中身は既定スロット。
  */
 interface Props {
   prefix: string;
   placeholder: string;
-  searchLabel?: string;
-  sort?: boolean;
+  /** 末尾の「この条件のURLをコピー」。呼称表は独自のコピー欄を置く */
+  showCopy?: boolean;
+  /** 一覧との間隔 (Tailwind の margin-bottom クラス) */
+  marginClass?: string;
+  /** サイトヘッダー直下への固定。呼称表は外側スタックでまとめて固定する */
+  sticky?: boolean;
 }
-const { prefix, placeholder, searchLabel = 'キーワード', sort = true } = Astro.props;
+const { prefix, placeholder, showCopy = true, marginClass = 'mb-3', sticky = true } = Astro.props;
+const id = (name: string) => `${prefix}-${name}`;
 ---
 
 <section
-  id={`${prefix}-filter`}
+  id={id('filter')}
   data-filter-surface
   aria-label="検索と絞り込み"
-  class="card filter-surface sticky top-[var(--s-sticky-top,0px)] z-20 mb-3 shadow-md"
+  class:list={[
+    'card filter-surface shadow-md',
+    sticky && 'sticky top-[var(--s-sticky-top,0px)] z-20',
+    marginClass,
+  ]}
 >
   <div class="flex items-center px-3 pt-2.5">
     <h2 class="min-w-0 flex-1 text-sm font-bold text-stone-800">
       <button
-        id={`${prefix}-filter-toggle`}
+        id={id('filter-toggle')}
         type="button"
         class="inline-flex items-center gap-1.5 rounded-md py-0.5 text-left hover:text-stone-950"
         aria-expanded="true"
-        aria-controls={`${prefix}-filter-body`}
+        aria-controls={id('filter-body')}
       >
-        <span id={`${prefix}-filter-toggle-mark`} class="filter-chevron text-[0.7rem] text-stone-500" aria-hidden="true">&#9660;</span>
+        <span id={id('filter-toggle-mark')} class="filter-chevron text-[0.7rem] text-stone-500" aria-hidden="true">&#9660;</span>
         <span aria-hidden="true">絞り込み</span>
-        <span id={`${prefix}-filter-toggle-label`} class="sr-only">絞り込みを閉じる</span>
+        <span id={id('filter-toggle-label')} class="sr-only">絞り込みを閉じる</span>
       </button>
     </h2>
   </div>
   <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2">
     <div class="min-w-0 basis-full sm:basis-0 sm:flex-1">
-      <label for={`${prefix}-search`} class="sr-only">{searchLabel}</label>
-      <input id={`${prefix}-search`} type="search" class="field !py-1.5" placeholder={placeholder} autocomplete="off" />
+      <label for={id('search')} class="sr-only">キーワード</label>
+      <input id={id('search')} type="search" class="field !py-1.5" placeholder={placeholder} autocomplete="off" />
     </div>
     <slot name="toolbar" />
-    {
-      sort && (
-        <span id={`${prefix}-sort-wrap`} class="relative shrink-0">
-          <button
-            id={`${prefix}-sort-btn`}
-            type="button"
-            class="btn-outline !px-2 !py-1.5 text-stone-600"
-            aria-expanded="false"
-            aria-haspopup="dialog"
-            aria-label="並べ替え"
-            title="並べ替え"
-          >
-            <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M5 3v10M5 3 3.2 4.8M5 3l1.8 1.8M11 13V3M11 13l1.8-1.8M11 13l-1.8-1.8" />
-            </svg>
-          </button>
-        </span>
-      )
-    }
-    <p id={`${prefix}-count`} class="min-w-0 flex-auto whitespace-nowrap text-xs text-stone-600 sm:flex-none" role="status" aria-live="polite">読み込み中…</p>
-    <button id={`${prefix}-reset`} type="button" class="btn-outline !px-3 !py-1.5 text-xs" aria-label="検索条件をリセット"><span><span class="hidden sm:inline">検索条件を</span>リセット</span></button>
-    <div id={`${prefix}-summary`} class="flex min-w-0 basis-full flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 [&>span]:shrink-0" aria-label="適用中の絞り込み"></div>
+    <button id={id('reset')} type="button" class="btn-outline !px-3 !py-1.5 text-xs" aria-label="検索条件をリセット">
+      <span><span class="hidden sm:inline">検索条件を</span>リセット</span>
+    </button>
+    <div
+      id={id('summary')}
+      class="flex min-w-0 basis-full flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 [&>span]:shrink-0"
+      aria-label="適用中の絞り込み"
+    >
+    </div>
   </div>
-  <div id={`${prefix}-banner`} class="hidden flex-wrap gap-1.5 px-3 pb-2" aria-label="適用中の条件"></div>
-  <div id={`${prefix}-filter-body`} class="max-h-[min(45vh,26rem)] space-y-4 overflow-y-auto overscroll-contain border-t border-stone-200 p-3">
+  <div id={id('banner')} class="hidden flex-wrap gap-1.5 px-3 pb-2" aria-label="適用中の条件"></div>
+  <div id={id('filter-body')} class="max-h-[min(45vh,26rem)] space-y-4 overflow-y-auto overscroll-contain border-t border-stone-200 p-3">
     <slot />
+    {showCopy && (
+      <div class="flex justify-end">
+        <button id={id('copy')} type="button" class="btn-outline !px-3 !py-1.5 text-xs">この条件のURLをコピー</button>
+      </div>
+    )}
   </div>
 </section>

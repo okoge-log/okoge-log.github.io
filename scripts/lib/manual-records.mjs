@@ -6,8 +6,12 @@
 import path from 'node:path';
 import { DATA_DIR, compact, readJson, writeJson } from './notion-import.mjs';
 import { MANUAL_ADDITIONS_FILE, applyPublished, newHexId, splitList } from './manual-entry.mjs';
-import { callThumbRel } from './call-thumb.mjs';
+import { nextArchiveCharacterId, prepareArchiveCharacter } from './archive-character.mjs';
+import { callPairKey, callsOfPair, preferencesOf, preferenceStrings, replaceCallPair, replacePreferences } from './call-lists.mjs';
+import { callThumbFromWeb, callThumbRel, webFromCallThumb } from './call-table-data.mjs';
 import { parseNum, sanitizeHttpUrl } from './sheets-csv.mjs';
+import { callPeopleOptions, callUnitOptions, peopleByNo, peopleOptions } from './name-picker.mjs';
+import { patternChoiceList, splitPatterns } from '../../src/lib/call-table-patterns.ts';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HEX_ID_RE = /^[0-9a-f]{12}$/;
@@ -16,6 +20,15 @@ const HEX_COLOR_RE = /^#?[0-9a-fA-F]{6}$/;
 
 const str = (v) => (v === undefined || v === null ? '' : String(v));
 const uniq = (list) => [...new Set(list)];
+
+async function listIcons() {
+  try {
+    const { listCallIcons } = await import('./thumbnails.mjs');
+    return await listCallIcons();
+  } catch {
+    return [];
+  }
+}
 
 const LIGHT_TYPES = ['ユニット', '個人', '属性', 'ブランド', 'その他'];
 const LIGHT_KINDS = ['コンサートライト', 'リングライト', 'バングルライト', 'マルチカラーライト'];
@@ -34,6 +47,7 @@ const CALL_ID = {
 };
 
 export const RECORD_KINDS = {
+  character: { file: 'characters.json', sidecar: 'characters', label: 'キャラクター', href: (id) => `/characters/${id}/` },
   call: { file: CALL_FILE, sidecar: 'calls', label: '呼称', href: () => '/call-table/' },
   callCharacter: { file: CALL_FILE, sidecar: 'callCharacters', label: '呼称のキャラクター', href: () => '/call-table/' },
   callBrand: { file: CALL_FILE, sidecar: 'callBrands', label: '呼称のブランド', href: () => '/call-table/' },
@@ -197,8 +211,8 @@ function lightVariationCatalog(ctx) {
   };
   const option = (type, name, hex) => ({ type, name, ...(hex ? { hex } : {}) });
   return {
-    units: namesByNo(ctx.units).map((name) => option('ユニット', name, hexOf(name, 'ユニット'))),
-    idols: namesByNo(ctx.characters).map((name) => option('アイドル', name, hexOf(name, '個人'))),
+    units: peopleByNo(ctx.units).map((row) => ({ ...option('ユニット', row.name, hexOf(row.name, 'ユニット')), no: row.no ?? null, reading: row.reading || '' })),
+    idols: peopleByNo(ctx.characters).map((row) => ({ ...option('アイドル', row.name, hexOf(row.name, '個人')), no: row.no ?? null, reading: row.reading || '' })),
     attributes: colorOptions(ctx, '属性'),
     brands: colorOptions(ctx, 'ブランド'),
     clans: colorOptions(ctx, '天地四心伝'),
@@ -377,13 +391,6 @@ export function planLightVariations(seriesId, selected, items, catalog, opts = {
   return { create, remove, errors, bundled: false };
 }
 
-function namesByNo(rows) {
-  return [...(rows || [])]
-    .filter((row) => row?.name)
-    .sort((a, b) => (Number(a.no) || 9999) - (Number(b.no) || 9999) || String(a.name).localeCompare(String(b.name), 'ja'))
-    .map((row) => row.name);
-}
-
 function catalog(rows, hint) {
   return rows
     .map((row) => ({
@@ -508,6 +515,9 @@ async function loadContext(kind, opts = {}) {
     const callTable = await readCallTable(dir);
     return {
       callTable,
+      preferences: await loadJson(dir, 'preferences.json'),
+      characters: await loadJson(dir, 'characters.json'),
+      units: await loadJson(dir, 'units.json'),
       charNames: new Set(),
       unitNames: new Set(),
       unitsOf: new Map(),
@@ -516,7 +526,7 @@ async function loadContext(kind, opts = {}) {
   const characters = await loadJson(dir, 'characters.json');
   const units = await loadJson(dir, 'units.json');
   const need = new Set(['characters', 'units']);
-  if (['costume', 'costumeType', 'document', 'card', 'album'].includes(kind)) need.add('series');
+  if (['costume', 'costumeType', 'document', 'card', 'album', 'light'].includes(kind)) need.add('series');
   if (['costume', 'card'].includes(kind)) need.add('costumes');
   if (['costume', 'costumeType', 'card'].includes(kind)) need.add('costumeTypes');
   if (kind === 'card' || kind === 'costume') need.add('cards');
@@ -529,7 +539,7 @@ async function loadContext(kind, opts = {}) {
     need.add('creators');
   }
   if (kind === 'creator') need.add('creators');
-  if (kind === 'preference') need.add('preferences');
+  if (kind === 'preference' || kind === 'character') need.add('preferences');
   const ctx = {
     characters,
     units,
@@ -548,12 +558,17 @@ async function loadContext(kind, opts = {}) {
   if (need.has('songs')) ctx.songs = await loadJson(dir, 'songs.json');
   if (need.has('albums')) ctx.albums = await loadJson(dir, 'albums.json');
   if (need.has('creators')) ctx.creators = await loadJson(dir, 'music-creators.json');
-  if (need.has('preferences')) ctx.preferences = await loadJson(dir, 'preferences.json');
+  if (need.has('preferences')) {
+    ctx.preferences = await loadJson(dir, 'preferences.json');
+    ctx.callTable = await readCallTable(dir);
+    ctx.callNames = new Set((ctx.callTable?.characters || []).map((row) => row.name));
+  }
   ctx.primary = primaryRows(kind, ctx);
   return ctx;
 }
 
 function primaryRows(kind, ctx) {
+  if (kind === 'character') return ctx.characters || [];
   if (kind === 'call') return ctx.callTable?.items || [];
   if (kind === 'callCharacter') return ctx.callTable?.characters || [];
   if (kind === 'callBrand') return ctx.callTable?.brands || [];
@@ -591,9 +606,9 @@ function fieldsFor(kind, ctx) {
 }
 
 function recordFields(kind, ctx) {
-  if (CALL_ID[kind]) return callFields(kind, ctx.callTable);
-  const charOptions = [...ctx.charNames].sort((a, b) => a.localeCompare(b, 'ja'));
-  const unitOptions = [...ctx.unitNames].sort((a, b) => a.localeCompare(b, 'ja'));
+  if (CALL_ID[kind]) return callFields(kind, ctx);
+  const charOptions = peopleOptions(ctx.characters);
+  const unitOptions = peopleOptions(ctx.units);
   const seriesOptions = catalog(ctx.series || []);
   const typeOptions = catalog(ctx.costumeTypes || []);
   const costumeOptions = catalog(ctx.costumes || [], (row) => row.character || '');
@@ -602,7 +617,57 @@ function recordFields(kind, ctx) {
   const songOptions = catalog(ctx.songs || []);
   const creatorOptions = catalog(ctx.creators || []);
   const media = uniq([...MEDIA, ...choiceList(ctx.primary || [], 'media')]);
+  if (kind === 'character') {
+    return [
+      field('name', '名前', 'text', { required: true }),
+      field('reading', 'よみがな', 'text'),
+      field('romaji', 'ローマ字表記', 'text'),
+      field('no', 'No', 'number'),
+      field('copy', 'コピー', 'text'),
+      field('selfIntro', '自己紹介', 'textarea'),
+      field('cv', 'CV', 'text'),
+      field('cv2', 'CV2', 'text'),
+      field('zodiac', '星座', 'text'),
+      field('bloodType', '血液型', 'text'),
+      field('birthplace', '出身地', 'text'),
+      field('bwh', 'スリーサイズ', 'text'),
+      field('hobby', '趣味', 'text'),
+      field('skill', '特技', 'text'),
+      field('motto', '座右の銘', 'text'),
+      field('education', '学歴・職業', 'textarea'),
+      field('licenses', '資格', 'text'),
+      field('languages', '話せる言語', 'text'),
+      field('otherPersonal', 'その他の個人情報', 'textarea'),
+      field('otherAffiliation', '315プロ以外の所属先', 'text'),
+      field('note', '備考', 'textarea'),
+      field('callPattern', '呼び方のパターン', 'textarea'),
+      field('honorificPattern', '敬語・口調のパターン', 'textarea'),
+      field('attribute', '属性', 'text'),
+      field('handedness', '利き手', 'text'),
+      field('age', '年齢', 'number'),
+      field('height', '身長', 'number'),
+      field('weight', '体重', 'number'),
+      field('shoeSize', '靴のサイズ', 'number'),
+      field('birthMonth', '誕生日（月）', 'number'),
+      field('birthDay', '誕生日（日）', 'number'),
+      field('isUnitLeader', 'ユニットリーダー', 'bool'),
+      field('hasIdolNo', 'アイドルNoあり', 'bool'),
+      field('units', 'ユニット', 'names', { options: unitOptions, picker: true }),
+      field('firstPerson', '一人称', 'text'),
+      field('producerCallName', 'Pの呼び方', 'text'),
+      field('preferences', '好き＆嫌い', 'preferenceList'),
+      field('thumb', 'サムネイル', 'thumb', { help: '画像を選ぶかドロップします。行の保存でデータに残ります' }),
+      field('image', 'イメージ画像', 'text'),
+      field('icon', 'アイコン', 'text'),
+    ];
+  }
   if (kind === 'preference') {
+    return [
+      field('character', 'キャラクター', 'name', { options: [...charOptions, ...[...(ctx.callNames || [])].filter((name) => !ctx.charNames.has(name)).sort((a, b) => a.localeCompare(b, 'ja'))], required: true }),
+      field('preferences', '好き＆嫌い', 'preferenceList'),
+    ];
+  }
+  if (kind === 'preference-legacy') {
     return [
       field('character', 'キャラクター', 'name', { options: charOptions, required: true }),
       field('category', 'カテゴリ', 'choice', { options: PREFERENCE_CATEGORIES.map((name) => [name, name]) }),
@@ -623,7 +688,7 @@ function recordFields(kind, ctx) {
       field('name', '名前', 'text', { required: true }),
       field('typeId', '衣装種類', 'one', { options: typeOptions }),
       field('character', 'キャラクター', 'name', { options: charOptions }),
-      field('relatedCharacters', '関連キャラクター', 'names', { options: charOptions }),
+      field('relatedCharacters', '関連キャラクター', 'names', { options: charOptions, picker: true }),
       field('seriesIds', 'シリーズ', 'many', { options: seriesOptions }),
       field('media', 'メディア', 'choices', { options: media }),
       field('kinds', '表示種別', 'choices', { options: choiceList(ctx.costumes || [], 'kinds') }),
@@ -647,7 +712,7 @@ function recordFields(kind, ctx) {
       field('description', '説明', 'textarea'),
       field('media', 'メディア', 'choices', { options: media }),
       field('tags', 'タグ', 'lines'),
-      field('characters', 'キャラクター', 'names', { options: charOptions }),
+      field('characters', 'キャラクター', 'names', { options: charOptions, picker: true }),
       field('seriesIds', 'シリーズ', 'many', { options: seriesOptions }),
       field('relatedTypeIds', '関連する衣装種類', 'many', { options: typeOptions }),
       field('date', '初出日', 'date'),
@@ -666,8 +731,8 @@ function recordFields(kind, ctx) {
       field('order', '並び順', 'number'),
       field('tags', 'タグ', 'lines'),
       field('media', 'メディア', 'choices', { options: media }),
-      field('characters', 'キャラクター', 'names', { options: charOptions }),
-      field('relatedCharacters', '関連キャラクター', 'names', { options: charOptions }),
+      field('characters', 'キャラクター', 'names', { options: charOptions, picker: true }),
+      field('relatedCharacters', '関連キャラクター', 'names', { options: charOptions, picker: true }),
       field('seriesIds', 'シリーズ', 'many', { options: seriesOptions }),
       field('costumeName', '衣装名', 'text'),
       field('text', '本文', 'textarea'),
@@ -685,9 +750,9 @@ function recordFields(kind, ctx) {
       field('date', '日付', 'date'),
       field('order', '並び順', 'number'),
       field('seriesIds', 'シリーズ', 'many', { options: seriesOptions }),
-      field('characters', 'キャラクター', 'names', { options: charOptions }),
-      field('mainCharacters', 'メインキャラクター', 'names', { options: charOptions }),
-      field('relatedCharacters', '関連キャラクター', 'names', { options: charOptions }),
+      field('characters', 'キャラクター', 'names', { options: charOptions, picker: true }),
+      field('mainCharacters', 'メインキャラクター', 'names', { options: charOptions, picker: true }),
+      field('relatedCharacters', '関連キャラクター', 'names', { options: charOptions, picker: true }),
       field('costumeTypeIds', '衣装種類', 'many', { options: typeOptions }),
       field('costumeIds', '衣装＆立ち絵', 'many', { options: costumeOptions }),
       field('costumeName', '衣装名', 'text'),
@@ -713,6 +778,7 @@ function recordFields(kind, ctx) {
       field('needsDriver', 'ドライバー', 'bool'),
       field('hiddenInTable', '一覧から隠す', 'bool'),
       field('event', 'イベント', 'text'),
+      field('seriesIds', '関連シリーズ', 'many', { options: seriesOptions, help: '関連イベントに結びつけるシリーズ' }),
       field('date', '日付', 'date'),
       field('image', 'イラスト', 'image', { help: '公開用です。ドロップするかファイルを選びます' }),
       field('imageName', '画像ファイル名', 'text'),
@@ -732,8 +798,8 @@ function recordFields(kind, ctx) {
       field('label', 'ラベル', 'text', { required: true }),
       field('name', '商品名', 'text'),
       field('variantType', '振り分け', 'choice', { options: VARIANT_TYPES }),
-      field('units', 'ユニット', 'names', { options: namesByNo(ctx.units) }),
-      field('characters', 'キャラクター', 'names', { options: namesByNo(ctx.characters) }),
+      field('units', 'ユニット', 'names', { options: unitOptions, picker: true }),
+      field('characters', 'キャラクター', 'names', { options: charOptions, picker: true }),
       field('attribute', '属性', 'text'),
       field('color', '色（1色）', 'text', { help: '#rrggbb' }),
       field('colors', '色（複数）', 'lines', { help: '1行に1色。複数あるときは color よりこちら' }),
@@ -752,8 +818,8 @@ function recordFields(kind, ctx) {
       field('trackNo', 'トラック番号', 'number'),
       field('order', '並び順', 'number'),
       field('albumIds', 'アルバム', 'many', { options: albumOptions }),
-      field('characters', '歌唱キャラクター', 'names', { options: charOptions }),
-      field('units', 'ユニット', 'names', { options: unitOptions }),
+      field('characters', '歌唱キャラクター', 'names', { options: charOptions, picker: true }),
+      field('units', 'ユニット', 'names', { options: unitOptions, picker: true }),
       field('unitCredit', 'ユニット名義', 'text'),
       field('composerIds', '作曲', 'many', { options: creatorOptions }),
       field('lyricistIds', '作詞', 'many', { options: creatorOptions }),
@@ -774,13 +840,13 @@ function recordFields(kind, ctx) {
       field('date', 'リリース日', 'date'),
       field('order', '並び順', 'number'),
       field('url', '公式 URL', 'url'),
-      field('characters', 'キャラクター', 'names', { options: charOptions }),
-      field('units', 'ユニット', 'names', { options: unitOptions }),
+      field('characters', 'キャラクター', 'names', { options: charOptions, picker: true }),
+      field('units', 'ユニット', 'names', { options: unitOptions, picker: true }),
       field('songIds', '収録曲', 'many', { options: songOptions }),
       field('video', '視聴 URL', 'url'),
       field('shop', '通販 URL', 'url'),
       field('text', '紹介', 'textarea'),
-      field('gallery', 'ジャケット', 'images', { privateOnly: true, help: 'ジャケットは個人用です。公開データにはパスを書きません' }),
+      field('gallery', 'ジャケット', 'images', { privateOnly: true, help: 'ジャケットは個人用です。新しいファイルを置くと、今のジャケットを置き換えます。公開データにはパスを書きません' }),
     ];
   }
   return [
@@ -790,36 +856,76 @@ function recordFields(kind, ctx) {
   ];
 }
 
-function callFields(kind, table) {
-  const people = catalog(table?.characters || []);
+function callPatternChoices(table) {
+  const used = (key) => {
+    const values = [];
+    for (const row of [...(table?.items || []), ...(table?.characters || [])]) values.push(...splitPatterns(row?.[key]));
+    return values;
+  };
+  return {
+    call: patternChoiceList('call', used('callPattern')),
+    honorific: patternChoiceList('honorific', used('honorificPattern')),
+    firstPerson: patternChoiceList('firstPerson', used('firstPersonPattern')),
+  };
+}
+
+function callBrandHint(row, table) {
+  const names = new Map((table?.brands || []).map((brand) => [brand.id, brand.name]));
+  return (row.brandIds || []).map((id) => names.get(id) || id).filter(Boolean).join('・');
+}
+
+function callFields(kind, ctx) {
+  const table = ctx.callTable;
+  const people = callPeopleOptions(table?.characters || [], table, ctx.characters);
   const brands = catalog(table?.brands || []);
-  const units = catalog(table?.units || []);
+  const units = callUnitOptions(table?.units || [], table, ctx.units);
   if (kind === 'call') {
     return [
-      field('callName', '呼称', 'text', { required: true }),
       field('callerId', '呼ぶ人', 'one', { options: people, required: true }),
       field('targetId', '呼ばれる人', 'one', { options: people }),
       field('targetGroup', 'グループ名', 'text', { help: '複数人への呼び方。呼ばれる人が空のときは必須' }),
-      field('targetIds', 'グループのメンバー', 'many', { options: people }),
-      field('firstPerson', '一人称', 'text'),
-      field('priority', '同じ組の中の順', 'number', { help: '小さいほど先' }),
-      field('callPattern', '呼称パターン', 'text'),
-      field('honorificPattern', '敬称パターン', 'text'),
-      field('firstPersonPattern', '一人称パターン', 'text'),
-      field('callerIsGroup', '呼ぶ側がグループ', 'bool'),
-      field('note', '備考', 'textarea'),
+      field('targetIds', 'グループのメンバー', 'many', { options: people, picker: true }),
+      field('calls', '呼称', 'callList', { help: '既存の呼称は一覧のまま残します。追加した呼称は末尾に入ります。' }),
     ];
   }
   if (kind === 'callCharacter') {
     return [
       field('name', '名前', 'text', { required: true }),
-      field('reading', '読み', 'text'),
-      field('no', 'No', 'number'),
-      field('age', '年齢', 'number'),
-      field('ageLabel', '年齢の表記', 'text'),
-      field('type', 'タイプ', 'text'),
+      field('reading', 'よみがな', 'text'),
+      field('romaji', 'ローマ字表記', 'text'),
+      field('cv', 'CV', 'text'),
+      field('relatedIds', '関連キャラクター', 'many', { options: people, picker: true }),
+      field('type', 'キャラクタータイプ', 'text'),
       field('brandIds', 'ブランド', 'many', { options: brands }),
-      field('unitIds', 'ユニット', 'many', { options: units }),
+      field('unitIds', 'ユニット', 'many', { options: units, picker: true }),
+      field('handedness', '利き手', 'text'),
+      field('ageLabel', '年齢特殊', 'text'),
+      field('age', '年齢', 'number'),
+      field('bloodType', '血液型', 'text'),
+      field('birthMonth', '誕生日（月）', 'number'),
+      field('birthDay', '誕生日（日）', 'number'),
+      field('height', '身長', 'number'),
+      field('weight', '体重', 'number'),
+      field('bust', 'スリーサイズ(B)', 'number'),
+      field('waist', 'スリーサイズ(W)', 'number'),
+      field('hip', 'スリーサイズ(H)', 'number'),
+      field('birthplace', '出身地', 'text'),
+      field('hobby', '趣味', 'text'),
+      field('skill', '特技', 'text'),
+      field('preferences', '好き＆嫌い', 'preferenceList'),
+      field('affiliation', '所属', 'text'),
+      field('otherAffiliation', '所属（その他）', 'text'),
+      field('grade', '学年', 'number'),
+      field('color', '個人カラーコード', 'text', { help: '#rrggbb' }),
+      field('note', '備考', 'textarea'),
+      field('officialUrl', '公式紹介ページ', 'url'),
+      field('weightLabel', '体重（特殊表記）', 'text'),
+      field('bustLabel', 'スリーサイズ(B)(特殊表記）', 'text'),
+      field('waistLabel', 'スリーサイズ(W)(特殊表記）', 'text'),
+      field('hipLabel', 'スリーサイズ(H)(特殊表記）', 'text'),
+      field('zodiacLabel', '星座(特殊表記）', 'text'),
+      field('no', 'No', 'number'),
+      field('attribute', '属性', 'text'),
       field('callPattern', '呼称パターン', 'text'),
       field('honorificPattern', '敬称パターン', 'text'),
       field('thumb', 'サムネイル', 'thumb', { help: '画像をドロップすると、ブランドと No から sidem/1.webp のようなパスで保存します。行の保存でデータに残ります' }),
@@ -843,6 +949,7 @@ function callFields(kind, table) {
 
 function recordHint(kind, row, ctx) {
   if (kind === 'call') return [row.caller, row.target || row.targetGroup].filter(Boolean).join(' → ');
+  if (kind === 'callCharacter') return callBrandHint(row, ctx.callTable);
   if (kind === 'costume') return row.character || '';
   if (kind === 'lightItem') return (ctx.lights || []).find((light) => light.id === row.seriesId)?.name || row.seriesId || '';
   if (kind === 'color') return row.kind || '';
@@ -872,6 +979,13 @@ export function valuesOf(kind, row) {
 
 function assignId(kind, input, rows, errors) {
   const requested = str(input.id).trim();
+  if (kind === 'character') {
+    if (requested) {
+      if (!rows.some((row) => String(row.id) === requested)) errors.push('指定した id の行がありません');
+      return requested;
+    }
+    return nextArchiveCharacterId(rows);
+  }
   if (CALL_ID[kind]) {
     const { prefix, width } = CALL_ID[kind];
     if (requested) {
@@ -908,7 +1022,8 @@ export function planManualRecord(kind, input, ctx) {
   const rows = primaryRows(kind, ctx) || [];
   const existing = str(input?.id).trim() ? rows.find((row) => row.id === str(input.id).trim()) : null;
   const name = str(input?.name).trim();
-  if (kind !== 'lightItem' && kind !== 'call' && !name) errors.push(kind === 'preference' ? '内容は必須です' : '名前は必須です');
+  if (kind !== 'lightItem' && kind !== 'call' && kind !== 'preference' && !name) errors.push('名前は必須です');
+  if (kind === 'preference' && !str(input?.character).trim()) errors.push('キャラクターは必須です');
   if (kind === 'lightItem' && !str(input?.label).trim()) errors.push('ラベルは必須です');
   const date = dateOf(input?.date, errors);
   const order = numOf(input?.order, errors, '並び順');
@@ -927,7 +1042,41 @@ export function planManualRecord(kind, input, ctx) {
 
   let record = existing ? { ...existing } : {};
 
-  if (kind === 'call') {
+  if (kind === 'character') {
+    const prepared = prepareArchiveCharacter({ ...input, id: existing?.id || '', thumbnail: webFromCallThumb(callThumbRel(input?.thumb)) || str(input?.thumbnail || '').trim() }, rows);
+    if (!prepared.ok) errors.push(prepared.message);
+    else {
+      record = prepared.character;
+      input._previousName = prepared.previousName || record.name;
+      if (Array.isArray(input?.preferences)) Object.assign(record, preferenceStrings(input.preferences));
+      delete record.thumb;
+    }
+  } else if (kind === 'call' && Array.isArray(input?.calls)) {
+    const people = ctx.callTable?.characters || [];
+    const callerId = resolveIds(input?.callerId, people, '呼ぶ人', errors)[0] || '';
+    const targetId = resolveIds(input?.targetId, people, '呼ばれる人', errors)[0] || '';
+    const targetIds = resolveIds(input?.targetIds, people, 'メンバー', errors);
+    const targetGroup = str(input?.targetGroup).trim();
+    if (!callerId) errors.push('呼ぶ人は必須です');
+    if (!targetId && !targetGroup) errors.push('呼ばれる人か、グループ名が必要です');
+    const byId = new Map(people.map((row) => [row.id, row.name]));
+    if (!errors.length) {
+      const pair = {
+        callerId,
+        caller: byId.get(callerId) || '',
+        targetId,
+        target: targetId ? byId.get(targetId) || '' : targetGroup,
+        targetGroup,
+        targetIds,
+        targetMembers: targetIds.map((id) => byId.get(id)).filter(Boolean),
+        isSelf: Boolean(callerId && targetId && callerId === targetId),
+      };
+      const items = replaceCallPair(rows, pair, input.calls);
+      const calls = callsOfPair(items, callPairKey(pair));
+      record = calls[0] ? { ...calls[0] } : { ...pair, callName: '' };
+      input._calls = items;
+    }
+  } else if (kind === 'call') {
     const people = ctx.callTable?.characters || [];
     const callerId = resolveIds(input?.callerId, people, '呼ぶ人', errors)[0] || '';
     const targetId = resolveIds(input?.targetId, people, '呼ばれる人', errors)[0] || '';
@@ -965,21 +1114,58 @@ export function planManualRecord(kind, input, ctx) {
     const rawThumb = str(input?.thumb).trim();
     const thumb = callThumbRel(rawThumb);
     if (rawThumb && !thumb) errors.push('サムネイルは sidem/1.webp のような相対パスです');
+    const relatedIds = resolveIds(input?.relatedIds, ctx.callTable?.characters || [], '関連キャラクター', errors).filter((id) => id !== str(input?.id).trim());
+    const color = hexColor(input?.color, errors, '個人カラーコード');
+    const officialUrl = urlOf(input?.officialUrl, '公式紹介ページ', errors);
     if (!errors.length) {
       record = {
         ...record,
         name,
         reading: str(input?.reading).trim(),
-        no: numOf(input?.no, errors, 'No'),
-        age: numOf(input?.age, errors, '年齢'),
-        ageLabel: str(input?.ageLabel).trim(),
+        romaji: str(input?.romaji).trim(),
+        cv: str(input?.cv).trim(),
+        relatedIds,
         type: str(input?.type).trim(),
         brandIds,
         unitIds,
+        handedness: str(input?.handedness).trim(),
+        ageLabel: str(input?.ageLabel).trim(),
+        age: numOf(input?.age, errors, '年齢'),
+        bloodType: str(input?.bloodType).trim(),
+        birthMonth: numOf(input?.birthMonth, errors, '誕生日（月）'),
+        birthDay: numOf(input?.birthDay, errors, '誕生日（日）'),
+        height: numOf(input?.height, errors, '身長'),
+        weight: numOf(input?.weight, errors, '体重'),
+        bust: numOf(input?.bust, errors, 'スリーサイズ(B)'),
+        waist: numOf(input?.waist, errors, 'スリーサイズ(W)'),
+        hip: numOf(input?.hip, errors, 'スリーサイズ(H)'),
+        birthplace: str(input?.birthplace).trim(),
+        hobby: str(input?.hobby).trim(),
+        skill: str(input?.skill).trim(),
+        likes: str(input?.likes).trim(),
+        affiliation: str(input?.affiliation).trim(),
+        otherAffiliation: str(input?.otherAffiliation).trim(),
+        grade: numOf(input?.grade, errors, '学年'),
+        color,
+        note: str(input?.note).trim(),
+        officialUrl,
+        weightLabel: str(input?.weightLabel).trim(),
+        bustLabel: str(input?.bustLabel).trim(),
+        waistLabel: str(input?.waistLabel).trim(),
+        hipLabel: str(input?.hipLabel).trim(),
+        zodiacLabel: str(input?.zodiacLabel).trim(),
+        no: numOf(input?.no, errors, 'No'),
+        attribute: str(input?.attribute).trim(),
         callPattern: str(input?.callPattern).trim(),
         honorificPattern: str(input?.honorificPattern).trim(),
         thumb,
       };
+      input._previousName = existing?.name || name;
+      if (Array.isArray(input?.preferences)) {
+        const likes = [preferenceStrings(input.preferences).likesFood, preferenceStrings(input.preferences).likes].filter(Boolean).join('、');
+        if (likes) record.likes = likes;
+        else record.likes = '';
+      }
     }
   } else if (kind === 'callBrand' || kind === 'callUnit') {
     const color = hexColor(input?.color, errors, '色');
@@ -993,6 +1179,18 @@ export function planManualRecord(kind, input, ctx) {
         no: numOf(input?.no, errors, 'No'),
         ...(kind === 'callUnit' ? { brandIds } : {}),
       };
+    }
+  } else if (kind === 'preference' && Array.isArray(input?.preferences)) {
+    const character = str(input?.character).trim();
+    const known = ctx.charNames.has(character) || (ctx.callTable?.characters || []).some((row) => row.name === character);
+    if (!known) errors.push(`キャラクターが見つかりません: ${character || '（空）'}`);
+    if (!errors.length) {
+      const characterId = String((ctx.characters || []).find((row) => row.name === character)?.id || existing?.characterId || '');
+      const preferences = replacePreferences(ctx.preferences || [], character, input.preferences, { characterId });
+      const own = preferencesOf(preferences, character);
+      record = own[0] ? { ...own[0] } : { characterId, character, category: '', name: '', note: '', order: 0 };
+      input._preferences = preferences;
+      input._character = character;
     }
   } else if (kind === 'preference') {
     const character = str(input?.character).trim();
@@ -1125,6 +1323,9 @@ export function planManualRecord(kind, input, ctx) {
     if (type && !LIGHT_TYPES.includes(type)) errors.push('ライトのタイプが不正です');
     const kinds = namesOf(input?.kinds);
     for (const item of kinds) if (!LIGHT_KINDS.includes(item)) errors.push(`ライト種別が不正です: ${item}`);
+    const lightSeriesIds = input && Object.prototype.hasOwnProperty.call(input, 'seriesIds')
+      ? seriesIds
+      : Array.isArray(existing?.seriesIds) ? existing.seriesIds : [];
     if (!errors.length) {
       record = {
         ...record,
@@ -1137,6 +1338,7 @@ export function planManualRecord(kind, input, ctx) {
         needsDriver: boolOf(input?.needsDriver),
         hiddenInTable: boolOf(input?.hiddenInTable),
         event: str(input?.event).trim(),
+        seriesIds: lightSeriesIds,
         date,
         image,
         imageName: str(input?.imageName).trim(),
@@ -1282,7 +1484,7 @@ export function planManualRecord(kind, input, ctx) {
     warnings.push('親ライトを変えても id はそのままです');
   }
   const keepFalse = kind === 'lightItem' && record.needsDriver === false ? ['needsDriver'] : [];
-  record = compactKeep(record, keepFalse);
+  if (kind !== 'character') record = compactKeep(record, keepFalse);
   applyPublished(record, input);
   let variationPlan = null;
   if (kind === 'light' && Array.isArray(input?.variations)) {
@@ -1375,6 +1577,21 @@ export async function deleteManualRecord(kind, id, opts = {}) {
   return { ok: true, errors: [], warnings: [], id: target, deleted: true, dryRun: false, name: removed.name || removed.label || target };
 }
 
+export async function readManualList(kind, params, opts = {}) {
+  const ctx = await loadContext(kind, opts);
+  if (kind === 'call') {
+    const pair = {
+      callerId: str(params.get('callerId')).trim(),
+      targetId: str(params.get('targetId')).trim(),
+      targetGroup: str(params.get('targetGroup')).trim(),
+    };
+    pair.isSelf = Boolean(pair.callerId && pair.callerId === pair.targetId && !pair.targetGroup);
+    return { ok: true, items: callsOfPair(ctx.callTable?.items || [], callPairKey(pair)) };
+  }
+  const character = str(params.get('character')).trim();
+  return { ok: true, items: preferencesOf(ctx.preferences || [], character) };
+}
+
 export async function listRecordOptions(kind, opts = {}) {
   const spec = RECORD_KINDS[kind];
   if (!spec) return { error: '種別が不明です' };
@@ -1385,7 +1602,9 @@ export async function listRecordOptions(kind, opts = {}) {
     label: spec.label,
     records: catalog(rows, (row) => recordHint(kind, row, ctx)),
     fields: fieldsFor(kind, ctx),
+    ...(kind === 'call' || kind === 'callCharacter' ? { patternChoices: callPatternChoices(ctx.callTable) } : {}),
     ...(kind === 'light' ? { variationCatalog: lightVariationCatalog(ctx) } : {}),
+    ...(kind === 'character' || kind === 'callCharacter' ? { icons: await listIcons() } : {}),
   };
 }
 
@@ -1395,11 +1614,26 @@ export async function readManualRecord(kind, id, opts = {}) {
   const ctx = await loadContext(kind, opts);
   const row = (primaryRows(kind, ctx) || []).find((item) => item.id === id);
   if (!row) return { ok: false, errors: ['行が見つかりません'] };
+  const values = valuesOf(kind, row);
+  if (kind === 'call') {
+    values.calls = callsOfPair(ctx.callTable?.items || [], callPairKey(row));
+  }
+  if (kind === 'callCharacter' || kind === 'character' || kind === 'preference') {
+    const preferences = ctx.preferences || (await loadJson(opts.dataDir || DATA_DIR, 'preferences.json'));
+    values.preferences = preferencesOf(preferences, kind === 'preference' ? row.character : row.name);
+    if (kind === 'callCharacter' || kind === 'character') {
+      values.thumb = kind === 'character' ? callThumbFromWeb(row.thumbnail || '') || '' : row.thumb || callThumbFromWeb(row.thumbnail || '') || '';
+      if (kind === 'callCharacter' && !values.thumb) {
+        const map = await readJson(path.join(opts.dataDir || DATA_DIR, 'character-thumbnails.json'), {});
+        values.thumb = callThumbFromWeb(map[row.name] || '');
+      }
+    }
+  }
   return {
     ok: true,
     kind,
     id,
-    values: valuesOf(kind, row),
+    values,
     fields: listed.fields,
     ...(kind === 'light' ? { variationState: lightVariationState(id, ctx) } : {}),
   };
@@ -1415,6 +1649,73 @@ export async function commitManualRecord(input, opts = {}) {
 
   const dir = opts.dataDir || DATA_DIR;
   const rows = primaryRows(kind, ctx);
+  if (kind === 'call' && Array.isArray(input?.calls)) {
+    ctx.callTable.items = input._calls || rows;
+    ctx.callTable.updatedAt = new Date().toISOString();
+    await writeJson(path.join(dir, CALL_FILE), ctx.callTable, { pretty: true });
+    return { ...plan, dryRun: false };
+  }
+  if (kind === 'preference' && Array.isArray(input?._preferences)) {
+    await writeJson(path.join(dir, 'preferences.json'), input._preferences, { pretty: true });
+    const character = input._character;
+    const own = preferencesOf(input._preferences, character);
+    const strings = preferenceStrings(own);
+    const archive = (ctx.characters || []).find((row) => row.name === character);
+    if (archive) {
+      Object.assign(archive, strings);
+      await writeJson(path.join(dir, 'characters.json'), ctx.characters, { pretty: true });
+    }
+    const callChar = (ctx.callTable?.characters || []).find((row) => row.name === character);
+    if (callChar) {
+      const likes = [strings.likesFood, strings.likes].filter(Boolean).join('、');
+      if (likes) callChar.likes = likes;
+      else delete callChar.likes;
+      await writeJson(path.join(dir, CALL_FILE), ctx.callTable, { pretty: true });
+    }
+    return { ...plan, dryRun: false };
+  }
+  if ((kind === 'character' || kind === 'callCharacter') && Array.isArray(input?.preferences)) {
+    const previousName = input._previousName || plan.record.name;
+    const base = (ctx.preferences || []).map((row) => (row.character === previousName ? { ...row, character: plan.record.name } : row));
+    const preferences = replacePreferences(base, plan.record.name, input.preferences, {
+      characterId: kind === 'character' ? plan.record.id : '',
+    });
+    ctx.preferences = preferences;
+    await writeJson(path.join(dir, 'preferences.json'), preferences, { pretty: true });
+    const strings = preferenceStrings(preferencesOf(preferences, plan.record.name));
+    const likes = [strings.likesFood, strings.likes].filter(Boolean).join('、');
+    if (likes) plan.record.likes = likes;
+    else delete plan.record.likes;
+    if (kind === 'callCharacter' && ctx.characters) {
+      const archive = ctx.characters.find((row) => row.name === plan.record.name || row.name === previousName);
+      if (archive) {
+        Object.assign(archive, strings);
+        if (archive.name !== plan.record.name) archive.name = plan.record.name;
+        await writeJson(path.join(dir, 'characters.json'), ctx.characters, { pretty: true });
+      }
+    }
+    const mapFile = path.join(dir, 'character-thumbnails.json');
+    const map = await readJson(mapFile, {});
+    if (previousName && previousName !== plan.record.name) delete map[previousName];
+    const web = webFromCallThumb(callThumbRel(plan.record.thumb || plan.record.thumbnail || '') || plan.record.thumb || plan.record.thumbnail || '');
+    if (web) map[plan.record.name] = web;
+    else delete map[plan.record.name];
+    await writeJson(mapFile, map, { pretty: true });
+    if (kind === 'character') {
+      const callTable = await readCallTable(dir);
+      const callChar = (callTable.characters || []).find((row) => row.name === previousName || row.name === plan.record.name);
+      if (callChar) {
+        callChar.name = plan.record.name;
+        const thumb = callThumbRel(plan.record.thumb || '') || callThumbFromWeb(plan.record.thumbnail || '');
+        if (thumb) callChar.thumb = thumb;
+        else delete callChar.thumb;
+        if (likes) callChar.likes = likes;
+        else delete callChar.likes;
+        callTable.updatedAt = new Date().toISOString();
+        await writeJson(path.join(dir, CALL_FILE), callTable, { pretty: true });
+      }
+    }
+  }
   upsert(rows, plan.record);
   if (ctx.callTable && CALL_ID[kind]) {
     ctx.callTable.updatedAt = new Date().toISOString();
@@ -1432,7 +1733,7 @@ export async function commitManualRecord(input, opts = {}) {
     for (const row of list) upsert(prev, row);
     manual[key] = prev;
   }
-  await writeJson(path.join(dir, spec.file), rows);
+  await writeJson(path.join(dir, spec.file), rows, { pretty: kind === 'character' || kind === 'preference' });
   const written = new Set([spec.file]);
   for (const item of plan.linked) {
     if (written.has(item.file)) continue;

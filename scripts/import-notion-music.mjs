@@ -27,7 +27,6 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { createNotionClient, plainText, propRelationIds, propText } from './lib/notion-public.mjs';
 import { DATA_DIR, compact, parseArgs, readJson, shortId, writeJson } from './lib/notion-import.mjs';
-import { keepManual, relinkMusic } from './lib/manual-records.mjs';
 import { csvDate, csvList, describeCsvColumns, readCsv, relationIds, relationPairs } from './lib/csv.mjs';
 
 const { option, flag } = parseArgs();
@@ -355,8 +354,6 @@ async function main() {
   songs.sort((a, b) => a.order - b.order);
   albums.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.order ?? 999) - (b.order ?? 999) || a.name.localeCompare(b.name, 'ja'));
   creators.sort((a, b) => (b.counts.songs - a.counts.songs) || a.name.localeCompare(b.name, 'ja'));
-  const keptMusic = await keepManual({ songs, albums, creators });
-  if (keptMusic.changed) relinkMusic(songs, albums, creators);
 
   const fetchedAt = new Date().toISOString();
   const csvFiles = { songs: path.basename(OPT.songsCsv), albums: path.basename(OPT.albumsCsv), creators: path.basename(OPT.creatorsCsv) };

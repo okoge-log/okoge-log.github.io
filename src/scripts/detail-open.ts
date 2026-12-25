@@ -63,7 +63,7 @@ function prepareEmbeddedPage(frame: HTMLIFrameElement): void {
   }
 }
 
-/** 詳細リンクの開き方: ポップアップ / 別ウィンドウ / 同じ画面 */
+/** 詳細リンク (a[data-detail-open]) の開き方: ポップアップ / 別ウィンドウ / 同じ画面 */
 export function initDetailOpener(): void {
   const dialog = $<HTMLDialogElement>('detail-open-dialog');
   if (dialog.dataset.ready === '1') return;

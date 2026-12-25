@@ -1,62 +1,87 @@
+#!/usr/bin/env node
 /**
- * 呼称表 GAS の公開 JSON を src/data/call-table.json へ一度取り込む。
- * 以降の正本はこの JSON。再実行は手元の編集を上書きする。
+ * 呼称表を src/data/call-table.json に書き出す。
  *
- *   npm run import:call-table
+ *   npm run import:call-table -- --url "$PUBLIC_GAS_CALLTABLE_API_URL"
+ *   npm run import:call-table -- --json path/to/call-table.json
+ *   npm run import:call-table -- --csv-dir path/to/dir
+ *   npm run import:call-table -- --json src/data/call-table.json --patterns-csv path/to/呼称.csv
  *
- * URL は環境変数 PUBLIC_GAS_CALLTABLE_API_URL、無ければ .env.local。
+ * CSV は キャラクター.csv / ブランド.csv / ユニット.csv / 呼称.csv
+ * （characters.csv / brands.csv / units.csv / items.csv でも可）。
  */
-import fs from 'node:fs';
+
+import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { DATA_DIR, writeJson } from './lib/notion-import.mjs';
+import { DATA_DIR, parseArgs, writeJson } from './lib/notion-import.mjs';
+import { parseRawCsv } from './lib/sheets-csv.mjs';
+import { applyCsvCallDetails, canonicalCallTable, canonicalFromSheets } from './lib/call-table-data.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const { option, flag } = parseArgs();
+const dryRun = flag('--dry-run');
+const outPath = path.resolve(option('--out', path.join(DATA_DIR, 'call-table.json')));
 
-function envValue(name) {
-  const fromEnv = process.env[name]?.trim();
-  if (fromEnv) return fromEnv;
-  let text = '';
-  try {
-    text = fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8');
-  } catch {
-    return '';
+function rowsToObjects(text) {
+  const rows = parseRawCsv(text);
+  if (rows.length < 2) return [];
+  const headers = rows[0].map((cell) => String(cell || '').trim());
+  const out = [];
+  for (const line of rows.slice(1)) {
+    const obj = {};
+    let any = false;
+    headers.forEach((header, index) => {
+      if (!header || header.startsWith('（参考）') || header === '変換メモ') return;
+      const value = line[index] ?? '';
+      if (String(value).trim() !== '') any = true;
+      obj[header] = value;
+    });
+    if (any) out.push(obj);
   }
-  for (const line of text.split('\n')) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-    const eq = trimmed.indexOf('=');
-    if (eq < 0 || trimmed.slice(0, eq) !== name) continue;
-    return trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
+  return out;
+}
+
+async function readCsv(dir, names) {
+  for (const name of names) {
+    try {
+      return rowsToObjects(await fs.readFile(path.join(dir, name), 'utf8'));
+    } catch (error) {
+      if (error && error.code !== 'ENOENT') throw error;
+    }
   }
-  return '';
+  throw new Error(`${dir} に ${names.join(' / ')} がありません。`);
 }
 
-const url = envValue('PUBLIC_GAS_CALLTABLE_API_URL');
-if (!url) {
-  console.error('PUBLIC_GAS_CALLTABLE_API_URL がありません');
-  process.exit(1);
+async function loadSource() {
+  const jsonPath = option('--json', '');
+  if (jsonPath) return canonicalCallTable(JSON.parse(await fs.readFile(jsonPath, 'utf8')));
+  const csvDir = option('--csv-dir', '');
+  if (csvDir) {
+    const dir = path.resolve(csvDir);
+    return canonicalFromSheets({
+      characters: await readCsv(dir, ['キャラクター.csv', 'characters.csv']),
+      brands: await readCsv(dir, ['ブランド.csv', 'brands.csv']),
+      units: await readCsv(dir, ['ユニット.csv', 'units.csv']),
+      items: await readCsv(dir, ['呼称.csv', 'items.csv']),
+    });
+  }
+  const url = option('--url', process.env.PUBLIC_GAS_CALLTABLE_API_URL || '');
+  if (!url) throw new Error('--url、--json、--csv-dir のいずれかが必要です。');
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`取得に失敗しました: HTTP ${res.status}`);
+  return canonicalCallTable(await res.json());
 }
 
-const res = await fetch(url, { redirect: 'follow' });
-if (!res.ok) {
-  console.error(`呼称表 API の取得に失敗しました (HTTP ${res.status})`);
-  process.exit(1);
+let dataset = await loadSource();
+const patternsCsv = option('--patterns-csv', '');
+if (patternsCsv) {
+  const applied = applyCsvCallDetails(dataset, rowsToObjects(await fs.readFile(path.resolve(patternsCsv), 'utf8')));
+  dataset = applied.dataset;
+  console.log(`CSV の呼称パターン・敬称パターン・備考を ${applied.linked} 件割り当てました`);
 }
-const data = await res.json();
-const items = Array.isArray(data.items) ? data.items : Array.isArray(data.entries) ? data.entries : null;
-if (!items || !Array.isArray(data.brands) || !Array.isArray(data.units) || !Array.isArray(data.characters)) {
-  console.error('呼称表 API の形が { brands, units, characters, items } ではありません');
-  process.exit(1);
+const summary = `ブランド ${dataset.brands.length} / ユニット ${dataset.units.length} / キャラクター ${dataset.characters.length} / 呼称 ${dataset.items.length}`;
+if (dryRun) {
+  console.log(`[dry-run] ${summary}`);
+} else {
+  await writeJson(outPath, dataset, { pretty: true });
+  console.log(`${path.relative(process.cwd(), outPath)} を更新しました。${summary}`);
 }
-
-const dataset = {
-  version: data.version ?? 2,
-  ...(data.updatedAt ? { updatedAt: data.updatedAt } : {}),
-  brands: data.brands,
-  units: data.units,
-  characters: data.characters,
-  items,
-};
-await writeJson(path.join(DATA_DIR, 'call-table.json'), dataset, { pretty: true });
-console.log(`call-table.json: 呼称 ${items.length} / キャラ ${data.characters.length} / ブランド ${data.brands.length} / ユニット ${data.units.length}`);

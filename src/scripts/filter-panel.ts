@@ -12,6 +12,13 @@ import { registerOutsideClose } from './outside-close';
 
 const SCROLL_CLOSE_PX = 28;
 
+const openByPrefix = new Map<string, () => void>();
+
+/** 条件リセットなどから、絞り込みパネルを開く */
+export function openFilterPanel(idPrefix: string): void {
+  openByPrefix.get(idPrefix)?.();
+}
+
 export function initFilterPanel(
   opts: {
     defaultOpen?: boolean;
@@ -19,7 +26,7 @@ export function initFilterPanel(
     /** ページスクロールで自動的に閉じる (ストーリー / シリーズ / 語録一覧向け) */
     closeOnScroll?: boolean;
   } = {},
-): void {
+): { open: () => void } {
   const prefix = opts.idPrefix ?? 's';
   const toggle = $<HTMLButtonElement>(`${prefix}-filter-toggle`);
   const body = $(`${prefix}-filter-body`);
@@ -94,6 +101,10 @@ export function initFilterPanel(
 
   applyOpen(opts.defaultOpen ?? window.matchMedia('(min-width: 640px)').matches, { instant: true });
 
+  const openPanel = () => applyOpen(true);
+  openByPrefix.set(prefix, openPanel);
+  document.getElementById(`${prefix}-reset`)?.addEventListener('click', openPanel);
+
   const toggleFromUi = () => {
     scrollLockedUntil = performance.now() + 400;
     lastScrollY = window.scrollY;
@@ -109,7 +120,6 @@ export function initFilterPanel(
       const target = ev.target;
       if (!(target instanceof Element)) return;
       if (target.closest('button, a, input, select, textarea, label, summary, [role="button"], [role="dialog"]')) return;
-      // 条件一覧のスクロールバーは開閉に使わない
       const bar = body.offsetWidth - body.clientWidth;
       if (bar > 0 && (target === body || body.contains(target))) {
         const right = body.getBoundingClientRect().right;
@@ -126,7 +136,7 @@ export function initFilterPanel(
     focusOnClose: toggle,
   });
 
-  if (!opts.closeOnScroll) return;
+  if (!opts.closeOnScroll) return { open: openPanel };
 
   const onScroll = () => {
     if (!open || performance.now() < scrollLockedUntil) {
@@ -141,4 +151,5 @@ export function initFilterPanel(
   };
 
   window.addEventListener('scroll', onScroll, { passive: true });
+  return { open: openPanel };
 }

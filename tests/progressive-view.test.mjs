@@ -54,7 +54,7 @@ test('reset は最初の件数を返し、update で状態表示・フッター�
   const t = setup();
   assert.equal(t.view.reset(10), 3);
   t.view.update();
-  assert.equal(t.statusEl.textContent, '3 / 10 件を表示中(下へスクロールすると続きを自動で表示します)');
+  assert.equal(t.statusEl.textContent, '下へスクロールすると続きを自動で表示します');
   assert.equal(t.footerEl.classList.contains('hidden'), false);
   assert.equal(t.moreEl.disabled, false);
   assert.equal(t.footerEl.attrs['aria-busy'], 'false');
@@ -82,7 +82,7 @@ test('見えていない通知では追加しない。ボタンでも追加で�
   assert.equal(t.appended.length, 0);
   t.moreEl.click();
   assert.deepEqual(t.appended, [[3, 6]]);
-  assert.match(t.statusEl.textContent, /^6 \/ 10 件を表示中/);
+  assert.match(t.statusEl.textContent, /下へスクロールすると続きを自動で表示します/);
 });
 
 test('追加のたびに監視を張り直す (追加後もまだ末尾が見えていれば続けて読み込める)。全件表示後は張り直さない', () => {
@@ -122,7 +122,7 @@ test('1回の件数は広い画面で wide、狭い画面で narrow (省略時�
   assert.equal(loadCountFor(false, 1), 1);
 });
 
-test('状態表示の数え方 (unit) は件数表示に合わせて変えられる', () => {
+test('続きがあるときはスクロール案内だけを出す', () => {
   const statusEl = fakeEl();
   const footerEl = fakeEl();
   const moreEl = fakeEl();
@@ -130,5 +130,5 @@ test('状態表示の数え方 (unit) は件数表示に合わせて変えられ
   const view = createProgressiveView({ initial: 2, step: 2, unit: '人', footerEl, statusEl, moreEl }, fakeEl(), () => {});
   view.reset(5);
   view.update();
-  assert.match(statusEl.textContent, /^2 \/ 5 人を表示中/);
+  assert.match(statusEl.textContent, /下へスクロールすると続きを自動で表示します/);
 });

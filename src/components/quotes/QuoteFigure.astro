@@ -1,16 +1,20 @@
 ---
 /** 語録本文向け Figure (`.nb-figure`)。ブログの PostFigure と見た目を揃えない。 */
+import { figureMaxWidth } from '../../lib/figure-width';
 import { resolveImageUrl } from '../../lib/image';
 
 interface Props {
   src: string;
   alt?: string;
   caption?: string;
+  /** 幅 (px)。空欄なら本文の既定（最大 512px） */
+  width?: string | number;
 }
-const { src, alt = '', caption } = Astro.props;
+const { src, alt = '', caption, width } = Astro.props;
+const max = figureMaxWidth(width);
 ---
 
-<figure class="nb-figure">
+<figure class="nb-figure" style={max ? `width:${max}` : undefined}>
   <img src={resolveImageUrl(src)} alt={alt || caption || ''} loading="lazy" decoding="async" />
   {caption && <figcaption class="nb-caption">{caption}</figcaption>}
 </figure>

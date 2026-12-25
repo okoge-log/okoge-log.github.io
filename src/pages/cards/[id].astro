@@ -1,25 +1,42 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CostumeGallery from '../../components/CostumeGallery.astro';
+import EntryRelationFields from '../../components/EntryRelationFields.astro';
 import { loadCardsAtBuild } from '../../lib/cards-bundled';
-import { loadCharactersAtBuild } from '../../lib/characters';
+import { loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
 import { loadCostumeTypesAtBuild, loadCostumesAtBuild } from '../../lib/costumes-bundled';
-import { thumbnailByName } from '../../lib/thumbnail';
+import { changePartners, isChangePlus } from '../../lib/card-change';
+import { formatDate } from '../../lib/stories';
 import { withBase } from '../../lib/url';
 import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
-  const [cards, characters, costumes, types] = await Promise.all([loadCardsAtBuild(), loadCharactersAtBuild(), loadCostumesAtBuild(), loadCostumeTypesAtBuild()]);
+  const [cards, characters, units, costumes, types] = await Promise.all([
+    loadCardsAtBuild(),
+    loadCharactersAtBuild(),
+    loadUnitsAtBuild(),
+    loadCostumesAtBuild(),
+    loadCostumeTypesAtBuild(),
+  ]);
   const typeById = new Map(types.map((t) => [t.id, { id: t.id, name: t.name }]));
   const charId = new Map(characters.map((c) => [c.name, c.id]));
+  const unitId = new Map(units.map((u) => [u.name, u.id]));
+  const unitByName = new Map(units.map((u) => [u.name, u]));
   const cardById = new Map(cards.map((c) => [c.id, { id: c.id, name: c.name, rarity: c.rarity }]));
+  const partnerById = changePartners(cards);
   const costumeById = new Map(costumes.map((c) => [c.id, { id: c.id, name: c.name }]));
-  return cards.map((entry) => ({ params: { id: entry.id }, props: { entry, charId, cardById, costumeById, typeById } }));
+  return cards.map((entry) => {
+    const other = partnerById.get(entry.id);
+    const partner = other ? { id: other.id, name: other.name, rarity: other.rarity, plus: isChangePlus(other.rarity) } : null;
+    return { params: { id: entry.id }, props: { entry, charId, unitId, unitByName, cardById, costumeById, typeById, partner } };
+  });
 }
 
-const { entry, charId, cardById, costumeById, typeById } = Astro.props;
+const { entry, charId, unitId, unitByName, cardById, costumeById, typeById, partner } = Astro.props;
+const herePlus = isChangePlus(entry.rarity);
 const q = (k: string, v: string) => withBase(`/cards/?${k}=${encodeURIComponent(v)}`);
-const chars = [...new Set([...entry.mainCharacters, ...entry.characters])];
+const mainSet = new Set(entry.mainCharacters);
+const appearing = entry.characters.filter((name) => !mainSet.has(name));
 const related = entry.relatedIds.map((id) => cardById.get(id)).filter((c) => !!c);
 const costumeTypes = entry.costumeTypeIds.map((id) => typeById.get(id)).filter((t) => !!t);
 const costumes = entry.costumeIds.map((id) => costumeById.get(id)).filter((c) => !!c);
@@ -29,13 +46,13 @@ import { archiveOfficialTitle } from '../../config/site';
 
 <BaseLayout title={entry.name} description={entry.text.replace(/\s+/g, ' ').slice(0, 120) || `${entry.name}のフォト＆カード`}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/cards/')}>&larr; {archiveOfficialTitle('/cards/')}へ戻る</a></p>
+    <p class="detail-back mb-3 text-sm"><a href={withBase('/cards/')}>&larr; {archiveOfficialTitle('/cards/')}へ戻る</a></p>
 
-    <header class="mb-6">
+    <header class="mb-3">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
         {entry.rarity && <a href={q('rarity', entry.rarity)} class="rounded bg-accent-50 px-1.5 py-0.5 font-bold text-accent-800 no-underline">{entry.rarity}</a>}
         {entry.media && <a href={q('media', entry.media)}>{entry.media}</a>}
-        {entry.date && <span>{entry.date.slice(0, 7).replace('-', '年')}月</span>}
+        {entry.date && <span>{formatDate(entry.date)}</span>}
         {entry.playScene && <span class="rounded bg-stone-100 px-1.5 py-0.5">劇中劇の場面</span>}
       </p>
       <h1 class={DETAIL_TITLE_H1_CLASS}>
@@ -44,7 +61,7 @@ import { archiveOfficialTitle } from '../../config/site';
       </h1>
     </header>
 
-    <dl class="card mb-8 grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">
+    <dl class="card mb-4 grid gap-x-4 gap-y-2 p-3 text-sm sm:grid-cols-2">
       {
         entry.seriesIds.length > 0 && (
           <div class="sm:col-span-2">
@@ -60,26 +77,46 @@ import { archiveOfficialTitle } from '../../config/site';
           </div>
         )
       }
-      {
-        chars.length > 0 && (
-          <div class="sm:col-span-2">
-            <dt class="mb-1 text-xs font-medium text-stone-500">キャラクター</dt>
-            <dd class="flex flex-wrap items-center gap-2">
-              {chars.map((n) => (
-                <span class="inline-flex items-center gap-1.5">
-                  <a href={q('character', n)} class="chip gap-1.5 !pl-1.5 no-underline">
-                    {thumbnailByName(n) && <img src={thumbnailByName(n)} alt="" width="20" height="20" class="h-5 w-5 rounded-full bg-white object-cover" />}
-                    {n}
-                  </a>
-                  {charId.get(n) && <a class="text-[11px]" href={withBase(`/characters/${encodeURIComponent(charId.get(n)!)}/`)}>プロフィール</a>}
-                </span>
-              ))}
-            </dd>
-          </div>
-        )
-      }
-      {entry.units.length > 0 && <div><dt class="mb-1 text-xs font-medium text-stone-500">ユニット</dt><dd class="flex flex-wrap gap-1.5">{entry.units.map((u) => <a href={q('unit', u)} class="chip no-underline">{u}</a>)}</dd></div>}
-      {entry.relatedCharacters.length > 0 && <div><dt class="mb-1 text-xs font-medium text-stone-500">関連キャラクター</dt><dd class="flex flex-wrap gap-1.5">{entry.relatedCharacters.map((n) => <span class="chip">{n}</span>)}</dd></div>}
+      <EntryRelationFields
+        characters={entry.mainCharacters}
+        characterLabel="メインキャラクター"
+        units={[]}
+        series={[]}
+        charId={charId}
+        unitId={unitId}
+        unitByName={unitByName}
+        filterHref={q}
+      />
+      <EntryRelationFields
+        characters={appearing}
+        characterLabel="登場キャラクター"
+        units={[]}
+        series={[]}
+        charId={charId}
+        unitId={unitId}
+        unitByName={unitByName}
+        filterHref={q}
+      />
+      <EntryRelationFields
+        characters={[]}
+        units={entry.units}
+        unitLabel="ユニット"
+        series={[]}
+        charId={charId}
+        unitId={unitId}
+        unitByName={unitByName}
+        filterHref={q}
+      />
+      <EntryRelationFields
+        characters={entry.relatedCharacters}
+        characterLabel="関連キャラクター"
+        units={[]}
+        series={[]}
+        charId={charId}
+        unitId={unitId}
+        unitByName={unitByName}
+        filterHref={q}
+      />
       {entry.role && <div><dt class="mb-1 text-xs font-medium text-stone-500">劇中劇の役名</dt><dd>{entry.role}</dd></div>}
       {tourLabel && <div><dt class="mb-1 text-xs font-medium text-stone-500">ツアマスのカード種別・識別番号</dt><dd>{tourLabel}</dd></div>}
       {entry.costumeName && <div><dt class="mb-1 text-xs font-medium text-stone-500">衣装名(手入力)</dt><dd>{entry.costumeName}</dd></div>}
@@ -100,6 +137,17 @@ import { archiveOfficialTitle } from '../../config/site';
         )
       }
       {
+        partner && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">チェンジ</dt>
+            <dd class="flex flex-wrap gap-1.5">
+              <span class="chip">{herePlus ? 'チェンジ後' : 'チェンジ前'}<span class="ml-1 font-bold">{entry.rarity}</span><span class="ml-1 text-stone-500">表示中</span></span>
+              <a href={withBase(`/cards/${encodeURIComponent(partner.id)}/`)} data-detail-open data-detail-name={partner.name} class="chip no-underline">{partner.plus ? 'チェンジ後' : 'チェンジ前'}<span class="ml-1 font-bold">{partner.rarity}</span><span class="ml-1">{partner.name}</span></a>
+            </dd>
+          </div>
+        )
+      }
+      {
         related.length > 0 && (
           <div class="sm:col-span-2">
             <dt class="mb-1 text-xs font-medium text-stone-500">関連カード</dt>
@@ -107,7 +155,7 @@ import { archiveOfficialTitle } from '../../config/site';
           </div>
         )
       }
-      {entry.text && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">テキスト</dt><dd class="whitespace-pre-line rounded-lg bg-stone-50 p-3 leading-relaxed">{entry.text}</dd></div>}
+      {entry.text && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">テキスト</dt><dd class="whitespace-pre-line rounded-lg bg-stone-50 p-2 text-[13px] leading-relaxed">{entry.text}</dd></div>}
       {entry.note && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">備考</dt><dd class="whitespace-pre-line">{entry.note}</dd></div>}
       {
         /^https?:\/\//.test(entry.wikiUrl) && (
@@ -115,15 +163,36 @@ import { archiveOfficialTitle } from '../../config/site';
             <dt class="mb-1 text-xs font-medium text-stone-500">外部リンク(非公式Wiki)</dt>
             <dd>
               <a href={entry.wikiUrl} target="_blank" rel="noopener noreferrer">{decodeURIComponent(entry.wikiUrl).replace(/^https?:\/\//, '')}<span aria-hidden="true"> ↗</span></a>
-              <span class="ml-2 text-xs text-stone-500">第三者サイトです。リンク先が閲覧できなくなる場合があります。</span>
             </dd>
           </div>
         )
       }
     </dl>
 
-    <CostumeGallery db="cards" id={entry.id} alt={entry.name} />
-
-    <p class="text-xs leading-relaxed text-stone-500">非公式の個人まとめです。カード名・テキスト・画像などの権利は各権利者に帰属します。</p>
+    <CostumeGallery
+      db="cards"
+      id={entry.id}
+      alt={entry.name}
+      group={partner ? `change-${entry.id}` : undefined}
+      side={partner ? (herePlus ? 'after' : 'before') : undefined}
+      sideLabel={partner ? (herePlus ? 'チェンジ後' : 'チェンジ前') : undefined}
+      frameClass="w-auto max-w-full"
+      imageClass="mx-auto block max-h-[min(64dvh,36rem)] w-auto max-w-full object-contain"
+    />
+    {
+      partner && (
+        <CostumeGallery
+          db="cards"
+          id={partner.id}
+          alt={partner.name}
+          heading={partner.plus ? 'チェンジ後' : 'チェンジ前'}
+          group={`change-${entry.id}`}
+          side={partner.plus ? 'after' : 'before'}
+          sideLabel={partner.plus ? 'チェンジ後' : 'チェンジ前'}
+          frameClass="w-auto max-w-full"
+          imageClass="mx-auto block max-h-[min(64dvh,36rem)] w-auto max-w-full object-contain"
+        />
+      )
+    }
   </article>
 </BaseLayout>

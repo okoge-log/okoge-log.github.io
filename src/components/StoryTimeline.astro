@@ -44,7 +44,7 @@ const castOf = (row: TimelineRow<StoryEntry>) => (castNames.length ? castNames.f
 
 <div id="tl-root" data-has-core={coreLabel ? '1' : '0'}>
   <nav aria-label="年へ移動" class="mb-4 flex flex-wrap gap-1.5">
-    {years.map((y) => <a href={`#${yearId(y.year)}`} class="chip">{y.year ? `${y.year}年` : '初出不明'}<span class="ml-1 text-stone-400">{y.rows.length}</span></a>)}
+    {years.map((y) => <a href={`#${yearId(y.year)}`} class="chip">{y.year ? `${y.year}年` : '初出不明'}</a>)}
   </nav>
 
   <div class="card mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-3 text-sm">

@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { callNameDetailRows, characterProfileRows, profileIndex, profileKey } from '../src/lib/call-table-profile.ts';
+import { callNameDetailRows, callRelationLabel, characterProfileRows, profileIndex, profileKey } from '../src/lib/call-table-profile.ts';
 
 const labels = (rows) => rows.map((r) => r.label);
+
+test('呼称名の下の関係: 通常は呼ぶ側 → 呼ばれる側、一人称はキャラ名だけ', () => {
+  assert.equal(callRelationLabel({ from: '天ヶ瀬 冬馬', to: '神谷 幸広' }), '天ヶ瀬 冬馬 → 神谷 幸広');
+  assert.equal(callRelationLabel({ firstPerson: true, from: '天ヶ瀬 冬馬', to: '天ヶ瀬 冬馬' }), '天ヶ瀬 冬馬 （一人称）');
+  assert.equal(callRelationLabel({ from: '', to: '神谷 幸広' }), '');
+  assert.equal(callRelationLabel({ firstPerson: true, from: '  ', to: '' }), '');
+});
 
 test('呼称の詳細: 備考が無くても、パターンがあれば呼称パターンと敬称パターンを色付きの値で返す', () => {
   const rows = callNameDetailRows({ callPatterns: ['名前', '特殊'], honorificPatterns: ['さん'] });
@@ -17,6 +24,12 @@ test('呼称の詳細: 備考が無くても、パターンがあれば呼称パ
     },
     { label: '敬称パターン', value: 'さん', chips: [{ text: 'さん', color: 'green' }] },
   ]);
+});
+
+test('呼称の詳細: 「〜さん」と「さん」が両方あるときは「さん」だけ出す', () => {
+  const rows = callNameDetailRows({ callPatterns: ['名字'], honorificPatterns: ['〜さん', 'さん'] });
+  const honor = rows.find((r) => r.label === '敬称パターン');
+  assert.deepEqual(honor.chips.map((c) => c.text), ['さん']);
 });
 
 test('呼称の詳細: 備考はリンク化の対象で、優先度の行は出さない', () => {
@@ -92,7 +105,56 @@ test('プロフィール: 呼称表マスタとキャラクターDBの項目を�
     { label: '出身地', value: '神奈川' },
     { label: '趣味', value: 'サッカー、料理' },
     { label: '特技', value: 'カレー作り' },
+    { label: '好きなもの', value: 'カレー、メロンクリームソーダ、メロン味の食べ物' },
+    { label: '苦手なもの', value: '恋愛系の演技' },
   ]);
+});
+
+test('プロフィール: 呼称表シートの値があるときは、キャラクターDBより先に出す', () => {
+  const rows = characterProfileRows({
+    meta: {
+      age: null,
+      romaji: 'Touma Amagase',
+      attribute: 'フィジカル',
+      bloodType: 'O型',
+      handedness: '左',
+      birthMonth: 1,
+      birthDay: 2,
+      height: 180,
+      weight: 70,
+      bust: 90,
+      hip: 91,
+      waist: 72,
+      birthplace: '東京',
+      hobby: '読書',
+    },
+    brandNames: [],
+    unitNames: [],
+    profile,
+  });
+  const value = (label) => rows.find((r) => r.label === label)?.value;
+  assert.equal(value('ローマ字表記'), 'Touma Amagase');
+  assert.equal(value('属性'), 'フィジカル');
+  assert.equal(value('誕生日'), '1月2日 (魚座)');
+  assert.equal(value('身長'), '180cm');
+  assert.equal(value('体重'), '70kg');
+  assert.equal(value('スリーサイズ'), 'B90 / H91 / W72');
+  assert.equal(value('血液型'), 'O型');
+  assert.equal(value('利き手'), '左');
+  assert.equal(value('出身地'), '東京');
+  assert.equal(value('趣味'), '読書');
+});
+
+test('プロフィール: 備考があるときだけ、リンク化の対象として末尾に出す', () => {
+  const rows = characterProfileRows({ meta: { age: null, note: ' 出典 https://example.com/a ' }, brandNames: [], unitNames: [], profile });
+  const note = rows.find((r) => r.label === '備考');
+  assert.equal(note?.value, '出典 https://example.com/a');
+  assert.equal(note?.linked, true);
+  assert.equal(rows.at(-1)?.label, '備考');
+  assert.equal(
+    characterProfileRows({ meta: { age: null, note: '  ' }, brandNames: [], unitNames: [], profile }).some((r) => r.label === '備考'),
+    false,
+  );
 });
 
 test('プロフィール: キャラクターDBに無いキャラは、マスタのブランド・ユニット・年齢だけ返す', () => {

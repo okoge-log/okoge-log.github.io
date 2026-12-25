@@ -1,6 +1,6 @@
 # 呼称表・アーカイブ連携用 Google Apps Script (`gas/`)
 
-サイトの呼称表は `src/data/call-table.json` を読む。このディレクトリの GAS は、その JSON へ移す前の配信口である。
+Google スプレッドシートをデータソースにして、Astro サイト（`okoge-log.github.io`）の呼称表ページ（`PUBLIC_GAS_CALLTABLE_API_URL`）へ JSON を配信するための Google Apps Script（GAS）プロジェクトです。
 
 ## ファイル構成
 
@@ -181,7 +181,7 @@ PUBLIC_GAS_CALLTABLE_API_URL=https://script.google.com/macros/s/YOUR_DEPLOY_ID/e
 # PUBLIC_GAS_CALLTABLE_API_URL=https://script.google.com/macros/s/YOUR_DEPLOY_ID/exec?type=bundle
 ```
 
-サイトはこの URL を表示に使わない。現行データの取り込みだけ `npm run import:call-table` が読む。
+未設定時や取得エラー時は、自動的に `src/data/call-table.sample.json`（サンプルデータ）へフォールバックします。
 
 ---
 

@@ -59,7 +59,7 @@ test('広い画面と狭い画面で件数を切り替える', () => {
 });
 
 test('末尾の状態表示は、続きがあるときだけ「表示中/総件数」を出す', () => {
-  assert.match(loadMoreStatus(30, 3316), /^30 \/ 3316 件を表示中/);
+  assert.match(loadMoreStatus(30, 3316), /下へスクロールすると続きを自動で表示します/);
   assert.equal(loadMoreStatus(3316, 3316), '');
   assert.equal(loadMoreStatus(0, 0), '');
 });

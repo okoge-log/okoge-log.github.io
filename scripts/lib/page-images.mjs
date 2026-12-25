@@ -1,6 +1,6 @@
 /**
  * Notion のデータベース行ページ (本文) に貼られた画像ブロックの収集と、公開範囲つきの画像出力 (R2 アップロード用)。
- * 衣装・資料・カード・漫画・ストーリーなど「行ページの本文に画像が並ぶ」DBで共通利用する。
+ * 衣装・資料・カード・漫画など「行ページの本文に画像が並ぶ」DBで共通利用する。
  *
  * 画像そのものはリポジトリにコミットしない。出力先 (既定 image-out/。.gitignore 済み) は設定で変えられる:
  *   --out <dir>  または  環境変数 IMAGE_OUT_DIR=<dir>   (例: ~/private-images。リポジトリの外を推奨)
@@ -131,7 +131,11 @@ function imageFromBlock(block) {
   };
 }
 
-/** 直下の画像と同期ブロック先の画像を先に集め、それ以外の入れ子だけページを辿る。rows: [{ id, pageId, content }] */
+/**
+ * 直下の画像と同期ブロック先の画像を先に集め、それ以外の入れ子だけページを辿る。
+ * rows: [{ id, pageId, content }]
+ * 戻り値: [{ id, images }]
+ */
 export async function collectRowImages(client, rows) {
   const childIds = [...new Set(rows.flatMap((row) => row.content || []))];
   const blocks = childIds.length ? await client.fetchRecords('block', childIds) : {};
@@ -192,7 +196,8 @@ export async function collectRowImages(client, rows) {
       }
     }
     const seen = new Set(images.map((image) => image.blockId));
-    walked.push({ id: row.id, images: [...images, ...(row.images || []).filter((image) => !seen.has(image.blockId))] });
+    const merged = [...images, ...(row.images || []).filter((image) => !seen.has(image.blockId))];
+    walked.push({ id: row.id, images: merged });
   });
   return [...direct, ...walked];
 }
@@ -203,25 +208,27 @@ export async function readVisibility() {
     const j = JSON.parse(await fs.readFile(VISIBILITY_FILE, 'utf8'));
     return {
       default: j.default === 'public' ? 'public' : 'private',
+      publicDbs: new Set(j.publicDbs || []),
       publicRows: new Set(j.publicRows || []),
       publicImages: new Set(j.publicImages || []),
       privateImages: new Set(j.privateImages || []),
     };
   } catch {
-    return { default: 'private', publicRows: new Set(), publicImages: new Set(), privateImages: new Set() };
+    return { default: 'private', publicDbs: new Set(), publicRows: new Set(), publicImages: new Set(), privateImages: new Set() };
   }
 }
 
 /**
- * 画像の公開範囲を決める。forcePrivate (フォト&カード・漫画・ストーリー) は設定ファイルより優先して常に個人用。
- * 優先順: forcePrivate > forcePublic > privateImages > publicImages > publicRows > default(private)
+ * 画像の公開範囲を決める。forcePrivate (フォト&カード・漫画) は設定ファイルより優先して常に個人用。
+ * 優先順: forcePrivate > forcePublic > privateImages > publicImages > publicRows > publicDbs > default(private)
  */
-export function visibilityOf(vis, { rowId, index, forcePrivate = false, forcePublic = false }) {
+export function visibilityOf(vis, { db = '', rowId, index, forcePrivate = false, forcePublic = false }) {
   if (forcePrivate) return 'private';
   if (forcePublic) return 'public';
   const key = `${rowId}/${index}`;
   if (vis.privateImages.has(key)) return 'private';
   if (vis.publicImages.has(key) || vis.publicRows.has(rowId)) return 'public';
+  if (db && vis.publicDbs?.has(db)) return 'public';
   return vis.default;
 }
 
@@ -271,7 +278,7 @@ export async function planAndFetchImages({ db, origin, rows, mode = 'none', samp
     const folder = await privateFolder(db, row.id);
     row.images.forEach((img, i) => {
       const n = i + 1 + indexOffset;
-      const v = visibilityOf(vis, { rowId: row.id, index: n, forcePrivate, forcePublic });
+      const v = visibilityOf(vis, { db, rowId: row.id, index: n, forcePrivate, forcePublic });
       const rel = v === 'public' ? `${db}/${row.id}/${n}.webp` : `${folder}/${n}.webp`;
       stats.images++;
       stats[v]++;
@@ -290,20 +297,8 @@ export async function planAndFetchImages({ db, origin, rows, mode = 'none', samp
         { dir: path.join(dirRoot, relDir), webDir: relDir, stem: String(job.n), maxDim },
       ]);
       const out = res[0];
-      if (out?.src) {
-        const saved = String(out.src).replace(/^\/+/, '');
-        if (saved !== job.rel) {
-          const bucket = job.v === 'public' ? publicImages : privateImages;
-          const numbered = bucket[job.row.id];
-          if (numbered) {
-            for (const [key, value] of Object.entries(numbered)) {
-              if (value === job.rel) numbered[key] = saved;
-            }
-          }
-          job.entry.path = saved;
-          job.rel = saved;
-        }
-        const stat = await fs.stat(path.join(IMAGE_OUT_DIR, job.v, job.rel)).catch(() => null);
+      if (out) {
+        const stat = await fs.stat(path.join(dirRoot, job.rel)).catch(() => null);
         job.entry.bytes = stat?.size ?? null;
         job.entry.width = out.width;
         job.entry.height = out.height;

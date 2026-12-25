@@ -27,6 +27,8 @@ export interface NotionSortPopupOptions {
   defaultRules: readonly SortRule[];
   /** 現在のルール (URL 復元後など) */
   initialRules?: readonly SortRule[];
+  /** false のとき「並べ替えを追加」を出さない */
+  allowAdd?: boolean;
   onChange: (rules: SortRule[], encoded: string) => void;
 }
 
@@ -37,7 +39,7 @@ const sortIcon =
   '<svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M5 3v10M5 3 3.2 4.8M5 3l1.8 1.8M11 13V3M11 13l1.8-1.8M11 13l-1.8-1.8"/></svg>';
 
 export function sortToolbarButtonHtml(id: string): string {
-  return `<button id="${esc(id)}" type="button" class="btn-outline relative !px-2 !py-1.5 text-stone-600" aria-expanded="false" aria-haspopup="dialog" aria-label="並べ替え" title="並べ替え">${sortIcon}<span data-sort-badge class="absolute -right-1 -top-1 hidden min-w-[1rem] rounded-full bg-accent-600 px-1 text-[10px] font-medium leading-4 text-white" aria-hidden="true"></span></button>`;
+  return `<button id="${esc(id)}" type="button" class="btn-outline !px-2 !py-1.5 text-stone-600" aria-expanded="false" aria-haspopup="dialog" aria-label="並べ替え" title="並べ替え">${sortIcon}</button>`;
 }
 
 export function createNotionSortPopup(o: NotionSortPopupOptions): {
@@ -67,8 +69,10 @@ export function createNotionSortPopup(o: NotionSortPopupOptions): {
       badge.textContent = String(n);
       badge.classList.toggle('hidden', n === 0);
     }
-    o.button.classList.toggle('!border-accent-500', n > 0);
-    o.button.classList.toggle('!text-accent-800', n > 0);
+    if (!badge) {
+      o.button.classList.toggle('!border-accent-500', n > 0);
+      o.button.classList.toggle('!text-accent-800', n > 0);
+    }
   };
 
   const emit = () => {
@@ -76,23 +80,11 @@ export function createNotionSortPopup(o: NotionSortPopupOptions): {
     o.onChange(rules.map((r) => ({ ...r })), serializeSortRules(rules));
   };
 
-  const place = () => {
-    const margin = 8;
-    const anchorRect = anchor.getBoundingClientRect();
-    const width = Math.min(26 * 16, window.innerWidth - margin * 2);
-    panel.style.width = `${width}px`;
-    panel.style.right = 'auto';
-    let left = anchorRect.right - width;
-    left = Math.min(Math.max(margin, left), window.innerWidth - margin - width);
-    panel.style.left = `${left - anchorRect.left}px`;
-  };
-
   const setOpen = (open: boolean) => {
     panel.hidden = !open;
     o.button.setAttribute('aria-expanded', String(open));
     if (open) {
       render();
-      place();
       panel.querySelector<HTMLElement>('select, button')?.focus({ preventScroll: true });
     }
   };
@@ -125,10 +117,14 @@ export function createNotionSortPopup(o: NotionSortPopupOptions): {
       )
       .join('');
 
-    const canAdd = unusedKeys().length > 0;
+    const canAdd = o.allowAdd !== false && unusedKeys().length > 0;
+    const addButton =
+      o.allowAdd === false
+        ? ''
+        : `<button type="button" data-role="add" class="text-xs font-medium text-accent-700 hover:underline disabled:cursor-not-allowed disabled:opacity-40" ${canAdd ? '' : 'disabled'}>並べ替えを追加</button>`;
     panel.innerHTML = `<div class="space-y-1.5">${rows || '<p class="px-1 py-2 text-xs text-stone-500">並べ替えなし</p>'}
 <div class="flex flex-wrap items-center gap-2 border-t border-stone-100 pt-2">
-  <button type="button" data-role="add" class="text-xs font-medium text-accent-700 hover:underline disabled:cursor-not-allowed disabled:opacity-40" ${canAdd ? '' : 'disabled'}>並べ替えを追加</button>
+  ${addButton}
   <button type="button" data-role="reset" class="ml-auto text-xs text-stone-500 hover:text-stone-800 hover:underline">既定に戻す</button>
 </div></div>`;
   }

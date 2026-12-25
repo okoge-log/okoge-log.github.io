@@ -67,6 +67,7 @@ export function normalizeLights(raw: unknown): LightEntry[] {
       hiddenInTable: bool(r.hiddenInTable),
       event: str(r.event),
       date: str(r.date),
+      seriesIds: toTags(r.seriesIds),
       image: str(r.image),
       imageName: str(r.imageName),
     }));

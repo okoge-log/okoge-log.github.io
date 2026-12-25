@@ -3,6 +3,7 @@
  * Tina MDX 用: 外部リンクカード (Notion bookmark 風)。
  * キャプションはカード直下の figcaption。仕様は docs/quote-link-cards.md。
  */
+import thumbs from '../../data/ext-link-thumbs.json';
 import { externalHostLabel, splitLegacyExtUrlLabel } from '../../lib/quote-body';
 import { resolveImageUrl } from '../../lib/image';
 
@@ -24,7 +25,8 @@ const cap = split.caption?.trim() || '';
 const kicker = x ? 'X の投稿' : '外部リンク';
 const hostBit = host ? ` · ${host}` : '';
 const cls = x ? 'nb-ext-card nb-ext-card-x' : 'nb-ext-card';
-const img = image?.trim() ? resolveImageUrl(image) : '';
+const cached = (thumbs as Record<string, string>)[href] || '';
+const img = image?.trim() ? resolveImageUrl(image) : cached;
 ---
 
 {
@@ -42,7 +44,7 @@ const img = image?.trim() ? resolveImageUrl(image) : '';
         </span>
         {img && (
           <span class="nb-ext-card-media">
-            <img src={img} alt="" width="224" height="224" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+            <img src={img} alt="" width="224" height="224" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement?.remove()" />
           </span>
         )}
       </a>
@@ -61,7 +63,7 @@ const img = image?.trim() ? resolveImageUrl(image) : '';
       </span>
       {img && (
         <span class="nb-ext-card-media">
-          <img src={img} alt="" width="224" height="224" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+          <img src={img} alt="" width="224" height="224" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement?.remove()" />
         </span>
       )}
     </a>

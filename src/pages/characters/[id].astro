@@ -2,13 +2,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { archiveOfficialTitle, siteConfig } from '../../config/site';
+import { archiveOfficialTitle } from '../../config/site';
 import { STAFF_UNIT, loadCharacterMeta, loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
 import { resolveImageUrl } from '../../lib/image';
 import { swatch, unitPaletteColor } from '../../lib/palette';
 import DataCard from '../../components/DataCard.astro';
+import UnitChipLink from '../../components/UnitChipLink.astro';
 import StoryList from '../../components/StoryList.astro';
-import { loadQuotesAtBuild } from '../../lib/quotes-build';
 import { loadStoriesAtBuild } from '../../lib/stories-bundled';
 import { escapeHtml, richText, stripLinks } from '../../lib/rich-text';
 import { withBase } from '../../lib/url';
@@ -18,21 +18,19 @@ import { PREFERENCE_CATEGORIES, preferencesFor } from '../../lib/preferences';
 export async function getStaticPaths() {
   const characters = await loadCharactersAtBuild();
   const units = await loadUnitsAtBuild();
-  const quotes = await loadQuotesAtBuild();
   const allStories = (await loadStoriesAtBuild()).filter((s) => !s.isEpisode);
   return characters.map((entry, i) => ({
     params: { id: entry.id },
-    props: { entry, units, quotes, stories: allStories.filter((s) => s.characters.includes(entry.name)), prev: characters[i - 1] ?? null, next: characters[i + 1] ?? null },
+    props: { entry, units, stories: allStories.filter((s) => s.characters.includes(entry.name)), prev: characters[i - 1] ?? null, next: characters[i + 1] ?? null },
   }));
 }
 
-const { entry, units, quotes, stories, prev, next } = Astro.props;
+const { entry, units, stories, prev, next } = Astro.props;
 const latestStories = [...stories].sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.order - a.order);
 const meta = loadCharacterMeta();
 const attrColor = new Map(meta.attributes.map((a) => [a.name, a.color]));
 const attrSwatch = entry.attribute ? swatch(entry.attribute, attrColor.get(entry.attribute) ?? '') : null;
 const unitByName = new Map(units.map((u) => [u.name, u]));
-const relatedQuotes = quotes.filter((q) => q.characters.includes(entry.name));
 const colorUnit =
   entry.units.find((name) => name !== STAFF_UNIT && unitPaletteColor(name)) ??
   entry.units.find((name) => unitPaletteColor(name)) ??
@@ -75,6 +73,11 @@ const dislikeLines = [
   ...preferenceLine('苦手な食べ物', entry.dislikesFood),
   ...preferenceLine('苦手なもの・こと', entry.dislikes),
 ];
+const prefDigest = preferencesFor(entry.name)
+  .map((row) => `${row.id}\t${row.category}\t${row.name}\t${row.note}\t${row.order}`)
+  .join('\n');
+const preferenceSource = hasPreferenceRows ? 'list' : likeLines.length > 0 || dislikeLines.length > 0 ? 'legacy' : 'none';
+const showPreferenceSection = preferenceSource !== 'none';
 const callIcon = readFileSync(join(process.cwd(), 'public/icons/call-table.svg'), 'utf8').replace(
   '<svg ',
   '<svg class="h-4 w-4 shrink-0" width="16" height="16" aria-hidden="true" focusable="false" ',
@@ -121,25 +124,10 @@ const callHref = withBase(`/call-table/?char=${encodeURIComponent(entry.name)}&c
                   <ul class="mt-0.5 space-y-1">
                     {entry.units.map((name) => {
                       const unit = unitByName.get(name);
+                      const href = unit ? withBase(`/units/${encodeURIComponent(unit.id)}/`) : withBase(`/characters/?unit=${encodeURIComponent(name)}`);
                       return (
                         <li>
-                          <a
-                            href={unit ? withBase(`/units/${encodeURIComponent(unit.id)}/`) : withBase(`/characters/?unit=${encodeURIComponent(name)}`)}
-                            class="flex items-center gap-0.5 text-stone-800 no-underline hover:underline"
-                          >
-                            {
-                              unit?.image && (
-                                <img
-                                  src={resolveImageUrl(unit.image)}
-                                  alt=""
-                                  width="72"
-                                  height="28"
-                                  class="h-7 w-14 shrink-0 object-contain"
-                                />
-                              )
-                            }
-                            <span class="copy-text min-w-0" data-copy>{name}</span>
-                          </a>
+                          <UnitChipLink href={href} name={name} class="copy-text gap-1.5 !pl-2 no-underline" />
                         </li>
                       );
                     })}
@@ -192,20 +180,33 @@ const callHref = withBase(`/call-table/?char=${encodeURIComponent(entry.name)}&c
     <div class="mt-6 space-y-4">
       {callLine.length > 0 && <DataCard lines={[callLine]} strong />}
       {affiliation.length > 0 && <DataCard lines={affiliation} strong />}
-      {
-        (likeLines.length > 0 || dislikeLines.length > 0) && (
-          <section id="c-preference-sheet" aria-labelledby="c-preference">
-            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h2 id="c-preference" class="text-sm font-bold text-stone-900">好き＆苦手</h2>
-              <p class="text-xs leading-relaxed text-stone-500">※個人や有志で調査した非公式まとめ情報となります</p>
-            </div>
-            <div class="mt-2 space-y-4">
-              {likeLines.length > 0 && <DataCard lines={likeLines} labelWidth="w-[8.5rem] min-w-[8.5rem]" labelSize="text-[10px]" strong />}
-              {dislikeLines.length > 0 && <DataCard lines={dislikeLines} labelWidth="w-[8.5rem] min-w-[8.5rem]" labelSize="text-[10px]" strong />}
-            </div>
-          </section>
-        )
-      }
+      <section
+        id="c-preference-sheet"
+        aria-labelledby="c-preference"
+        data-character-name={entry.name}
+        data-preferences-url={withBase('/data/preferences.json')}
+        data-preference-source={preferenceSource}
+        data-preference-digest={prefDigest}
+        class:list={[!showPreferenceSection && 'hidden']}
+        hidden={!showPreferenceSection || undefined}
+      >
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 id="c-preference" class="text-sm font-bold text-stone-900">好き＆苦手</h2>
+          <p class="text-xs leading-relaxed text-stone-500">※個人や有志で調査した非公式まとめ情報となります</p>
+        </div>
+        <div class="mt-2 space-y-4">
+          <div data-pref-like class="overflow-hidden rounded-md border-2 border-stone-300 bg-white px-3 py-2 sm:px-4">
+            {likeLines.length > 0 && (
+              <DataCard lines={likeLines} labelWidth="w-[8.5rem] min-w-[8.5rem]" labelSize="text-[10px]" strong />
+            )}
+          </div>
+          <div data-pref-dislike class="overflow-hidden rounded-md border-2 border-stone-300 bg-white px-3 py-2 sm:px-4">
+            {dislikeLines.length > 0 && (
+              <DataCard lines={dislikeLines} labelWidth="w-[8.5rem] min-w-[8.5rem]" labelSize="text-[10px]" strong />
+            )}
+          </div>
+        </div>
+      </section>
       {
         entry.note && (
           <section aria-labelledby="c-note">
@@ -246,24 +247,6 @@ const callHref = withBase(`/call-table/?char=${encodeURIComponent(entry.name)}&c
         <p><a href={withBase(`/songs/?character=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/songs/')}で「{entry.name}」が歌う楽曲を見る &rarr;</a></p>
         <p><a href={withBase(`/lights/?character=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/lights/')}で「{entry.name}」のライトを見る &rarr;</a></p>
       </div>
-
-      {
-        relatedQuotes.length > 0 && (
-          <section class="mb-8" aria-labelledby="c-quotes">
-            <h2 id="c-quotes" class="mb-2 text-base font-bold text-stone-900">関連する語録</h2>
-            <ul class="flex flex-wrap gap-1.5">
-              {relatedQuotes.slice(0, 40).map((q) => (
-                <li>
-                  <a href={withBase(`/quotes/${encodeURIComponent(q.id)}/`)} class="chip">{q.title}</a>
-                </li>
-              ))}
-            </ul>
-            <p class="mt-2 text-sm">
-              <a href={withBase(`/quotes/?character=${encodeURIComponent(entry.name)}`)}>{siteConfig.sections.quotes.title}で「{entry.name}」の語録を一覧する({relatedQuotes.length}件) &rarr;</a>
-            </p>
-          </section>
-        )
-      }
     </div>
 
     <nav class="mt-10 grid grid-cols-2 gap-3 text-sm" aria-label="前後のキャラクター">
@@ -303,6 +286,7 @@ const callHref = withBase(`/call-table/?char=${encodeURIComponent(entry.name)}&c
 </BaseLayout>
 
 <script>
+  import '../../scripts/character-preferences';
   import { splitLinks } from '../../lib/linkify';
   const back = document.getElementById('c-back');
   back?.addEventListener('click', (e) => {

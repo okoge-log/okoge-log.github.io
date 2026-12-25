@@ -35,8 +35,8 @@ import {
   propNumber,
   propText,
 } from './lib/notion-public.mjs';
-import { DATA_DIR, compact, describeProperties, parseArgs, shortId, writeJson } from './lib/notion-import.mjs';
-import { keepManual } from './lib/manual-records.mjs';
+import { describeProperties } from './lib/notion-describe.mjs';
+import { DATA_DIR, compact, parseArgs, shortId, writeJson } from './lib/notion-import.mjs';
 import { IMAGE_OUT_DIR, writeImageOutputs } from './lib/page-images.mjs';
 
 const { option, flag } = parseArgs();
@@ -111,21 +111,16 @@ async function main() {
   const imageJobs = [...new Map(out.filter((r) => r._src).map((r) => [r._src.key, r._src])).values()];
   const saver = createImageSaver({ origin: db.origin, enabled: OPT.images === 'all', quality: 82 });
   const manifest = imageJobs.map((j) => ({ path: `lights/${j.key}.webp`, rowId: shortId(j.rowId), index: 1, bytes: null }));
-  const savedByKey = new Map();
   if (OPT.images === 'all') {
     console.log(`画像 ${imageJobs.length} 枚を取得中…`);
     for (const [i, j] of imageJobs.entries()) {
       const [res] = await saver.save(j.url, j.rowId, [{ dir: path.join(IMAGE_OUT_DIR, 'public', 'lights'), webDir: 'lights', stem: j.key, maxDim: 900 }]);
       const entry = manifest[i];
-      if (res?.src) {
-        entry.path = res.src;
-        savedByKey.set(j.key, res.src);
-        const st = await fs.stat(path.join(IMAGE_OUT_DIR, 'public', res.src)).catch(() => null);
+      if (res) {
+        const st = await fs.stat(path.join(IMAGE_OUT_DIR, 'public', 'lights', `${j.key}.webp`)).catch(() => null);
         entry.bytes = st?.size ?? null;
         entry.width = res.width;
         entry.height = res.height;
-        const row = out.find((r) => r._src?.key === j.key);
-        if (row) row.image = res.src;
       } else entry.failed = true;
     }
   }
@@ -165,25 +160,9 @@ async function main() {
     warnings,
   };
   if (OPT.imagesOnly) {
-    if (savedByKey.size) {
-      const file = path.join(DATA_DIR, 'lights.json');
-      const lights = JSON.parse(await fs.readFile(file, 'utf8'));
-      let changed = 0;
-      for (const light of lights) {
-        const key = String(light.image ?? '').match(/^lights\/([0-9a-f-]{8,})\./i)?.[1];
-        const saved = key && savedByKey.get(key);
-        if (saved && light.image !== saved) {
-          light.image = saved;
-          changed++;
-        }
-      }
-      if (changed) await writeJson(file, lights);
-      console.log(`公開画像パスを更新: ${changed} 件`);
-    }
     console.log(`\n画像のみ処理しました: ${JSON.stringify(imageStats)}`);
     return;
   }
-  await keepManual({ lights: items });
   await writeJson(path.join(DATA_DIR, 'lights.json'), items.map(compact));
   await writeJson(path.join(DATA_DIR, 'lights.meta.json'), meta, { pretty: true });
   console.log(`\nライト ${items.length} 件 (一覧表表示対象外 ${meta.counts.hiddenInTable})`);

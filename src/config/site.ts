@@ -126,7 +126,7 @@ const archiveNav: readonly NavItem[] = [
     label: '資料',
     icon: '/icons/document.svg',
     href: '/documents/',
-    officialTitle: 'SideM 雑多資料まとめ',
+    officialTitle: 'SideM 雑多資料データベース',
     description: '背景・設定資料・アイテム・称号などの資料一覧です。',
   },
   {
@@ -137,7 +137,7 @@ const archiveNav: readonly NavItem[] = [
     description: 'カード情報をレアリティ・媒体・キャラクター別に探せます。',
   },
   {
-    label: 'コンサートライト',
+    label: '公式ライト',
     icon: '/icons/light.svg',
     href: '/lights/',
     officialTitle: 'SideM 公式コンサートライトデータベース',
@@ -145,7 +145,7 @@ const archiveNav: readonly NavItem[] = [
   },
   {
     label: '楽曲',
-    icon: '/icons/music.svg',
+    icon: '/icons/song.svg',
     href: '/albums/',
     officialTitle: 'SideM 楽曲データベース',
     description: '楽曲・アルバム・クリエイター情報を横断して探せます。',
@@ -197,7 +197,7 @@ const archiveNavLinks: readonly NavItem[] = archiveNav.filter((item) => !item.en
 
 /** archiveNav の href から、そのページの正式名称 (未設定なら label) を返す */
 export const archiveOfficialTitle = (href: string): string => {
-  const item = archiveNav.find((nav) => nav.href === href || (nav.matchPrefixes ?? []).includes(href));
+  const item = archiveNav.find((nav) => nav.href === href || nav.matchPrefixes?.includes(href));
   if (!item) throw new Error(`archiveNav に ${href} がありません`);
   return item.officialTitle ?? item.label;
 };
@@ -220,6 +220,8 @@ export const siteConfig = {
 
   /** 外部API・画像の設定 (すべて .env の PUBLIC_* で上書き) */
   callTableApiUrl: clean(env.PUBLIC_GAS_CALLTABLE_API_URL),
+  /** 呼称表 JSON の thumb（sidem/1.webp）を結合する公開サムネイルの基準 URL */
+  thumbBaseUrl: clean(env.PUBLIC_THUMB_BASE_URL).replace(/\/+$/, ''),
   quotesApiUrl: clean(env.PUBLIC_GAS_QUOTES_API_URL),
   charactersApiUrl: clean(env.PUBLIC_GAS_CHARACTERS_API_URL),
   unitsApiUrl: clean(env.PUBLIC_GAS_UNITS_API_URL),
@@ -228,9 +230,7 @@ export const siteConfig = {
   costumesApiUrl: clean(env.PUBLIC_GAS_COSTUMES_API_URL),
   costumeTypesApiUrl: clean(env.PUBLIC_GAS_COSTUME_TYPES_API_URL),
   /** 公開用画像のベースURL (公開用 R2 バケット) */
-  r2BaseUrl: clean(env.PUBLIC_R2_BASE_URL),
-  /** 呼称表サムネイルのベース URL（末尾スラッシュなし。sidem/1.webp をこの後ろに足す） */
-  thumbBaseUrl: clean(env.PUBLIC_THUMB_BASE_URL),
+  r2BaseUrl: clean(env.PUBLIC_R2_BASE_URL) || 'https://pub-97c15b121d7d40999d7f03843074afd8.r2.dev',
   /**
    * 個人用画像のベースURL (Cloudflare Access で保護した個人用 R2)。
    * 公開サイト (GitHub Pages) のビルドでは必ず未設定にする。未設定なら個人用画像は一切表示しない。

@@ -31,7 +31,7 @@ import { archiveOfficialTitle } from '../../config/site';
 
 <BaseLayout title={entry.name} description={entry.text.replace(/\s+/g, ' ').slice(0, 120) || `${entry.name}(漫画)`}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/stories/?type=manga')} id="s-back">&larr; {archiveOfficialTitle('/stories/')}(漫画)へ戻る</a></p>
+    <p class="detail-back mb-4 text-sm"><a href={withBase('/stories/?type=manga')} id="s-back">&larr; {archiveOfficialTitle('/stories/')}(漫画)へ戻る</a></p>
 
     <header class="mb-6">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
@@ -108,7 +108,7 @@ import { archiveOfficialTitle } from '../../config/site';
       }
     </dl>
 
-    <CostumeGallery db="manga" id={entry.id} publicImages={{}} alt={entry.name} />
+    <CostumeGallery db="manga" id={entry.id} publicImages={{}} alt={entry.name} frameClass="w-full max-w-lg" />
 
     <p class="text-xs leading-relaxed text-stone-500">非公式の個人まとめです。漫画の内容・タイトル・画像などの権利は各権利者に帰属します。</p>
   </article>

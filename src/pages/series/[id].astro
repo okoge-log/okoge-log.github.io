@@ -1,6 +1,6 @@
 ---
-import LinkedEntries from '../../components/LinkedEntries.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CostumeGallery from '../../components/CostumeGallery.astro';
 import CopyLinkButton from '../../components/CopyLinkButton.astro';
 import StoryList from '../../components/StoryList.astro';
 import CostumeList from '../../components/CostumeList.astro';
@@ -10,33 +10,34 @@ import { loadMangaAtBuild } from '../../lib/manga-bundled';
 import { loadCardsAtBuild } from '../../lib/cards-bundled';
 import { loadCostumesAtBuild } from '../../lib/costumes-bundled';
 import { EXTERNAL_LINK_NOTICE, formatDate, mediaLabel } from '../../lib/stories';
-import { storyDetailLinkHostLine } from '../../lib/story-view-link';
+import { isWikiSite, storyDetailLinkHostLine, WIKI_PAGE_LABEL } from '../../lib/story-view-link';
 import { compareStoriesOldest } from '../../lib/story-sort';
+import { isRealEventSeries, seriesPageUrl } from '../../lib/story-links';
+import { loadLightsAtBuild } from '../../lib/lights-bundled';
 import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
-import { dateLabel } from '../../lib/music';
-import { loadAlbumsAtBuild, loadSongsAtBuild } from '../../lib/music-bundled';
 import { richText, stripLinks } from '../../lib/rich-text';
-import { thumbnailByName } from '../../lib/thumbnail';
+import CharacterChipLink from '../../components/CharacterChipLink.astro';
+import UnitChipLink from '../../components/UnitChipLink.astro';
 import { withBase } from '../../lib/url';
 import { categoryStyle, colorStyle } from '../../lib/category-color';
 import { majorColor } from '../../lib/story-categories';
-import { swatch } from '../../lib/palette';
 import { loadUnitsAtBuild } from '../../lib/characters';
 import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
-  const [stories, series, costumes, cards, manga, units, songs, albums] = await Promise.all([
+  const [stories, series, costumes, cards, manga, units, lights] = await Promise.all([
     loadStoriesAtBuild(),
     loadSeriesAtBuild(),
     loadCostumesAtBuild(),
     loadCardsAtBuild(),
     loadMangaAtBuild(),
     loadUnitsAtBuild(),
-    loadSongsAtBuild(),
-    loadAlbumsAtBuild(),
+    loadLightsAtBuild(),
   ]);
-  const songById = new Map(songs.map((s) => [s.id, s]));
-  const albumById = new Map(albums.map((a) => [a.id, a]));
+  const lightsBySeries = new Map<string, typeof lights>();
+  for (const light of lights) {
+    for (const id of light.seriesIds ?? []) lightsBySeries.set(id, [...(lightsBySeries.get(id) ?? []), light]);
+  }
   const mangaBySeries = new Map<string, typeof manga>();
   for (const m of manga) for (const id of m.seriesIds) mangaBySeries.set(id, [...(mangaBySeries.get(id) ?? []), m]);
   const cardsBySeries = new Map<string, typeof cards>();
@@ -55,14 +56,13 @@ export async function getStaticPaths() {
       costumes: costumesBySeries.get(entry.id) ?? [],
       cards: cardsBySeries.get(entry.id) ?? [],
       manga: mangaBySeries.get(entry.id) ?? [],
+      lights: lightsBySeries.get(entry.id) ?? [],
       unitByName,
-      songs: (entry.songIds ?? []).map((id) => songById.get(id)).filter((s) => !!s),
-      albums: (entry.albumIds ?? []).map((id) => albumById.get(id)).filter((a) => !!a),
     },
   }));
 }
 
-const { entry, storyById, seriesById, costumes, cards, manga, unitByName, songs, albums } = Astro.props;
+const { entry, storyById, seriesById, costumes, cards, manga, lights, unitByName } = Astro.props;
 const unitHref = (name: string) => {
   const unit = unitByName[name];
   return unit ? withBase(`/units/${encodeURIComponent(unit.id)}/`) : withBase(`/series/?unit=${encodeURIComponent(name)}`);
@@ -73,22 +73,22 @@ const stories = entry.storyIds
   .sort((a, b) => compareStoriesOldest(a!, b!));
 const related = entry.relatedIds.map((id) => seriesById.get(id)).filter((s) => !!s);
 const description = stripLinks(entry.text).replace(/\s+/g, ' ').slice(0, 120) || `${entry.name}のシリーズ`;
+const pageUrl = seriesPageUrl(entry);
+const realEvent = isRealEventSeries(entry.categories);
 const external = [
   { kind: 'wiki' as const, url: entry.wikiUrl },
-  { kind: 'detail' as const, url: entry.archiveUrl },
+  { kind: (realEvent ? 'official' : 'detail') as 'official' | 'detail', url: pageUrl },
   { kind: 'other' as const, url: entry.otherUrl },
 ].filter((l) => /^https?:\/\//.test(l.url));
-const LABEL = { wiki: '非公式まとめ(Wiki)', detail: 'アーカイブ', other: 'その他ページ' } as const;
-import { archiveOfficialTitle, siteConfig } from '../../config/site';
-import CostumeGallery from '../../components/CostumeGallery.astro';
+const LABEL = { wiki: '非公式まとめ(Wiki)', official: '公式ページ', detail: 'アーカイブ', other: 'その他ページ' } as const;
+const externalLabel = (kind: keyof typeof LABEL, url: string): string => (isWikiSite(url) ? WIKI_PAGE_LABEL : LABEL[kind]);
+import { archiveOfficialTitle } from '../../config/site';
+import { siteConfig } from '../../config/site';
 ---
 
 <BaseLayout title={entry.name} description={description}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-      <a href={withBase('/series/')} id="r-back">&larr; {archiveOfficialTitle('/series/')}へ戻る</a>
-      {siteConfig.channel === 'work' && <a href={withBase(`/edit/?kind=series&id=${entry.id}`)}>このシリーズを編集</a>}
-    </p>
+    <p class="detail-back mb-4 text-sm"><a href={withBase('/series/')} id="r-back">&larr; {archiveOfficialTitle('/series/')}へ戻る</a></p>
 
     <header class="mb-8">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
@@ -123,10 +123,7 @@ import CostumeGallery from '../../components/CostumeGallery.astro';
                 <ul class="flex flex-wrap gap-1.5">
                   {entry.characters.map((name) => (
                     <li>
-                      <a href={withBase(`/stories/?type=story&series=${entry.id}&character=${encodeURIComponent(name)}`)} class="chip gap-1.5 !pl-1.5 no-underline">
-                        {thumbnailByName(name) && <img src={thumbnailByName(name)} alt="" width="20" height="20" loading="lazy" class="h-5 w-5 rounded-full bg-white object-cover" />}
-                        {name}
-                      </a>
+                      <CharacterChipLink href={withBase(`/stories/?type=story&series=${entry.id}&character=${encodeURIComponent(name)}`)} name={name} />
                     </li>
                   ))}
                 </ul>
@@ -138,10 +135,7 @@ import CostumeGallery from '../../components/CostumeGallery.astro';
               <dt class="mb-1 text-xs font-medium text-stone-500">ユニット</dt>
               <dd class="flex flex-wrap gap-1.5">
                 {entry.units.map((u) => (
-                  <a href={unitHref(u)} class="chip no-underline">
-                    <span class={`mr-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full border ${swatch(u, unitByName[u]?.color ?? '').className}`} style={swatch(u, unitByName[u]?.color ?? '').style} aria-hidden="true" />
-                    {u}
-                  </a>
+                  <UnitChipLink href={unitHref(u)} name={u} />
                 ))}
               </dd>
             </div>
@@ -157,9 +151,9 @@ import CostumeGallery from '../../components/CostumeGallery.astro';
           <ul class="card divide-y divide-stone-200">
             {external.map((l) => (
               <li class="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5 text-sm">
-                <a href={l.url} target="_blank" rel="noopener noreferrer" class="font-medium">{LABEL[l.kind]}<span aria-hidden="true"> ↗</span></a>
+                <a href={l.url} target="_blank" rel="noopener noreferrer" class="font-medium">{externalLabel(l.kind, l.url)}<span aria-hidden="true"> ↗</span></a>
                 <span class="text-xs text-stone-500">{storyDetailLinkHostLine(l.kind, l.url)}</span>
-                <CopyLinkButton url={l.url} name={LABEL[l.kind]} />
+                <CopyLinkButton url={l.url} name={externalLabel(l.kind, l.url)} />
               </li>
             ))}
           </ul>
@@ -170,7 +164,7 @@ import CostumeGallery from '../../components/CostumeGallery.astro';
       )
     }
 
-    <CostumeGallery db="series" id={entry.id} publicImages={entry.publicImages} alt={entry.name} />
+    <CostumeGallery db="series" id={entry.id} publicImages={entry.publicImages} alt={entry.name} frameClass="w-full max-w-lg" />
 
     <section class="mb-8" aria-labelledby="stories-heading">
       <h2 id="stories-heading" class="mb-2 text-lg font-bold text-stone-900">含まれるストーリー <span class="text-sm font-normal text-stone-500">({stories.length}件)</span></h2>
@@ -216,16 +210,22 @@ import CostumeGallery from '../../components/CostumeGallery.astro';
       )
     }
 
-    <LinkedEntries
-      heading="関連する楽曲"
-      headingId="songs-heading"
-      links={songs.map((s) => ({ href: withBase(`/songs/${encodeURIComponent(s.id)}/`), name: s.name, meta: s.date ? dateLabel(s.date) : '' }))}
-    />
-    <LinkedEntries
-      heading="関連するアルバム"
-      headingId="albums-heading"
-      links={albums.map((a) => ({ href: withBase(`/albums/${encodeURIComponent(a.id)}/`), name: a.name, meta: a.date ? dateLabel(a.date) : '' }))}
-    />
+    {
+      (lights.length > 0 || import.meta.env.DEV || siteConfig.channel === 'work') && (
+        <section class="mb-8" aria-labelledby="lights-heading" data-series-lights={entry.id} hidden={lights.length === 0}>
+          <h2 id="lights-heading" class="mb-2 text-lg font-bold text-stone-900">関連する公式ライト <span class="text-sm font-normal text-stone-500" data-series-lights-count>({lights.length}件)</span></h2>
+          <ul class="grid gap-2 sm:grid-cols-2" data-series-lights-list>
+            {lights.map((light) => (
+              <li>
+                <a href={withBase(`/lights/${encodeURIComponent(light.id)}/`)} class="card block px-3 py-2 no-underline hover:border-accent-300">
+                  <span class="block truncate text-sm font-medium text-stone-900">{light.shortName || light.name}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
 
     {
       related.length > 0 && (
@@ -241,3 +241,38 @@ import CostumeGallery from '../../components/CostumeGallery.astro';
     }
   </article>
 </BaseLayout>
+
+<script>
+  import { siteConfig } from '../../config/site';
+  import { withBase } from '../../lib/url';
+
+  const section = document.querySelector<HTMLElement>('[data-series-lights]');
+  const seriesId = section?.dataset.seriesLights || '';
+  if (section && seriesId && siteConfig.channel === 'work') {
+    const esc = (value: string) => value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] ?? ch);
+    try {
+      const res = await fetch(withBase('/data/lights.json'), { cache: 'no-store' });
+      if (res.ok) {
+        const rows = await res.json();
+        const lights = Array.isArray(rows)
+          ? rows.filter((row) => row && Array.isArray(row.seriesIds) && row.seriesIds.includes(seriesId))
+          : [];
+        const list = section.querySelector('[data-series-lights-list]');
+        const count = section.querySelector('[data-series-lights-count]');
+        if (list && count) {
+          count.textContent = `(${lights.length}件)`;
+          list.innerHTML = lights
+            .map((light) => {
+              const id = encodeURIComponent(String(light.id || ''));
+              const label = esc(String(light.shortName || light.name || light.id || ''));
+              return `<li><a href="${withBase(`/lights/${id}/`)}" class="card block px-3 py-2 no-underline hover:border-accent-300"><span class="block truncate text-sm font-medium text-stone-900">${label}</span></a></li>`;
+            })
+            .join('');
+          section.hidden = lights.length === 0;
+        }
+      }
+    } catch {
+      /* 取得できなければビルド時の関連ライトのまま */
+    }
+  }
+</script>

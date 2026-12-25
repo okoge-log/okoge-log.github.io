@@ -18,7 +18,7 @@
  *   - リンク (詳細・再生・公式・Wiki 等) は、Notion の数式 (詳細URL / エピソード再生URL / 非公式まとめURL / 一覧表示リンク)
  *     の組み立て規則を buildStoryLinks() で再現して生成する。識別ID・動画ID等の素の値は残す。
  *   - キャラクターは名前 (キャラクターDBと同じ結合キー)、シリーズ・関連ストーリーは短いID (Notion ページIDの末尾12桁) で保持。
- *   - 「編集作業中」の行と、初出日が空の行は除外する。初出日が未来の行も取り込む。
+ *   - Notion のビューと同じく「編集作業中」の行、初出日が空または未来の行は除外する (除外件数は meta に記録)。
  */
 
 import path from 'node:path';
@@ -34,11 +34,14 @@ import {
   propRich,
   propText,
 } from './lib/notion-public.mjs';
+import { canonicalCategoryName } from '../src/lib/story-categories.ts';
 import { buildStoryLinks } from '../src/lib/story-links.ts';
 import { compareStoriesNewest, seriesOrderOf } from '../src/lib/story-sort.ts';
-import { normalizeXPostUrl } from '../src/lib/x-post.ts';
 import { keepCutOffTitles } from './lib/story-image-match.mjs';
-import { DATA_DIR, describeProperties, parseArgs, preserveFieldById, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
+import { moveRealEventsToSeries } from './lib/move-real-events.mjs';
+import { migrateSeriesOfficialUrls } from './lib/series-official-url.mjs';
+import { describeProperties } from './lib/notion-describe.mjs';
+import { DATA_DIR, parseArgs, preserveFieldById, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
 
 const { option } = parseArgs();
 const OPT = {
@@ -51,6 +54,8 @@ const OPT = {
     'https://okoge-p.notion.site/c17929aae7df4fdaa53de91be3edeac3?v=c1010277e4ce4d4190c10deeacc695e6',
   ),
 };
+
+const todayJst = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
 const STORY_MAP = {
   名前: { status: 'migrated', field: 'name', note: 'タイトル列' },
@@ -74,7 +79,6 @@ const STORY_MAP = {
   ボイスアーカイブ未収録: { status: 'migrated', field: 'voiceMissing' },
   公式ページURL: { status: 'migrated', field: 'links[kind=official]' },
   その他ページURL: { status: 'migrated', field: 'links[kind=other] / otherUrl' },
-  '関連ポスト（X）': { status: 'migrated', field: 'xPostUrl', note: 'X の投稿 URL。指定がある行だけ詳細ページに埋め込む。空の行は既存 JSON の xPostUrl を引き継ぐ' },
   動画ID: { status: 'migrated', field: 'videoId', note: 'YouTube の動画ID (リンク生成用)' },
   '動画開始時間（秒）': { status: 'migrated', field: 'videoStart' },
   関連雑誌ページ識別ID: { status: 'migrated', field: 'magazineId', note: '雑誌ページのリンク生成用' },
@@ -122,7 +126,7 @@ const SERIES_MAP = {
   シリーズ連作: { status: 'migrated', field: 'isSerial' },
   ポータル識別ID: { status: 'migrated', field: 'portalId' },
   'Wiki URL': { status: 'migrated', field: 'wikiUrl', note: '非公式まとめ (第三者サイト)' },
-  アーカイブURL: { status: 'migrated', field: 'archiveUrl' },
+  アーカイブURL: { status: 'migrated', field: 'archiveUrl', note: 'リアルイベントは officialUrl' },
   その他URL: { status: 'migrated', field: 'otherUrl' },
   テキスト: { status: 'migrated', field: 'text' },
   備考: { status: 'migrated', field: 'note' },
@@ -198,22 +202,28 @@ async function main() {
   };
 
   /* --- ストーリー --- */
-  const excluded = { editing: 0, noDate: 0 };
+  const today = todayJst();
+  const excluded = { editing: 0, noDate: 0, future: 0 };
   const storyIdOf = (row) => shortId(row.id);
+  const kept = new Set();
   const storyRows = [];
   for (const r of stories.rows) {
     const p = r.properties;
     const date = propDate(p, sk('初出'))?.start ?? '';
     if (propChecked(p, sk('編集作業中'))) excluded.editing++;
     else if (!date) excluded.noDate++;
-    else storyRows.push({ r, date });
+    else if (date > today) excluded.future++;
+    else {
+      kept.add(storyIdOf(r));
+      storyRows.push({ r, date });
+    }
   }
 
   const out = [];
   for (const { r, date } of storyRows) {
     const p = r.properties;
     const catIds = propRelationIds(p, catRel);
-    const categories = catIds.map(refName).filter(Boolean);
+    const categories = catIds.map(refName).filter(Boolean).map(canonicalCategoryName);
     const media = [...new Set(catIds.map(mediaOfCategory).filter(Boolean))].join(',') || propText(p, sk('初出メディア'));
     for (const id of catIds) {
       const name = refName(id);
@@ -276,7 +286,6 @@ async function main() {
       archiveMissing: raw.archiveMissing,
       officialUrl: raw.officialUrl,
       otherUrl: raw.otherUrl,
-      xPostUrl: xPostUrlOf(p, sk('関連ポスト（X）'), storyIdOf(r), warn),
       magazineId: raw.magazineId,
     });
   }
@@ -289,7 +298,7 @@ async function main() {
       id: shortId(r.id),
       name: propText(p, 'title'),
       date: propDate(p, rk('初出'))?.start ?? '',
-      categories: propMulti(p, rk('カテゴリ')),
+      categories: propMulti(p, rk('カテゴリ')).map(canonicalCategoryName),
       media: propMulti(p, rk('メディア')),
       altNames: [propText(p, rk('ｼﾘｰｽﾞ名（ﾓﾊﾞｴﾑ）')), ...propText(p, rk('検索用補足ワード')).split(',')]
         .map((x) => x.trim())
@@ -309,7 +318,7 @@ async function main() {
       refs: {
         cards: propRelationIds(p, rk('関連フォト&カード')).map(shortId),
         costumes: propRelationIds(p, rk('関連衣装 ＆ 立ち絵')).map(shortId),
-        manga: propRelationIds(p, rk('関連漫画')).map(shortId),
+        manga: propRelationIds(p, rk('関連漫画')).map(shortId).filter((id) => id !== '769565fbf6b0' && id !== '18f848ab7f65'),
       },
     };
     seriesById.set(s.id, s);
@@ -335,6 +344,9 @@ async function main() {
     ser.relatedIds = ser.relatedIds.filter((id) => seriesById.has(id));
   }
   for (const s of out) s.relatedIds = s.relatedIds.filter((id) => storyById.has(id));
+  const movedEvents = moveRealEventsToSeries(out, seriesOut, prevSeries);
+  if (movedEvents) console.log(`リアルイベント ${movedEvents} 件をシリーズへ移しました`);
+  migrateSeriesOfficialUrls(seriesOut);
 
   /* リンク (表示側で src/lib/story-links.ts が組み立てる) の件数を集計しておく */
   const linkStats = {};
@@ -356,6 +368,7 @@ async function main() {
 
   preserveFieldById(prevStories, out, 'xPostUrl');
   preserveFieldById(prevSeries, seriesOut, 'publicImages');
+  preserveFieldById(prevSeries, seriesOut, 'officialUrl');
   const keptTitles = keepCutOffTitles(prevStories, out);
   if (keptTitles) console.log(`文字切れのタイトルを個人用の名前のまま残しました: ${keptTitles} 件`);
 
@@ -404,30 +417,6 @@ async function main() {
   await writeJson(colorsFile, colors, { pretty: true });
   console.log(`\nストーリー ${out.length} 件 / シリーズ ${seriesOut.length} 件 (除外: ${JSON.stringify(excluded)})`);
   console.log(`リンク: ${JSON.stringify(linkStats)} / 警告 ${warnings.length} 件`);
-}
-
-/** URL 型・テキスト・リンク装飾のどれでも先頭の http(s) URL を返す */
-function firstHttpUrl(props, key) {
-  const text = propText(props, key);
-  const fromText = text.match(/https?:\/\/\S+/)?.[0]?.replace(/[),。、]+$/u, '') ?? '';
-  if (fromText) return fromText;
-  const prop = key ? props?.[key] : null;
-  if (!Array.isArray(prop)) return '';
-  for (const seg of prop) {
-    for (const d of seg?.[1] || []) {
-      const href = d[0] === 'a' ? d[1] : d[0] === 'lm' ? d[1]?.href : '';
-      if (typeof href === 'string' && /^https?:\/\//i.test(href)) return href;
-    }
-  }
-  return '';
-}
-
-function xPostUrlOf(props, key, id, warn) {
-  const raw = firstHttpUrl(props, key);
-  if (!raw) return '';
-  const normalized = normalizeXPostUrl(raw);
-  if (!normalized) warn(`関連ポスト（X）の形式が不正です (${id}): ${raw}`);
-  return normalized;
 }
 
 /** 空文字・null・false・空配列のキーを省く (読み込み側の normalize が既定値を補う) */

@@ -1,0 +1,16 @@
+---
+import FilterCharacterUnitFields from './FilterCharacterUnitFields.astro';
+import ListFilter from './ListFilter.astro';
+
+interface Props {
+  prefix: string;
+  placeholder: string;
+}
+const { prefix, placeholder } = Astro.props;
+---
+
+<ListFilter prefix={prefix} placeholder={placeholder}>
+  <slot name="sort" slot="toolbar" />
+  <FilterCharacterUnitFields prefix={prefix} />
+  <slot name="fields" />
+</ListFilter>

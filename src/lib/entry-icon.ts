@@ -35,6 +35,7 @@ export type PageIconKey =
   | 'card'
   | 'light'
   | 'music'
+  | 'album'
   | 'manga';
 
 export const PAGE_ICON_PATH: Record<PageIconKey, string> = {
@@ -45,9 +46,13 @@ export const PAGE_ICON_PATH: Record<PageIconKey, string> = {
   document: '/icons/document.svg',
   card: '/icons/card.svg',
   light: '/icons/light.svg',
-  music: '/icons/music.svg',
+  music: '/icons/song.svg',
+  album: '/icons/album.svg',
   manga: '/icons/manga.svg',
 };
+
+/** 利用者から受け取った SVG。中身は書き換えず、ファイルをそのまま使う */
+export const PAGE_ICON_AS_PROVIDED = ['/icons/song.svg', '/icons/album.svg'] as const;
 
 /** 詳細 h1 の種別アイコン色 (ストーリーのカテゴリ無し時と同じ stone-500) */
 export const PAGE_ICON_COLOR = '#78716c';

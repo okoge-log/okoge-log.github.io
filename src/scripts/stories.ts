@@ -12,7 +12,7 @@ import { ENTRY_KIND_LABEL, ENTRY_TYPES, type EntryKind, compareMixedByRules, man
 import { STORY_DEFAULT_SORT, STORY_NOTION_SORT, STORY_SORT_KEYS } from '../lib/story-sort';
 import { SPOILER_FACET_OPTIONS, normalizeSpoilerFacet, spoilerBuckets, todayJst } from '../lib/story-spoiler';
 import { CHARACTER_CHIP_CLASS, UNIT_CHIP_CLASS, characterSearchLabel, unitSearchLabel } from '../lib/search-chip';
-import { coverOf } from '../lib/image-visibility';
+import { coverOf, loadWorkPrivateIndexes } from '../lib/image-visibility';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { normalizeXPostUrl } from '../lib/x-post';
@@ -66,6 +66,7 @@ export async function initStories(): Promise<void> {
     loadCharactersClient(),
     loadUnitsClient(),
     loadMangaClient(cfg.mangaVersion ?? ''),
+    loadWorkPrivateIndexes(['stories', 'manga']),
   ]);
   const error = [sErr || rErr || cErr, mErr].filter(Boolean).join(' / ');
   const errorEl = $('s-error');
@@ -408,8 +409,6 @@ export async function initStories(): Promise<void> {
     },
     bannerEl: $('s-banner'),
     summaryEl: $('s-summary'),
-    countEl: $('s-count'),
-    countLabel: (m, t) => (m === t ? `全 ${t.toLocaleString()} 件` : `${m.toLocaleString()} 件ヒット(全 ${t.toLocaleString()} 件)`),
     gridEl: $('s-grid'),
     emptyEl: $('s-empty'),
     progressive: progressiveOptions('s', Number(cfg.pageSize) || siteConfig.storiesPageSize, { narrow: Number(cfg.mobilePageSize) || siteConfig.storiesMobilePageSize }),

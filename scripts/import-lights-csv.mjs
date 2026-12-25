@@ -15,6 +15,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DATA_DIR, parseArgs, readJson, writeJson } from './lib/notion-import.mjs';
 import { keepManual } from './lib/manual-records.mjs';
+import { attachLightSeries } from './lib/light-series.mjs';
 
 const { option } = parseArgs();
 const DOWNLOADS = path.join(process.env.HOME || '', 'Downloads');
@@ -358,7 +359,13 @@ async function main() {
     });
   }
 
-  const publicLights = lights.map(({ _key, ...rest }) => rest);
+  const publicLights = lights.map(({ _key, ...rest }) => {
+    const prev = prevLights.find((row) => row.id === rest.id);
+    if (Array.isArray(prev?.seriesIds) && prev.seriesIds.length) rest.seriesIds = prev.seriesIds;
+    return rest;
+  });
+  const seriesRows = await readJson(path.join(DATA_DIR, 'series.json'), []);
+  attachLightSeries(publicLights, seriesRows);
   await keepManual({ lights: publicLights, lightItems: items, colors });
   const linked = items.filter((it) => it.color || (it.colors && it.colors.length > 0)).length;
 

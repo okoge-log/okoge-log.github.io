@@ -2,13 +2,13 @@
 /**
  * 公開中の語録 (quotes.json + quotes-body/*.html) を Tina 用 MDX に変換する。
  *
- * 出力は src/content/quotes/<id>.mdx 。draft: true なので公開ページは従来の HTML のまま。
- * 確認は /quotes/preview/<id>/ 。既存 MDX・quotes.json・HTML は上書きしない (--force は
- * 今回の出力先 <id>.mdx だけ)。
+ * 出力は src/content/quotes/<id>.mdx 。既定は draft: true で、公開ページは従来の HTML のまま。
+ * --publish で draft: false にし、同じ id の公開ページ本文を MDX にする。
+ * 既存 MDX・quotes.json・HTML は上書きしない (--force は今回の出力先 <id>.mdx だけ)。
  *
  *   node scripts/migrate-quotes-to-mdx.mjs
  *   node scripts/migrate-quotes-to-mdx.mjs --dry-run
- *   node scripts/migrate-quotes-to-mdx.mjs --id e600fd9d3e5b --force
+ *   node scripts/migrate-quotes-to-mdx.mjs --publish --force
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -49,6 +49,7 @@ export function createStats() {
     colorSpans: 0,
     eqSpans: 0,
     youtubeEmbeds: 0,
+    xEmbeds: 0,
     videoFiles: 0,
     imageWidthsDropped: 0,
     columnsFlattened: 0,
@@ -301,6 +302,15 @@ function bumpUnknown(stats, key) {
   stats.unknown[key] = (stats.unknown[key] || 0) + 1;
 }
 
+/** 色 span の中に改行を残すと MDX が段落の途中でタグを閉じられず失敗する */
+function colorSpans(color, inner) {
+  const parts = inner.split(/\n[ \t]*\n/).map((part) => (
+    part.replace(/[ \t]*\n[ \t]*/g, ' ').replace(/[ \t]{2,}/g, ' ').trim()
+  )).filter(Boolean);
+  if (!parts.length) return '';
+  return parts.map((part) => `<span class="${color}">${part}</span>`).join('\n\n');
+}
+
 function renderInline(node, stats) {
   let out = '';
   for (const child of node.children || []) {
@@ -324,10 +334,12 @@ function renderInlineElement(node, stats) {
   }
   if (tag === 'span') {
     const classes = classList(node);
+    const color = classes.find((name) => COLOR_SPANS.has(name));
     if (classes.includes('nb-eq')) stats.eqSpans += 1;
-    else if (classes.some((name) => COLOR_SPANS.has(name))) stats.colorSpans += 1;
+    else if (color) stats.colorSpans += 1;
     else if (classes.length) bumpUnknown(stats, `span.${classes.join('.')}`);
-    return renderInline(node, stats);
+    const inner = renderInline(node, stats);
+    return color ? colorSpans(color, inner) : inner;
   }
   if (tag === 'a') {
     if (hasClass(node, 'nb-card')) {
@@ -335,9 +347,13 @@ function renderInlineElement(node, stats) {
       return escapeMd(plainText(node, { br: ' ', links: 'paren' }));
     }
     const href = node.attrs.href || '';
-    const text = renderInline(node, stats).replace(/[ \t]*\n/g, ' ').replace(/[ \t]+/g, ' ').trim() || href;
+    const text = renderInline(node, stats).replace(/[ \t]*\n/g, ' ').replace(/[ \t]+/g, ' ').trim();
+    if (!/^(https?:|mailto:|tel:|\/)/i.test(href)) {
+      const label = text || 'リンク';
+      return href ? `${label} (${escapeMd(href)})` : label;
+    }
     const dest = href.includes(')') || /\s/.test(href) ? `<${href}>` : href;
-    return `[${text}](${dest})`;
+    return `[${text || href}](${dest})`;
   }
   bumpUnknown(stats, tag);
   return renderInline(node, stats);
@@ -378,13 +394,6 @@ function blocksFrom(nodes, stats) {
   return out;
 }
 
-function quoteBlock(block) {
-  return block
-    .split('\n')
-    .map((line) => (line.length ? `> ${line}` : '>'))
-    .join('\n');
-}
-
 function parseArchivePath(href) {
   const path = href.replace(/^[a-z]+:\/\/[^/]+/i, '').split(/[?#]/)[0] || '';
   const match = path.match(/(?:^|\/)(quotes|stories|series)\/([^/]+)\/?$/);
@@ -419,6 +428,32 @@ function isXHost(href) {
   } catch {
     return false;
   }
+}
+
+/** ステータス URL だけ埋め込みにする。検索やプロフィールはカードのまま。 */
+function xStatusUrl(href) {
+  try {
+    const url = new URL(href);
+    const host = url.hostname.replace(/^www\./i, '');
+    if (host !== 'x.com' && host !== 'twitter.com' && !host.endsWith('.twitter.com')) return '';
+    const match = url.pathname.match(/^\/([A-Za-z0-9_]+)\/status\/(\d+)/);
+    if (!match) return '';
+    return `https://x.com/${match[1]}/status/${match[2]}`;
+  } catch {
+    return '';
+  }
+}
+
+function xPostTag(url) {
+  return `<XPost url={${JSON.stringify(url)}} />`;
+}
+
+function youtubeTag(props) {
+  const lines = ['<YouTube', `  href={${JSON.stringify(props.href)}}`];
+  if (props.title) lines.push(`  title={${JSON.stringify(props.title)}}`);
+  if (props.caption) lines.push(`  caption={${JSON.stringify(props.caption)}}`);
+  lines.push('/>');
+  return lines.join('\n');
 }
 
 function youtubeWatch(embedSrc, fallbackHref) {
@@ -468,11 +503,17 @@ function convertCols(node, stats) {
   return blocksFrom(source, stats);
 }
 
+function calloutColor(node) {
+  const name = classList(node).find((item) => item.startsWith('nb-bg-'));
+  return name ? name.slice('nb-bg-'.length) : 'gray';
+}
+
 function convertCallout(node, stats) {
   stats.callouts += 1;
-  const blocks = blocksFrom(node.children || [], stats);
-  if (!blocks.length) return [];
-  return blocks.map((block) => (block.trimStart().startsWith('<') ? block : quoteBlock(block)));
+  const inner = blocksFrom(node.children || [], stats).join('\n\n');
+  if (!inner.trim()) return [];
+  const color = calloutColor(node);
+  return [`<Callout background={${JSON.stringify(color)}} border={${JSON.stringify(color)}}>\n\n${inner}\n\n</Callout>`];
 }
 
 function convertList(node, stats, ordered) {
@@ -556,8 +597,7 @@ function convertYoutube(node, stats) {
   const fromLink = collapsedText(link).replace(/^YouTube で見る:\s*/, '');
   const title = (iframe?.attrs.title || fromLink || 'YouTube').trim();
   const caption = captionOf(node);
-  stats.extCards += 1;
-  return [extCard({ href, title, caption, x: false })];
+  return [youtubeTag({ href, title, caption })];
 }
 
 function convertLocalVideo(node, stats) {
@@ -590,6 +630,14 @@ function convertCard(node, stats) {
   const description = textByClass(node, 'nb-card-desc');
   const caption = splitLegacyCaption(textByClass(node, 'nb-card-url'));
   const image = findDesc(node, (child) => child.tag === 'img')?.attrs.src || '';
+  const status = xStatusUrl(href);
+  if (status) {
+    stats.xEmbeds += 1;
+    const blocks = [xPostTag(status)];
+    const note = finishParagraph(escapeMd(caption));
+    if (note) blocks.push(note);
+    return blocks;
+  }
   const archive = parseArchivePath(href);
   if (archive && !hasClass(node, 'nb-card-x')) {
     stats.archiveCards += 1;
@@ -656,10 +704,9 @@ export function htmlToMdxBody(html, stats = createStats()) {
 function yamlStr(value) {
   const text = String(value ?? '');
   if (!text) return '""';
-  if (/[:#{}[\],&*?|>!%@`]/.test(text) || text.includes('\n') || text.includes('"')) {
-    return JSON.stringify(text);
-  }
-  return text;
+  // 日付・数字・真偽値を素のまま書くと YAML 1.1 が Date や number にする。
+  // Tina の文字列欄は索引時に string を前提にしていて、そこで起動が止まる。
+  return JSON.stringify(text);
 }
 
 function listBlock(key, arr) {
@@ -668,7 +715,8 @@ function listBlock(key, arr) {
   return `${key}:\n${items.map((item) => `  - ${yamlStr(item)}`).join('\n')}`;
 }
 
-export function buildQuoteFrontmatter(entry) {
+export function buildQuoteFrontmatter(entry, opts = {}) {
+  const draft = opts.draft !== false;
   const related = Array.isArray(entry.related) ? entry.related : [];
   const links = Array.isArray(entry.links) ? entry.links : [];
   const relatedYaml = related.length === 0
@@ -702,15 +750,15 @@ source: ${yamlStr(entry.source || '')}
 firstAppearance: ${yamlStr(entry.firstAppearance || '')}
 ${end}addedAt: ${yamlStr(entry.addedAt || '')}
 updatedAt: ${yamlStr(entry.updatedAt || entry.addedAt || '')}
-${cover}${og}draft: true
+${cover}${og}draft: ${draft ? 'true' : 'false'}
 ${relatedYaml}
 ${linksYaml}
 ${search}${notion}---`;
 }
 
-export function buildQuoteMdx(entry, html, stats = createStats()) {
+export function buildQuoteMdx(entry, html, stats = createStats(), opts = {}) {
   const body = htmlToMdxBody(html, stats);
-  return `${buildQuoteFrontmatter(entry)}\n\n${body}\n`;
+  return `${buildQuoteFrontmatter(entry, opts)}\n\n${body}\n`;
 }
 
 function argValues(name) {
@@ -738,6 +786,7 @@ function addStats(total, part) {
 function main() {
   const dryRun = process.argv.includes('--dry-run');
   const force = process.argv.includes('--force');
+  const publish = process.argv.includes('--publish');
   const only = new Set(argValues('--id'));
   const quotes = JSON.parse(readFileSync(join(root, 'src/data/quotes.json'), 'utf8'));
   const outDir = join(root, 'src/content/quotes');
@@ -763,7 +812,7 @@ function main() {
     try {
       const html = readFileSync(htmlPath, 'utf8');
       const stats = createStats();
-      const mdx = buildQuoteMdx(entry, html, stats);
+      const mdx = buildQuoteMdx(entry, html, stats, { draft: !publish });
       addStats(total, stats);
       if (!dryRun) {
         mkdirSync(outDir, { recursive: true });
@@ -780,7 +829,9 @@ function main() {
 
   console.log('');
   console.log(`${dryRun ? '変換予定' : '書き出し'} ${written} 件 / スキップ ${skipped} 件 / 失敗 ${failed} 件`);
-  console.log(`draft: true（公開 URL は今の HTML。プレビューは /quotes/preview/<id>/）`);
+  console.log(publish
+    ? 'draft: false（同じ id の公開ページは MDX。JSON と HTML は残す）'
+    : 'draft: true（公開 URL は今の HTML。プレビューは /quotes/preview/<id>/）');
   const lines = [
     ['Figure', total.figures],
     ['ImageRow', total.imageRows],
@@ -793,7 +844,8 @@ function main() {
     ['引用にした吹き出し', total.callouts],
     ['色を外した文字', total.colorSpans],
     ['nb-eq', total.eqSpans],
-    ['YouTube をカード化', total.youtubeEmbeds],
+    ['YouTube 埋め込み', total.youtubeEmbeds],
+    ['X 埋め込み', total.xEmbeds],
     ['動画ファイルをリンク化', total.videoFiles],
     ['落とした画像幅', total.imageWidthsDropped],
     ['縦並びにした段組み', total.columnsFlattened],

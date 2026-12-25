@@ -1,50 +1,56 @@
 ---
-import LinkedEntries from '../../components/LinkedEntries.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import EntryRelationFields from '../../components/EntryRelationFields.astro';
 import MusicNotice from '../../components/MusicNotice.astro';
 import { loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
 import { coverOf } from '../../lib/image-visibility';
 import { lyricsOf } from '../../lib/lyrics-private';
-import { creditsOf, dateLabel, hostOf, pickLink, thumbHtml } from '../../lib/music';
+import { singerCredit } from '../../lib/music-credit';
+import { TRACK_LABELS, creditsOf, dateLabel, hostOf, pickLink, thumbHtml } from '../../lib/music';
 import { loadAlbumsAtBuild, loadMusicCreatorsAtBuild, loadSongsAtBuild } from '../../lib/music-bundled';
-import { formatDate } from '../../lib/stories';
-import { groupByMusicId } from '../../lib/story-music';
-import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
-import { thumbnailByName } from '../../lib/thumbnail';
 import { withBase } from '../../lib/url';
 import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
-  const [songs, albums, creators, characters, units, stories, series] = await Promise.all([
+  const [songs, albums, creators, characters, units] = await Promise.all([
     loadSongsAtBuild(),
     loadAlbumsAtBuild(),
     loadMusicCreatorsAtBuild(),
     loadCharactersAtBuild(),
     loadUnitsAtBuild(),
-    loadStoriesAtBuild(),
-    loadSeriesAtBuild(),
   ]);
-  const storiesBySong = groupByMusicId(stories, 'songIds');
-  const seriesBySong = groupByMusicId(series, 'songIds');
   const albumById = new Map(albums.map((a) => [a.id, a]));
   const creatorNames = new Map(creators.map((c) => [c.id, c.name]));
   const charId = new Map(characters.map((c) => [c.name, c.id]));
   const unitId = new Map(units.map((u) => [u.name, u.id]));
+  const groups = new Map<string, typeof songs>();
+  for (const song of songs) {
+    const key = song.groupId || song.id;
+    const list = groups.get(key) ?? [];
+    list.push(song);
+    groups.set(key, list);
+  }
+  for (const list of groups.values()) list.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.name.localeCompare(b.name, 'ja'));
   return songs.map((entry) => ({
     params: { id: entry.id },
     props: {
       entry,
       albums: entry.albumIds.map((id) => albumById.get(id)).filter((a) => !!a),
+      group: groups.get(entry.groupId || entry.id) ?? [entry],
       creatorNames,
       charId,
       unitId,
-      relatedStories: storiesBySong.get(entry.id) ?? [],
-      relatedSeries: seriesBySong.get(entry.id) ?? [],
+      characters,
+      units,
     },
   }));
 }
 
-const { entry, albums, creatorNames, charId, unitId, relatedStories, relatedSeries } = Astro.props;
+const { entry, albums, group, creatorNames, charId, unitId, characters, units } = Astro.props;
+const unitByName = new Map(units.map((u) => [u.name, u]));
+const credit = singerCredit(entry, characters, units, { cv: true, members: true });
+const original = group.find((song) => song.isOriginal);
+const noSingleOriginal = group.length > 1 && !original;
 const q = (k: string, v: string) => withBase(`/songs/?${k}=${encodeURIComponent(v)}`);
 const credits = creditsOf(entry, creatorNames);
 const official = albums.map((a) => a!.url).find(Boolean) ?? '';
@@ -62,12 +68,12 @@ import { archiveOfficialTitle } from '../../config/site';
 
 <BaseLayout title={entry.name} description={`${entry.name}(${entry.unitCredit || entry.units.join('・') || entry.characters.join('・') || 'SideM'})の収録アルバム・クレジット`}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/songs/')}>&larr; {archiveOfficialTitle('/songs/')}へ戻る</a></p>
+    <p class="detail-back mb-4 text-sm"><a href={withBase('/songs/')}>&larr; {archiveOfficialTitle('/songs/')}へ戻る</a></p>
 
-    <header class="mb-6 flex items-start gap-4">
+    <header class="mb-6 flex items-start gap-4" data-song-albums={albums.map((album) => album!.id).join(',')}>
       {
         jackets.length > 0 ? (
-          <img src={jackets[0].url} alt="" width="96" height="96" data-img-fallback class="h-24 w-24 shrink-0 rounded-lg bg-stone-100 object-cover" />
+          <img src={jackets[0].url} alt="" width="96" height="96" data-img-fallback data-jacket class="h-24 w-24 shrink-0 rounded-lg bg-stone-100 object-cover" />
         ) : (
           <Fragment set:html={thumbHtml({ link, esc, size: 'h-24 w-24' })} />
         )
@@ -86,40 +92,62 @@ import { archiveOfficialTitle } from '../../config/site';
       </div>
     </header>
 
+    {
+      group.length > 1 && (
+        <section class="card mb-8 p-4" aria-labelledby="group-heading">
+          <h2 id="group-heading" class="mb-2 text-sm font-bold text-stone-900">関連バージョン</h2>
+          {noSingleOriginal && <p class="mb-2 text-sm text-stone-600">単一の原曲を持たず、複数のバージョンが存在します。</p>}
+          {original && original.id !== entry.id && (
+            <p class="mb-2 text-sm">
+              原曲: <a href={withBase(`/songs/${encodeURIComponent(original.id)}/`)}>{original.name}</a>
+              {original.date && <span class="ml-2 text-[11px] text-stone-500">{dateLabel(original.date)}</span>}
+            </p>
+          )}
+          {entry.isOriginal && <p class="mb-2 text-sm text-stone-600">この曲が原曲です。</p>}
+          <ul class="divide-y divide-stone-100 text-sm">
+            {group.map((song) => (
+              <li>
+                <a href={withBase(`/songs/${encodeURIComponent(song.id)}/`)} class={`flex items-baseline gap-2 py-1.5 no-underline ${song.id === entry.id ? 'font-bold text-stone-900' : ''}`} aria-current={song.id === entry.id ? 'page' : undefined}>
+                  <span class="chip !py-0 !text-[10px]">{TRACK_LABELS[song.trackType || 'alt_ver']}</span>
+                  <span class="min-w-0 flex-1 truncate">{song.name}</span>
+                  <span class="shrink-0 text-[11px] text-stone-400">{song.date ? dateLabel(song.date) : '発売日未定'}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
     <dl class="card mb-8 grid gap-x-6 gap-y-4 p-4 text-sm sm:grid-cols-2">
       {
         (entry.characters.length > 0 || entry.unitCredit) && (
           <div class="sm:col-span-2">
-            <dt class="mb-1 text-xs font-medium text-stone-500">歌唱{entry.unitCredit ? `(${entry.unitCredit})` : ''}</dt>
-            <dd class="flex flex-wrap items-center gap-2">
-              {entry.characters.map((n) => (
-                <span class="inline-flex items-center gap-1.5">
-                  <a href={q('character', n)} class="chip gap-1.5 !pl-1.5 no-underline">
-                    {thumbnailByName(n) && <img src={thumbnailByName(n)} alt="" width="20" height="20" class="h-5 w-5 rounded-full bg-white object-cover" />}
-                    {n}
-                  </a>
-                  {charId.get(n) && <a class="text-[11px]" href={withBase(`/characters/${encodeURIComponent(charId.get(n)!)}/`)}>プロフィール</a>}
-                </span>
-              ))}
+            <dt class="mb-1 text-xs font-medium text-stone-500">歌唱{entry.trackType ? `（${TRACK_LABELS[entry.trackType]}）` : ''}</dt>
+            <dd class="mb-2 text-sm leading-relaxed text-stone-800">
+              {credit.expanded ? (
+                <details>
+                  <summary class="cursor-pointer">{credit.text}</summary>
+                  <p class="mt-1">{credit.expanded}</p>
+                </details>
+              ) : (
+                credit.text
+              )}
             </dd>
           </div>
         )
       }
-      {
-        entry.units.length > 0 && (
-          <div>
-            <dt class="mb-1 text-xs font-medium text-stone-500">ユニット</dt>
-            <dd class="flex flex-wrap gap-1.5">
-              {entry.units.map((u) => (
-                <span class="inline-flex items-center gap-1.5">
-                  <a href={q('unit', u)} class="chip no-underline">{u}</a>
-                  {unitId.get(u) && <a class="text-[11px]" href={withBase(`/units/${encodeURIComponent(unitId.get(u)!)}/`)}>ユニット詳細</a>}
-                </span>
-              ))}
-            </dd>
-          </div>
-        )
-      }
+      <EntryRelationFields
+        characters={entry.characters}
+        characterLabel="キャラクター"
+        units={entry.units}
+        unitLabel="ユニット"
+        series={[]}
+        charId={charId}
+        unitId={unitId}
+        unitByName={unitByName}
+        filterHref={q}
+      />
       {
         credits.map((c) => (
           <div>
@@ -162,17 +190,6 @@ import { archiveOfficialTitle } from '../../config/site';
       }
     </dl>
 
-    <LinkedEntries
-      heading="関連するストーリー"
-      headingId="stories-heading"
-      links={relatedStories.map((s) => ({ href: withBase(`/stories/${encodeURIComponent(s.id)}/`), name: s.name, meta: s.date ? formatDate(s.date) : '' }))}
-    />
-    <LinkedEntries
-      heading="関連するシリーズ"
-      headingId="series-heading"
-      links={relatedSeries.map((s) => ({ href: withBase(`/series/${encodeURIComponent(s.id)}/`), name: s.name, meta: s.date ? formatDate(s.date) : '' }))}
-    />
-
     {
       lyrics && (
         <section class="mb-8" aria-labelledby="lyrics-heading" data-private="lyrics">
@@ -186,3 +203,28 @@ import { archiveOfficialTitle } from '../../config/site';
     <MusicNotice personal={!!lyrics || jackets.length > 0} />
   </article>
 </BaseLayout>
+
+<script>
+  import { coverOf, loadWorkPrivateIndexes } from '../../lib/image-visibility';
+
+  const header = document.querySelector<HTMLElement>('[data-song-albums]');
+  const albumIds = (header?.dataset.songAlbums || '').split(',').filter(Boolean);
+  if (header && albumIds.length) {
+    await loadWorkPrivateIndexes(['albums']);
+    const url = albumIds.map((id) => coverOf({ db: 'albums', id })?.url || '').find(Boolean) || '';
+    if (url) {
+      let img = header.querySelector<HTMLImageElement>('[data-jacket]');
+      if (!img) {
+        img = document.createElement('img');
+        img.alt = '';
+        img.width = 96;
+        img.height = 96;
+        img.dataset.imgFallback = '';
+        img.dataset.jacket = '';
+        img.className = 'h-24 w-24 shrink-0 rounded-lg bg-stone-100 object-cover';
+        header.firstElementChild?.replaceWith(img);
+      }
+      img.src = url;
+    }
+  }
+</script>

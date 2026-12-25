@@ -113,8 +113,6 @@ export async function initDocuments(): Promise<void> {
     hidden: [],
     bannerEl: $('d-banner'),
     summaryEl: $('d-summary'),
-    countEl: $('d-count'),
-    countLabel: (m, t) => (m === t ? `全 ${t} 件` : `${m} 件ヒット(全 ${t} 件)`),
     gridEl: $('d-grid'),
     emptyEl: $('d-empty'),
     progressive: progressiveOptions('d', Number($('d-config').dataset.pageSize) || siteConfig.documentsPageSize),

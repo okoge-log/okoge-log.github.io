@@ -42,7 +42,6 @@ const REQUIRED_DBS = [
   { file: 'cards.json', label: 'フォト&カードDB', nameKey: 'name' },
   { file: 'manga.json', label: '漫画DB', nameKey: 'name' },
   { file: 'manga-authors.json', label: '漫画作者DB', nameKey: 'name' },
-  { file: 'colors.json', label: 'カラー対応表', nameKey: 'name', skipCountKeyCheck: true },
   { file: 'lights.json', label: 'ライト大種別DB', nameKey: 'name', skipCountKeyCheck: true },
   { file: 'light-items.json', label: '個別ライトDB', nameKey: 'label', allowEmpty: true, skipCountKeyCheck: true },
   { file: 'songs.json', label: '楽曲DB', nameKey: 'name' },
@@ -159,15 +158,11 @@ async function main() {
   const unitNames = new Set(units.map((u) => u.name));
   const storyMap = new Map(stories.map((s) => [s.id, s]));
   const seriesMap = new Map(series.map((s) => [s.id, s]));
-  const songIds = new Set((loaded.get('songs.json') || []).map((s) => s.id));
-  const albumIds = new Set((loaded.get('albums.json') || []).map((a) => a.id));
   const costumeTypeIds = new Set(costumeTypes.map((t) => t.id));
   const lightIds = new Set(lights.map((l) => l.id));
 
   // ストーリーDB の参照
   const storyMissingSeries = [];
-  const storyMissingSong = [];
-  const storyMissingAlbum = [];
   const storyMissingChar = [];
   const storyMissingRel = [];
   const storyOneWaySeries = [];
@@ -184,8 +179,6 @@ async function main() {
     for (const rid of s.relatedIds || []) {
       if (!storyMap.has(rid)) storyMissingRel.push(`${s.id}->${rid}`);
     }
-    for (const id of s.songIds || []) if (!songIds.has(id)) storyMissingSong.push(`${s.id}->${id}`);
-    for (const id of s.albumIds || []) if (!albumIds.has(id)) storyMissingAlbum.push(`${s.id}->${id}`);
     for (const u of [s.officialUrl, s.otherUrl]) {
       if (u && !isHttpUrl(u)) badStoryUrls.push(`${s.id}:${u}`);
     }
@@ -194,15 +187,11 @@ async function main() {
   summarizeMisses('ストーリー→未登録シリーズID', storyMissingSeries);
   summarizeMisses('ストーリー→未登録キャラクター名', storyMissingChar);
   summarizeMisses('ストーリー→未登録関連ストーリーID', storyMissingRel);
-  summarizeMisses('ストーリー→未登録楽曲ID', storyMissingSong);
-  summarizeMisses('ストーリー→未登録アルバムID', storyMissingAlbum);
   summarizeMisses('ストーリー↔シリーズ片方向参照', storyOneWaySeries);
   summarizeMisses('ストーリー不正URL', badStoryUrls);
 
   // シリーズDB の参照
   const seriesMissingStory = [];
-  const seriesMissingSong = [];
-  const seriesMissingAlbum = [];
   const seriesMissingChar = [];
   const seriesOneWayStory = [];
   const badSeriesUrls = [];
@@ -215,16 +204,12 @@ async function main() {
     for (const c of ser.characters || []) {
       if (!charNames.has(c)) seriesMissingChar.push(`${ser.id}:${c}`);
     }
-    for (const id of ser.songIds || []) if (!songIds.has(id)) seriesMissingSong.push(`${ser.id}->${id}`);
-    for (const id of ser.albumIds || []) if (!albumIds.has(id)) seriesMissingAlbum.push(`${ser.id}->${id}`);
-    for (const u of [ser.wikiUrl, ser.archiveUrl, ser.otherUrl]) {
+    for (const u of [ser.wikiUrl, ser.archiveUrl, ser.officialUrl, ser.otherUrl]) {
       if (u && !isHttpUrl(u)) badSeriesUrls.push(`${ser.id}:${u}`);
     }
   }
   summarizeMisses('シリーズ→未登録ストーリーID', seriesMissingStory);
   summarizeMisses('シリーズ→未登録キャラクター名', seriesMissingChar);
-  summarizeMisses('シリーズ→未登録楽曲ID', seriesMissingSong);
-  summarizeMisses('シリーズ→未登録アルバムID', seriesMissingAlbum);
   summarizeMisses('シリーズ↔ストーリー片方向参照', seriesOneWayStory);
   summarizeMisses('シリーズ不正URL', badSeriesUrls);
 
@@ -273,6 +258,34 @@ async function main() {
   summarizeMisses('個別ライト→未登録親ライトID', lightItemMissingSeries);
   summarizeMisses('個別ライト→未登録キャラクター名', lightItemMissingChar);
   summarizeMisses('個別ライト→未登録ユニット名', lightItemMissingUnit);
+
+  const lightMissingSeries = [];
+  for (const light of lights) {
+    for (const sid of light.seriesIds || []) {
+      if (!seriesMap.has(sid)) lightMissingSeries.push(`${light.id}->${sid}`);
+    }
+  }
+  summarizeMisses('ライト→未登録シリーズID', lightMissingSeries);
+
+  // 公式ライトは CSV 取り込みが現行。Notion 再取得や .png パスへの巻き戻りを止める。
+  const lightsMetaRes = await readData('lights.meta.json');
+  const lightItemsMetaRes = await readData('light-items.meta.json');
+  const lightsSource = lightsMetaRes?.data?.source;
+  if (typeof lightsSource !== 'string' || !lightsSource.startsWith('csv:')) {
+    fail('lights.meta.json: 取り込み元が CSV ではありません。npm run import:lights:csv で再生成してください');
+  }
+  const lightItemsSource = lightItemsMetaRes?.data?.source;
+  if (typeof lightItemsSource !== 'string' || !lightItemsSource.startsWith('csv:')) {
+    fail('light-items.meta.json: 取り込み元が CSV ではありません。npm run import:lights:csv で再生成してください');
+  }
+  if (lightsMetaRes?.data?.counts?.lights !== lights.length) {
+    fail(`lights.json: 件数 ${lights.length} が lights.meta.json の ${lightsMetaRes?.data?.counts?.lights ?? 'なし'} と一致しません`);
+  }
+  if (lightItemsMetaRes?.data?.count !== lightItems.length) {
+    fail(`light-items.json: 件数 ${lightItems.length} が light-items.meta.json の ${lightItemsMetaRes?.data?.count ?? 'なし'} と一致しません`);
+  }
+  const pngLights = lights.filter((light) => String(light.image || '').endsWith('.png')).map((light) => light.id);
+  if (pngLights.length) fail(`lights.json: 画像パスが .png の行が ${pngLights.length} 件 (${pngLights.slice(0, 5).join(', ')})。公開 R2 は .webp`);
 
   // 漫画 × X ポストの対応表 (src/data/manga-x-links.json)
   const xLinksRes = await readData('manga-x-links.json');

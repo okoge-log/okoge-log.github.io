@@ -21,6 +21,34 @@ const trimTrailing = (url: string): string => {
  * href は new URL() で構文確認し、http/https 以外は決してリンクにしない。
  * 戻り値はテキスト断片のまま描画すること (HTML として解釈しない前提)。
  */
+const MARKDOWN_LINK = /\[([^\]\n]+)\]\(((?:https?:\/\/|\/)[^)\s]+)\)/g;
+
+/** `[表示](URL)` を表示文字のリンクにし、残りの文章は http(s) の URL をリンクにする */
+export function splitRichText(input: string): TextPart[] {
+  const parts: TextPart[] = [];
+  let last = 0;
+  for (const m of input.matchAll(MARKDOWN_LINK)) {
+    const start = m.index ?? 0;
+    if (start > last) parts.push(...splitLinks(input.slice(last, start)));
+    const href = m[2];
+    if (/^https?:\/\//i.test(href)) {
+      try {
+        const u = new URL(href);
+        if (u.protocol === 'http:' || u.protocol === 'https:') parts.push({ type: 'link', text: m[1], href: u.href });
+      } catch {
+        parts.push({ type: 'text', text: m[0] });
+      }
+    } else if (href.startsWith('/') && !href.startsWith('//')) {
+      parts.push({ type: 'link', text: m[1], href });
+    } else {
+      parts.push({ type: 'text', text: m[0] });
+    }
+    last = start + m[0].length;
+  }
+  if (last < input.length) parts.push(...splitLinks(input.slice(last)));
+  return parts;
+}
+
 export function splitLinks(input: string): TextPart[] {
   const parts: TextPart[] = [];
   let last = 0;

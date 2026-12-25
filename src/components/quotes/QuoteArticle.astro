@@ -12,6 +12,7 @@ import { enhanceQuoteBody, archiveLinkCardHtml, type ArchiveLinkKind } from '../
 import { resolveQuoteCover, resolveQuoteOgImage } from '../../lib/quote-cover';
 import { bundledCharacters } from '../../lib/characters';
 import { thumbnailByName } from '../../lib/thumbnail';
+import { escapeHtml, richText } from '../../lib/rich-text';
 import { withBase } from '../../lib/url';
 import type { QuoteEntry } from '../../lib/types';
 
@@ -115,8 +116,35 @@ const relatedStoryCards = (entry.relatedStories || [])
   })
   .join('\n');
 
+const storyHrefByName = new Map<string, string>();
+for (const [id, story] of storyById) {
+  const name = story?.name?.trim();
+  if (name && name.length >= 6) storyHrefByName.set(name, withBase(`/stories/${encodeURIComponent(id)}/`));
+}
+const hrefForLink = (link: { title?: string; url?: string }) => {
+  const url = link.url?.trim();
+  if (url) return url;
+  return storyHrefByName.get(link.title?.trim() || '') || '';
+};
+const linkifySource = (text: string) => {
+  let html = richText(text);
+  const names = [...storyHrefByName.entries()].sort((a, b) => b[0].length - a[0].length);
+  for (const [name, href] of names) {
+    const safe = escapeHtml(name);
+    if (!html.includes(safe)) continue;
+    html = html
+      .split(/(<a\b[^>]*>[\s\S]*?<\/a>)/)
+      .map((part) =>
+        part.startsWith('<a')
+          ? part
+          : part.split(safe).join(`<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${safe}</a>`),
+      )
+      .join('');
+  }
+  return html;
+};
 const hasMetaExtras =
-  entry.characters.length > 0 || !!entry.source || !!firstAppearance || !!entry.updatedAt || !!entry.addedAt;
+  entry.characters.length > 0 || !!entry.source || entry.links.length > 0 || !!firstAppearance || !!entry.updatedAt || !!entry.addedAt;
 
 const publicHref = withBase(`/quotes/${encodeURIComponent(entry.id)}/`);
 ---
@@ -225,10 +253,34 @@ const publicHref = withBase(`/quotes/${encodeURIComponent(entry.id)}/`);
               )
             }
             {
-              entry.source && (
+              (entry.source || entry.links.length > 0) && (
                 <div class="sm:col-span-2">
-                  <dt class="mb-1 text-xs font-medium text-stone-500">出典・初出媒体</dt>
-                  <dd class="whitespace-pre-line text-stone-700">{entry.source}</dd>
+                  <dt class="mb-1 text-xs font-medium text-stone-500">関連リンク</dt>
+                  <dd class="text-stone-700">
+                    {entry.source && <p class="whitespace-pre-line" set:html={linkifySource(entry.source)} />}
+                    {
+                      entry.links.length > 0 && (
+                        <ul class={entry.source ? 'mt-1.5 space-y-1' : 'space-y-1'}>
+                          {entry.links.map((link) => {
+                            const href = hrefForLink(link);
+                            const label = link.title || link.url;
+                            return (
+                              <li>
+                                {href ? (
+                                  <a href={href} target="_blank" rel="noopener noreferrer">
+                                    {label}
+                                  </a>
+                                ) : (
+                                  label
+                                )}
+                                {link.date && <span class="ml-2 text-xs text-stone-400">{link.date}</span>}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )
+                    }
+                  </dd>
                 </div>
               )
             }
@@ -265,24 +317,6 @@ const publicHref = withBase(`/quotes/${encodeURIComponent(entry.id)}/`);
   }
 
   {
-    entry.links.length > 0 && (
-      <section class="mb-8" aria-labelledby="quote-links">
-        <h2 id="quote-links" class="mb-2 text-lg font-bold text-stone-900">関連リンク</h2>
-        <ul class="space-y-1.5 text-sm">
-          {entry.links.map((l) => (
-            <li>
-              <a href={l.url} target="_blank" rel="noopener noreferrer">
-                {l.title || l.url}
-              </a>
-              {l.date && <span class="ml-2 text-xs text-stone-400">{l.date}</span>}
-            </li>
-          ))}
-        </ul>
-      </section>
-    )
-  }
-
-  {
     relatedCards && (
       <section class="mb-8" aria-labelledby="quote-related">
         <h2 id="quote-related" class="mb-2 text-lg font-bold text-stone-900">関連する語録</h2>
@@ -300,20 +334,17 @@ const publicHref = withBase(`/quotes/${encodeURIComponent(entry.id)}/`);
     )
   }
 
-  {
-    entry.notionUrl && (
-      <p class="mt-10 border-t border-stone-200 pt-4 text-xs leading-relaxed text-stone-500">
-        <a href={entry.notionUrl} target="_blank" rel="noopener noreferrer">
-          元のNotionページ
-        </a>
-      </p>
-    )
-  }
 </article>
 
 <ScrollToTop targetId="quote-article" label="記事トップへ" />
 
 <script>
+  for (const anchor of document.querySelectorAll('#quote-article .quote-body a[href], #quote-article .nb-archive-card, #quote-article .nb-ext-card')) {
+    const href = anchor.getAttribute('href') || '';
+    if (!href || href.startsWith('#')) continue;
+    anchor.setAttribute('target', '_blank');
+    anchor.setAttribute('rel', 'noopener noreferrer');
+  }
   const back = document.getElementById('quote-back');
   back?.addEventListener('click', (e) => {
     const ref = document.referrer;

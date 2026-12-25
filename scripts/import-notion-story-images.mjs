@@ -20,92 +20,12 @@
  */
 
 import path from 'node:path';
-import { createNotionClient, getVal, mapLimit, plainText, propChecked, propDate, propNumber, propText, sleep } from './lib/notion-public.mjs';
+import { createNotionClient, plainText, propChecked, propDate, propNumber, propText } from './lib/notion-public.mjs';
 import { DATA_DIR, parseArgs, readJson, schemaKey, writeJson } from './lib/notion-import.mjs';
-import { IMAGE_OUT_DIR, collectPageImages, planAndFetchImages, writeImageOutputs, writeImageReport } from './lib/page-images.mjs';
+import { collectRowImages, planAndFetchImages, writeImageOutputs, writeImageReport } from './lib/page-images.mjs';
 import { createStoryMatcher, findCutOffStory, normStoryName } from './lib/story-image-match.mjs';
 
 const DEFAULT_URL = 'https://okoge.notion.site/1969ada93e8f80a19a23f46f797104a1?v=1969ada93e8f81b18c78000cbf3c648c';
-
-function imageFromBlock(block) {
-  if (!block || block.type !== 'image' || block.alive === false) return null;
-  const src = block.properties?.source?.[0]?.[0] || block.format?.display_source || '';
-  if (!src) return null;
-  return {
-    blockId: block.id,
-    src,
-    width: block.format?.block_width || 0,
-    ratio: block.format?.block_aspect_ratio || 0,
-    caption: (block.properties?.caption || []).map((part) => part[0]).join(''),
-  };
-}
-
-/** 直下の画像と、同期ブロック先の画像をまとめて取得し、それ以外の入れ子だけページを辿る */
-async function collectStoryImages(client, rows) {
-  const childIds = [...new Set(rows.flatMap((row) => row.content || []))];
-  const blocks = childIds.length ? await client.fetchRecords('block', childIds) : {};
-  const containerIds = [];
-  for (const id of childIds) {
-    const block = getVal(blocks[id]);
-    const pointer = block?.format?.transclusion_reference_pointer?.id;
-    if (block?.type === 'transclusion_reference' && pointer) containerIds.push(pointer);
-  }
-  const containers = containerIds.length ? await client.fetchRecords('block', [...new Set(containerIds)]) : {};
-  const syncedChildIds = [];
-  for (const id of containerIds) {
-    for (const child of getVal(containers[id])?.content || []) syncedChildIds.push(child);
-  }
-  const syncedBlocks = syncedChildIds.length ? await client.fetchRecords('block', [...new Set(syncedChildIds)]) : {};
-  const direct = [];
-  const nested = [];
-  for (const row of rows) {
-    const images = [];
-    let walk = false;
-    for (const id of row.content || []) {
-      const block = getVal(blocks[id]);
-      if (!block) {
-        walk = true;
-        continue;
-      }
-      if (block.alive === false) continue;
-      const image = imageFromBlock(block);
-      if (image) {
-        images.push(image);
-        continue;
-      }
-      const pointer = block.format?.transclusion_reference_pointer?.id;
-      if (block.type === 'transclusion_reference' && pointer) {
-        for (const child of getVal(containers[pointer])?.content || []) {
-          const synced = imageFromBlock(getVal(syncedBlocks[child]));
-          if (synced) images.push(synced);
-          else if ((getVal(syncedBlocks[child])?.content || []).length > 0) walk = true;
-        }
-        continue;
-      }
-      if ((block.content || []).length > 0) walk = true;
-    }
-    if (walk) nested.push({ ...row, images });
-    else direct.push({ id: row.id, images });
-  }
-  if (nested.length) console.log(`入れ子の本文を辿る行: ${nested.length}`);
-  const walked = [];
-  await mapLimit(nested, 2, async (row) => {
-    let images = [];
-    for (let attempt = 0; attempt < 4; attempt++) {
-      try {
-        images = await collectPageImages(client, row.pageId);
-        break;
-      } catch (error) {
-        if (attempt === 3) throw error;
-        await sleep(2000 * (attempt + 1));
-      }
-    }
-    const seen = new Set(images.map((image) => image.blockId));
-    const merged = [...images, ...(row.images || []).filter((image) => !seen.has(image.blockId))];
-    walked.push({ id: row.id, images: merged });
-  });
-  return [...direct, ...walked];
-}
 
 const { option } = parseArgs();
 const OPT = {
@@ -209,7 +129,7 @@ async function main() {
 
   if (stats.renamed) await writeJson(OPT.stories, stories);
   console.log(`ページ本文の画像を収集中… (${imageRows.length} 行)`);
-  const collected = await collectStoryImages(client, imageRows);
+  const collected = await collectRowImages(client, imageRows);
   collected.sort((a, b) => a.id.localeCompare(b.id));
 
   const plan = await planAndFetchImages({

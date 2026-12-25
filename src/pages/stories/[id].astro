@@ -1,6 +1,5 @@
 ---
 import CostumeGallery from '../../components/CostumeGallery.astro';
-import LinkedEntries from '../../components/LinkedEntries.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CopyLinkButton from '../../components/CopyLinkButton.astro';
 import EntryRelationFields from '../../components/EntryRelationFields.astro';
@@ -15,8 +14,6 @@ import {
 } from '../../lib/stories';
 import { partitionStoryLinks, storyDetailLinkHostLine, storyDetailLinkLabel } from '../../lib/story-view-link';
 import { loadSeriesAtBuild, loadStoriesAtBuild } from '../../lib/stories-bundled';
-import { dateLabel } from '../../lib/music';
-import { loadAlbumsAtBuild, loadSongsAtBuild } from '../../lib/music-bundled';
 import { compareStoriesOldest } from '../../lib/story-sort';
 import { richText, stripLinks } from '../../lib/rich-text';
 import { withBase } from '../../lib/url';
@@ -25,38 +22,23 @@ import { DETAIL_TITLE_H1_CLASS, DETAIL_TITLE_ICON_CLASS, storyIcon } from '../..
 import { spoilerEpisodeLabel } from '../../lib/story-spoiler';
 
 export async function getStaticPaths() {
-  const [stories, series, characters, units, songs, albums] = await Promise.all([
-    loadStoriesAtBuild(),
-    loadSeriesAtBuild(),
-    loadCharactersAtBuild(),
-    loadUnitsAtBuild(),
-    loadSongsAtBuild(),
-    loadAlbumsAtBuild(),
-  ]);
-  const songById = new Map(songs.map((s) => [s.id, s]));
-  const albumById = new Map(albums.map((a) => [a.id, a]));
+  const [stories, series, characters, units] = await Promise.all([loadStoriesAtBuild(), loadSeriesAtBuild(), loadCharactersAtBuild(), loadUnitsAtBuild()]);
   const storyById = new Map(stories.map((s) => [s.id, s]));
   const seriesById = new Map(series.map((s) => [s.id, s]));
   const charId = new Map(characters.map((c) => [c.name, c.id]));
   const unitId = new Map(units.map((u) => [u.name, u.id]));
   const unitByName = new Map(units.map((u) => [u.name, u]));
-  return stories.map((entry) => ({
-    params: { id: entry.id },
-    props: {
-      entry,
-      series,
-      seriesById,
-      storyById,
-      charId,
-      unitId,
-      unitByName,
-      songs: (entry.songIds ?? []).map((id) => songById.get(id)).filter((s) => !!s),
-      albums: (entry.albumIds ?? []).map((id) => albumById.get(id)).filter((a) => !!a),
-    },
-  }));
+  const pages = stories.map((entry) => ({ params: { id: entry.id }, props: { entry, series, seriesById, storyById, charId, unitId, unitByName } }));
+  for (const row of series) {
+    if (storyById.has(row.id) || !(row.categories || []).includes('リアルイベント')) continue;
+    pages.push({ params: { id: row.id }, props: { movedTo: withBase(`/series/${encodeURIComponent(row.id)}/`) } });
+  }
+  return pages;
 }
 
-const { entry, series, seriesById, storyById, charId, unitId, unitByName, songs, albums } = Astro.props;
+const { movedTo } = Astro.props;
+if (movedTo) return Astro.redirect(movedTo);
+const { entry, series, seriesById, storyById, charId, unitId, unitByName } = Astro.props;
 const links = linksOf(entry, seriesById);
 const { official: officialLinks, unofficial: unofficialLinks } = partitionStoryLinks(links);
 const siblings = siblingsOf(entry, series, storyById).sort(compareStoriesOldest);
@@ -76,15 +58,12 @@ if (entry.stillCount) episodeParts.push(`スチル ${entry.stillCount} 枚`);
 if (entry.paidTypes.length > 0) episodeParts.push(entry.paidTypes.join('、'));
 episodeParts.push(`ボイス${voiceLabel}`);
 if (spoilerLabel) episodeParts.push(spoilerLabel);
-import { archiveOfficialTitle, siteConfig } from '../../config/site';
+import { archiveOfficialTitle } from '../../config/site';
 ---
 
 <BaseLayout title={entry.name} description={description}>
-  <article class="mx-auto max-w-4xl">
-    <p class="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-      <a href={withBase('/stories/')} id="s-back">&larr; {archiveOfficialTitle('/stories/')}へ戻る</a>
-      {siteConfig.channel === 'work' && <a href={withBase(`/edit/?kind=story&id=${entry.id}`)}>このストーリーを編集</a>}
-    </p>
+  <article class="mx-auto max-w-4xl" data-live-story data-story-id={entry.id}>
+    <p class="detail-back mb-4 text-sm"><a href={withBase('/stories/')} id="s-back">&larr; {archiveOfficialTitle('/stories/')}へ戻る</a></p>
 
     <header class="mb-8">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
@@ -155,8 +134,6 @@ import { archiveOfficialTitle, siteConfig } from '../../config/site';
       }
     </dl>
 
-    <CostumeGallery db="stories" id={entry.id} publicImages={{}} alt={entry.name} />
-
     {
       officialLinks.length > 0 || unofficialLinks.length > 0 ? (
         <section class="mb-8" aria-labelledby="links-heading">
@@ -208,16 +185,7 @@ import { archiveOfficialTitle, siteConfig } from '../../config/site';
       ) : null
     }
 
-    <LinkedEntries
-      heading="関連する楽曲"
-      headingId="songs-heading"
-      links={songs.map((s) => ({ href: withBase(`/songs/${encodeURIComponent(s.id)}/`), name: s.name, meta: s.date ? dateLabel(s.date) : '' }))}
-    />
-    <LinkedEntries
-      heading="関連するアルバム"
-      headingId="albums-heading"
-      links={albums.map((a) => ({ href: withBase(`/albums/${encodeURIComponent(a.id)}/`), name: a.name, meta: a.date ? dateLabel(a.date) : '' }))}
-    />
+    <CostumeGallery db="stories" id={entry.id} publicImages={{}} alt={entry.name} frameClass="w-full max-w-lg" />
 
     {
       related.length > 0 && (
@@ -243,3 +211,8 @@ import { archiveOfficialTitle, siteConfig } from '../../config/site';
     {entry.xPostUrl && <StoryXEmbed url={entry.xPostUrl} />}
   </article>
 </BaseLayout>
+
+<script>
+  import { initLiveStory } from '../../scripts/live-story';
+  await initLiveStory();
+</script>

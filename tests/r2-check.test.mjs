@@ -13,7 +13,7 @@ const ENV = {
 const S3 = `https://${ACCOUNT}.r2.cloudflarestorage.com/okoge-public`;
 
 /** R2 の最小モック。cors: 許可する Origin の配列 (null なら CORS 未設定)、overrides: 失敗の差し込み */
-function mockR2({ cors = ['http://localhost:4321', 'https://okoge-log.github.io'], allowMethods = 'GET, PUT', overrides = {} } = {}) {
+function mockR2({ cors = ['http://localhost:4321', 'https://passion.okoge-log.com'], allowMethods = 'GET, PUT', overrides = {} } = {}) {
   const store = new Map();
   const calls = [];
   const fetchImpl = async (url, init = {}) => {
@@ -103,7 +103,7 @@ test('r2-check: CORS 未設定なら e が NG で設定のヒントを出す', a
 });
 
 test('r2-check: PUT が許可されていない CORS ルールは NG。--origin の追加 Origin も確認する', async () => {
-  const mock = mockR2({ cors: ['http://localhost:4321', 'https://okoge-log.github.io', 'https://blog.example.com'], allowMethods: 'GET, HEAD' });
+  const mock = mockR2({ cors: ['http://localhost:4321', 'https://passion.okoge-log.com', 'https://blog.example.com'], allowMethods: 'GET, HEAD' });
   const { ok, out } = await run(ENV, mock, { origins: ['https://blog.example.com'] });
   assert.equal(ok, false);
   assert.match(out, /Access-Control-Allow-Methods に PUT がありません/);

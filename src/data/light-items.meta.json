@@ -1,14 +1,14 @@
 {
   "source": "csv:データ移行用 - ライト種類詳細.csv",
-  "fetchedAt": "2026-12-16T21:07:42.229Z",
-  "count": 568,
+  "fetchedAt": "2026-12-24T06:34:12.447Z",
+  "count": 553,
   "seriesCovered": 45,
-  "totalSeries": 46,
-  "withColor": 568,
+  "totalSeries": 45,
+  "withColor": 553,
   "variantCounts": {
     "アイドル": 269,
     "属性": 12,
-    "ユニット": 282,
+    "ユニット": 267,
     "その他": 5
   },
   "skippedEmpty": 0,

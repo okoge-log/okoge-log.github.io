@@ -1,6 +1,6 @@
 import { visibleByBrand } from './call-table-filter.ts';
 
-/** 呼称表の「クイック検索」: 選んだキャラを両方 / 呼ぶ側 / 呼ばれる側 のどれで探すか */
+/** 呼称表の「クイック検索」: 表示する呼称の種類。全て / 呼ぶ側 / 呼ばれる側 */
 export type CharRole = 'all' | 'caller' | 'target';
 
 export const DEFAULT_CHAR_ROLE: CharRole = 'all';
@@ -38,57 +38,40 @@ export function isTargetChar(c: RoleCard, name: string, id?: string): boolean {
   return (c.targetMembers?.includes(name) ?? false) || (Boolean(id) && (c.targetIds?.includes(id as string) ?? false));
 }
 
+export function matchCharRole(c: RoleCard, role: CharRole, name: string, id?: string): boolean {
+  if (role === 'all') return isCallerChar(c, name, id) || isTargetChar(c, name, id);
+  return role === 'caller' ? isCallerChar(c, name, id) : isTargetChar(c, name, id);
+}
+
+/**
+ * 「全て」でキャラを指定したときの並び。呼ぶ側の組が先、呼ばれる側だけの組が後。
+ * 一人称は呼ぶ側に含める。
+ */
+export function allRoleOrder(c: RoleCard, name: string, id?: string): 0 | 1 {
+  return isCallerChar(c, name, id) ? 0 : 1;
+}
+
 /**
  * 絞り込みタイプ「全て」の並び。
- * キャラクターごとに、そのキャラが呼ぶ側の行を先、呼ばれる側の行を後に置く。
- * キャラ未指定のときは登場するキャラを順にたどり、同じ行が呼ぶ側と呼ばれる側の両方に現れる。
+ * キャラクターを指定したときは、そのキャラが呼ぶ側の行を先、呼ばれる側の行を後に置く。
+ * キャラ未指定のときは、呼ぶ側の並び (ブランド順) のまま各行を1回だけ出す。
  */
 export function orderAllMode<T>(
   items: T[],
   cardOf: (item: T) => RoleCard,
   focus: string,
   focusId: string | undefined,
-  namesInOrder: readonly string[],
+  _namesInOrder: readonly string[],
   compare: (a: T, b: T) => number,
 ): T[] {
   const sorted = (rows: T[]): T[] => [...rows].sort(compare);
-  if (focus) {
-    const out = sorted(items.filter((item) => isCallerChar(cardOf(item), focus, focusId)));
-    const inn = sorted(items.filter((item) => !isCallerChar(cardOf(item), focus, focusId) && isTargetChar(cardOf(item), focus, focusId)));
-    return [...out, ...inn];
-  }
-  const buckets = new Map<string, { out: T[]; inn: T[] }>();
-  const bucket = (name: string): { out: T[]; inn: T[] } => {
-    let found = buckets.get(name);
-    if (!found) {
-      found = { out: [], inn: [] };
-      buckets.set(name, found);
-    }
-    return found;
-  };
-  for (const item of items) {
-    const card = cardOf(item);
-    if (card.caller) bucket(card.caller).out.push(item);
-    const targets = card.targetGroup ? (card.targetMembers ?? []) : card.target && card.target !== card.caller ? [card.target] : [];
-    for (const name of targets) bucket(name).inn.push(item);
-  }
-  const known = new Set(namesInOrder);
-  const names = [...namesInOrder.filter((n) => buckets.has(n)), ...[...buckets.keys()].filter((n) => !known.has(n))];
-  const result: T[] = [];
-  for (const name of names) {
-    const b = buckets.get(name);
-    if (!b) continue;
-    result.push(...sorted(b.out), ...sorted(b.inn));
-  }
-  return result;
+  if (!focus) return sorted(items);
+  const out = sorted(items.filter((item) => isCallerChar(cardOf(item), focus, focusId)));
+  const inn = sorted(items.filter((item) => !isCallerChar(cardOf(item), focus, focusId) && isTargetChar(cardOf(item), focus, focusId)));
+  return [...out, ...inn];
 }
 
-export function matchCharRole(c: RoleCard, role: CharRole, name: string, id?: string): boolean {
-  if (role === 'all') return isCallerChar(c, name, id) || isTargetChar(c, name, id);
-  return role === 'caller' ? isCallerChar(c, name, id) : isTargetChar(c, name, id);
-}
-
-/** クイック検索のキャラの選択肢。役割の側に現れるキャラだけを、選択中のブランドで更に絞る */
+/** クイック検索のキャラの選択肢。選んだ種類の側に現れるキャラだけを、選択中のブランドで更に絞る */
 export function charChoices(
   role: CharRole,
   o: {

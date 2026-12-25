@@ -85,6 +85,49 @@ test('No が不明なキャラは末尾。キー同値は元の並び(優先度�
   assert.deepEqual(sortEntries(list), ['first', 'second', 'unknown']);
 });
 
+test('呼ぶ側のブランド順を、グループ単位や No より先に比べる', () => {
+  const branded = (id, name, no, brandRank) => ({ id, name, no, brandRank });
+  const rows = [
+    branded('C1', 'アキ', 1, 1),
+    branded('C2', 'ボブ', 2, 0),
+    branded('C3', 'チカ', 0, 1),
+  ];
+  const map = new Map(rows.map((c) => [c.id, c]));
+  const resolveBrand = (id) => map.get(id);
+  const list = [
+    { id: 'later-brand', callerId: 'C3', caller: 'チカ', targetId: 'C1', target: 'アキ', callName: 'x' },
+    { id: 'group-early-brand', callerId: 'C2', caller: 'ボブ', targetId: 'C1', target: 'アキ', callName: 'x', callerIsGroup: true },
+    { id: 'early-brand', callerId: 'C2', caller: 'ボブ', targetId: 'C1', target: 'アキ', callName: 'x' },
+  ];
+  const ordered = list
+    .map((e, index) => ({ e, index, k: callSortKey(e, resolveBrand) }))
+    .sort((a, b) => compareCallSortKey(a.k, b.k) || a.index - b.index)
+    .map((x) => x.e.id);
+  assert.deepEqual(ordered, ['early-brand', 'group-early-brand', 'later-brand']);
+});
+
+test('呼ばれる側のブランド未指定では、呼ぶ側と同じブランドを対象Noより先に並べる', () => {
+  const branded = (id, name, no, brandRank) => ({ id, name, no, brandRank });
+  const rows = [
+    branded('P', 'プロデューサー', -1, -1),
+    branded('S1', 'シド', 1, 0),
+    branded('A1', 'アキ', 1, 1),
+    branded('A2', 'アオ', 2, 1),
+  ];
+  const map = new Map(rows.map((c) => [c.id, c]));
+  const resolveBrand = (id) => map.get(id);
+  const list = [
+    { id: 'to-sidem', callerId: 'A1', caller: 'アキ', targetId: 'S1', target: 'シド', callName: 'x' },
+    { id: 'to-self-brand', callerId: 'A1', caller: 'アキ', targetId: 'A2', target: 'アオ', callName: 'x' },
+    { id: 'to-producer', callerId: 'A1', caller: 'アキ', targetId: 'P', target: 'プロデューサー', callName: 'x' },
+  ];
+  const keys = list.map((e, index) => ({ e, index, k: callSortKey(e, resolveBrand) }));
+  const plain = [...keys].sort((a, b) => compareCallSortKey(a.k, b.k) || a.index - b.index).map((x) => x.e.id);
+  const preferred = [...keys].sort((a, b) => compareCallSortKey(a.k, b.k, true) || a.index - b.index).map((x) => x.e.id);
+  assert.deepEqual(plain, ['to-producer', 'to-sidem', 'to-self-brand']);
+  assert.deepEqual(preferred, ['to-producer', 'to-self-brand', 'to-sidem']);
+});
+
 test('フィルタ後の部分集合に同じ比較関数を使っても相対順は変わらない', () => {
   const list = [entry('C3', 'C1'), group('C1', ['C2', 'C3']), entry('C1', 'C4'), entry('C2', 'C4'), entry('C1', 'C2')];
   const all = sortEntries(list);

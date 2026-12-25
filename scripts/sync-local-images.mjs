@@ -296,7 +296,7 @@ async function syncOneDb(db, vis) {
     if (knownIds.size > 0 && !knownIds.has(item.rowId)) unknownIds.add(item.rowId);
 
     const key = `${item.rowId}/${item.index}`;
-    const v = visibilityOf(vis, { rowId: item.rowId, index: item.index, forcePrivate });
+    const v = visibilityOf(vis, { db, rowId: item.rowId, index: item.index, forcePrivate });
     const folder = v === 'private' ? await privateFolder(db, item.rowId) : '';
     const outRel = v === 'public' ? `${db}/${item.rowId}/${item.index}.webp` : `${folder}/${item.index}.webp`;
     const outAbs = path.join(IMAGE_OUT_DIR, v, outRel);

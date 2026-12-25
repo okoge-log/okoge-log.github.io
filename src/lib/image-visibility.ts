@@ -1,5 +1,6 @@
 import { siteConfig } from '../config/site';
 import { resolveImageUrl } from './image';
+import { withBase } from './url';
 
 /**
  * 画像の公開範囲 (public / private) を考慮した画像URLの解決。
@@ -40,9 +41,29 @@ const privateIndex: Record<string, Record<string, Record<string, string>>> = imp
   : {};
 export const privateImagesEnabled = (): boolean => siteConfig.r2PrivateBaseUrl !== '';
 
+const livePrivateIndex: Record<string, Record<string, Record<string, string>>> = {};
+
 function privateEntries(db: string, id: string): Record<string, string> {
+  if (livePrivateIndex[db]) return livePrivateIndex[db][id] ?? {};
   const file = Object.entries(privateIndex).find(([k]) => k.endsWith(`/${db}.images.json`));
   return file?.[1]?.[id] ?? {};
+}
+
+/** 作業環境の一覧と詳細は、保存直後の個人用索引を読む。公開ビルドでは何もしない。 */
+export async function loadWorkPrivateIndexes(dbs: string[]): Promise<void> {
+  if (typeof window === 'undefined' || siteConfig.channel !== 'work' || !privateImagesEnabled()) return;
+  await Promise.all(
+    dbs.map(async (db) => {
+      try {
+        const res = await fetch(withBase(`/api/private-index/${encodeURIComponent(db)}.images.json`), { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && typeof data === 'object' && !Array.isArray(data)) livePrivateIndex[db] = data;
+      } catch {
+        /* 索引が取れなければビルド時の索引のまま */
+      }
+    }),
+  );
 }
 
 export function resolvePrivateImageUrl(path: string): string {

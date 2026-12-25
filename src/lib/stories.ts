@@ -2,7 +2,8 @@ import { siteConfig } from '../config/site';
 import storyCategories from '../data/story-categories.json';
 import { loadClientLazy } from './data-source';
 import { normalizeText } from './kana';
-import { isPublished, str, toArray, toTags } from './normalize';
+import { str, toArray, toTags } from './normalize';
+import { canonicalCategoryName } from './story-categories';
 import { MEDIA_ORDER, seriesOrderOf } from './story-sort';
 import { type StoryLink, type StoryLinkKind, buildStoryLinks } from './story-links';
 import type { SeriesEntry, StoryEntry, StoryMeta } from './types';
@@ -31,13 +32,13 @@ function publicImagePaths(v: unknown): Record<string, string> {
 export function normalizeStories(raw: unknown): StoryEntry[] {
   return toArray(raw)
     .map(rec)
-    .filter((r) => r && str(r.id) && str(r.name) && isPublished(r))
+    .filter((r) => r && str(r.id) && str(r.name))
     .map((r, i) => ({
       id: str(r.id),
       name: str(r.name),
       date: str(r.date),
       media: str(r.media),
-      categories: toTags(r.categories),
+      categories: toTags(r.categories).map(canonicalCategoryName),
       seriesIds: toTags(r.seriesIds),
       characters: toTags(r.characters),
       pickupCharacters: toTags(r.pickupCharacters),
@@ -62,8 +63,6 @@ export function normalizeStories(raw: unknown): StoryEntry[] {
       orderValue: num(r.order),
       seriesOrder: num(r.seriesOrder),
       relatedIds: toTags(r.relatedIds),
-      songIds: toTags(r.songIds),
-      albumIds: toTags(r.albumIds),
       sourceId: str(r.sourceId),
       videoId: str(r.videoId),
       videoStart: num(r.videoStart),
@@ -83,7 +82,7 @@ export function withSeriesOrder(stories: StoryEntry[], series: SeriesEntry[]): S
 export function normalizeSeries(raw: unknown): SeriesEntry[] {
   return toArray(raw)
     .map(rec)
-    .filter((r) => r && str(r.id) && str(r.name) && isPublished(r))
+    .filter((r) => r && str(r.id) && str(r.name))
     .map((r, i) => {
       const refs = (rec(r.refs) ?? {}) as Record<string, unknown>;
       return {
@@ -91,15 +90,14 @@ export function normalizeSeries(raw: unknown): SeriesEntry[] {
         name: str(r.name),
         date: str(r.date),
         media: toTags(r.media),
-        categories: toTags(r.categories),
+        categories: toTags(r.categories).map(canonicalCategoryName),
         characters: toTags(r.characters),
         units: toTags(r.units),
         storyIds: toTags(r.storyIds),
         relatedIds: toTags(r.relatedIds),
-        songIds: toTags(r.songIds),
-        albumIds: toTags(r.albumIds),
         wikiUrl: str(r.wikiUrl),
         archiveUrl: str(r.archiveUrl),
+        officialUrl: str(r.officialUrl),
         otherUrl: str(r.otherUrl),
         text: str(r.text),
         note: str(r.note),

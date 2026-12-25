@@ -20,7 +20,7 @@
  *   - 数式・ロールアップ列は取り込まず、キャラクターDB側の値から再計算する。
  *   - キャラクターは名前で結合する。「シリーズ」列は(リレーションではなく)テキストで、区分として保持し、シリーズDBに同名があれば結合する。
  *   - タグ列にはキャラクター名・ユニット名が混ざっているため、キャラ/ユニットに振り分けて残りを tags とする。
- *   - 画像は行ページ本文の画像ブロック。公開範囲は src/data/image-visibility.json (既定: 個人用)。
+ *   - 画像は行ページ本文の画像ブロック。雑録は image-visibility.json の publicDbs により公開用。例外は privateImages。
  */
 
 import path from 'node:path';
@@ -34,8 +34,8 @@ import {
   propRelationIds,
   propText,
 } from './lib/notion-public.mjs';
-import { DATA_DIR, compact, describeProperties, parseArgs, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
-import { keepManual } from './lib/manual-records.mjs';
+import { describeProperties } from './lib/notion-describe.mjs';
+import { DATA_DIR, compact, parseArgs, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
 import { IMAGE_OUT_DIR, collectPageImages, planAndFetchImages, writeImageOutputs, writeImageReport } from './lib/page-images.mjs';
 
 const { option, flag } = parseArgs();
@@ -137,7 +137,7 @@ async function main() {
   if (OPT.pageImages) {
     console.log('行ページ本文の画像を収集中…');
     let done = 0;
-    await mapLimit(out, 8, async (row) => {
+    await mapLimit(out, 3, async (row) => {
       imageRows.push({ id: row.id, images: await collectPageImages(client, row._pageId) });
       if (++done % 200 === 0) console.log(`  ${done} / ${out.length}`);
     });
@@ -149,6 +149,21 @@ async function main() {
     row.publicImages = plan.publicImages[row.id] || undefined;
     delete row._pageId;
   }
+
+  const filled = (v) => {
+    if (Array.isArray(v)) return v.some((x) => String(x || '').trim());
+    if (v && typeof v === 'object') return Object.values(v).some((x) => String(x || '').trim());
+    return String(v || '').trim() !== '';
+  };
+  const before = out.length;
+  const kept = out.filter((row) => {
+    if (!String(row.name || '').trim()) return false;
+    return ['category', 'seriesIds', 'tags', 'media', 'characters', 'units', 'relatedCharacters', 'costumeName', 'text', 'note', 'url', 'imageCredit', 'date', 'publicImages'].some((key) => filled(row[key]));
+  });
+  const dropped = before - kept.length;
+  if (dropped > 0) console.log(`空の行を除外: ${dropped} 件`);
+  out.length = 0;
+  out.push(...kept);
 
   out.sort((a, b) => (a.order ?? 99999) - (b.order ?? 99999) || a.category.localeCompare(b.category, 'ja') || a.name.localeCompare(b.name, 'ja'));
   // 画像の枚数・有無は公開データに載せず、個人用の出力先のレポートにだけ書く
@@ -165,7 +180,6 @@ async function main() {
     console.log(`\n画像のみ処理しました (レポート: ${path.join(IMAGE_OUT_DIR, 'report.documents.json')})`);
     return;
   }
-  await keepManual({ documents: out });
   await writeJson(path.join(DATA_DIR, 'documents.json'), out.map(compact));
   await writeJson(path.join(DATA_DIR, 'documents.meta.json'), meta, { pretty: true });
   console.log(`\n資料 ${out.length} 件`);

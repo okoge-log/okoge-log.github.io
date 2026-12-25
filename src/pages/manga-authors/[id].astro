@@ -30,7 +30,7 @@ import { archiveOfficialTitle } from '../../config/site';
     <p class="mb-4 text-sm"><a href={withBase('/manga-authors/')}>&larr; 漫画作者一覧へ戻る</a></p>
     <header class="mb-6">
       <h1 class={DETAIL_TITLE_H1_CLASS}>
-        <Fragment set:html={pageIcon('manga')} />
+        <Fragment set:html={pageIcon('character')} />
         <span class="min-w-0">{entry.name}</span>
       </h1>
       {entry.reading && <p class="text-sm text-stone-500">{entry.reading}</p>}

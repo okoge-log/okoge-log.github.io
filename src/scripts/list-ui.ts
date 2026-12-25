@@ -6,7 +6,7 @@ import { INDEX_ROW_ORDER, KANA_ROWS, ROW_ALNUM, ROW_OTHER, type IndexRow } from 
 export const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
-/** 一覧カードから詳細を、ページ共通の開き方で開く */
+/** 一覧カードから詳細を、ページの開き方 (ポップアップ / 別ウィンドウ / 同じ画面) に従って開く */
 export const detailOpenAttr = (name: string): string => `data-detail-open data-detail-name="${esc(name)}"`;
 
 export const $ = <T extends HTMLElement>(id: string): T => {

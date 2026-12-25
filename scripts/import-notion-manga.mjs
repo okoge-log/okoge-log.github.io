@@ -6,14 +6,15 @@
  * 出力:
  *   src/data/manga.json / manga.meta.json                漫画 (1行 = 1話・1作品)
  *   src/data/manga-authors.json / manga-authors.meta.json 漫画作者
- *   src/data/private/manga.images.json                    個人用画像のパス索引 (.gitignore。現状は画像0枚)
+ *   src/data/private/manga.images.json                    個人用画像のパス索引 (.gitignore)
+ *   個人用アカウントの本文画像は npm run images:manga:notion。このスクリプトは公開 Notion 向け
  *   docs/manifests/manga.public.json                      常に空 (漫画の画像に公開用はない)
  *
  * 使い方:
  *   node scripts/import-notion-manga.mjs                       公開ビューだけから取り込む
  *   node scripts/import-notion-manga.mjs --csv "<漫画DBのCSV>"  CSV(Notion の「書き出し」)で補完する (下記)
  *   node scripts/import-notion-manga.mjs --no-page-images      行ページ本文の画像の収集を省略する
- *   node scripts/import-notion-manga.mjs --images sample|all   画像のある行だけダウンロード・圧縮 (現状は0枚)
+ *   node scripts/import-notion-manga.mjs --images sample|all   公開 Notion の本文画像だけ (個人用アカウントの画像は取らない)
  *
  * CSV 補完 (--csv):
  *   公開ビューは Notion の公開キャッシュで、CSV 書き出しより古いことがある (2026-12 時点の実測: 漫画DBは
@@ -40,7 +41,8 @@ import {
   propRelationIds,
   propText,
 } from './lib/notion-public.mjs';
-import { DATA_DIR, compact, describeProperties, parseArgs, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
+import { describeProperties } from './lib/notion-describe.mjs';
+import { DATA_DIR, compact, parseArgs, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
 import { IMAGE_OUT_DIR, collectPageImages, planAndFetchImages, writeImageOutputs, writeImageReport } from './lib/page-images.mjs';
 
 const { option, flag } = parseArgs();
@@ -140,8 +142,7 @@ const csvDate = (v) => {
 const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
 
 async function main() {
-  const authorsClient = createNotionClient(new URL(OPT.authorsUrl).origin);
-  const client = createNotionClient(new URL(OPT.mangaUrl).origin);
+  const client = createNotionClient('https://okoge-p.notion.site');
   const characters = await readJson(path.join(DATA_DIR, 'characters.json'), []);
   const series = await readJson(path.join(DATA_DIR, 'series.json'), []);
   if (characters.length === 0) throw new Error('先に npm run import:characters を実行してください');
@@ -164,7 +165,7 @@ async function main() {
 
   /* --- 漫画作者 --- */
   console.log(`漫画作者DB: ${OPT.authorsUrl}`);
-  const adb = await authorsClient.openDatabase(OPT.authorsUrl);
+  const adb = await client.openDatabase(OPT.authorsUrl);
   const ak = (n) => schemaKey(adb.schema, n);
   const authors = adb.rows
     .filter((r) => r.properties?.title)
@@ -290,6 +291,15 @@ async function main() {
     }
     console.log(`  CSV 補完: 追加 ${csvInfo.added} 行 / 列を補った行 ${csvInfo.enriched} 行`);
   }
+  const droppedIds = new Set([
+    '18f848ab7f65', // カスタムテンプレート
+    '769565fbf6b0', // 「小さなアイドル」の重複。残すのは aa8fb016b41e
+  ]);
+  const dropped = out.filter((row) => droppedIds.has(row.id));
+  if (dropped.length) {
+    out = out.filter((row) => !droppedIds.has(row.id));
+    console.log(`  除外 ${dropped.length} 行: ${dropped.map((row) => row.name).join(' / ')}`);
+  }
   if (missingChars.size) warn(`キャラクターDBに無いキャラクター参照: ${[...missingChars].join(', ')}`);
   if (missingSeries.size) warn(`シリーズDBに無いシリーズ参照 (${missingSeries.size} 件): ${[...missingSeries].join(', ')}`);
 
@@ -324,7 +334,7 @@ async function main() {
     fetchedAt,
     counts: {
       manga: out.length,
-      fromPublicView: withProps.length,
+      fromPublicView: withProps.length - dropped.filter((row) => !String(row.id).startsWith('x')).length,
       blankRowsIgnored: db.rows.length - withProps.length,
       withAuthor: out.filter((r) => r.authorIds.length > 0).length,
       withSeries: out.filter((r) => r.seriesIds.length > 0).length,

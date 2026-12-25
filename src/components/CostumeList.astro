@@ -1,5 +1,6 @@
 ---
 import type { CostumeEntry } from '../lib/types';
+import { formatDate } from '../lib/stories';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 
@@ -17,7 +18,7 @@ const shown = limit ? costumes.slice(0, limit) : costumes;
   {
     shown.map((c) => (
       <li>
-        <a href={withBase(`/costumes/${encodeURIComponent(c.id)}/`)} data-detail-open data-detail-name={byCharacter ? c.character || c.name : c.name} class="card flex h-full items-center gap-2.5 px-3 py-2 no-underline hover:border-accent-300">
+        <a href={withBase(`/costumes/${encodeURIComponent(c.id)}/`)} data-detail-open data-detail-name={c.name} class="card flex h-full items-center gap-2.5 px-3 py-2 no-underline hover:border-accent-300">
           {thumbnailByName(c.character) ? (
             <img src={thumbnailByName(c.character)} alt="" width="32" height="32" loading="lazy" class="h-8 w-8 shrink-0 rounded-full bg-white object-cover" />
           ) : (
@@ -26,7 +27,7 @@ const shown = limit ? costumes.slice(0, limit) : costumes;
           <span class="min-w-0">
             <span class="block truncate text-sm font-medium text-stone-900">{byCharacter ? c.character || c.name : c.name}</span>
             <span class="block truncate text-[11px] text-stone-500">
-              {[...c.kinds, c.variant === 'アナザー' ? 'アナザー' : '', c.date ? c.date.slice(0, 7).replace('-', '年') + '月' : ''].filter(Boolean).join(' ・ ')}
+              {[...c.kinds, c.variant === 'アナザー' ? 'アナザー' : '', c.date ? formatDate(c.date) : ''].filter(Boolean).join(' ・ ')}
             </span>
           </span>
         </a>

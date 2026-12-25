@@ -190,7 +190,7 @@ if (!existsSync(DIST)) {
     return existsSync(f) ? new Set((JSON.parse(readFileSync(f, 'utf8')).files || []).map((x) => x.rowId)) : new Set();
   };
   const galleryLeaks = [];
-  for (const db of ['costumes', 'documents', 'cards', 'manga', 'albums', 'stories']) {
+  for (const db of ['costumes', 'documents', 'cards', 'manga', 'albums', 'stories', 'series']) {
     const allowed = publicRows(db);
     for (const f of files.filter((p) => p.startsWith(`${DIST}/${db}/`) && p.endsWith('/index.html'))) {
       const id = f.slice(`${DIST}/${db}/`.length, -'/index.html'.length);

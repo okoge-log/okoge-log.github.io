@@ -5,9 +5,11 @@
  */
 import crypto from 'node:crypto';
 import path from 'node:path';
+import { canonicalCategoryName } from '../../src/lib/story-categories.ts';
 import { normalizeXPostUrl } from '../../src/lib/x-post.ts';
 import { DATA_DIR, compact, readJson, writeJson } from './notion-import.mjs';
 import { parseNum, sanitizeHttpUrl } from './sheets-csv.mjs';
+import { namesByNo, peopleOptions } from './name-picker.mjs';
 
 export const MANUAL_ADDITIONS_FILE = 'manual-additions.json';
 
@@ -34,6 +36,37 @@ export function newHexId(used) {
     if (!used.has(id)) return id;
   }
   throw new Error('新しい ID を作れませんでした');
+}
+
+function parsePublicImages(value, errors) {
+  const out = {};
+  const lines = Array.isArray(value)
+    ? value
+    : value && typeof value === 'object'
+      ? Object.entries(value).map(([n, imagePath]) => `${n} ${imagePath}`)
+      : str(value).split('\n');
+  for (const line of lines) {
+    const text = str(line).trim();
+    if (!text) continue;
+    const match = text.match(/^(\d+)\s+(\S.*)$/);
+    if (!match) {
+      errors.push(`公開画像は「連番 パス」の行にしてください: ${text}`);
+      continue;
+    }
+    const imagePath = match[2].trim();
+    if (imagePath.startsWith('private/') || imagePath.includes('..') || imagePath.startsWith('/')) {
+      errors.push(`公開画像に個人用パスや絶対パスは書けません: ${imagePath}`);
+      continue;
+    }
+    out[match[1]] = imagePath;
+  }
+  return out;
+}
+
+function publicImagesText(images) {
+  return Object.entries(images || {})
+    .map(([key, imagePath]) => `${key} ${imagePath}`)
+    .join('\n');
 }
 
 function resolveByIdOrName(token, rows, label) {
@@ -194,7 +227,7 @@ export function planManualEntry(input, ctx) {
   const songIds = linkedIds(input, existing, ['songs', 'songIds'], 'songIds', songs, '楽曲', errors);
   const albumIds = linkedIds(input, existing, ['albums', 'albumIds'], 'albumIds', albums, 'アルバム', errors);
 
-  const categories = listField(input, existing, 'categories');
+  const categories = uniq(listField(input, existing, 'categories').map(canonicalCategoryName));
   if (categories.length === 0) warnings.push('カテゴリが空です');
   if (charList.length === 0) warnings.push('キャラクターが空です');
 
@@ -202,6 +235,13 @@ export function planManualEntry(input, ctx) {
   const otherUrl = urlField(input, existing, 'otherUrl', 'その他', errors);
   const wikiUrl = urlField(input, existing, 'wikiUrl', 'Wiki', errors);
   const archiveUrl = urlField(input, existing, 'archiveUrl', 'アーカイブ', errors);
+  const realEventSeries = kind === 'series' && categories.includes('リアルイベント');
+  const seriesOfficialUrl = !realEventSeries
+    ? ''
+    : hasKey(input, 'officialUrl') || hasKey(input, 'archiveUrl')
+      ? officialUrl || archiveUrl
+      : str(existing?.officialUrl || existing?.archiveUrl).trim();
+  const seriesArchiveUrl = realEventSeries ? '' : archiveUrl;
   let xPostUrl = '';
   if (hasKey(input, 'xPostUrl') || !existing) {
     const xRaw = str(input?.xPostUrl).trim();
@@ -215,9 +255,15 @@ export function planManualEntry(input, ctx) {
 
   const episodeNo = numField(input, existing, 'episodeNo', '話数', errors);
   const episodeCount = numField(input, existing, 'episodeCount', 'エピソード数', errors);
-  const stillCount = numField(input, existing, 'stillCount', 'スチル数', errors);
+  const stillCount = numField(input, existing, 'stillCount', 'スチル枚数', errors);
   const videoStart = numField(input, existing, 'videoStart', '動画の開始位置', errors);
   const order = numField(input, existing, 'order', '並び順', errors);
+  const hasVoice = hasKey(input, 'voiceWatchable')
+    ? boolOf(input.hasVoice) || boolOf(input.voiceWatchable)
+    : boolField(input, existing, 'hasVoice');
+  const voiceMissing = hasKey(input, 'voiceWatchable')
+    ? hasVoice && !boolOf(input.voiceWatchable)
+    : boolField(input, existing, 'voiceMissing');
 
   if (kind === 'story' && name && date && stories.some((s) => s.id !== existing?.id && s.name === name && s.date === date)) {
     warnings.push('同じ名前・同じ初出日のストーリーが既にあります');
@@ -225,6 +271,9 @@ export function planManualEntry(input, ctx) {
   if (kind === 'series' && name && series.some((s) => s.id !== existing?.id && s.name === name)) {
     warnings.push('同じ名前のシリーズが既にあります');
   }
+
+  const seriesPublicImages =
+    kind === 'series' ? (hasKey(input, 'publicImages') || !existing ? parsePublicImages(input?.publicImages, errors) : existing.publicImages) : null;
 
   if (!kind || errors.length > 0) {
     return { ok: false, errors, warnings, id: '', href: '', story: null, series: null, seriesIds: [], storyIds: [], updated: false };
@@ -260,8 +309,8 @@ export function planManualEntry(input, ctx) {
       episodeCount,
       episodeLabel: textField(input, existing, 'episodeLabel'),
       stillCount,
-      hasVoice: boolField(input, existing, 'hasVoice'),
-      voiceMissing: boolField(input, existing, 'voiceMissing'),
+      hasVoice,
+      voiceMissing,
       isEpisode: boolField(input, existing, 'isEpisode') || episodeNo !== null,
       isMulti: boolField(input, existing, 'isMulti'),
       timelineHidden: boolField(input, existing, 'timelineHidden'),
@@ -297,7 +346,8 @@ export function planManualEntry(input, ctx) {
     songIds,
     albumIds,
     wikiUrl,
-    archiveUrl,
+    officialUrl: seriesOfficialUrl,
+    archiveUrl: seriesArchiveUrl,
     otherUrl,
     text: textField(input, existing, 'text'),
     note: textField(input, existing, 'note'),
@@ -305,6 +355,7 @@ export function planManualEntry(input, ctx) {
     portalId: textField(input, existing, 'portalId'),
     isSerial: boolField(input, existing, 'isSerial'),
     order,
+    publicImages: seriesPublicImages,
     refs: refsTouched || !existing
       ? {
           cards: uniq(splitList(input?.refCards)),
@@ -443,13 +494,14 @@ export async function listManualOptions(opts = {}) {
   const media = new Set(['モバエム', 'エムステ', 'サイスタ', 'ポータル', 'ツアマス', 'その他']);
   for (const row of stories) if (row.media) media.add(row.media);
   for (const row of series) for (const m of row.media || []) if (m) media.add(m);
-  const categories = new Set((categoriesFile.categories || []).map((c) => c.name).filter(Boolean));
-  for (const row of stories) for (const c of row.categories || []) if (c) categories.add(c);
-  for (const row of series) for (const c of row.categories || []) if (c) categories.add(c);
+  const categories = new Set((categoriesFile.categories || []).map((c) => canonicalCategoryName(c.name)).filter(Boolean));
+  for (const row of stories) for (const c of row.categories || []) if (c) categories.add(canonicalCategoryName(c));
+  for (const row of series) for (const c of row.categories || []) if (c) categories.add(canonicalCategoryName(c));
   const byName = (a, b) => a.name.localeCompare(b.name, 'ja');
   const searchText = (...parts) => parts.flat().filter(Boolean).join('\n');
   return {
-    characters: characters.map((c) => c.name).filter(Boolean).sort((a, b) => a.localeCompare(b, 'ja')),
+    characters: namesByNo(characters),
+    characterCatalog: peopleOptions(characters),
     media: [...media],
     categories: [...categories].sort((a, b) => a.localeCompare(b, 'ja')),
     series: series
@@ -520,7 +572,7 @@ function entryValues(kind, row) {
     name: row.name || '',
     date: row.date || '',
     media: kind === 'story' ? (row.media ? [row.media] : []) : [...(row.media || [])],
-    categories: [...(row.categories || [])],
+    categories: [...(row.categories || [])].map(canonicalCategoryName),
     characters: [...(row.characters || [])],
     note: row.note || '',
     published: row.published !== false,
@@ -537,9 +589,14 @@ function entryValues(kind, row) {
       xPostUrl: row.xPostUrl || '',
       isEpisode: Boolean(row.isEpisode),
       episodeNo: row.episodeNo ?? '',
+      episodeCount: row.episodeCount ?? '',
       episodeLabel: row.episodeLabel || '',
+      stillCount: row.stillCount ?? '',
+      hasVoice: Boolean(row.hasVoice),
+      voiceWatchable: Boolean(row.hasVoice) && !row.voiceMissing,
       sourceId: row.sourceId || '',
       videoId: row.videoId || '',
+      order: row.order ?? '',
     };
   }
   return {
@@ -549,9 +606,11 @@ function entryValues(kind, row) {
     albumIds: [...(row.albumIds || [])],
     text: row.text || '',
     wikiUrl: row.wikiUrl || '',
-    archiveUrl: row.archiveUrl || '',
+    officialUrl: row.officialUrl || ((row.categories || []).includes('リアルイベント') ? row.archiveUrl || '' : ''),
+    archiveUrl: (row.categories || []).includes('リアルイベント') ? '' : row.archiveUrl || '',
     otherUrl: row.otherUrl || '',
     isSerial: Boolean(row.isSerial),
+    publicImages: publicImagesText(row.publicImages),
   };
 }
 

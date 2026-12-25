@@ -25,53 +25,43 @@ const blog = defineCollection({
   }),
 });
 
-/**
- * YAML は `2016-06-30` を Date、`3` を number にする。
- * 語録の文字列フィールドは、そのどちらも文字列に戻してから検証する。
- */
-const yamlString = z.preprocess((value) => {
-  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
-  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
-  return value;
-}, z.string());
-
 const quoteRelated = z.object({
-  id: yamlString,
-  title: yamlString.optional().default(''),
+  id: z.string(),
+  title: z.string().optional().default(''),
 });
 
 const quoteLink = z.object({
-  title: yamlString.optional().default(''),
-  url: yamlString,
-  date: yamlString.optional(),
+  title: z.string().optional().default(''),
+  url: z.string(),
+  date: z.string().optional(),
 });
 
 /** Tina 管理のパッション語録 (MDX)。ファイル名が URL の id。既存 JSON+HTML と同名でマージ */
 const quotes = defineCollection({
   loader: glob({ pattern: '**/*.mdx', base: './src/content/quotes' }),
   schema: z.object({
-    title: yamlString,
-    reading: yamlString.default(''),
-    index: yamlString.default(''),
-    categories: z.array(yamlString).default([]),
-    characters: z.array(yamlString).default([]),
-    summary: yamlString.default(''),
-    aliases: yamlString.default(''),
-    source: yamlString.default(''),
-    firstAppearance: yamlString.default(''),
-    firstAppearanceEnd: yamlString.optional(),
+    title: z.string(),
+    reading: z.string().default(''),
+    index: z.string().default(''),
+    categories: z.array(z.string()).default([]),
+    characters: z.array(z.string()).default([]),
+    summary: z.string().default(''),
+    aliases: z.string().default(''),
+    source: z.string().default(''),
+    firstAppearance: z.string().default(''),
+    firstAppearanceEnd: z.string().optional(),
     addedAt: z.coerce.date(),
     updatedAt: z.coerce.date().optional(),
-    cover: yamlString.optional(),
-    ogImage: yamlString.optional(),
+    cover: z.string().optional(),
+    ogImage: z.string().optional(),
     draft: z.boolean().default(false),
     related: z.array(quoteRelated).default([]),
     /** ストーリーDBへの関連 (id = /stories/<id>/) */
     relatedStories: z.array(quoteRelated).default([]),
     links: z.array(quoteLink).default([]),
-    notionUrl: yamlString.optional(),
+    notionUrl: z.string().optional(),
     /** 検索用プレーンテキスト (任意。未指定時はメタのみ検索対象) */
-    searchText: yamlString.optional().default(''),
+    searchText: z.string().optional().default(''),
   }),
 });
 

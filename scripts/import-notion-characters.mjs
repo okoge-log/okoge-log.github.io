@@ -92,6 +92,9 @@ const CHAR_TEXT = {
   '苦手なこと・もの': 'dislikes',
   苦手な食べ物: 'dislikesFood',
   座右の銘: 'motto',
+  学歴メモ: 'education',
+  '所持免許・資格等': 'licenses',
+  '日本語・標準語以外の使用可能言語': 'languages',
   その他パーソナル情報: 'otherPersonal',
   '315プロ以外の所属先': 'otherAffiliation',
   備考: 'note',
@@ -130,9 +133,6 @@ const CHAR_OTHER = {
   誕生月: ['ignored', '-', 'セレクト。誕生日（月）から算出できるため保持しない'],
   'ユニットリーダー（表示用）': ['ignored', '-', '数式 (ユニットリーダー チェックボックスから整形)'],
   ユニットロゴ: ['ignored', '-', 'ファイル。ユニットDBのサムネイルと同内容のため保持しない (units.json の image を参照)'],
-  学歴メモ: ['ignored', '-', '非公式まとめのため取り込まない'],
-  '所持免許・資格等': ['ignored', '-', '非公式まとめのため取り込まない'],
-  '日本語・標準語以外の使用可能言語': ['ignored', '-', '非公式まとめのため取り込まない'],
 };
 
 const UNIT_OTHER = {
@@ -411,21 +411,15 @@ async function main() {
     imageSources,
   };
 
-  const prevCharacters = await readJson(path.join(DATA_DIR, 'characters.json'), []);
-  const officialByName = new Map();
-  for (const prev of prevCharacters) {
-    const url = String(prev?.officialUrl || '').trim();
-    if (/^https?:\/\//.test(url)) officialByName.set(norm(prev.name).replace(/[\s\u3000]+/g, ''), url);
-  }
-  for (const character of characters) {
-    const url = officialByName.get(norm(character.name).replace(/[\s\u3000]+/g, ''));
-    if (url) character.officialUrl = url;
-  }
-
   await fs.mkdir(DATA_DIR, { recursive: true });
   const write = (file, data) => fs.writeFile(path.join(DATA_DIR, file), `${JSON.stringify(data, null, 2)}\n`, 'utf8');
   const thumbs = applyThumbnails(characters);
   if (thumbs.missing.length) console.warn(`サムネイル画像が無いキャラクター: ${thumbs.missing.join('、')}`);
+  const prevCharacters = await readJson(path.join(DATA_DIR, 'characters.json'), []);
+  const historyById = new Map(
+    prevCharacters.filter((c) => Array.isArray(c.cvHistory) && c.cvHistory.length).map((c) => [c.id, c.cvHistory]),
+  );
+  for (const c of characters) if (!c.cvHistory && historyById.has(c.id)) c.cvHistory = historyById.get(c.id);
   await write('characters.json', characters);
   await writeThumbnailMap(characters);
   await write('units.json', unitItems);

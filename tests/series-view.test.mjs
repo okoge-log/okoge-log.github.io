@@ -39,6 +39,14 @@ test('カード URL は archive → other。wiki は出さない', () => {
   assert.equal(seriesCardUrl({ otherUrl: 'https://x.com/a', wikiUrl: 'https://wikiwiki.jp/x' }), 'https://x.com/a');
   assert.equal(seriesCardUrl({ wikiUrl: 'https://wikiwiki.jp/x' }), '');
   assert.equal(seriesCardUrl({ archiveUrl: 'not-a-url' }), '');
+  assert.equal(
+    seriesCardUrl({
+      officialUrl: 'https://idolmaster-official.jp/live_event/sidem11th/',
+      archiveUrl: 'https://example.org/old',
+      categories: ['リアルイベント'],
+    }),
+    'https://idolmaster-official.jp/live_event/sidem11th/',
+  );
 });
 
 test('URL ラベルはホストと短縮パス', () => {

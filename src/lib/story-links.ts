@@ -68,14 +68,33 @@ export function buildStoryLinks(s: StoryLinkSource, wikiUrl = ''): StoryLink[] {
   return links;
 }
 
-/** シリーズの外部リンク。アーカイブURLは公式扱い (kind=official)。その他 → Wiki の順。portalId は対象外 */
-export function buildSeriesLinks(s: { archiveUrl?: string; otherUrl?: string; wikiUrl?: string }): StoryLink[] {
+export const SERIES_REAL_EVENT = 'リアルイベント';
+
+export function isRealEventSeries(categories: readonly string[] | undefined): boolean {
+  return (categories ?? []).includes(SERIES_REAL_EVENT);
+}
+
+/** シリーズの閲覧URL。リアルイベントは公式URL、それ以外はアーカイブURL。未移行のリアルイベントはアーカイブURLを公式として読む */
+export function seriesPageUrl(s: { officialUrl?: string; archiveUrl?: string; categories?: readonly string[] }): string {
+  const official = (s.officialUrl ?? '').trim();
+  if (/^https?:\/\//i.test(official)) return official;
+  return (s.archiveUrl ?? '').trim();
+}
+
+/** シリーズの外部リンク。公式URL／アーカイブURLは公式扱い (kind=official)。その他 → Wiki の順。portalId は対象外 */
+export function buildSeriesLinks(s: {
+  officialUrl?: string;
+  archiveUrl?: string;
+  otherUrl?: string;
+  wikiUrl?: string;
+  categories?: readonly string[];
+}): StoryLink[] {
   const links: StoryLink[] = [];
   const add = (kind: StoryLinkKind, raw: string | undefined) => {
     const url = (raw ?? '').trim();
     if (url && /^https?:\/\//i.test(url) && !links.some((l) => l.url === url)) links.push({ kind, url });
   };
-  add('official', s.archiveUrl);
+  add('official', seriesPageUrl(s));
   add('other', s.otherUrl);
   add('wiki', s.wikiUrl);
   return links;

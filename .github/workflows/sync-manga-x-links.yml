@@ -74,7 +74,7 @@ jobs:
         if: steps.diff.outputs.has_changes == 'true'
         run: npm run build
         env:
-          SITE_URL: ${{ vars.SITE_URL || 'https://okoge-log.github.io' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://passion.okoge-log.com' }}
           BASE_PATH: ${{ vars.BASE_PATH || '/' }}
           PUBLIC_SITE_CHANNEL: production
           PUBLIC_R2_BASE_URL: ${{ vars.PUBLIC_R2_BASE_URL }}

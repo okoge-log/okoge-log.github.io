@@ -1,23 +1,33 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
 import { resolveImageUrl } from '../../lib/image';
 import {
   batteryLabel,
   dateLabel,
-  variationIconHtml,
-  variationNames,
   resolveItemBatteries,
   resolveItemNeedsDriver,
+  safeHexColor,
 } from '../../lib/lights';
 import { loadLightItemsAtBuild, loadLightsAtBuild } from '../../lib/lights-bundled';
+import { isRealEventSeries, seriesPageUrl } from '../../lib/story-links';
+import { loadSeriesAtBuild } from '../../lib/stories-bundled';
 import { withBase } from '../../lib/url';
+import CharacterChipLink from '../../components/CharacterChipLink.astro';
+import UnitChipLink from '../../components/UnitChipLink.astro';
 import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
-  const [lights, allItems] = await Promise.all([
+  const [lights, allItems, characters, units, series] = await Promise.all([
     loadLightsAtBuild(),
     loadLightItemsAtBuild(),
+    loadCharactersAtBuild(),
+    loadUnitsAtBuild(),
+    loadSeriesAtBuild(),
   ]);
+  const seriesById = new Map(series.map((row) => [row.id, row]));
+  const charIdByName = new Map(characters.map((c) => [c.name, c.id]));
+  const unitIdByName = new Map(units.map((u) => [u.name, u.id]));
   const itemsBySeries = new Map<string, typeof allItems>();
   for (const it of allItems) {
     const list = itemsBySeries.get(it.seriesId) ?? [];
@@ -35,23 +45,33 @@ export async function getStaticPaths() {
         entry,
         children,
         sameEvent: entry.event ? lights.filter((l) => l.event === entry.event && l.id !== entry.id) : [],
+        linkedSeries: (entry.seriesIds ?? []).flatMap((id) => {
+          const row = seriesById.get(id);
+          return row ? [row] : [];
+        }),
+        charLinks: Object.fromEntries(
+          children.flatMap((c) => c.characters).flatMap((n) => (charIdByName.has(n) ? [[n, charIdByName.get(n)!]] : [])),
+        ),
+        unitLinks: Object.fromEntries(
+          children.flatMap((c) => c.units).flatMap((n) => (unitIdByName.has(n) ? [[n, unitIdByName.get(n)!]] : [])),
+        ),
       },
     };
   });
 }
 
-const { entry, children, sameEvent } = Astro.props;
+const { entry, children, sameEvent, linkedSeries, charLinks, unitLinks } = Astro.props;
 const q = (k: string, v: string) => withBase(`/lights/?${k}=${encodeURIComponent(v)}`);
 const placeholder = withBase('/images/placeholder.svg');
 const image = entry.image ? resolveImageUrl(entry.image) : '';
 const batteryText = entry.batteries.map(batteryLabel).join(' + ');
-const variationHeading = entry.kinds.includes('マルチカラーライト') ? 'カラー' : 'バリエーション';
+const variantSummary = [...new Set(children.map((c) => c.variantType))];
 import { archiveOfficialTitle } from '../../config/site';
 ---
 
 <BaseLayout title={entry.name} description={`${entry.name}の必要電池: ${batteryText || '不明'}`}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/lights/')}>&larr; {archiveOfficialTitle('/lights/')}へ戻る</a></p>
+    <p class="detail-back mb-4 text-sm"><a href={withBase('/lights/')}>&larr; {archiveOfficialTitle('/lights/')}へ戻る</a></p>
 
     <header class="mb-6">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -84,7 +104,37 @@ import { archiveOfficialTitle } from '../../config/site';
         </div>
         {entry.type && <div><dt class="mb-1 text-xs font-medium text-stone-500">タイプ</dt><dd><a href={q('type', entry.type)} class="chip no-underline">{entry.type}</a></dd></div>}
         {entry.date && <div><dt class="mb-1 text-xs font-medium text-stone-500">初出</dt><dd>{dateLabel(entry.date)}</dd></div>}
-        {entry.event && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">関連イベント</dt><dd>{entry.event}</dd></div>}
+        {(entry.event || linkedSeries.length > 0) && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">関連イベント</dt>
+            <dd>
+              {linkedSeries.length === 1 ? (
+                <a href={withBase(`/series/${encodeURIComponent(linkedSeries[0].id)}/`)}>{entry.event || linkedSeries[0].name}</a>
+              ) : (
+                entry.event
+              )}
+              {linkedSeries.length > 0 && (
+                <ul class:list={['flex flex-wrap gap-1.5', entry.event || linkedSeries.length === 1 ? 'mt-1.5' : '']}>
+                  {linkedSeries.map((series) => {
+                    const pageUrl = seriesPageUrl(series);
+                    const pageLabel = isRealEventSeries(series.categories) ? '公式ページ' : 'アーカイブ';
+                    const showSeriesLink = linkedSeries.length > 1 || series.name !== entry.event;
+                    return (
+                      <li class="flex flex-wrap items-center gap-1.5">
+                        {showSeriesLink && (
+                          <a href={withBase(`/series/${encodeURIComponent(series.id)}/`)} class="chip no-underline">{series.name}</a>
+                        )}
+                        {/^https?:\/\//.test(pageUrl) && (
+                          <a href={pageUrl} target="_blank" rel="noopener noreferrer" class="text-xs">{pageLabel}<span aria-hidden="true"> ↗</span></a>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </dd>
+          </div>
+        )}
         {entry.hiddenInTable && <div class="sm:col-span-2 text-xs text-stone-500">元のデータベースでは「一覧表表示対象外」に設定されています(一覧の「一覧表の対象だけ」では除外されます)。</div>}
       </dl>
     </div>
@@ -92,8 +142,8 @@ import { archiveOfficialTitle } from '../../config/site';
     <section class="mb-8" aria-labelledby="light-items-heading">
       <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="light-items-heading" class="text-lg font-bold text-stone-900">
-          {variationHeading}
-          {children.length > 0 && <span class="ml-2 text-sm font-normal text-stone-500">({children.length}種)</span>}
+          個別ライト一覧
+          {children.length > 0 && <span class="ml-2 text-sm font-normal text-stone-500">({children.length}種{variantSummary.length ? ` / ${variantSummary.join('・')}` : ''})</span>}
         </h2>
         <a href={withBase(`/lights/?mode=calc&series=${encodeURIComponent(entry.id)}`)} class="btn !px-3 !py-1.5 !text-xs">
           このシリーズを選んで電池を集計 &rarr;
@@ -101,40 +151,72 @@ import { archiveOfficialTitle } from '../../config/site';
       </div>
 
       {children.length > 0 ? (
-        <ul class="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {children.map((item) => {
-            const mark = variationIconHtml(item);
-            const names = variationNames(item);
-            const expanded = names.length > 1;
+            const hex = safeHexColor(item.color);
             const effBatteries = resolveItemBatteries(item, entry);
             const effDriver = resolveItemNeedsDriver(item, entry);
             const hasBatteryOverride = Boolean(item.batteries && item.batteries.length > 0);
             const hasDriverOverride = item.needsDriver !== undefined && item.needsDriver !== entry.needsDriver;
-            const label = item.label || item.name || entry.shortName || entry.name;
             return (
-              <li class:list={['card flex gap-2 px-2.5 py-1.5 text-sm', expanded ? 'sm:col-span-2 lg:col-span-3 flex-col' : 'items-center']}>
-                {expanded ? (
-                  <>
-                    {mark && <span class="flex"><Fragment set:html={mark} /></span>}
-                    <p class="text-xs leading-relaxed text-stone-700">{names.join('、')}</p>
-                  </>
-                ) : (
-                  <>
-                    {mark && <Fragment set:html={mark} />}
-                    <span class="min-w-0 truncate font-medium text-stone-900">{label}</span>
-                  </>
-                )}
-                {(hasBatteryOverride || hasDriverOverride || item.note || item.shopUrl) && (
-                  <div class:list={[expanded ? '' : 'ml-auto shrink-0 text-right', 'text-[11px] leading-snug']}>
-                    {(hasBatteryOverride || hasDriverOverride) && (
-                      <p class="text-amber-800">
-                        個別仕様: {effBatteries.map(batteryLabel).join(' + ') || '-'}
-                        {effDriver ? ' ※要ドライバー' : ''}
-                      </p>
-                    )}
-                    {item.note && <p class="text-stone-500">{item.note}</p>}
-                    {item.shopUrl && <a href={item.shopUrl} target="_blank" rel="noopener noreferrer">参考商品ページ &nearr;</a>}
+              <li class="card flex flex-col justify-between gap-2 p-3 text-sm">
+                <div>
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="flex min-w-0 items-center gap-2 font-bold text-stone-900">
+                      {hex && (
+                        <span
+                          class="inline-block h-3 w-3 shrink-0 rounded-full border border-stone-300"
+                          style={`background-color:${hex}`}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span class="truncate">{item.label || item.name || entry.shortName || entry.name}</span>
+                    </span>
+                    <span class="shrink-0 rounded-full border border-stone-200 bg-stone-50 px-2 py-0.5 text-[10px] text-stone-600">{item.variantType}</span>
                   </div>
+
+                  {item.name && item.name !== item.label && (
+                    <p class="mt-0.5 text-xs text-stone-500">{item.name}</p>
+                  )}
+
+                  {(item.characters.length > 0 || item.units.length > 0 || item.attribute) && (
+                    <div class="mt-2 flex flex-wrap items-center gap-1 text-xs">
+                      {item.characters.map((cName) =>
+                        charLinks[cName] ? (
+                          <CharacterChipLink href={withBase(`/characters/${encodeURIComponent(charLinks[cName])}/`)} name={cName} class="chip gap-1.5 !px-2 !py-0.5 !pl-1.5 !text-[11px] no-underline" />
+                        ) : (
+                          <span class="rounded-full border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] text-stone-700">{cName}</span>
+                        ),
+                      )}
+                      {item.units.map((uName) =>
+                        unitLinks[uName] ? (
+                          <UnitChipLink href={withBase(`/units/${encodeURIComponent(unitLinks[uName])}/`)} name={uName} class="chip gap-1.5 !px-2 !py-0.5 !pl-2 !text-[11px] no-underline" />
+                        ) : (
+                          <span class="rounded-full border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] text-stone-700">{uName}</span>
+                        ),
+                      )}
+                      {item.attribute && (
+                        <a href={q('attribute', item.attribute)} class="rounded-full border border-stone-200 bg-stone-100 px-2 py-0.5 text-[11px] text-stone-700 no-underline hover:border-accent-300">
+                          {item.attribute}
+                        </a>
+                      )}
+                    </div>
+                  )}
+
+                  {(hasBatteryOverride || hasDriverOverride) && (
+                    <p class="mt-2 text-xs text-amber-800">
+                      個別仕様: {effBatteries.map(batteryLabel).join(' + ') || '-'}
+                      {effDriver ? ' ※要ドライバー' : ''}
+                    </p>
+                  )}
+
+                  {item.note && <p class="mt-1.5 text-xs text-stone-500">{item.note}</p>}
+                </div>
+
+                {item.shopUrl && (
+                  <p class="border-t border-stone-100 pt-1.5 text-xs">
+                    <a href={item.shopUrl} target="_blank" rel="noopener noreferrer">参考商品ページ &nearr;</a>
+                  </p>
                 )}
               </li>
             );

@@ -1,15 +1,19 @@
 ---
+import { figureMaxWidth } from '../../lib/figure-width';
 import { resolveImageUrl } from '../../lib/image';
 
 interface Props {
   src: string;
   alt?: string;
   caption?: string;
+  /** 幅 (px)。空欄なら本文幅 */
+  width?: string | number;
 }
-const { src, alt = '', caption } = Astro.props;
+const { src, alt = '', caption, width } = Astro.props;
+const max = figureMaxWidth(width);
 ---
 
-<figure>
-  <img src={resolveImageUrl(src)} alt={alt || caption || ''} loading="lazy" />
+<figure style={max ? `width:${max};margin-inline:auto` : undefined}>
+  <img src={resolveImageUrl(src)} alt={alt || caption || ''} loading="lazy" class="h-auto max-w-full" />
   {caption && <figcaption>{caption}</figcaption>}
 </figure>

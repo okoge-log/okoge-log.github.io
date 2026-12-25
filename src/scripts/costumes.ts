@@ -163,8 +163,6 @@ export async function initCostumes(): Promise<void> {
     ],
     bannerEl: $('c-banner'),
     summaryEl: $('c-summary'),
-    countEl: $('c-count'),
-    countLabel: (m, t) => (m === t ? `全 ${t} 件` : `${m} 件ヒット(全 ${t} 件)`),
     gridEl: $('c-grid'),
     emptyEl: $('c-empty'),
     progressive: progressiveOptions('c', Number($('c-config').dataset.pageSize) || siteConfig.costumesPageSize),

@@ -21,10 +21,10 @@ const { title: blogTitle, lead: blogLead } = siteConfig.sections.blog;
           <li>
             <a href={withBase('/blog/')} class="chip" aria-current="true">すべて</a>
           </li>
-          {tags.map(({ tag, count }) => (
+          {tags.map(({ tag }) => (
             <li>
               <a href={withBase(`/blog/tags/${encodeURIComponent(tag)}/`)} class="chip">
-                #{tag} <span class="ml-1 text-stone-400">({count})</span>
+                #{tag}
               </a>
             </li>
           ))}

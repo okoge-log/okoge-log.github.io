@@ -1,6 +1,6 @@
 {
  "db": "series",
- "generatedAt": "2026-12-17T04:34:21.546Z",
+ "generatedAt": "2026-12-10T13:11:51.647Z",
  "note": "path は R2 バケット内のキー。bytes が null のものは未取得",
  "visibility": "public",
  "files": [

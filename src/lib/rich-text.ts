@@ -1,19 +1,21 @@
-const LINK = /\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g;
+const LINK = /\[([^\]\n]+)\]\(((?:https?:\/\/|\/)[^)\s]+)\)/g;
 
 export const escapeHtml = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
 /**
- * インポートスクリプトが保存する `[表示文字](https://…)` 形式のリンク付きテキストを、
- * エスケープ済みの HTML (リンクは外部リンクとして別タブ・noreferrer、改行は <br>) に変換する。
- * http/https 以外のURLはリンクにならない。
+ * インポートスクリプトが保存する `[表示文字](URL)` をエスケープ済み HTML にする。
+ * http/https は別タブ。`/stories/...` のようなサイトルート相対はそのまま開く。改行は br。
  */
 export function richText(text: string): string {
   let out = '';
   let last = 0;
   for (const m of text.matchAll(LINK)) {
     out += escapeHtml(text.slice(last, m.index));
-    out += `<a href="${escapeHtml(m[2])}" target="_blank" rel="noopener noreferrer">${escapeHtml(m[1])}</a>`;
+    const href = m[2];
+    const external = /^https?:/i.test(href);
+    const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : '';
+    out += `<a href="${escapeHtml(href)}"${attrs}>${escapeHtml(m[1])}</a>`;
     last = (m.index ?? 0) + m[0].length;
   }
   out += escapeHtml(text.slice(last));

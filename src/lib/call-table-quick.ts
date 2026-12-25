@@ -22,8 +22,13 @@ export const DETAIL_SELECT_PARAMS = ['callerBrand', 'caller', 'targetBrand', 'ta
 export const DETAIL_FACET_PARAMS = ['callerUnits', 'targetUnits'] as const;
 export const DETAIL_PARAMS: readonly string[] = [...DETAIL_SELECT_PARAMS, ...DETAIL_FACET_PARAMS];
 
-/** キャラ・ブランド・ユニットのどれかが指定されていればクイックは有効 (役割だけでは条件にならない) */
-export const isQuickActive = (q: QuickCondition): boolean => q.char !== '' || q.brand !== ALL_BRANDS || q.units.length > 0;
+/**
+ * キャラ・ブランド・ユニットのどれかが指定されていればクイックは有効 (役割だけでは「条件あり」にはしない)。
+ * 役割の切り替えは、条件の有無にかかわらず反対側を「すべて」にする (quickToDetail)。
+ * ブランドが既定 (SideM) のままなら、その既定は選んだ側だけに掛け、反対側には掛けない。
+ */
+export const isQuickActive = (q: QuickCondition, defaultBrand = ALL_BRANDS): boolean =>
+  q.char !== '' || (q.brand !== ALL_BRANDS && q.brand !== defaultBrand) || q.units.length > 0;
 
 export interface QuickCard {
   entry: RoleCard;
@@ -33,31 +38,34 @@ export interface QuickCard {
   targetUnitIds: string[];
 }
 
-function callerSideOk(c: QuickCard, q: Pick<QuickCondition, 'char' | 'brand'>, charId?: string): boolean {
-  if (!matchBrand(c.callerBrandIds, q.brand)) return false;
-  if (!q.char) return true;
-  return isCallerChar(c.entry, q.char, charId);
+/** その側が、ブランドとキャラの条件を満たすか */
+function sideOk(brandIds: string[], matchesChar: boolean, q: Pick<QuickCondition, 'char' | 'brand'>): boolean {
+  if (!matchBrand(brandIds, q.brand)) return false;
+  return !q.char || matchesChar;
 }
 
-function targetSideOk(c: QuickCard, q: Pick<QuickCondition, 'char' | 'brand'>, charId?: string): boolean {
-  if (!matchBrand(c.targetBrandIds, q.brand)) return false;
-  if (!q.char) return true;
-  return isTargetChar(c.entry, q.char, charId);
-}
-
-/** 役割の側が、ブランドとキャラの条件を満たすか。全て は呼ぶ側か呼ばれる側のどちらか */
+/** 役割の側が、ブランドとキャラの条件を満たすか。「全て」は呼ぶ側か呼ばれる側のどちらか */
 function sideMatches(c: QuickCard, q: Pick<QuickCondition, 'char' | 'role' | 'brand'>, charId?: string): boolean {
-  if (q.role === 'all') return callerSideOk(c, q, charId) || targetSideOk(c, q, charId);
-  return q.role === 'caller' ? callerSideOk(c, q, charId) : targetSideOk(c, q, charId);
+  if (q.role === 'all') {
+    return (
+      sideOk(c.callerBrandIds, isCallerChar(c.entry, q.char, charId), q) ||
+      sideOk(c.targetBrandIds, isTargetChar(c.entry, q.char, charId), q)
+    );
+  }
+  const caller = q.role === 'caller';
+  return sideOk(
+    caller ? c.callerBrandIds : c.targetBrandIds,
+    caller ? isCallerChar(c.entry, q.char, charId) : isTargetChar(c.entry, q.char, charId),
+    q,
+  );
 }
 
 /** 条件の側のユニット (ユニットのチップの件数に使う)。ブランド・キャラの条件を満たさないカードは空 */
 export function quickUnitIds(c: QuickCard, q: Pick<QuickCondition, 'char' | 'role' | 'brand'>, charId?: string): string[] {
   if (q.role === 'all') {
-    const ids = [
-      ...(callerSideOk(c, q, charId) ? c.callerUnitIds : []),
-      ...(targetSideOk(c, q, charId) ? c.targetUnitIds : []),
-    ];
+    const ids: string[] = [];
+    if (sideOk(c.callerBrandIds, isCallerChar(c.entry, q.char, charId), q)) ids.push(...c.callerUnitIds);
+    if (sideOk(c.targetBrandIds, isTargetChar(c.entry, q.char, charId), q)) ids.push(...c.targetUnitIds);
     return [...new Set(ids)];
   }
   if (!sideMatches(c, q, charId)) return [];
@@ -76,7 +84,7 @@ export interface DetailPatch {
   facets: Record<(typeof DETAIL_FACET_PARAMS)[number], string[]>;
 }
 
-/** クイックの条件を、役割の側の欄へそのまま写した値。もう一方の側は絞り込みなし。全て は両側の AND では表せないので、詳細側は絞り込みなしにする */
+/** クイックの条件を、役割の側の欄へそのまま写した値。もう一方の側は絞り込みなし。「全て」は両側とも絞らない */
 export function quickToDetail(q: QuickCondition): DetailPatch {
   const empty = { brand: ALL_BRANDS, char: '', units: [] as string[] };
   const mine = { brand: q.brand, char: q.char, units: [...q.units] };

@@ -20,6 +20,18 @@ test('名前と初出日が一致すれば公開ストーリーのIDを返す', 
   assert.deepEqual(match({ name: '星に　願いを', date: '2026-12-06', episodeNo: null, order: null }), { status: 'ok', id: 'aaa' });
 });
 
+test('初出日が空でも、名前が1件だけなら結ぶ', () => {
+  const match = createStoryMatcher(
+    [
+      { id: 'undated', name: 'よんこまさいどえむ', date: '', episodeNo: null, order: null },
+      { id: 'dated', name: '別の話', date: '2020-01-01', episodeNo: null, order: null },
+    ],
+    { requireDate: false },
+  );
+  assert.deepEqual(match({ name: 'よんこまさいどえむ', date: '', episodeNo: null, order: null }), { status: 'ok', id: 'undated' });
+  assert.equal(createStoryMatcher([{ id: 'undated', name: 'よんこまさいどえむ', date: '', episodeNo: null, order: null }])({ name: 'よんこまさいどえむ', date: '', episodeNo: null, order: null }).status, 'miss');
+});
+
 test('同名同日はエピソード番号と order で一意になる行だけ結ぶ', () => {
   const match = createStoryMatcher(stories);
   assert.deepEqual(match({ name: '素敵なお返し', date: '2022-03-14', episodeNo: 0, order: 2 }), { status: 'ok', id: 'ccc' });

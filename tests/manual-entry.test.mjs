@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { commitManualEntry, mergeManualAdditions, planManualEntry } from '../scripts/lib/manual-entry.mjs';
+import { commitManualEntry, listManualOptions, mergeManualAdditions, planManualEntry } from '../scripts/lib/manual-entry.mjs';
 
 const characters = [
   { name: '天道 輝', units: ['315 STARS'] },
@@ -79,6 +79,19 @@ test('楽曲とアルバムは名前で結び、未指定の関連は残す', ()
   const seriesPlan = planManualEntry({ kind: 'series', id: 'bbbbbbbbbbbb', albums: ['盤B'] }, base);
   assert.equal(seriesPlan.ok, true);
   assert.deepEqual(seriesPlan.series.albumIds, ['444444444444']);
+  const keptImages = planManualEntry({ kind: 'series', id: 'bbbbbbbbbbbb', name: '既存シリーズ' }, {
+    ...base,
+    series: [{ ...base.series[0], publicImages: { 1: 'series/bbbbbbbbbbbb/1.webp' } }],
+  });
+  assert.deepEqual(keptImages.series.publicImages, { 1: 'series/bbbbbbbbbbbb/1.webp' });
+  const nextImages = planManualEntry(
+    { kind: 'series', id: 'bbbbbbbbbbbb', publicImages: '1 series/bbbbbbbbbbbb/1.webp\n2 series/bbbbbbbbbbbb/2.webp' },
+    { ...base, series: [{ ...base.series[0], publicImages: { 1: 'series/bbbbbbbbbbbb/1.webp' } }] },
+  );
+  assert.deepEqual(nextImages.series.publicImages, {
+    1: 'series/bbbbbbbbbbbb/1.webp',
+    2: 'series/bbbbbbbbbbbb/2.webp',
+  });
   const missing = planManualEntry({ kind: 'series', id: 'bbbbbbbbbbbb', songs: ['無い曲'] }, base);
   assert.equal(missing.ok, false);
   assert.ok(missing.errors.some((e) => e.includes('無い曲')));
@@ -123,6 +136,53 @@ test('手元の追加は足し、同じ id は置き換え、削除印は外す'
   assert.deepEqual(storiesOut[0].tags, ['残す']);
   assert.deepEqual(storiesOut[1].seriesIds, ['bbbbbbbbbbbb']);
   assert.deepEqual(seriesOut[1].refs.cards, []);
+});
+
+test('ストーリーのエピソード数・スチル・ボイス・解説を保存する', () => {
+  const plan = planManualEntry(
+    {
+      kind: 'story',
+      name: '定型の1コマ',
+      date: '2026-12-25',
+      media: 'ポータル',
+      categories: ['アイドルたちの1コマ'],
+      episodeNo: '1',
+      episodeCount: '1',
+      stillCount: '2',
+      hasVoice: true,
+      voiceWatchable: false,
+      note: '解説と備考',
+    },
+    ctx(),
+  );
+  assert.equal(plan.ok, true, JSON.stringify(plan));
+  assert.equal(plan.story.episodeCount, 1);
+  assert.equal(plan.story.stillCount, 2);
+  assert.equal(plan.story.hasVoice, true);
+  assert.equal(plan.story.voiceMissing, true);
+  assert.equal(plan.story.note, '解説と備考');
+  assert.equal(plan.story.episodeNo, 1);
+  const ordered = planManualEntry(
+    { kind: 'story', name: '同日の2件目', date: '2026-12-25', order: '2' },
+    ctx(),
+  );
+  assert.equal(ordered.ok, true, JSON.stringify(ordered));
+  assert.equal(ordered.story.order, 2);
+  const watchable = planManualEntry(
+    { kind: 'story', id: 'aaaaaaaaaaaa', name: '既存ストーリー', hasVoice: true, voiceWatchable: true },
+    ctx(),
+  );
+  assert.equal(watchable.story.hasVoice, true);
+  assert.equal(watchable.story.voiceMissing, undefined);
+});
+
+test('半角の日常での1コマは全角のカテゴリに揃える', () => {
+  const plan = planManualEntry(
+    { kind: 'series', name: '1コマシリーズ', categories: ['日常での1コマ'] },
+    ctx(),
+  );
+  assert.equal(plan.ok, true);
+  assert.deepEqual(plan.series.categories, ['日常での１コマ']);
 });
 
 test('既存ストーリーは同じ id のまま、渡していない項目を残す', () => {
@@ -218,4 +278,33 @@ test('削除は行を外し、相手のリンクと削除印を残す', async ()
   assert.equal(stories.length, 0);
   assert.deepEqual(series[0].storyIds, []);
   assert.deepEqual(manual.stories, [{ id: 'aaaaaaaaaaaa', deleted: true }]);
+});
+
+test('リアルイベントのシリーズは公式URLに保存し、アーカイブURLは空にする', () => {
+  const plan = planManualEntry(
+    {
+      kind: 'series',
+      name: '公演',
+      categories: ['リアルイベント'],
+      officialUrl: 'https://idolmaster-official.jp/live_event/sidem11th/',
+      archiveUrl: 'https://example.org/old',
+    },
+    ctx(),
+  );
+  assert.equal(plan.ok, true, JSON.stringify(plan));
+  assert.equal(plan.series.officialUrl, 'https://idolmaster-official.jp/live_event/sidem11th/');
+  assert.equal(plan.series.archiveUrl, undefined);
+});
+
+test('ストーリー編集のキャラクター候補は No 順', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'okoge-story-chars-'));
+  await fs.writeFile(path.join(dir, 'stories.json'), '[]\n');
+  await fs.writeFile(path.join(dir, 'series.json'), '[]\n');
+  await fs.writeFile(path.join(dir, 'characters.json'), '[{"id":"4","no":4,"name":"天道 輝","reading":"てんどう あきら"},{"id":"1","no":1,"name":"天ヶ瀬 冬馬","reading":"あまがせ とうま"}]\n');
+  await fs.writeFile(path.join(dir, 'story-categories.json'), '{"categories":[]}\n');
+  await fs.writeFile(path.join(dir, 'songs.json'), '[]\n');
+  await fs.writeFile(path.join(dir, 'albums.json'), '[]\n');
+  const listed = await listManualOptions({ dataDir: dir });
+  assert.deepEqual(listed.characters, ['天ヶ瀬 冬馬', '天道 輝']);
+  assert.deepEqual(listed.characterCatalog.map((row) => row.value), ['天ヶ瀬 冬馬', '天道 輝']);
 });

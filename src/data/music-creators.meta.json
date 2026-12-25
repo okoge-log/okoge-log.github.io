@@ -1,78 +1,91 @@
 {
   "source": {
-    "csv": "SideM 楽曲クリエイターDB 2a59ada93e8f801eb7abcf81769c14a2_all.csv"
+    "url": "https://okoge.notion.site/2a59ada93e8f801eb7abcf81769c14a2",
+    "pageId": "2a59ada9-3e8f-801e-b7ab-cf81769c14a2",
+    "viewId": "2a59ada9-3e8f-8098-8e53-000c8d816901",
+    "collectionId": "2a59ada9-3e8f-80af-b5c9-000b9e39cf21",
+    "origin": "https://okoge.notion.site"
   },
-  "fetchedAt": "2026-12-03T02:31:46.164Z",
+  "fetchedAt": "2026-12-10T06:21:55.876Z",
   "counts": {
-    "creators": 213,
-    "idTemporary": 0,
-    "idTemporaryNames": [],
-    "withAlias": 4
+    "queried": 236,
+    "creators": 236,
+    "withAlias": 6,
+    "withNameChangeDate": 0
   },
+  "note": "別名義はテキスト列だった。リレーション ID の双方向連結はしていない。",
   "columns": [
     {
-      "name": "名前",
+      "name": "別名義",
+      "type": "text",
       "status": "migrated",
-      "field": "name",
-      "note": "タイトル列",
-      "filled": 214,
-      "total": 214
-    },
-    {
-      "name": "よみがな",
-      "status": "migrated",
-      "field": "reading",
-      "note": "入力のあるクリエイターのみ",
-      "filled": 67,
-      "total": 214
+      "field": "aliases",
+      "note": "この DB ではテキスト。リレーションではないので ID の双方向連結はしない",
+      "filled": 6,
+      "total": 236
     },
     {
       "name": "クリエーター名",
+      "type": "formula",
       "status": "derived",
       "field": "name",
-      "note": "名前と同じ値",
-      "filled": 214,
-      "total": 214
-    },
-    {
-      "name": "別名義",
-      "status": "migrated",
-      "field": "aliases",
-      "note": "別名義 (テキスト)",
-      "filled": 4,
-      "total": 214
-    },
-    {
-      "name": "担当楽曲（作曲）",
-      "status": "derived",
-      "field": "counts.composer",
-      "note": "リレーション (逆参照)。楽曲側の作曲家詳細から再計算",
-      "filled": 174,
-      "total": 214
-    },
-    {
-      "name": "担当楽曲（作詞）",
-      "status": "derived",
-      "field": "counts.lyricist",
-      "note": "リレーション (逆参照)。楽曲側の作詞家詳細から再計算",
-      "filled": 14,
-      "total": 214
-    },
-    {
-      "name": "日付",
-      "status": "ignored",
-      "field": "-",
-      "note": "全行空",
+      "note": "数式",
       "filled": 0,
-      "total": 214
+      "total": 236
+    },
+    {
+      "name": "よみがな",
+      "type": "text",
+      "status": "migrated",
+      "field": "reading",
+      "note": "",
+      "filled": 67,
+      "total": 236
     },
     {
       "name": "🎼 SideM楽曲DB",
-      "status": "derived",
-      "field": "counts.songs",
-      "note": "リレーション (逆参照)。楽曲側のクリエイター参照から再計算",
-      "filled": 161,
-      "total": 214
+      "type": "relation",
+      "status": "ignored",
+      "field": "-",
+      "note": "逆引き",
+      "filled": 178,
+      "total": 236
+    },
+    {
+      "name": "表記変更開始日付",
+      "type": "date",
+      "status": "migrated",
+      "field": "nameChangeDate",
+      "note": "",
+      "filled": 0,
+      "total": 236
+    },
+    {
+      "name": "担当楽曲（作詞）",
+      "type": "relation",
+      "status": "ignored",
+      "field": "-",
+      "note": "逆引き。楽曲側のクレジットを正とする",
+      "filled": 24,
+      "total": 236
+    },
+    {
+      "name": "担当楽曲（作曲）",
+      "type": "relation",
+      "status": "ignored",
+      "field": "-",
+      "note": "逆引き",
+      "filled": 188,
+      "total": 236
+    },
+    {
+      "name": "名前",
+      "type": "title",
+      "status": "migrated",
+      "field": "name",
+      "note": "",
+      "filled": 236,
+      "total": 236
     }
   ]
 }
