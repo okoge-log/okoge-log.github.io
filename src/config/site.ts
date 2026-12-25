@@ -13,7 +13,7 @@ const channel: 'work' | 'production' = (() => {
   return import.meta.env.DEV ? 'work' : 'production';
 })();
 
-/** 公開サイトをメンテナンス画面だけにする。手元の dev では中身を表示したまま知らせる。 */
+/** 公開サイトをメンテナンスにする。手元の dev では中身を表示したまま知らせる。 */
 const maintenance = clean(env.PUBLIC_SITE_MAINTENANCE) === 'on';
 
 export interface NavItem {

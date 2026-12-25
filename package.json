@@ -15,6 +15,8 @@
     "tina:dev": "node scripts/tina-dev.mjs",
     "build:cf": "node scripts/tina-cf-build.mjs && astro build",
     "deploy:work": "node scripts/deploy-work.mjs",
+    "deploy:production": "npx wrangler deploy -c wrangler.production.jsonc",
+    "pages:artifact": "node scripts/pages-artifact.mjs",
     "upload:work-data": "node scripts/upload-work-data.mjs",
     "pull:work-data": "node scripts/pull-work-data.mjs",
     "site:status": "node scripts/publish-site.mjs status",

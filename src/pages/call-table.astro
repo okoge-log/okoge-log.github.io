@@ -2,18 +2,10 @@
 import ListFilter from '../components/ListFilter.astro';
 import ListSortButton from '../components/ListSortButton.astro';
 import ProgressiveFooter from '../components/ProgressiveFooter.astro';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 import { archiveOfficialTitle, siteConfig } from '../config/site';
 import { withBase } from '../lib/url';
-
-const iconSvg = (name: string): string =>
-  readFileSync(join(process.cwd(), 'public', 'icons', `${name}.svg`), 'utf8').replace(
-    '<svg ',
-    '<svg class="h-4 w-4" width="16" height="16" aria-hidden="true" focusable="false" ',
-  );
 ---
 
 <BaseLayout title={archiveOfficialTitle('/call-table/')} description="キャラクター同士の一人称・二人称・呼び方を検索・一覧できるアイマス パッション呼称表です。">
@@ -28,85 +20,63 @@ const iconSvg = (name: string): string =>
   >
   <ListFilter prefix="ct" placeholder="呼称キーワード(呼び方・一人称・備考)" showCopy={false} marginClass="mb-0" sticky={false}>
     <ListSortButton slot="toolbar" prefix="ct" />
-    <div class="inline-flex rounded-lg border border-stone-300 bg-stone-100 p-0.5" role="tablist" aria-label="検索モード">
-      <button id="ct-mode-quick" type="button" role="tab" aria-selected="true" aria-controls="ct-pane-quick" class="rounded-md px-4 py-1 text-xs font-bold">クイック検索</button>
-      <button id="ct-mode-detail" type="button" role="tab" aria-selected="false" aria-controls="ct-pane-detail" tabindex="-1" class="rounded-md px-4 py-1 text-xs font-bold">詳細検索</button>
+    <div hidden aria-hidden="true">
+      <select id="ct-char-brand"></select>
+      <select id="ct-char"><option value="">指定しない</option></select>
+      <div id="ct-char-units"></div>
     </div>
 
-    <div id="ct-pane-quick" role="tabpanel" aria-labelledby="ct-mode-quick" class="space-y-2">
-      <p class="text-xs text-stone-600">ブランドとキャラクターはアイコンで選びます。キャラクターとユニットは、選んだブランド（キャラクター選択後は、そのキャラのユニット）に関係するものだけ出します。絞り込みタイプ「全て」でキャラクターを指定したときは、そのキャラが呼ぶ側の行を先、呼ばれる側の行を後に並べます。キャラクターを指定しないときは、呼ぶ側のブランド順に並べます。クイック検索、または呼ばれる側のブランドを指定しないときは、呼ばれる側も呼ぶ側と同じブランドを先に出します。</p>
-      <div class="space-y-3">
-        <div>
-          <p id="ct-char-role-label" class="mb-1 text-xs font-medium text-stone-600">絞り込みタイプ</p>
-          <div id="ct-char-role-chips" class="flex flex-wrap gap-1.5" role="group" aria-labelledby="ct-char-role-label"></div>
-          <label for="ct-char-role" class="sr-only">絞り込みタイプ</label>
-          <select id="ct-char-role" class="hidden"></select>
-        </div>
-        <div data-ct-brand-field class="hidden">
-          <p id="ct-char-brand-label" class="mb-1 text-xs font-medium text-stone-600">ブランド</p>
-          <div id="ct-char-brand-icons" class="flex w-full flex-wrap gap-1.5" role="radiogroup" aria-labelledby="ct-char-brand-label"></div>
-          <select id="ct-char-brand" class="hidden"></select>
-        </div>
-        <div>
-          <p id="ct-char-label" class="mb-1 text-xs font-medium text-stone-600">キャラクター</p>
-          <div id="ct-char-icons" class="flex w-full flex-wrap gap-1.5" role="radiogroup" aria-labelledby="ct-char-label"></div>
-          <select id="ct-char" class="hidden"><option value="">指定しない</option></select>
-        </div>
-        <div data-ct-unit-field class="hidden">
-          <p class="mb-1 text-xs font-medium text-stone-600">ユニット<span class="font-normal text-stone-500">(選択中のブランド、キャラクター選択時はそのキャラのユニット・複数選択可)</span></p>
-          <div id="ct-char-units" class="flex flex-wrap gap-x-1.5 gap-y-2" role="group" aria-label="クイック検索のユニット複数選択フィルタ"></div>
-        </div>
-      </div>
-      <p id="ct-quick-note" class="hidden rounded-md bg-stone-100 px-2.5 py-1 text-xs text-stone-700"></p>
-    </div>
-
-    <div id="ct-pane-detail" role="tabpanel" aria-labelledby="ct-mode-detail" hidden class="space-y-3">
+    <div id="ct-pane-detail" class="space-y-3">
     <p id="ct-detail-note" class="hidden rounded-md bg-amber-50 px-2.5 py-1 text-xs text-amber-900"></p>
-    <div class="grid gap-x-4 gap-y-3 sm:grid-cols-2" role="group" aria-label="呼ぶ側・呼ばれる側の絞り込み">
-      <p class="order-1 rounded-md bg-accent-50 px-2.5 py-1 text-xs font-bold text-accent-800 sm:order-none">呼ぶ側</p>
-      <p class="order-6 rounded-md bg-stone-100 px-2.5 py-1 text-xs font-bold text-stone-700 sm:order-none">呼ばれる側</p>
-
-      <div data-ct-brand-field class="order-2 hidden sm:order-none">
-        <label for="ct-caller-brand" class="mb-1 block text-xs font-medium text-stone-600"><span class="sr-only">呼ぶ側の</span>ブランド</label>
-        <select id="ct-caller-brand" class="field"></select>
-      </div>
-      <div data-ct-brand-field class="order-7 hidden sm:order-none">
-        <label for="ct-target-brand" class="mb-1 block text-xs font-medium text-stone-600"><span class="sr-only">呼ばれる側の</span>ブランド</label>
-        <select id="ct-target-brand" class="field"></select>
-      </div>
-
-      <div class="order-3 sm:order-none">
-        <label for="ct-caller" class="mb-1 block text-xs font-medium text-stone-600"><span class="sr-only">呼ぶ側の</span>キャラクター</label>
-        <select id="ct-caller" class="field"><option value="">すべて</option></select>
-      </div>
-      <div class="order-8 sm:order-none">
-        <label for="ct-target" class="mb-1 block text-xs font-medium text-stone-600"><span class="sr-only">呼ばれる側の</span>キャラクター / グループ</label>
-        <select id="ct-target" class="field"><option value="">すべて</option></select>
-      </div>
-
-      <div data-ct-unit-field class="order-4 hidden sm:order-none">
-        <p class="mb-1 text-xs font-medium text-stone-600"><span class="sr-only">呼ぶ側の</span>ユニット<span class="font-normal text-stone-500">(選択中のブランド別・複数選択可・いずれかに該当)</span></p>
-        <div id="ct-caller-units" class="flex flex-wrap gap-x-1.5 gap-y-2" role="group" aria-label="呼ぶ側のユニット複数選択フィルタ"></div>
-      </div>
-      <div data-ct-unit-field class="order-9 hidden sm:order-none">
-        <p class="mb-1 text-xs font-medium text-stone-600"><span class="sr-only">呼ばれる側の</span>ユニット<span class="font-normal text-stone-500">(選択中のブランド別・複数選択可・いずれかに該当)</span></p>
-        <div id="ct-target-units" class="flex flex-wrap gap-x-1.5 gap-y-2" role="group" aria-label="呼ばれる側のユニット複数選択フィルタ"></div>
+    <div class="flex justify-end">
+      <button id="ct-target-toggle" type="button" class="btn-outline !px-3 !py-1.5 text-xs" aria-expanded="false" aria-controls="ct-target-panel">呼ばれる側を指定</button>
+    </div>
+    <div id="ct-side-layout" class="grid gap-3" role="group" aria-label="呼ぶ側・呼ばれる側の絞り込み">
+      <div id="ct-caller-panel" class="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-3">
+        <p class="rounded-md bg-accent-50 px-2.5 py-1 text-xs font-bold text-accent-800">呼ぶ側</p>
+        <div data-ct-brand-field class="hidden">
+          <label for="ct-caller-brand" class="mb-1 block text-xs font-medium text-stone-600"><span class="sr-only">呼ぶ側の</span>ブランド</label>
+          <select id="ct-caller-brand" class="field"></select>
+        </div>
+        <div data-ct-caller-pick>
+          <p id="ct-caller-label" class="mb-1 text-xs font-medium text-stone-600"><span class="sr-only">呼ぶ側の</span>キャラクター<span class="font-normal text-stone-500">(複数選択可・いずれかに該当)</span></p>
+          <label for="ct-caller-icon-q" class="sr-only">呼ぶ側のキャラクターを名前・読みで探す</label>
+          <input id="ct-caller-icon-q" type="search" class="field mb-2" placeholder="名前・読みでキャラクターを探す" autocomplete="off" />
+          <div id="ct-caller-selected" class="mb-2 hidden flex flex-wrap gap-1.5" aria-label="呼ぶ側の指定"></div>
+          <div id="ct-caller-icons" class="flex w-full flex-wrap gap-1.5" role="group" aria-labelledby="ct-caller-label"></div>
+          <p id="ct-caller-pick-note" class="text-xs text-stone-500">ブランドを選ぶと、そのブランドのキャラクターとユニットを表示します。</p>
+        </div>
+        <div data-ct-unit-field data-ct-side="caller" class="hidden">
+          <p class="mb-1 text-xs font-medium text-stone-600"><span class="sr-only">呼ぶ側の</span>ユニット<span class="font-normal text-stone-500">(複数選択可・いずれかに該当)</span></p>
+          <div id="ct-caller-units" class="flex flex-wrap gap-x-1.5 gap-y-2" role="group" aria-label="呼ぶ側のユニット複数選択フィルタ"></div>
+        </div>
       </div>
 
-      <div class="order-5 sm:order-none">
-        <label for="ct-caller-q" class="mb-1 block text-xs font-medium text-stone-600">呼ぶ側キーワード</label>
-        <input id="ct-caller-q" type="search" class="field" placeholder="キャラ名・読み・ユニット名など" autocomplete="off" />
-      </div>
-      <div class="order-10 sm:order-none">
-        <label for="ct-target-q" class="mb-1 block text-xs font-medium text-stone-600">呼ばれる側キーワード</label>
-        <input id="ct-target-q" type="search" class="field" placeholder="キャラ名・グループ名・読み・ユニット名など" autocomplete="off" />
+      <div id="ct-target-panel" hidden class="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-3">
+        <p class="rounded-md bg-stone-100 px-2.5 py-1 text-xs font-bold text-stone-700">呼ばれる側</p>
+        <div data-ct-brand-field class="hidden">
+          <label for="ct-target-brand" class="mb-1 block text-xs font-medium text-stone-600"><span class="sr-only">呼ばれる側の</span>ブランド</label>
+          <select id="ct-target-brand" class="field"></select>
+        </div>
+        <div data-ct-target-pick>
+          <p id="ct-target-label" class="mb-1 text-xs font-medium text-stone-600"><span class="sr-only">呼ばれる側の</span>キャラクター / グループ<span class="font-normal text-stone-500">(複数選択可・いずれかに該当)</span></p>
+          <label for="ct-target-icon-q" class="sr-only">呼ばれる側のキャラクターを名前・読みで探す</label>
+          <input id="ct-target-icon-q" type="search" class="field mb-2" placeholder="名前・読み・グループ名で探す" autocomplete="off" />
+          <div id="ct-target-selected" class="mb-2 hidden flex flex-wrap gap-1.5" aria-label="呼ばれる側の指定"></div>
+          <div id="ct-target-icons" class="flex w-full flex-wrap gap-1.5" role="group" aria-labelledby="ct-target-label"></div>
+          <p id="ct-target-pick-note" class="text-xs text-stone-500">ブランドを選ぶと、そのブランドのキャラクターとユニットを表示します。</p>
+        </div>
+        <div data-ct-unit-field data-ct-side="target" class="hidden">
+          <p class="mb-1 text-xs font-medium text-stone-600"><span class="sr-only">呼ばれる側の</span>ユニット<span class="font-normal text-stone-500">(複数選択可・いずれかに該当)</span></p>
+          <div id="ct-target-units" class="flex flex-wrap gap-x-1.5 gap-y-2" role="group" aria-label="呼ばれる側のユニット複数選択フィルタ"></div>
+        </div>
       </div>
     </div>
 
     </div>
 
     <div id="ct-patterns-wrap" class="hidden">
-      <p class="mb-2 rounded-md bg-stone-100 px-2.5 py-1 text-xs font-bold text-stone-700">呼称の条件<span class="ml-1 font-normal text-stone-500">(クイック・詳細のどちらにも適用。「呼称キーワード」は上の検索欄)</span></p>
+      <p class="mb-2 rounded-md bg-stone-100 px-2.5 py-1 text-xs font-bold text-stone-700">呼称の条件<span class="ml-1 font-normal text-stone-500">(「呼称キーワード」は上の検索欄)</span></p>
       <div class="grid gap-3 sm:grid-cols-2">
         <div id="ct-call-pattern-wrap" class="hidden">
           <label for="ct-call-pattern" class="mb-1 block text-xs font-medium text-stone-600">呼称パターン</label>
@@ -119,47 +89,40 @@ const iconSvg = (name: string): string =>
       </div>
     </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <label class="inline-flex cursor-pointer select-none items-center gap-1.5 text-xs font-medium text-stone-700">
-          <input id="ct-toggle-copy" type="checkbox" class="h-4 w-4 rounded border-stone-300" />
-          コピーボタンを表示
-        </label>
+      <div class="flex flex-wrap items-center justify-end gap-2 text-sm">
         <button id="ct-copy-url" type="button" class="btn-outline !px-3 !py-1.5 text-xs">この条件のURLをコピー</button>
       </div>
   </ListFilter>
 
   <div id="ct-sticky-gap" class="hidden h-9 shrink-0 bg-stone-50 sm:block" aria-hidden="true"></div>
 
-  <div id="ct-table-head-bar" class="ct-table-head-bar hidden bg-stone-50 sm:grid" role="row">
-    <span role="columnheader" class="border border-b-0 border-stone-200 px-1.5 py-1 text-left text-[11px] font-medium text-stone-400 first:rounded-tl-xl">呼ぶ側</span>
-    <span role="columnheader" class="border border-b-0 border-l-0 border-stone-200 px-1.5 py-1 text-left text-[11px] font-medium text-stone-400">呼ばれる側</span>
-    <span role="columnheader" class="border border-b-0 border-l border-stone-200 px-1.5 py-1 text-left text-[11px] font-medium text-stone-400">呼び方</span>
-    <span role="columnheader" class="border border-b-0 border-l-0 border-stone-200 px-1.5 py-1 text-left text-[11px] font-medium text-stone-400">呼ばれ方</span>
-    <span role="columnheader" class="border border-b-0 border-l-0 border-stone-200 px-1.5 py-1 text-left text-[11px] font-medium text-stone-400 last:rounded-tr-xl">年齢差</span>
+  <div id="ct-table-head-bar" class="ct-table-head-bar hidden rounded-t-xl border-2 border-stone-300 bg-stone-50 sm:grid" role="row">
+    <span role="columnheader" class="px-1.5 py-1 text-left text-[11px] font-medium text-stone-600">呼ぶ側</span>
+    <span role="columnheader" class="border-l border-stone-200 px-1.5 py-1 text-left text-[11px] font-medium text-stone-600">呼ばれる側</span>
+    <span role="columnheader" class="border-l-2 border-stone-300 px-1.5 py-1 text-left text-[11px] font-medium text-stone-600">呼び方</span>
+    <span role="columnheader" class="border-l border-stone-200 px-1.5 py-1 text-left text-[11px] font-medium text-stone-600">呼ばれ方</span>
+    <span role="columnheader" class="border-l border-stone-200 px-1.5 py-1 text-left text-[11px] font-medium text-stone-600">年齢差</span>
   </div>
   </div>
 
   <div id="ct-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
 
-  <template id="ct-icon-copy" set:html={iconSvg('copy')} />
-  <template id="ct-icon-check" set:html={iconSvg('check')} />
-
-  <div id="ct-table-wrap" class="ct-table-wrap relative z-0 max-w-full overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-sm sm:overflow-x-visible sm:rounded-t-none sm:border-t-0 sm:shadow-none">
+  <div id="ct-table-wrap" class="ct-table-wrap relative z-0 max-w-full overflow-x-auto rounded-xl border-2 border-stone-300 bg-white shadow-sm sm:overflow-x-visible sm:rounded-t-none sm:border-t-0 sm:shadow-none">
     <table class="w-full min-w-[32rem] table-fixed border-collapse text-left text-xs leading-snug text-stone-800 sm:min-w-0">
       <colgroup>
-        <col class="w-[calc((100%-9.5rem)*0.22)]" />
-        <col class="w-[calc((100%-9.5rem)*0.22)]" />
-        <col class="w-[calc((100%-9.5rem)*0.28)]" />
-        <col class="w-[calc((100%-9.5rem)*0.28)]" />
-        <col class="w-[9.5rem]" />
+        <col />
+        <col />
+        <col />
+        <col />
+        <col />
       </colgroup>
       <thead class="sm:hidden">
         <tr>
-          <th scope="col" class="border-b border-stone-200 bg-stone-50 px-1.5 py-1 align-top text-left text-[11px] font-medium text-stone-400">呼ぶ側</th>
-          <th scope="col" class="border-b border-stone-200 bg-stone-50 px-1.5 py-1 align-top text-left text-[11px] font-medium text-stone-400">呼ばれる側</th>
-          <th scope="col" class="border-b border-l border-stone-200 bg-stone-50 px-1.5 py-1 align-top text-left text-[11px] font-medium text-stone-400">呼び方</th>
-          <th scope="col" class="border-b border-stone-200 bg-stone-50 px-1.5 py-1 align-top text-left text-[11px] font-medium text-stone-400">呼ばれ方</th>
-          <th scope="col" class="border-b border-stone-200 bg-stone-50 px-1.5 py-1 align-top text-left text-[11px] font-medium text-stone-400">年齢差</th>
+          <th scope="col" class="border-b-2 border-stone-300 bg-stone-50 px-1.5 py-1 align-top text-left text-[11px] font-medium text-stone-600">呼ぶ側</th>
+          <th scope="col" class="border-b-2 border-l border-stone-200 bg-stone-50 px-1.5 py-1 align-top text-left text-[11px] font-medium text-stone-600">呼ばれる側</th>
+          <th scope="col" class="border-b-2 border-l-2 border-stone-300 bg-stone-50 px-1.5 py-1 align-top text-left text-[11px] font-medium text-stone-600">呼び方</th>
+          <th scope="col" class="border-b-2 border-l border-stone-200 bg-stone-50 px-1.5 py-1 align-top text-left text-[11px] font-medium text-stone-600">呼ばれ方</th>
+          <th scope="col" class="border-b-2 border-l border-stone-200 bg-stone-50 px-1.5 py-1 align-top text-left text-[11px] font-medium text-stone-600">年齢差</th>
         </tr>
       </thead>
       <tbody id="ct-grid"></tbody>
@@ -169,7 +132,7 @@ const iconSvg = (name: string): string =>
   <ProgressiveFooter prefix="ct" />
 
   <p id="ct-config" class="mt-10 text-xs leading-relaxed text-stone-500" data-page-size={siteConfig.callTablePageSize} data-mobile-page-size={siteConfig.callTableMobilePageSize}>
-    各行は「呼ぶキャラ → 呼ばれるキャラ / グループ」の組で、同じ組の呼称は優先度の高い順に「、」でつないで表示します。はみ出すときは呼称の区切りで折り返します。呼称パターン・敬称パターンやキーワードで絞り込んだときは、条件に合う呼称を強調表示します。呼び方・呼ばれ方にはホバー・フォーカス・タップで、呼称パターン・敬称パターン・備考(あれば。URLはリンク)を表示します。一人称の行は、呼び方のうしろに「（一人称）」を付けます。キャラクター名にも同様に、ブランド・ユニット・年齢・誕生日・身長・出身などのプロフィールを表示し、そこから「呼ぶ側で探す」「呼ばれる側で探す」に切り替えられます。年齢差のかっこ内は呼ばれる側から見た関係です。「呼ばれ方」は、呼ばれる側のキャラが呼ぶ側を何と呼ぶか(逆方向の呼称)です。一覧はスクロールに応じて続きを自動で追加表示します(件数は行の数。「さらに表示」ボタンでも追加できます)。
+    各行は「呼ぶキャラ → 呼ばれるキャラ / グループ」の組で、同じ組の呼称は優先度の高い順に「、」でつないで表示します。はみ出すときは呼称の区切りで折り返します。呼称パターン・敬称パターンやキーワードで絞り込んだときは、条件に合う呼称を強調表示します。呼び方・呼ばれ方にはホバー・フォーカス・タップで、呼称パターン・敬称パターン・備考(あれば。URLはリンク)を表示します。一人称の行は、呼び方のうしろに「（一人称）」を付けます。キャラクター名にも同様に、ブランド・ユニット・年齢・誕生日・身長・出身などのプロフィールを表示し、そこからそのキャラの呼称を探せます。年齢差のかっこ内は呼ばれる側から見た関係です。「呼ばれ方」は、呼ばれる側のキャラが呼ぶ側を何と呼ぶか(逆方向の呼称)です。一覧はスクロールに応じて続きを自動で追加表示します(件数は行の数。「さらに表示」ボタンでも追加できます)。
   </p>
 
   <div
@@ -177,7 +140,7 @@ const iconSvg = (name: string): string =>
     role="dialog"
     aria-label="詳細"
     tabindex="-1"
-    class="fixed z-50 hidden max-h-[60vh] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-xl border border-stone-700 bg-stone-900 p-3 text-xs text-white shadow-xl focus:outline-none"
+    class="fixed z-50 hidden max-h-[60vh] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-xl border border-stone-700 bg-stone-900 p-3 text-xs text-white shadow-xl focus:outline-none data-[wide=1]:w-[min(34rem,calc(100vw-1rem))]"
   >
     <div class="mb-1 flex items-start justify-between gap-3">
       <strong id="ct-note-pop-title" class="min-w-0 break-words text-sm font-semibold text-white"></strong>
@@ -186,13 +149,6 @@ const iconSvg = (name: string): string =>
     <div id="ct-note-pop-body"></div>
     <div id="ct-note-pop-actions" class="mt-2 hidden flex-wrap gap-1.5 border-t border-stone-700 pt-2"></div>
   </div>
-
-  <div
-    id="ct-toast"
-    role="status"
-    aria-live="polite"
-    class="pointer-events-none fixed bottom-5 left-1/2 z-50 hidden -translate-x-1/2 rounded-full bg-stone-900 px-4 py-2 text-xs font-medium text-white shadow-lg"
-  ></div>
 </BaseLayout>
 
 <script>

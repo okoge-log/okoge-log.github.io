@@ -223,6 +223,8 @@ export interface CharacterEntry {
   languages: string;
   otherPersonal: string;
   otherAffiliation: string;
+  /** 315プロ以外の所属先の補足。詳細ページで所属先のホバーに出す */
+  otherAffiliationNote?: string;
   note: string;
   callPattern: string;
   honorificPattern: string;

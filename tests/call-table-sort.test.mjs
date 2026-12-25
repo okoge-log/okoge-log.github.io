@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { callSortKey, compareCallSortKey } from '../src/lib/call-table-sort.ts';
+import { callSortKey, compareCallSortKey, selectedCallerBrandRank } from '../src/lib/call-table-sort.ts';
 import { normalizeCallTableDataset } from '../src/lib/normalize.ts';
 
 const chars = [
@@ -104,6 +104,16 @@ test('呼ぶ側のブランド順を、グループ単位や No より先に比�
     .sort((a, b) => compareCallSortKey(a.k, b.k) || a.index - b.index)
     .map((x) => x.e.id);
   assert.deepEqual(ordered, ['early-brand', 'group-early-brand', 'later-brand']);
+});
+
+test('呼ぶ側のブランドを選んだときは、そのブランドのアイドルを呼ぶ側に優先する', () => {
+  const base = { brand: 'B02', callerBrandIds: ['B04'], targetBrandIds: ['B02'], callerIdol: true, targetIdol: true };
+  assert.equal(selectedCallerBrandRank({ ...base, brand: 'all' }), 0);
+  assert.equal(selectedCallerBrandRank({ ...base, callerBrandIds: ['B02'], callerIdol: true }), 0);
+  assert.equal(selectedCallerBrandRank({ ...base, callerBrandIds: ['B02'], callerIdol: false }), 1);
+  assert.equal(selectedCallerBrandRank(base), 2);
+  assert.equal(selectedCallerBrandRank({ ...base, targetIdol: false }), 3);
+  assert.equal(selectedCallerBrandRank({ ...base, targetBrandIds: ['B01'], targetIdol: false }), 4);
 });
 
 test('呼ばれる側のブランド未指定では、呼ぶ側と同じブランドを対象Noより先に並べる', () => {

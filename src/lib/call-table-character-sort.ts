@@ -9,6 +9,28 @@ export const CALL_TABLE_BRAND_SORT_IDS = ['B04', 'B01', 'B02', 'B03', 'B06', 'B0
 
 export const CALL_TABLE_PRODUCER_NAME = 'プロデューサー';
 
+/** 呼称表の「その他」ブランド。最初に出るプロデューサーはここ以外へ紐づける */
+export const CALL_TABLE_OTHER_BRAND_ID = 'B08';
+
+/** 最初に出るプロデューサーが属するブランド。その他は含めない */
+export function callTableProducerBrandIds(brands: readonly Pick<CallTableBrand, 'id' | 'name'>[]): string[] {
+  const other = new Set(
+    brands.filter((b) => b.id === CALL_TABLE_OTHER_BRAND_ID || b.name === 'その他').map((b) => b.id),
+  );
+  const known = new Set(brands.map((b) => b.id));
+  const ordered: string[] = CALL_TABLE_BRAND_SORT_IDS.filter((id) => known.has(id) && !other.has(id));
+  const rest = brands.map((b) => b.id).filter((id) => !other.has(id) && !ordered.includes(id));
+  return [...ordered, ...rest];
+}
+
+export function brandIdsForCallTableCharacter(
+  c: Pick<CallTableCharacter, 'name' | 'brandIds'> | undefined,
+  producerBrandIds: readonly string[],
+): string[] {
+  if (isCallTableProducer(c)) return [...producerBrandIds];
+  return c?.brandIds ?? [];
+}
+
 /** 検索エリアで最初から展開するキャラクタータイプ（`type` 列） */
 export const CALL_TABLE_PRIMARY_CHARACTER_TYPES = new Set([
   'アイドル',
@@ -16,6 +38,15 @@ export const CALL_TABLE_PRIMARY_CHARACTER_TYPES = new Set([
   '社長',
   '事務員',
   'マスコット',
+]);
+
+/** その他エリアに入れないキャラクタータイプ。これ以外のタグ、または未設定は「その他」 */
+export const CALL_TABLE_MAIN_CHARACTER_TYPES = new Set([
+  'アイドル',
+  '事務員',
+  '社長',
+  'マスコット',
+  '教員・トレーナー',
 ]);
 
 const brandRankOf = (() => {
@@ -36,7 +67,18 @@ export function sortCallTableBrands<T extends CallTableBrand>(brands: T[]): T[] 
 
 export const isCallTableProducer = (c: Pick<CallTableCharacter, 'name'> | undefined): boolean => c?.name === CALL_TABLE_PRODUCER_NAME;
 
-export const isCallTablePrimaryType = (type: string | undefined): boolean => !type || CALL_TABLE_PRIMARY_CHARACTER_TYPES.has(type);
+const callTableTypeTags = (type: string): string[] =>
+  type
+    .split(/[,、，]/)
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+
+/** 検索エリアで最初から展開するタイプ。未設定、またはメイン以外のタグがあるときは「その他」 */
+export const isCallTablePrimaryType = (type: string | undefined): boolean => {
+  if (!type) return false;
+  const tags = callTableTypeTags(type);
+  return tags.length > 0 && tags.every((tag) => CALL_TABLE_MAIN_CHARACTER_TYPES.has(tag));
+};
 
 const onlyOtherBrand = (brandIds: string[] | undefined): boolean => {
   const ids = brandIds ?? [];

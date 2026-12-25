@@ -1,7 +1,7 @@
 import { normalizeText } from '../lib/kana';
 import { sortByParamOrder } from '../lib/param-order';
 import { createProgressiveView, type ProgressiveOptions } from '../lib/progressive-view';
-import { $, chip, copyCurrentUrl, esc, returnToListTop, toggleSet } from './list-ui';
+import { $, chip, copyCurrentUrl, esc, returnToListTop, scrollSearchAreaAfterReset, toggleSet } from './list-ui';
 
 /**
  * 一覧ページの共通実装 (キーワード検索・単一選択・チップ(複数選択)・トグル・並び順・段階的読み込み・URLクエリ同期)。
@@ -92,6 +92,8 @@ export interface ListPageOptions<T> {
   renderItem: (item: T) => string;
   /** 並び順ごとの見出し (電池別・種別ごとなど)。返した値が前の項目と変わるところに見出し行を入れる。undefined なら見出しなし */
   groupOf?: (item: T, sort: string) => string | undefined;
+  /** 見出し行の HTML。省略時は一覧カード用の li */
+  groupHeading?: (group: string) => string;
   searchEl: HTMLInputElement;
   /** 条件の要約に出すキーワード欄の名前 (既定は「キーワード」) */
   searchLabel?: string;
@@ -408,7 +410,8 @@ export function createListPage<T>(o: ListPageOptions<T>): {
         const group = o.groupOf?.(item, sort);
         const heading =
           group !== undefined && group !== lastGroup
-            ? `<li class="col-span-full mt-2 border-b border-stone-200 pb-1 text-sm font-bold text-stone-700 first:mt-0" role="presentation">${esc(group)}</li>`
+            ? (o.groupHeading?.(group) ??
+              `<li class="col-span-full mt-2 border-b border-stone-200 pb-1 text-sm font-bold text-stone-700 first:mt-0" role="presentation">${esc(group)}</li>`)
             : '';
         lastGroup = group;
         return heading + o.renderItem(item);
@@ -505,6 +508,7 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     render();
   });
   o.resetEl.addEventListener('click', () => {
+    scrollSearchAreaAfterReset(o.resetEl);
     state.q = '';
     state.sort = defaultSort;
     state.toggles.clear();

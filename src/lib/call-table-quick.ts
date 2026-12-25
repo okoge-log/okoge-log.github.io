@@ -18,8 +18,8 @@ export interface QuickCondition {
 }
 
 export const QUICK_PARAMS = ['char', 'charRole', 'charBrand', 'charUnits'] as const;
-export const DETAIL_SELECT_PARAMS = ['callerBrand', 'caller', 'targetBrand', 'target'] as const;
-export const DETAIL_FACET_PARAMS = ['callerUnits', 'targetUnits'] as const;
+export const DETAIL_SELECT_PARAMS = ['callerBrand', 'targetBrand'] as const;
+export const DETAIL_FACET_PARAMS = ['caller', 'callerUnits', 'target', 'targetUnits'] as const;
 export const DETAIL_PARAMS: readonly string[] = [...DETAIL_SELECT_PARAMS, ...DETAIL_FACET_PARAMS];
 
 /**
@@ -91,16 +91,16 @@ export function quickToDetail(q: QuickCondition): DetailPatch {
   const c = q.role === 'caller' ? mine : empty;
   const t = q.role === 'target' ? mine : empty;
   return {
-    selects: { callerBrand: c.brand, caller: c.char, targetBrand: t.brand, target: t.char },
-    facets: { callerUnits: c.units, targetUnits: t.units },
+    selects: { callerBrand: c.brand, targetBrand: t.brand },
+    facets: { caller: c.char ? [c.char] : [], callerUnits: c.units, target: t.char ? [t.char] : [], targetUnits: t.units },
   };
 }
 
-/** 詳細検索の 呼ぶ側/呼ばれる側 の既定値 (ブランドは既定ブランド、ほかは指定なし) */
+/** 詳細検索の既定値。呼ぶ側のブランドは既定ブランド、呼ばれる側はすべて。キャラ・ユニットは指定なし */
 export function detailDefaults(defaultBrand: string): DetailPatch {
   return {
-    selects: { callerBrand: defaultBrand, caller: '', targetBrand: defaultBrand, target: '' },
-    facets: { callerUnits: [], targetUnits: [] },
+    selects: { callerBrand: defaultBrand, targetBrand: ALL_BRANDS },
+    facets: { caller: [], callerUnits: [], target: [], targetUnits: [] },
   };
 }
 

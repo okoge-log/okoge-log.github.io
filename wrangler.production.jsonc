@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "okoge-log-production",
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "passion.okoge-log.com", "custom_domain": true }
+  ],
+  "compatibility_date": "2026-12-09",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "workers/production.js",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": true
+  }
+}

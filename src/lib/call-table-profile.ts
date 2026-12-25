@@ -1,5 +1,4 @@
-import { patternChips, sortPatterns, visibleHonorifics, type PatternChip, type PatternKind } from './call-table-patterns.ts';
-import { preferenceText } from './preferences.ts';
+import { patternChips, sortPatterns, splitPatterns, visibleHonorifics, type PatternChip, type PatternKind } from './call-table-patterns.ts';
 import type { CallTableCharacter, CharacterEntry } from './types.ts';
 
 /** ポップアップに出す 1 行 (ラベルと値)。値は常にテキストとして描画する (HTML にしない) */
@@ -8,8 +7,14 @@ export interface DetailRow {
   value: string;
   /** 備考のように URL をリンクにしたい値 */
   linked?: boolean;
+  /** 表示文字とは別に開く URL。公式紹介ページは文字に URL を出さない */
+  href?: string;
+  /** マウスオーバーの白枠に出す URL など */
+  title?: string;
   /** パターンのように、選択肢を色付きのチップで表示する値 (value は文字だけにしたときの表記) */
   chips?: PatternChip[];
+  /** ラベルを出さず、チップだけを並べる */
+  plain?: boolean;
 }
 
 /** 呼称名の下に出す関係。一人称は「キャラ名 （一人称）」、それ以外は「呼ぶ側 → 呼ばれる側」 */
@@ -24,6 +29,13 @@ const chipRow = (label: string, kind: PatternKind, values: string[]): DetailRow 
   label,
   value: values.join(' / '),
   chips: patternChips(kind, values),
+});
+
+const grayChipRow = (label: string, values: string[]): DetailRow => ({
+  label,
+  value: values.join(' / '),
+  chips: values.map((text) => ({ text, color: 'gray' })),
+  plain: true,
 });
 
 /**
@@ -64,17 +76,9 @@ export function profileIndex(chars: CharacterEntry[]): Map<string, CharacterEntr
   return map;
 }
 
-const birthdayOf = (c: CharacterEntry): string => {
-  if (!c.birthMonth) return '';
-  const day = c.birthDay ? `${c.birthMonth}月${c.birthDay}日` : `${c.birthMonth}月`;
-  return c.zodiac ? `${day} (${c.zodiac})` : day;
-};
-
-const joinNonEmpty = (parts: (string | undefined)[], sep: string): string => parts.filter(Boolean).join(sep);
-
 /**
- * キャラクターのプロフィール行。呼称表のマスタ (ブランド・ユニット・年齢) と、キャラクターDB (詳細ページと同じデータ) を合わせ、
- * 実際に値がある項目だけを返す。キャラクターDB に無いキャラでも、マスタ側の項目だけで返せる。
+ * キャラクターのプロフィール行。呼称表マスタの値だけを使い、実際に値がある項目だけを返す。
+ * キャラクターDB (詳細ページ) とは表記が違うことがあるので、こちらでは補わない。
  */
 const cellText = (value: unknown): string => (value === null || value === undefined ? '' : String(value).trim());
 
@@ -90,12 +94,12 @@ const bloodLabel = (value: unknown): string => {
   return text.endsWith('型') ? text : `${text}型`;
 };
 
-const sheetBirthday = (meta?: Pick<CallTableCharacter, 'birthMonth' | 'birthDay' | 'zodiacLabel'>, profile?: CharacterEntry): string => {
+const sheetBirthday = (meta?: Pick<CallTableCharacter, 'birthMonth' | 'birthDay' | 'zodiacLabel'>): string => {
   const month = cellText(meta?.birthMonth);
   const day = cellText(meta?.birthDay);
   const date = month && day ? `${month}月${day}日` : month ? `${month}月` : day ? `${day}日` : '';
-  if (!date) return profile ? birthdayOf(profile) : '';
-  const sign = cellText(meta?.zodiacLabel) || profile?.zodiac || '';
+  if (!date) return '';
+  const sign = cellText(meta?.zodiacLabel);
   return sign ? `${date} (${sign})` : date;
 };
 
@@ -113,38 +117,41 @@ export function characterProfileRows(o: {
   brandNames: string[];
   unitNames: string[];
   relatedNames?: string[];
-  profile?: CharacterEntry;
 }): DetailRow[] {
-  const p = o.profile;
   const meta = o.meta;
-  const age = p?.age ?? meta?.age ?? null;
-  const ageText = age !== null ? `${age}歳` : (meta?.ageLabel ?? '');
-  const units = o.unitNames.length > 0 ? o.unitNames : (p?.units ?? []);
-  const weight = cellText(meta?.weightLabel) || withUnit(meta?.weight, 'kg') || (p?.weight != null ? `${p.weight}kg` : '');
+  const age = meta?.age ?? null;
+  const ageText = cellText(meta?.ageLabel) || (age !== null ? `${age}歳` : '');
+  const weight = cellText(meta?.weightLabel) || withUnit(meta?.weight, 'kg');
+  const officialUrl = cellText(meta?.officialUrl);
+  const officialHref = /^https?:\/\//i.test(officialUrl) ? officialUrl : '';
+  const brandNames = o.brandNames.map((name) => name.trim()).filter(Boolean);
+  const typeTags = splitPatterns(meta?.type);
   const candidates: DetailRow[] = [
-    { label: 'ブランド', value: o.brandNames.join('、') },
-    { label: 'ユニット', value: units.join('、') },
-    { label: 'ローマ字表記', value: cellText(meta?.romaji) || p?.romaji || '' },
-    { label: 'CV', value: cellText(meta?.cv) || (p ? joinNonEmpty([p.cv, p.cv2], ' / ') : '') },
+    brandNames.length ? grayChipRow('ブランド', brandNames) : { label: 'ブランド', value: '' },
+    typeTags.length ? grayChipRow('キャラクタータイプ', typeTags) : { label: 'キャラクタータイプ', value: '' },
+    { label: 'ユニット', value: o.unitNames.join('、') },
+    { label: 'ローマ字表記', value: cellText(meta?.romaji) },
+    { label: 'CV', value: cellText(meta?.cv) },
     { label: '関連キャラクター', value: (o.relatedNames ?? []).join('、') },
     { label: '年齢', value: ageText },
-    { label: '属性', value: cellText(meta?.attribute) || p?.attribute || '' },
-    { label: '誕生日', value: sheetBirthday(meta, p) },
-    { label: '身長', value: withUnit(meta?.height, 'cm') || (p?.height != null ? `${p.height}cm` : '') },
+    { label: '属性', value: cellText(meta?.attribute) },
+    { label: '誕生日', value: sheetBirthday(meta) },
+    { label: '身長', value: withUnit(meta?.height, 'cm') },
     { label: '体重', value: weight },
-    { label: 'スリーサイズ', value: sheetSizes(meta) || p?.bwh || '' },
-    { label: '血液型', value: bloodLabel(meta?.bloodType) || bloodLabel(p?.bloodType) },
-    { label: '利き手', value: cellText(meta?.handedness) || p?.handedness || '' },
-    { label: '出身地', value: cellText(meta?.birthplace) || p?.birthplace || '' },
-    { label: '趣味', value: cellText(meta?.hobby) || p?.hobby || '' },
-    { label: '特技', value: cellText(meta?.skill) || p?.skill || '' },
-    { label: '好きなもの', value: preferenceText(meta?.name || p?.name || '', ['好きな食べ物', '好きなもの・こと']) || cellText(meta?.likes) || p?.likes || '' },
-    { label: '苦手なもの', value: preferenceText(meta?.name || p?.name || '', ['苦手な食べ物', '苦手なもの・こと']) || p?.dislikes || '' },
+    { label: 'スリーサイズ', value: sheetSizes(meta) },
+    { label: '血液型', value: bloodLabel(meta?.bloodType) },
+    { label: '利き手', value: cellText(meta?.handedness) },
+    { label: '出身地', value: cellText(meta?.birthplace) },
+    { label: '趣味', value: cellText(meta?.hobby) },
+    { label: '特技', value: cellText(meta?.skill) },
+    { label: '好きなもの', value: cellText(meta?.likes) },
     { label: '所属', value: cellText(meta?.affiliation) },
-    { label: '所属（その他）', value: cellText(meta?.otherAffiliation) || p?.otherAffiliation || '' },
+    { label: '所属（その他）', value: cellText(meta?.otherAffiliation) },
     { label: '学年', value: meta?.grade != null ? String(meta.grade) : '' },
     { label: '備考', value: meta?.note?.trim() ?? '', linked: true },
-    { label: '公式紹介ページ', value: cellText(meta?.officialUrl), linked: true },
+    officialHref
+      ? { label: '公式紹介ページ', value: '公式ページ', href: officialHref, title: officialHref }
+      : { label: '公式紹介ページ', value: officialUrl },
   ];
   return candidates.filter((r) => r.value);
 }

@@ -23,6 +23,7 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  actions: write
 
 concurrency:
   group: pages
@@ -95,9 +96,21 @@ jobs:
           PUBLIC_SITE_DESCRIPTION: ${{ vars.PUBLIC_SITE_DESCRIPTION }}
       - name: 個人用画像の混入チェック (公開ビルドでは PUBLIC_R2_PRIVATE_BASE_URL を渡さない)
         run: npm run verify:private
+      - name: GitHub Pages 用の成果物
+        run: node scripts/pages-artifact.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: pages-dist
+      - name: 本番 Worker をデプロイ
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "CLOUDFLARE_API_TOKEN が無いので本番 Worker は更新しません"
+            exit 0
+          fi
+          npx wrangler deploy -c wrangler.production.jsonc
 
   deploy:
     needs: build

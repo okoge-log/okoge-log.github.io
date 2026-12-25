@@ -63,13 +63,24 @@ export function escapeHtml(value) {
 }
 
 /**
- * @param {{ enabled: boolean, title: string, message: string, saved?: boolean, errors?: string[], tokenReady?: boolean }} state
+ * @param {{
+ *   enabled: boolean,
+ *   title: string,
+ *   message: string,
+ *   saved?: boolean,
+ *   published?: boolean,
+ *   publishedNote?: string,
+ *   errors?: string[],
+ *   tokenReady?: boolean,
+ * }} state
  */
 export function renderManageHtml(state) {
   const errors = (state.errors || []).map((item) => `<li>${escapeHtml(item)}</li>`).join('');
   const notice = state.saved
     ? '<p class="ok">dev に保存しました。公開サイトは production のビルドが終わると切り替わります。</p>'
-    : '';
+    : state.published
+      ? `<p class="ok">${escapeHtml(state.publishedNote || '作業データを本番へ載せました。公開ビルドが終わると反映されます。')}</p>`
+      : '';
   const tokenNote = state.tokenReady
     ? ''
     : '<p class="warn">Cloudflare の Secret <code>ADMIN_GITHUB_TOKEN</code> が未設定です。保存はまだできません。</p>';
@@ -92,6 +103,7 @@ export function renderManageHtml(state) {
     .ok { background: #ecfdf5; padding: 0.8rem; }
     .warn, .errors { background: #fff7ed; padding: 0.8rem; }
     .check { font-weight: 400; }
+    section { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #e7e5e4; }
   </style>
 </head>
 <body>
@@ -103,11 +115,20 @@ export function renderManageHtml(state) {
     ${tokenNote}
     ${errors ? `<ul class="errors">${errors}</ul>` : ''}
     <form method="post" action="/manage">
+      <input type="hidden" name="action" value="save" />
       <label class="check"><input type="checkbox" name="enabled" value="on"${state.enabled ? ' checked' : ''}${disabled} /> 公開サイトをメンテナンスにする</label>
       <label>見出し<input type="text" name="title" value="${escapeHtml(state.title)}"${disabled} /></label>
       <label>本文<textarea name="message"${disabled}>${escapeHtml(state.message)}</textarea></label>
       <button type="submit"${disabled}>保存して公開サイトへ反映</button>
     </form>
+    <section>
+      <h2>作業データを本番へ</h2>
+      <p>作業環境の JSON だけを <code>production</code> に載せます。画面のコードとメンテナンス設定は変えません。</p>
+      <form method="post" action="/manage">
+        <input type="hidden" name="action" value="publish-data" />
+        <button type="submit"${disabled}>作業データを本番へ反映</button>
+      </form>
+    </section>
   </main>
 </body>
 </html>`;

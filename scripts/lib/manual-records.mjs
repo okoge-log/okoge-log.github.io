@@ -12,6 +12,7 @@ import { callThumbFromWeb, callThumbRel, webFromCallThumb } from './call-table-d
 import { parseNum, sanitizeHttpUrl } from './sheets-csv.mjs';
 import { callPeopleOptions, callUnitOptions, peopleByNo, peopleOptions } from './name-picker.mjs';
 import { patternChoiceList, splitPatterns } from '../../src/lib/call-table-patterns.ts';
+import { CALL_TABLE_PRIMARY_CHARACTER_TYPES } from '../../src/lib/call-table-character-sort.ts';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HEX_ID_RE = /^[0-9a-f]{12}$/;
@@ -639,6 +640,7 @@ function recordFields(kind, ctx) {
       field('languages', '話せる言語', 'text'),
       field('otherPersonal', 'その他の個人情報', 'textarea'),
       field('otherAffiliation', '315プロ以外の所属先', 'text'),
+      field('otherAffiliationNote', '所属先の備考', 'textarea', { help: '詳細ページで所属先にホバーすると表示します。リンクは [文字](URL)' }),
       field('note', '備考', 'textarea'),
       field('callPattern', '呼び方のパターン', 'textarea'),
       field('honorificPattern', '敬語・口調のパターン', 'textarea'),
@@ -869,6 +871,19 @@ function callPatternChoices(table) {
   };
 }
 
+function callCharacterTypeChoices(table) {
+  const found = [];
+  const seen = new Set();
+  for (const row of table?.characters || []) {
+    const type = str(row?.type).trim();
+    if (!type || seen.has(type)) continue;
+    seen.add(type);
+    found.push(type);
+  }
+  const extra = found.filter((type) => !CALL_TABLE_PRIMARY_CHARACTER_TYPES.has(type)).sort((a, b) => a.localeCompare(b, 'ja'));
+  return [...CALL_TABLE_PRIMARY_CHARACTER_TYPES, ...extra];
+}
+
 function callBrandHint(row, table) {
   const names = new Map((table?.brands || []).map((brand) => [brand.id, brand.name]));
   return (row.brandIds || []).map((id) => names.get(id) || id).filter(Boolean).join('・');
@@ -912,7 +927,6 @@ function callFields(kind, ctx) {
       field('birthplace', '出身地', 'text'),
       field('hobby', '趣味', 'text'),
       field('skill', '特技', 'text'),
-      field('preferences', '好き＆嫌い', 'preferenceList'),
       field('affiliation', '所属', 'text'),
       field('otherAffiliation', '所属（その他）', 'text'),
       field('grade', '学年', 'number'),
@@ -1142,7 +1156,7 @@ export function planManualRecord(kind, input, ctx) {
         birthplace: str(input?.birthplace).trim(),
         hobby: str(input?.hobby).trim(),
         skill: str(input?.skill).trim(),
-        likes: str(input?.likes).trim(),
+        likes: Object.prototype.hasOwnProperty.call(input || {}, 'likes') ? str(input.likes).trim() : str(existing?.likes).trim(),
         affiliation: str(input?.affiliation).trim(),
         otherAffiliation: str(input?.otherAffiliation).trim(),
         grade: numOf(input?.grade, errors, '学年'),
@@ -1161,11 +1175,6 @@ export function planManualRecord(kind, input, ctx) {
         thumb,
       };
       input._previousName = existing?.name || name;
-      if (Array.isArray(input?.preferences)) {
-        const likes = [preferenceStrings(input.preferences).likesFood, preferenceStrings(input.preferences).likes].filter(Boolean).join('、');
-        if (likes) record.likes = likes;
-        else record.likes = '';
-      }
     }
   } else if (kind === 'callBrand' || kind === 'callUnit') {
     const color = hexColor(input?.color, errors, '色');
@@ -1603,6 +1612,7 @@ export async function listRecordOptions(kind, opts = {}) {
     records: catalog(rows, (row) => recordHint(kind, row, ctx)),
     fields: fieldsFor(kind, ctx),
     ...(kind === 'call' || kind === 'callCharacter' ? { patternChoices: callPatternChoices(ctx.callTable) } : {}),
+    ...(kind === 'callCharacter' ? { typeChoices: callCharacterTypeChoices(ctx.callTable) } : {}),
     ...(kind === 'light' ? { variationCatalog: lightVariationCatalog(ctx) } : {}),
     ...(kind === 'character' || kind === 'callCharacter' ? { icons: await listIcons() } : {}),
   };
@@ -1618,15 +1628,15 @@ export async function readManualRecord(kind, id, opts = {}) {
   if (kind === 'call') {
     values.calls = callsOfPair(ctx.callTable?.items || [], callPairKey(row));
   }
-  if (kind === 'callCharacter' || kind === 'character' || kind === 'preference') {
+  if (kind === 'character' || kind === 'preference') {
     const preferences = ctx.preferences || (await loadJson(opts.dataDir || DATA_DIR, 'preferences.json'));
     values.preferences = preferencesOf(preferences, kind === 'preference' ? row.character : row.name);
-    if (kind === 'callCharacter' || kind === 'character') {
-      values.thumb = kind === 'character' ? callThumbFromWeb(row.thumbnail || '') || '' : row.thumb || callThumbFromWeb(row.thumbnail || '') || '';
-      if (kind === 'callCharacter' && !values.thumb) {
-        const map = await readJson(path.join(opts.dataDir || DATA_DIR, 'character-thumbnails.json'), {});
-        values.thumb = callThumbFromWeb(map[row.name] || '');
-      }
+  }
+  if (kind === 'callCharacter' || kind === 'character') {
+    values.thumb = kind === 'character' ? callThumbFromWeb(row.thumbnail || '') || '' : row.thumb || callThumbFromWeb(row.thumbnail || '') || '';
+    if (kind === 'callCharacter' && !values.thumb) {
+      const map = await readJson(path.join(opts.dataDir || DATA_DIR, 'character-thumbnails.json'), {});
+      values.thumb = callThumbFromWeb(map[row.name] || '');
     }
   }
   return {
@@ -1674,11 +1684,11 @@ export async function commitManualRecord(input, opts = {}) {
     }
     return { ...plan, dryRun: false };
   }
-  if ((kind === 'character' || kind === 'callCharacter') && Array.isArray(input?.preferences)) {
+  if (kind === 'character' && Array.isArray(input?.preferences)) {
     const previousName = input._previousName || plan.record.name;
     const base = (ctx.preferences || []).map((row) => (row.character === previousName ? { ...row, character: plan.record.name } : row));
     const preferences = replacePreferences(base, plan.record.name, input.preferences, {
-      characterId: kind === 'character' ? plan.record.id : '',
+      characterId: plan.record.id,
     });
     ctx.preferences = preferences;
     await writeJson(path.join(dir, 'preferences.json'), preferences, { pretty: true });
@@ -1686,14 +1696,6 @@ export async function commitManualRecord(input, opts = {}) {
     const likes = [strings.likesFood, strings.likes].filter(Boolean).join('、');
     if (likes) plan.record.likes = likes;
     else delete plan.record.likes;
-    if (kind === 'callCharacter' && ctx.characters) {
-      const archive = ctx.characters.find((row) => row.name === plan.record.name || row.name === previousName);
-      if (archive) {
-        Object.assign(archive, strings);
-        if (archive.name !== plan.record.name) archive.name = plan.record.name;
-        await writeJson(path.join(dir, 'characters.json'), ctx.characters, { pretty: true });
-      }
-    }
     const mapFile = path.join(dir, 'character-thumbnails.json');
     const map = await readJson(mapFile, {});
     if (previousName && previousName !== plan.record.name) delete map[previousName];
@@ -1701,20 +1703,40 @@ export async function commitManualRecord(input, opts = {}) {
     if (web) map[plan.record.name] = web;
     else delete map[plan.record.name];
     await writeJson(mapFile, map, { pretty: true });
-    if (kind === 'character') {
-      const callTable = await readCallTable(dir);
-      const callChar = (callTable.characters || []).find((row) => row.name === previousName || row.name === plan.record.name);
-      if (callChar) {
-        callChar.name = plan.record.name;
-        const thumb = callThumbRel(plan.record.thumb || '') || callThumbFromWeb(plan.record.thumbnail || '');
-        if (thumb) callChar.thumb = thumb;
-        else delete callChar.thumb;
-        if (likes) callChar.likes = likes;
-        else delete callChar.likes;
-        callTable.updatedAt = new Date().toISOString();
-        await writeJson(path.join(dir, CALL_FILE), callTable, { pretty: true });
+    const callTable = await readCallTable(dir);
+    const callChar = (callTable.characters || []).find((row) => row.name === previousName || row.name === plan.record.name);
+    if (callChar) {
+      callChar.name = plan.record.name;
+      const thumb = callThumbRel(plan.record.thumb || '') || callThumbFromWeb(plan.record.thumbnail || '');
+      if (thumb) callChar.thumb = thumb;
+      else delete callChar.thumb;
+      if (likes) callChar.likes = likes;
+      else delete callChar.likes;
+      callTable.updatedAt = new Date().toISOString();
+      await writeJson(path.join(dir, CALL_FILE), callTable, { pretty: true });
+    }
+  }
+  if (kind === 'callCharacter') {
+    const previousName = input._previousName || plan.record.name;
+    if (previousName && previousName !== plan.record.name) {
+      const preferences = (ctx.preferences || []).map((row) => (row.character === previousName ? { ...row, character: plan.record.name } : row));
+      ctx.preferences = preferences;
+      await writeJson(path.join(dir, 'preferences.json'), preferences, { pretty: true });
+      if (ctx.characters) {
+        const archive = ctx.characters.find((row) => row.name === previousName);
+        if (archive && archive.name !== plan.record.name) {
+          archive.name = plan.record.name;
+          await writeJson(path.join(dir, 'characters.json'), ctx.characters, { pretty: true });
+        }
       }
     }
+    const mapFile = path.join(dir, 'character-thumbnails.json');
+    const map = await readJson(mapFile, {});
+    if (previousName && previousName !== plan.record.name) delete map[previousName];
+    const web = webFromCallThumb(callThumbRel(plan.record.thumb || '') || plan.record.thumb || '');
+    if (web) map[plan.record.name] = web;
+    else delete map[plan.record.name];
+    await writeJson(mapFile, map, { pretty: true });
   }
   upsert(rows, plan.record);
   if (ctx.callTable && CALL_ID[kind]) {

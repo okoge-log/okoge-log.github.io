@@ -276,6 +276,7 @@ const imageApi = withBase('/api/manual-image');
     honorific: patternChoiceList('honorific'),
     firstPerson: patternChoiceList('firstPerson'),
   };
+  let typeChoices: string[] = [];
   const patternKindOf = (key: string): PatternKind | null =>
     key === 'callPattern' ? 'call' : key === 'honorificPattern' ? 'honorific' : key === 'firstPersonPattern' ? 'firstPerson' : null;
 
@@ -637,7 +638,7 @@ const imageApi = withBase('/api/manual-image');
   };
   type ListRow = Record<string, unknown>;
   const prefCategories = ['好きな食べ物', '好きなもの・こと', '苦手な食べ物', '苦手なもの・こと'];
-  const mountPatternCombo = (value: string, choices: string[], onChange: (value: string) => void) => {
+  const mountPatternCombo = (value: string, choices: string[], onChange: (value: string) => void, whole = false) => {
     const wrap = document.createElement('div');
     wrap.className = 'relative';
     const input = document.createElement('input');
@@ -652,6 +653,7 @@ const imageApi = withBase('/api/manual-image');
     menu.setAttribute('role', 'listbox');
     menu.className = 'absolute z-20 mt-1 max-h-40 w-full overflow-auto rounded-md border border-stone-200 bg-white py-1 shadow-sm';
     const tokenOf = (text: string) => {
+      if (whole) return { cut: -1, token: text.trim() };
       const cut = Math.max(text.lastIndexOf(','), text.lastIndexOf('、'), text.lastIndexOf('，'));
       return { cut, token: text.slice(cut + 1).trim() };
     };
@@ -661,6 +663,12 @@ const imageApi = withBase('/api/manual-image');
       input.setAttribute('aria-expanded', 'false');
     };
     const apply = (choice: string) => {
+      if (whole) {
+        input.value = choice;
+        onChange(input.value);
+        close();
+        return;
+      }
       const { cut } = tokenOf(input.value);
       const prefix = cut >= 0 ? input.value.slice(0, cut + 1) : '';
       const lead = cut >= 0 && /^\s/.test(input.value.slice(cut + 1)) ? ' ' : '';
@@ -1285,6 +1293,11 @@ const imageApi = withBase('/api/manual-image');
           combo.wrap.classList.add('mt-1');
           combo.input.dataset.input = '1';
           wrap.append(combo.wrap);
+        } else if (f.key === 'type' && f.type === 'text' && kind === 'callCharacter') {
+          const combo = mountPatternCombo('', typeChoices, () => {}, true);
+          combo.wrap.classList.add('mt-1');
+          combo.input.dataset.input = '1';
+          wrap.append(combo.wrap);
         } else {
           const input = document.createElement('input');
           input.className = 'field mt-1';
@@ -1818,6 +1831,7 @@ const imageApi = withBase('/api/manual-image');
         firstPerson: Array.isArray(data.patternChoices.firstPerson) ? data.patternChoices.firstPerson.map(String) : patternChoiceList('firstPerson'),
       };
     }
+    typeChoices = Array.isArray(data.typeChoices) ? data.typeChoices.map(String).filter(Boolean) : [];
     iconChoices = data.icons || [];
     variationCatalog = data.variationCatalog || { units: [], idols: [], attributes: [], brands: [], clans: [], named: [] };
     resetVariations();

@@ -134,7 +134,7 @@
   }
   #ct-sticky-stack > #ct-filter {
     position: relative;
-    z-index: 2;
+    z-index: 3;
     background-color: #fff;
   }
   #ct-sticky-gap {
@@ -145,8 +145,24 @@
     position: relative;
     z-index: 2;
   }
+  /* 列幅は見出し帯と同じ比率。col は calc 幅を無視するので、残り幅を百分率で分ける */
+  #ct-table-wrap col:nth-child(1),
+  #ct-table-wrap col:nth-child(2) {
+    width: 22%;
+  }
+  #ct-table-wrap col:nth-child(3),
+  #ct-table-wrap col:nth-child(4) {
+    width: 28%;
+  }
+  #ct-table-wrap col:nth-child(5) {
+    width: 9.5rem;
+  }
   @media (min-width: 640px) {
     .ct-table-head-bar {
+      /* 一覧の外枠と同じ幅にする */
+      width: 100%;
+      margin-left: 0;
+      margin-right: 0;
       grid-template-columns:
         calc((100% - 9.5rem) * 0.22)
         calc((100% - 9.5rem) * 0.22)
@@ -156,7 +172,7 @@
     }
     #ct-table-wrap {
       box-shadow:
-        0 0 0 1px var(--color-stone-200),
+        0 0 0 2px var(--color-stone-300),
         0 1px 2px 0 rgb(0 0 0 / 0.05);
     }
   }

@@ -42,14 +42,14 @@ test('キャラ・ブランド・ユニットのどれかがあればクイッ�
 
 test('呼ぶ側として指定すると、呼ぶ側の欄へそのまま入り、呼ばれる側は絞り込みなしになる', () => {
   const d = quickToDetail(quick({ char: 'ユウ', role: 'caller', brand: 'B01', units: ['U1', 'U3'] }));
-  assert.deepEqual(d.selects, { callerBrand: 'B01', caller: 'ユウ', targetBrand: ALL_BRANDS, target: '' });
-  assert.deepEqual(d.facets, { callerUnits: ['U1', 'U3'], targetUnits: [] });
+  assert.deepEqual(d.selects, { callerBrand: 'B01', targetBrand: ALL_BRANDS });
+  assert.deepEqual(d.facets, { caller: ['ユウ'], callerUnits: ['U1', 'U3'], target: [], targetUnits: [] });
 });
 
 test('全ては両側を絞らず、呼称の絞り込みは画面側で行う', () => {
   const d = quickToDetail(quick({ char: 'ユウ', role: 'all', brand: 'B01', units: ['U1'] }));
-  assert.deepEqual(d.selects, { callerBrand: ALL_BRANDS, caller: '', targetBrand: ALL_BRANDS, target: '' });
-  assert.deepEqual(d.facets, { callerUnits: [], targetUnits: [] });
+  assert.deepEqual(d.selects, { callerBrand: ALL_BRANDS, targetBrand: ALL_BRANDS });
+  assert.deepEqual(d.facets, { caller: [], callerUnits: [], target: [], targetUnits: [] });
 });
 
 test('全ては、そのキャラが呼ぶ側か呼ばれる側なら一致する', () => {
@@ -63,17 +63,17 @@ test('役割が呼ぶ側なら呼ばれる側はすべて、呼ばれる側な�
   const caller = quickToDetail(quick({ role: 'caller', brand: 'B04' }));
   assert.equal(caller.selects.callerBrand, 'B04');
   assert.equal(caller.selects.targetBrand, ALL_BRANDS);
-  assert.equal(caller.selects.target, '');
+  assert.deepEqual(caller.facets.target, []);
   const target = quickToDetail(quick({ role: 'target', brand: 'B04' }));
   assert.equal(target.selects.callerBrand, ALL_BRANDS);
-  assert.equal(target.selects.caller, '');
+  assert.deepEqual(target.facets.caller, []);
   assert.equal(target.selects.targetBrand, 'B04');
 });
 
 test('呼ばれる側として指定すると、呼ばれる側の欄へそのまま入り、呼ぶ側は絞り込みなしになる', () => {
   const d = quickToDetail(quick({ char: 'ミオ', role: 'target', brand: 'B02', units: ['U2'] }));
-  assert.deepEqual(d.selects, { callerBrand: ALL_BRANDS, caller: '', targetBrand: 'B02', target: 'ミオ' });
-  assert.deepEqual(d.facets, { callerUnits: [], targetUnits: ['U2'] });
+  assert.deepEqual(d.selects, { callerBrand: ALL_BRANDS, targetBrand: 'B02' });
+  assert.deepEqual(d.facets, { caller: [], callerUnits: [], target: ['ミオ'], targetUnits: ['U2'] });
 });
 
 test('他ブランドのキャラを指定しても、ブランドの既定 (SideM) が掛からない (ブランドの既定はクイックでは「すべて」)', () => {
@@ -89,10 +89,10 @@ test('写した値は元のクイックの配列を共有しない', () => {
   assert.deepEqual(units, ['U1']);
 });
 
-test('詳細の既定値は、両側が既定ブランドで、キャラ・ユニットは指定なし', () => {
+test('詳細の既定値は、呼ぶ側が既定ブランド、呼ばれる側がすべてで、キャラ・ユニットは指定なし', () => {
   const d = detailDefaults('B01');
-  assert.deepEqual(d.selects, { callerBrand: 'B01', caller: '', targetBrand: 'B01', target: '' });
-  assert.deepEqual(d.facets, { callerUnits: [], targetUnits: [] });
+  assert.deepEqual(d.selects, { callerBrand: 'B01', targetBrand: ALL_BRANDS });
+  assert.deepEqual(d.facets, { caller: [], callerUnits: [], target: [], targetUnits: [] });
 });
 
 test('クイックの解除は、キャラ・ブランド・ユニットだけを戻す (役割には触れない)', () => {

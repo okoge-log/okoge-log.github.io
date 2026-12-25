@@ -18,11 +18,11 @@
 | 環境 | ブランチ | 配信 |
 | --- | --- | --- |
 | 作業 | `dev` | ローカルの `npm run dev`。外部からは `https://work.okoge-log.com`（Cloudflare Worker）。Basic 認証（パスワード未設定なら 403）。GitHub Pages には出ない |
-| 本番 | `production` | `https://passion.okoge-log.com`。このブランチへの push と、毎日の再ビルドだけが公開サイトを更新する |
+| 本番 | `production` | `https://passion.okoge-log.com`。Cloudflare Worker が配信する。このブランチへの push と、毎日の再ビルド、および `/manage` のデータ反映だけが公開サイトを更新する |
 
-データの手動編集は手元の `http://127.0.0.1:4321/edit/` と、作業環境の `https://work.okoge-log.com/edit/` が保存する。手元の保存先は `src/data/*.json` と `src/data/manual-additions.json`。作業環境の保存先は非公開 R2 の `work-data/` で、一覧の `/data/*.json` は再ビルド前でもその内容を返す。保存できた JSON は GitHub の `dev` にも書く。作業環境の画像は同じ非公開 R2 に置き、個人用の索引と salt は `work-data/private/` に残す。この索引は GitHub には書かない。アルバムのジャケット差し替えは今のキーを上書きするので、既に出している詳細ページの URL はそのまま新しい画像を返す。作業環境のアルバム一覧・楽曲一覧と、それらの詳細は `/api/private-index/albums.images.json` を読んで、保存直後のジャケットを出す。シリーズの関連画像は編集画面から上げられる。公開は `publicImages` の 1 から、個人用は `series.images.json` の 10001 から。作業環境のシリーズ一覧は `/api/private-index/series.images.json` を読む。詳細ページの画像ギャラリーとシリーズ詳細の関連ライトも、同じ索引と `/data/*.json` を読んで保存直後の内容を出す。`dev` の画面が、いま出している作業環境より古いあいだは、作業環境を `dev` から作り直さない。画面の組み立て自体を変えたときだけ `npm run pull:work-data` のあと `npm run deploy:work` で新しくする。本番は保存しない。確認と公開の順は、作業環境で編集して確認し、出してよい変更をコミットして `dev` を `production` にマージ、の順にする。
+データの手動編集は手元の `http://127.0.0.1:4321/edit/` と、作業環境の `https://work.okoge-log.com/edit/` が保存する。手元の保存先は `src/data/*.json` と `src/data/manual-additions.json`。作業環境の保存先は非公開 R2 の `work-data/` で、一覧の `/data/*.json` は再ビルド前でもその内容を返す。保存できた JSON は GitHub の `dev` にも書く。作業環境の画像は同じ非公開 R2 に置き、個人用の索引と salt は `work-data/private/` に残す。この索引は GitHub には書かない。アルバムのジャケット差し替えは今のキーを上書きするので、既に出している詳細ページの URL はそのまま新しい画像を返す。作業環境のアルバム一覧・楽曲一覧と、それらの詳細は `/api/private-index/albums.images.json` を読んで、保存直後のジャケットを出す。シリーズの関連画像は編集画面から上げられる。公開は `publicImages` の 1 から、個人用は `series.images.json` の 10001 から。作業環境のシリーズ一覧は `/api/private-index/series.images.json` を読む。詳細ページの画像ギャラリーとシリーズ詳細の関連ライトも、同じ索引と `/data/*.json` を読んで保存直後の内容を出す。`dev` の画面が、いま出している作業環境より古いあいだは、作業環境を `dev` から作り直さない。画面の組み立て自体を変えたときだけ `npm run pull:work-data` のあと `npm run deploy:work` で新しくする。本番は保存しない。確認と公開の順は、作業環境で編集して確認し、データの公開は `/manage` の「作業データを本番へ反映」、画面の変更は `dev` を `production` にマージ、の順にする。
 
-`src/data/maintenance.json` の `enabled` が true のとき、本番ビルドはメンテナンス画面だけを出す。管理は Cloudflare Pages（`/manage` と Tina の `/admin`）。`/manage` は Basic 認証のうしろでこのファイルを `dev` に保存し、そのファイルだけを `production` に載せて公開サイトを作り直す。中身のページは `production` のまま。Actions の Variable `SITE_MAINTENANCE`（`on` / `off`）がファイルより優先される。手元の `npm run dev` は中身を表示する。GitHub Pages は Functions を実行しないので、`/manage` は公開 URL には出ない。
+`src/data/maintenance.json` の `enabled` が true のとき、`https://passion.okoge-log.com` は未認証にメンテナンス画面を出し、ユーザー名 `work` と同じパスワードで中身を見せる。本番ビルドは中身の HTML を残す。GitHub Pages は認証できないので、メンテナンス中の Pages 成果物はメンテナンス画面だけにする。管理は作業環境の `/manage` と Tina の `/admin`。`/manage` は Basic 認証のうしろでメンテナンス設定を `dev` に保存し、そのファイルだけを `production` に載せて公開サイトを作り直す。同じ画面の「作業データを本番へ反映」は、非公開 R2 の `work-data/`（無いファイルは `dev`）から `src/data` の JSON だけを `production` に載せ、画面のコードと `maintenance.json` は変えない。Actions の Variable `SITE_MAINTENANCE`（`on` / `off`）がファイルより優先される。手元の `npm run dev` は中身を表示する。GitHub Pages は Functions を実行しないので、`/manage` は公開 URL には出ない。
 
 `draft: true` の下書きと `/quotes/preview/`・`/blog/preview/`・`/quotes/cover-preview/` は本番ビルドに含めない。スプレッドシート同期と漫画×X の PR は `production` 向けで、`dev` にある未公開のコミットは混ぜない。本番へ出すときは、出してよい状態の `dev` を `production` にマージする。
 
@@ -154,7 +154,7 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 | cv, cv2 | string | 任意 | 声優 |
 | zodiac, bloodType, birthplace, bwh | string | 任意 | |
 | hobby, skill, likes, likesFood, dislikes, dislikesFood, motto | string | 任意 | |
-| education, licenses, languages, otherPersonal, otherAffiliation, note | string | 任意 | |
+| education, licenses, languages, otherPersonal, otherAffiliation, otherAffiliationNote, note | string | 任意 | otherAffiliationNote は所属先のホバー用 |
 | callPattern, honorificPattern | string | 任意 | 呼称・敬称の基本パターン |
 | attribute, handedness | string | 任意 | 属性、利き手 |
 | age, height, weight, shoeSize, birthMonth, birthDay | number \| null | 任意 | |

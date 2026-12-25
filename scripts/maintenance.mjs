@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { renderMaintenanceHtml } from './maintenance-view.mjs';
+
+export { escapeHtml, renderMaintenanceHtml } from './maintenance-view.mjs';
 
 const filePath = join(dirname(fileURLToPath(import.meta.url)), '../src/data/maintenance.json');
 
@@ -23,52 +26,23 @@ export function resolveMaintenance(env = process.env) {
   };
 }
 
-/** @param {string} value */
-export function escapeHtml(value) {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
-
 /**
- * @param {{ title: string, message: string }} info
- * @param {string} [siteTitle]
+ * 本番 Worker が読むメンテナンス画面と状態を、ビルド成果物に残す。
+ * @param {string} distDir
+ * @param {{ enabled: boolean, title: string, message: string }} info
  */
-export function renderMaintenanceHtml(info, siteTitle = 'Okoge-Log') {
-  const title = escapeHtml(info.title);
-  const message = escapeHtml(info.message);
-  const name = escapeHtml(siteTitle);
-  return `<!doctype html>
-<html lang="ja">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="robots" content="noindex, nofollow" />
-  <title>${title} | ${name}</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <style>
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f8fafc; color: #1c1917; font-family: sans-serif; }
-    main { max-width: 28rem; padding: 2rem; text-align: center; }
-    p { letter-spacing: 0.08em; color: #0f766e; font-size: 0.75rem; font-weight: 700; }
-    h1 { font-size: 1.75rem; margin: 0.5rem 0; }
-    .message { color: #44403c; line-height: 1.7; }
-  </style>
-</head>
-<body>
-  <main>
-    <p>${name}</p>
-    <h1>${title}</h1>
-    <p class="message">${message}</p>
-  </main>
-</body>
-</html>
-`;
+export async function writeMaintenanceAssets(distDir, info) {
+  const { writeFile } = await import('node:fs/promises');
+  await writeFile(join(distDir, 'maintenance.html'), renderMaintenanceHtml(info));
+  await writeFile(
+    join(distDir, 'maintenance-state.json'),
+    `${JSON.stringify({ enabled: Boolean(info.enabled), title: info.title, message: info.message }, null, 2)}\n`,
+  );
 }
 
 /**
- * 本番ビルドの成果物をメンテナンス画面だけにする。
+ * GitHub Pages の成果物をメンテナンス画面だけにする。
+ * 認証を実行できない Pages から中身が漏れないようにする。
  * @param {string} distDir
  * @param {{ title: string, message: string }} info
  */

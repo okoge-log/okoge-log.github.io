@@ -39,20 +39,12 @@ test('並び順: URL クエリは入力欄と同じ順で組み立てられる',
 test('並び順: ページの入力欄 (DOM の順) もブランド → キャラクター → ユニット', () => {
   const html = readFileSync(new URL('../src/pages/call-table.astro', import.meta.url), 'utf8');
   const at = (id) => html.indexOf(`id="${id}"`);
-  idx(at('ct-char-brand'), at('ct-char'));
-  idx(at('ct-char'), at('ct-char-units'));
-  idx(at('ct-caller-brand'), at('ct-caller'));
-  idx(at('ct-caller'), at('ct-caller-units'));
-  idx(at('ct-target-brand'), at('ct-target'));
-  idx(at('ct-target'), at('ct-target-units'));
-  // モバイル (1列) の表示順 (order-N) も同じ
-  const orderOfField = (key) => {
-    const i = html.indexOf(key);
-    const found = [...html.slice(0, i).matchAll(/[ "]order-(\d+)[ "]/g)].pop();
-    return found ? Number(found[1]) : -1;
-  };
-  const b = orderOfField('for="ct-caller-brand"'), c = orderOfField('for="ct-caller"'), u = orderOfField('id="ct-caller-units"');
-  idx(b, c); idx(c, u);
-  const tb = orderOfField('for="ct-target-brand"'), tc = orderOfField('for="ct-target"'), tu = orderOfField('id="ct-target-units"');
-  idx(tb, tc); idx(tc, tu);
+  idx(at('ct-caller-brand'), at('ct-caller-icons'));
+  idx(at('ct-caller-icons'), at('ct-caller-units'));
+  idx(at('ct-target-brand'), at('ct-target-icons'));
+  idx(at('ct-target-icons'), at('ct-target-units'));
+  idx(at('ct-target-toggle'), at('ct-caller-brand'));
+  idx(at('ct-caller-brand'), at('ct-caller-icons'));
+  idx(at('ct-caller-units'), at('ct-target-brand'));
+  idx(at('ct-target-units'), at('ct-call-pattern'));
 });

@@ -13,13 +13,17 @@ interface Props {
   labelSize?: string;
   /** 枠の外側だけ太くする */
   strong?: boolean;
+  /** 外側の枠を出さない。親の白枠に載せるとき */
+  bare?: boolean;
 }
 
-const { lines = [], band, labelWidth = '', labelSize = 'text-[11px]', strong = false } = Astro.props;
+const { lines = [], band, labelWidth = '', labelSize = 'text-[11px]', strong = false, bare = false } = Astro.props;
 const rows = lines.filter((line) => line.length > 0);
-const shell = strong
-  ? 'overflow-hidden rounded border-2 border-stone-300 bg-white'
-  : 'overflow-hidden rounded border border-stone-200 bg-white';
+const shell = bare
+  ? 'bg-white'
+  : strong
+    ? 'overflow-hidden rounded border-2 border-stone-300 bg-white'
+    : 'overflow-hidden rounded border border-stone-200 bg-white';
 ---
 
 {

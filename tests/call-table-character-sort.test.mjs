@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   CALL_TABLE_PRODUCER_NAME,
+  brandIdsForCallTableCharacter,
   callTableCharacterSortMeta,
+  callTableProducerBrandIds,
   compareCallTableCharacters,
   isCallTablePrimaryType,
   sortCallTableBrands,
@@ -43,8 +45,32 @@ test('callTableCharacterSortMeta: その他ブランドは関連キャラのブ�
   assert.deepEqual(callTableCharacterSortMeta(other, byId), { brandRank: 2, no: 15 });
 });
 
+test('callTableProducerBrandIds: その他以外の全ブランド', () => {
+  const brands = [
+    { id: 'B01', name: 'アイドルマスター', no: 0 },
+    { id: 'B04', name: 'SideM', no: 3 },
+    { id: 'B05', name: 'シャイニーカラーズ', no: 4 },
+    { id: 'B08', name: 'その他', no: 7 },
+    { id: 'B09', name: '追加', no: 8 },
+  ];
+  assert.deepEqual(callTableProducerBrandIds(brands), ['B04', 'B01', 'B05', 'B09']);
+  assert.deepEqual(
+    brandIdsForCallTableCharacter({ name: CALL_TABLE_PRODUCER_NAME, brandIds: ['B04'] }, callTableProducerBrandIds(brands)),
+    ['B04', 'B01', 'B05', 'B09'],
+  );
+  assert.deepEqual(brandIdsForCallTableCharacter({ name: '天ヶ瀬 冬馬', brandIds: ['B04'] }, ['B04', 'B01']), ['B04']);
+});
+
 test('isCallTablePrimaryType', () => {
   assert.equal(isCallTablePrimaryType('アイドル'), true);
-  assert.equal(isCallTablePrimaryType(undefined), true);
+  assert.equal(isCallTablePrimaryType('事務員'), true);
+  assert.equal(isCallTablePrimaryType('社長'), true);
+  assert.equal(isCallTablePrimaryType('マスコット'), true);
+  assert.equal(isCallTablePrimaryType('教員・トレーナー'), true);
+  assert.equal(isCallTablePrimaryType('その他・仕事関係'), false);
+  assert.equal(isCallTablePrimaryType(undefined), false);
+  assert.equal(isCallTablePrimaryType(''), false);
   assert.equal(isCallTablePrimaryType('親族・関係者'), false);
+  assert.equal(isCallTablePrimaryType('プロデューサー'), false);
+  assert.equal(isCallTablePrimaryType('アイドル、親族・関係者'), false);
 });

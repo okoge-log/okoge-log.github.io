@@ -116,7 +116,7 @@ Google スプレッドシートをデータソースとして GAS Web API を構
 
 - **明日に使えるSideMパッション語録**(`/quotes/`): Notion の公開ページを取り込んだ別ページ(ブログとは独立)。詳細は下の「語録まとめ」節。
 
-- **呼称表**: 絞り込みは「呼ぶ側」「呼ばれる側」の2列で独立に指定（ブランド（初期値 SideM。別ブランド同士も可）・ユニット複数選択（選択中のブランド別に見出し付きで表示。ブランドを変えると属さない選択は解除）・キャラクター（ブランドで選択肢を絞り込み）・キーワード（`呼ぶ側キーワード` / `呼ばれる側キーワード`: キャラ名・読み・ユニット名・ブランド名・グループ名が対象）。URL は `callerBrand` / `targetBrand` / `callerUnits` / `targetUnits` / `caller` / `target` / `callerQ` / `targetQ`。絞り込みパネルは初期表示で開いています。絞り込みパネルは「クイック検索」と「詳細検索」のタブで切り替えます。クイック検索はキャラクター + 役割(`char` + `charRole`=`caller`(既定)/`target`)+ ブランド(`charBrand`)+ ユニット(`charUnits`)で、指定は詳細検索の該当する側(呼ぶ側/呼ばれる側)のブランド・ユニット・キャラの欄へそのまま写ります(クイックが有効なあいだは詳細側のそれらの値を URL に書かず、クイックの値から復元します。詳細側のそれらを編集するとクイックの指定は解除され、写った値が詳細の条件として残ります)。呼称パターン・敬称パターン(と上部の呼称キーワード)は側に依存しないため、両タブ共通の位置に置いています。カード上のキャラ名のポップアップからも「呼ぶ側で探す / 呼ばれる側で探す」をワンクリックで実行できます(`src/lib/call-table-quick.ts`、`src/lib/call-table-role.ts`)。旧URL の `brand`（両側に適用）・`unitRole`+`units` も読み込めます。呼ばれる側がグループ宛てのときはメンバー、一人称は呼ぶ側と同じキャラで判定。キャラクターシートの任意列 `読み` はキーワード検索の対象）、呼称側の絞り込みとして「呼称キーワード」（呼び方・一人称・備考。検索バーの入力欄）・呼称パターン・敬称パターン（任意列。データがあるときのみ表示）、キーワード検索（ストーリー検索と共通の開閉できる固定表示バー）、逆方向の「対象からの呼ばれ方」・一人称カード、年齢差表示、同じ（呼ぶ側→呼ばれる側）の組の呼称を1枚のカードへ優先度順にまとめる表示（呼称パターン・敬称パターン・キーワードは個々の呼称で判定し、合う呼称を強調）、呼称ごとのアイコンコピーボタン（初期OFFトグル。ホバー/フォーカス/タッチ長押しで「コピー」を表示し、コピー後はチェックアイコンに変化。アイコンは `public/icons/copy.svg`・`check.svg`）、同じ組の呼称はカード内で「、」区切りに横並び（折り返しあり）にして余白を詰め、呼称パターン・敬称パターン・備考は呼称ごとのポップアップ（すべての呼称に点線の下線。優先度は表示しない。ホバー(マウス)・フォーカス・タップで表示、クリックで固定、Esc で閉じる。カード上のキャラ名のポップアップには、呼称表マスタのブランド・ユニット・年齢と、キャラクターDB(詳細ページと同じデータ。`PUBLIC_GAS_CHARACTERS_API_URL` があればそれ、無ければ同梱JSON。初回に遅延読み込みし名前で照合)の CV・誕生日・身長・血液型・出身地・趣味・特技を表示。`src/lib/call-table-profile.ts`。備考内の http(s) URL はリンク化して別タブで開き、マウスをポップアップへ移しても消えない。`src/lib/linkify.ts`）にまとめる、キャラクターアイコン付きの縦リスト(他の一覧ページと共通の `createListPage` / 段階的読み込み / 条件URLコピー。アイコンは `thumbnailByName` を再利用)。4 シート構成のスプレッドシート + 読み取り専用 GAS (`scripts/gas/call-table.gs`) から `targetGroup`（対象グループ名・対象メンバー）を表示し、`priority`（優先度。小さいほど先、未設定は末尾）は同一組内の呼称の並び順制御にのみ使用します（画面非表示。`src/lib/call-table-group.ts`）。一覧の並び順は元の Notion ビュー「メイン閲覧用」と同じ（メイン：グループ単位 → メインキャラクターNo → 対象：グループ単位 → 対象キャラクターNo → 関連キャラクターNo → サブキャラクターNo。`src/lib/call-table-sort.ts`）で、検索・絞り込み後もこの順を保ちます。メイン/対象キャラクターNo はキャラクターシートの `No` を使い、グループ単位は対象グループ名の有無で判定します。残りの並び用列（`メイン：グループ単位` / `関連キャラクターNo` / `サブキャラクターNo`）は呼称シートの任意列です。個人管理用 GAS アプリは [`gas/call-table-admin/`](gas/call-table-admin/README.md)、サムネイル配信基盤は [`thumb-host/`](thumb-host/README.md) に同梱しています（実画像は公開リポジトリに含めず、`thumbs/<brand-slug>/<No>.webp` のブランド別フォルダに置き、スプレッドシートの `サムネイル（ファイル名）` 列には `sidem/1.webp` のような相対パスを書きます）。
+- **呼称表**: 絞り込みは「呼ぶ側」「呼ばれる側」の2列で独立に指定（ブランド（初期値 SideM。別ブランド同士も可）・ユニット複数選択（選択中のブランド別に見出し付きで表示。ブランドを変えると属さない選択は解除）・キャラクター（ブランドで選択肢を絞り込み）・キーワード（`呼ぶ側キーワード` / `呼ばれる側キーワード`: キャラ名・読み・ユニット名・ブランド名・グループ名が対象）。URL は `callerBrand` / `targetBrand` / `callerUnits` / `targetUnits` / `caller` / `target` / `callerQ` / `targetQ`。絞り込みパネルは初期表示で開いています。絞り込みパネルは「クイック検索」と「詳細検索」のタブで切り替えます。クイック検索はキャラクター + 役割(`char` + `charRole`=`caller`(既定)/`target`)+ ブランド(`charBrand`)+ ユニット(`charUnits`)で、指定は詳細検索の該当する側(呼ぶ側/呼ばれる側)のブランド・ユニット・キャラの欄へそのまま写ります(クイックが有効なあいだは詳細側のそれらの値を URL に書かず、クイックの値から復元します。詳細側のそれらを編集するとクイックの指定は解除され、写った値が詳細の条件として残ります)。呼称パターン・敬称パターン(と上部の呼称キーワード)は側に依存しないため、両タブ共通の位置に置いています。カード上のキャラ名のポップアップからも「呼ぶ側で探す / 呼ばれる側で探す」をワンクリックで実行できます(`src/lib/call-table-quick.ts`、`src/lib/call-table-role.ts`)。旧URL の `brand`（両側に適用）・`unitRole`+`units` も読み込めます。呼ばれる側がグループ宛てのときはメンバー、一人称は呼ぶ側と同じキャラで判定。キャラクターシートの任意列 `読み` はキーワード検索の対象）、呼称側の絞り込みとして「呼称キーワード」（呼び方・一人称・備考。検索バーの入力欄）・呼称パターン・敬称パターン（任意列。データがあるときのみ表示）、キーワード検索（ストーリー検索と共通の開閉できる固定表示バー）、逆方向の「対象からの呼ばれ方」・一人称カード、年齢差表示、同じ（呼ぶ側→呼ばれる側）の組の呼称を1枚のカードへ優先度順にまとめる表示（呼称パターン・敬称パターン・キーワードは個々の呼称で判定し、合う呼称を強調）、同じ組の呼称はカード内で「、」区切りに横並び（折り返しあり）にして余白を詰め、呼称パターン・敬称パターン・備考は呼称ごとのポップアップ（すべての呼称に点線の下線。優先度は表示しない。ホバー(マウス)・フォーカス・タップで表示、クリックで固定、Esc で閉じる。カード上のキャラ名のポップアップには、呼称表マスタのブランド・ユニット・年齢と、キャラクターDB(詳細ページと同じデータ。`PUBLIC_GAS_CHARACTERS_API_URL` があればそれ、無ければ同梱JSON。初回に遅延読み込みし名前で照合)の CV・誕生日・身長・血液型・出身地・趣味・特技を表示。`src/lib/call-table-profile.ts`。備考内の http(s) URL はリンク化して別タブで開き、マウスをポップアップへ移しても消えない。`src/lib/linkify.ts`）にまとめる、キャラクターアイコン付きの縦リスト(他の一覧ページと共通の `createListPage` / 段階的読み込み / 条件URLコピー。アイコンは `thumbnailByName` を再利用)。4 シート構成のスプレッドシート + 読み取り専用 GAS (`scripts/gas/call-table.gs`) から `targetGroup`（対象グループ名・対象メンバー）を表示し、`priority`（優先度。小さいほど先、未設定は末尾）は同一組内の呼称の並び順制御にのみ使用します（画面非表示。`src/lib/call-table-group.ts`）。一覧の並び順は元の Notion ビュー「メイン閲覧用」と同じ（メイン：グループ単位 → メインキャラクターNo → 対象：グループ単位 → 対象キャラクターNo → 関連キャラクターNo → サブキャラクターNo。`src/lib/call-table-sort.ts`）で、検索・絞り込み後もこの順を保ちます。メイン/対象キャラクターNo はキャラクターシートの `No` を使い、グループ単位は対象グループ名の有無で判定します。残りの並び用列（`メイン：グループ単位` / `関連キャラクターNo` / `サブキャラクターNo`）は呼称シートの任意列です。個人管理用 GAS アプリは [`gas/call-table-admin/`](gas/call-table-admin/README.md)、サムネイル配信基盤は [`thumb-host/`](thumb-host/README.md) に同梱しています（実画像は公開リポジトリに含めず、`thumbs/<brand-slug>/<No>.webp` のブランド別フォルダに置き、スプレッドシートの `サムネイル（ファイル名）` 列には `sidem/1.webp` のような相対パスを書きます）。
 - **ブログ画像**: `npm run img -- <画像...>` で最適化 (長辺 1600px の webp) して R2 にアップロードし、記事に貼る Markdown を出力します。設定手順と使い方は [`docs/blog-images.md`](docs/blog-images.md)。
 - **ブログ**: `src/content/blog/` の Markdown / MDX。フロントマターは `title`, `pubDate`, `description`, `tags`, `thumbnail`(任意)。タグ別一覧、前後の記事ナビゲーションあり。
 - **トップ (`/`)・アーカイブ入口 (`/archive/`)**: 「作者の所管・解説コンテンツ（明日に使えるSideMパッション語録・ブログ）」と「アイマス パッションアーカイブ（データベース群、専用入口 `/archive/`）」の 2 分類で構成。アイマス パッションアーカイブ配下の各ページでは専用のヘッダーナビゲーションに切り替わります。新着一覧は自動集計ではなくオプトイン方式で、記事 frontmatter (`showInNews` / `newsAt` / `newsText`) および Tina の「新着・更新履歴 (`src/data/updates/index.json`)」から明示的に掲載したもののみを 1 行形式で表示します。
@@ -556,7 +556,7 @@ Cloudflare ダッシュボード → **Workers & Pages** → **Create** → **Pa
 | `TINA_TOKEN` | TinaCloud の Read Only Token。ビルド時だけ使う | Secret |
 | `NEXT_PUBLIC_TINA_BRANCH` | Tina が読み書きするブランチ。未設定なら `dev` | 公開可 |
 | `WORK_SITE_PASSWORD` | `/admin` と `/manage` のパスワード。ユーザー名は `work` | Secret |
-| `ADMIN_GITHUB_TOKEN` | `/manage` が `dev` のメンテナンス設定を更新するトークン。Contents の読み書き | Secret |
+| `ADMIN_GITHUB_TOKEN` | `/manage` が `dev` のメンテナンス設定と、`production` へのデータ反映、公開ビルドの開始に使うトークン。Contents の読み書きと Actions の実行 | Secret |
 | `R2_ACCOUNT_ID` / `R2_BUCKET` | 画像 API (Functions) が R2 に接続する | 公開可 |
 | `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | 同上 | Secret |
 | `PUBLIC_R2_BASE_URL` | アップロードした画像の公開 URL の接頭辞(ビルドにも使用) | 公開可 |
@@ -602,16 +602,16 @@ npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
 | | 作業 | 本番 |
 | --- | --- | --- |
 | ブランチ | `dev` | `production` |
-| 見る場所 | 手元の `npm run dev`（画面上部に「作業用環境です」）。外部からは `https://work.okoge-log.com` | `https://passion.okoge-log.com` |
-| GitHub Pages | 更新しない | `production` への push と、毎日の再ビルドで更新 |
+| 見る場所 | 手元の `npm run dev`（画面上部に「作業用環境です」）。外部からは `https://work.okoge-log.com` | `https://passion.okoge-log.com`（Cloudflare Worker）。メンテナンス中は未認証にメンテナンス画面、ユーザー名 `work` で中身 |
+| GitHub Pages | 更新しない | `production` の再ビルドで更新。メンテナンス中は認証できないので画面だけ |
 | 下書きプレビュー | `/quotes/preview/`・`/blog/preview/`・`/quotes/cover-preview/` を生成 | これらのパスはビルドに含めない |
 | データ同期の PR | 含まない | スプレッドシート同期と漫画×X は `production` へ PR する |
 
-作業を公開するときは、出してよい状態の `dev` を `production` にマージして push します。`dev` へ push しただけでは公開サイトは変わりません。
+画面の変更を公開するときは、出してよい状態の `dev` を `production` にマージして push します。データだけを出すときは、作業環境の `/manage` から「作業データを本番へ反映」します。`dev` へ push しただけでは公開サイトは変わりません。
 
 ### メンテナンス
 
-`src/data/maintenance.json` の `enabled` が `true` のとき、`https://passion.okoge-log.com` はメンテナンス画面だけになります。記事やデータベースの HTML は配信しません。作成者は手元の `npm run dev` で中身を見ます。
+`src/data/maintenance.json` の `enabled` が `true` のとき、`https://passion.okoge-log.com` は未認証の閲覧者にメンテナンス画面を出します。作業者は同じユーザー名 `work` と `WORK_SITE_PASSWORD` で中身を見られます。入口は `/__staff` で、メンテナンス画面には出しません。手元の確認は従来どおり `npm run dev` です。GitHub Pages 側は認証を実行できないので、メンテナンス中は画面だけを置きます。
 
 スマホからは、サーバーを起動せずに [Deploy to GitHub Pages](https://github.com/okoge-log/okoge-log.github.io/actions/workflows/deploy.yml) の **Run workflow** で「メンテナンスにする」または「公開する」を選びます。選んだ値は `src/data/maintenance.json` に残り、公開サイトを作り直します。OFF にしても出るのは `production` の内容で、`dev` の作業中ページは出ません。
 
@@ -622,21 +622,23 @@ npm run r2:check -- --origin https://<Cloudflare Pages のドメイン>
 | スマホ / GitHub | Actions の Deploy to GitHub Pages を手動実行し、「メンテナンスにする」または「公開する」 | 保存されたファイルに従う |
 | 管理画面 | Tina の「メンテナンス」で保存する | 保存されたファイルに従う |
 | Actions の Variable `SITE_MAINTENANCE` | `on` または `off`。未設定ならファイルに従う | Variable に従う |
-| 管理サーバ | Cloudflare Pages の `/manage`（ユーザー名 `work`） | 保存されたファイルに従う |
+| 管理サーバ | 作業環境の `/manage`（ユーザー名 `work`）。メンテナンス保存と、作業データの本番反映 | 保存されたファイルに従う |
 
 ### 管理サーバ
 
-編集とメンテナンスの操作は Cloudflare Pages にまとめ、公開 URL は GitHub Pages のままです。追加のサーバ料金はありません。
+編集とメンテナンスの操作は作業環境にまとめます。公開 URL は `https://passion.okoge-log.com` で、メンテナンス中の認証と中身の配信は本番 Worker が行います。
 
-- アドレスは `https://<プロジェクト名>.pages.dev`。Production branch は `dev` にする。公開ドメインはこちらに向けない。
+- 作業のアドレスは `https://work.okoge-log.com`。
 - `/admin/index.html` が Tina。語録と記事の編集。
 - `/manage` がメンテナンス。保存すると `dev` の `src/data/maintenance.json` だけが `production` に載り、公開サイトを作り直す。
-- どちらも Basic 認証。ユーザー名 `work`、パスワードは Secret `WORK_SITE_PASSWORD`。未設定なら 403。
-- Secret `ADMIN_GITHUB_TOKEN` は、このリポジトリの Contents の読み書きができる Fine-grained PAT。`/manage` だけが使い、画面には出さない。
+- `/manage` の「作業データを本番へ反映」は、作業環境の JSON だけを `production` に載せます。画面のコードとメンテナンス設定は変えません。
+- どちらも Basic 認証。ユーザー名 `work`、パスワードは Secret `WORK_SITE_PASSWORD`。未設定なら 403。本番 Worker も同じパスワードを使います。
+- Secret `ADMIN_GITHUB_TOKEN` は、このリポジトリの Contents の読み書きと Actions の実行ができる Fine-grained PAT。`/manage` だけが使い、画面には出さない。
+- 公開ビルドの Actions に Secret `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` があると、同じ実行で本番 Worker も更新します。
 
 Cloudflare の接続手順は下の「本番セットアップ」です。トークンとパスワードを入れるまでは、スマホからは [Deploy to GitHub Pages](https://github.com/okoge-log/okoge-log.github.io/actions/workflows/deploy.yml) の **Run workflow** を使います。
 
-Cloudflare Pages は管理サーバです。ブランチに関係なく Basic 認証のうしろに置き、ユーザー名は `work`、パスワードは Secret `WORK_SITE_PASSWORD` です。未設定のときは 403 で中身を返しません。公開サイトの GitHub Pages はこの認証を通さず、`production` のビルドだけを配信します。
+作業環境は Basic 認証のうしろに置き、ユーザー名は `work`、パスワードは Secret `WORK_SITE_PASSWORD` です。未設定のときは 403 で中身を返しません。本番 URL は、メンテナンスが OFF なら認証なしで `production` のビルドを配信し、ON なら未認証にメンテナンス画面を出します。
 
 リポジトリ自体が public のときは、ブランチ上のファイルは GitHub 上から読めます。隠せるのは公開サイトの表示です。ソースも外に出したくない場合は、作業用リポジトリを private にする必要があります。
 
@@ -646,7 +648,7 @@ Cloudflare Pages は管理サーバです。ブランチに関係なく Basic �
 2. GitHub の **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にします。
 3. (任意)**Settings → Secrets and variables → Actions → Variables** に `PUBLIC_R2_BASE_URL` / `PUBLIC_GAS_CALLTABLE_API_URL` などを登録します(公開される値のため Secrets ではなく Variables を使います)。
 4. (任意・スプレッドシート自動同期を使う場合) 同じ **Variables** に `SHEET_CSV_SERIES_URL` / `SHEET_CSV_STORIES_URL` / `SHEET_CSV_COSTUME_TYPES_URL` / `SHEET_CSV_COSTUMES_URL` を登録し、**Settings → Actions → General → Workflow permissions** で **Allow GitHub Actions to create and approve pull requests** を有効化します。`.github/workflows/sync-data.yml` が毎日 03:00 JST および手動実行でスプレッドシートを取り込み、差分がある時だけ PR を自動作成します（失敗時は `data-sync-failed` ラベルの Issue を自動起票）。詳細は [`docs/databases.md`](docs/databases.md) を参照してください。
-5. いま公開されているコミットを `production` ブランチとして push します。作業は `dev` で進めます。`.github/workflows/deploy.yml` は `production` だけを `check:data`・ビルド・`verify:private` して `https://passion.okoge-log.com/` へ出します。`dev` への push ではデプロイしません。自動作成された同期 PR のマージ先も `production` です。定期実行の定義は、GitHub のデフォルトブランチ（いまは `main`）にあるこのファイルが使われます。
+5. いま公開されているコミットを `production` ブランチとして push します。作業は `dev` で進めます。`.github/workflows/deploy.yml` は `production` だけを `check:data`・ビルド・`verify:private` します。GitHub Pages へは、メンテナンス中なら画面だけ、公開中なら中身を出します。本番 Worker の更新には Cloudflare の Secret が必要です。`dev` への push ではデプロイしません。自動作成された同期 PR のマージ先も `production` です。定期実行の定義は、GitHub のデフォルトブランチ（いまは `main`）にあるこのファイルが使われます。
 6. 独自ドメインやプロジェクトサイト(サブディレクトリ)で公開する場合は、Variables の `SITE_URL` / `BASE_PATH`(例: `/repo-name`)を設定してください。
 
 > 注意: Markdown 内に直接書いた `/quotes/` のようなリンクは base を自動付与しません。サブディレクトリ公開時は base 付きで記述してください。

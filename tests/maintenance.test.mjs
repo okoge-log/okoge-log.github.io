@@ -13,5 +13,7 @@ test('メンテナンス画面は本文を出し、入力をエスケープす�
   assert.match(html, /&lt;閉&gt;/);
   assert.match(html, /準備中 &amp; 待機/);
   assert.match(html, /noindex, nofollow/);
+  assert.doesNotMatch(html, /作業者はこちら/);
+  assert.doesNotMatch(html, /\/__staff/);
   assert.equal(escapeHtml('"'), '&quot;');
 });
