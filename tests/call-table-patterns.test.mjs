@@ -7,13 +7,15 @@ import {
   isFirstPersonName,
   patternChips,
   patternColor,
+  patternChoiceList,
+  sortPatterns,
   splitPatterns,
 } from '../src/lib/call-table-patterns.ts';
 import { NOTION_COLOR_CLASSES } from '../src/lib/notion-colors.ts';
 import { normalizeCallTableDataset } from '../src/lib/normalize.ts';
 
 test('選択肢の色は 3 つのプロパティの全選択肢に定義され、すべて既知の Notion 色', () => {
-  assert.deepEqual(Object.keys(PATTERN_COLORS.call), ['名前', '名字', '肩書', 'フルネーム呼び', '特殊', '一人称']);
+  assert.deepEqual(Object.keys(PATTERN_COLORS.call), ['名前', '名字', '肩書', '代名詞', 'フルネーム呼び', '特殊', '一人称']);
   assert.deepEqual(Object.keys(PATTERN_COLORS.honorific), ['敬称なし', 'くん', 'さん', 'ちゃん', 'っち', '先生', '先輩', '様', 'ミスター', 'アニさん・アネさん', 'その他']);
   assert.deepEqual(Object.keys(PATTERN_COLORS.firstPerson), ['オレ', 'ボク', 'ワタシ', 'アタシ', 'ワシ', 'ワガハイ', '名前・名字', '自分', '我', 'ワタクシ', '肩書', 'その他']);
   for (const map of Object.values(PATTERN_COLORS)) {
@@ -30,6 +32,20 @@ test('指定の色: 名前=茶・名字=ピンク・肩書=黄・特殊=緑・�
     { text: 'ちゃん', color: 'pink' },
     { text: '未知', color: 'gray' },
   ]);
+});
+
+test('編集候補は定義済みの選択肢に、データにある値を足す', () => {
+  assert.deepEqual(patternChoiceList('call', ['ゲヘナ', '名前', '']), ['名前', '名字', '肩書', '代名詞', 'フルネーム呼び', '特殊', '一人称', 'ゲヘナ']);
+  assert.equal(patternChoiceList('honorific').includes('さん'), true);
+  assert.equal(patternChoiceList('firstPerson', ['ウチ']).at(-1), 'ウチ');
+});
+
+test('呼称・敬称の並びは選択肢の順。一覧に無い値は後ろ', () => {
+  assert.deepEqual(sortPatterns('call', ['一人称', 'ゲヘナ', 'フルネーム', '名前', '代名詞', '肩書']), ['名前', '肩書', '代名詞', 'フルネーム', '一人称', 'ゲヘナ']);
+  assert.deepEqual(
+    sortPatterns('honorific', ['その他', 'さん', 'アニさん・アネさん', '敬称なし', 'くん']),
+    ['敬称なし', 'くん', 'さん', 'アニさん・アネさん', 'その他'],
+  );
 });
 
 test('複数選択の値はカンマ区切りで分け、空白・重複を除く', () => {

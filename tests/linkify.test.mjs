@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { splitLinks } from '../src/lib/linkify.ts';
+import { splitLinks, splitRichText } from '../src/lib/linkify.ts';
 
 test('http(s) の URL だけをリンクにし、前後の文章はテキストのまま', () => {
   const parts = splitLinks('出典は https://example.com/a?b=1 です。http://example.org/x も参照');
@@ -31,6 +31,17 @@ test('HTML らしい文字列もそのままテキスト断片として返し、
   assert.equal(parts[0].type, 'text');
   assert.equal(parts[0].text.startsWith('<img src=x onerror=alert(1)>'), true);
   for (const p of parts) if (p.type === 'link') assert.equal(p.href.includes('"'), false);
+});
+
+test('備考の [表示](URL) は表示文字をリンクにし、残りの URL もリンクにする', () => {
+  assert.deepEqual(splitRichText('出典 [公式](https://961pro.jp/#archive) と https://example.com/a'), [
+    { type: 'text', text: '出典 ' },
+    { type: 'link', text: '公式', href: 'https://961pro.jp/#archive' },
+    { type: 'text', text: ' と ' },
+    { type: 'link', text: 'https://example.com/a', href: 'https://example.com/a' },
+  ]);
+  assert.deepEqual(splitRichText('[詳細](/characters/1/)'), [{ type: 'link', text: '詳細', href: '/characters/1/' }]);
+  assert.deepEqual(splitRichText('[x](javascript:alert(1))'), [{ type: 'text', text: '[x](javascript:alert(1))' }]);
 });
 
 test('URL が無ければ1つのテキスト、空文字は空配列', () => {

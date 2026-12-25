@@ -8,6 +8,7 @@ import { formatDate } from '../../lib/stories';
 import { thumbnailByName } from '../../lib/thumbnail';
 import { withBase } from '../../lib/url';
 import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
+import { isWikiSite, WIKI_PAGE_LABEL } from '../../lib/story-view-link';
 
 export async function getStaticPaths() {
   const [types, costumes, series, cards] = await Promise.all([loadCostumeTypesAtBuild(), loadCostumesAtBuild(), loadSeriesAtBuild(), loadCardsAtBuild()]);
@@ -37,7 +38,7 @@ import { archiveOfficialTitle } from '../../config/site';
     <p class="mb-4 text-sm"><a href={withBase('/costume-types/')}>&larr; 衣装の種類一覧へ戻る</a></p>
     <header class="mb-6">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
-        <span>{entry.date ? `初出 ${formatDate(entry.date)}` : '初出不明'}</span>
+        {entry.date && <span>初出 {formatDate(entry.date)}</span>}
         {entry.media.map((m) => <a href={q('media', m)}>{m}</a>)}
         {entry.gameLimited && <span class="rounded bg-accent-50 px-1.5 py-0.5 text-accent-800">ゲーム限定衣装</span>}
       </p>
@@ -81,7 +82,7 @@ import { archiveOfficialTitle } from '../../config/site';
             <div>
               <dt class="mb-1 text-xs font-medium text-stone-500">外部リンク</dt>
               <dd>
-                <a href={entry.wikiUrl} target="_blank" rel="noopener noreferrer">非公式まとめ(Wiki)<span aria-hidden="true"> ↗</span></a>
+                <a href={entry.wikiUrl} target="_blank" rel="noopener noreferrer">{isWikiSite(entry.wikiUrl) ? WIKI_PAGE_LABEL : '非公式まとめ(Wiki)'}<span aria-hidden="true"> ↗</span></a>
                 <span class="ml-2 text-xs text-stone-500">第三者サイトです。内容の変更・終了によりリンク先が閲覧できなくなる場合があります。</span>
               </dd>
             </div>

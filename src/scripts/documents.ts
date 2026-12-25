@@ -2,12 +2,16 @@ import { siteConfig } from '../config/site';
 import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
 import { type PreparedDocument, loadDocumentsClient, prepareDocuments } from '../lib/documents';
 import { coverOf, placeholderNote, privateImagesEnabled } from '../lib/image-visibility';
+import { CHARACTER_CHIP_CLASS, UNIT_CHIP_CLASS, characterSearchLabel, unitSearchLabel } from '../lib/search-chip';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { createListPage } from './list-page';
-import { $, collator, esc, progressiveOptions } from './list-ui';
+import { applyDir, buildNotionSort } from './list-sort';
+import { initListCardSize } from './list-card-size';
+import { $, collator, detailOpenAttr, esc, progressiveOptions } from './list-ui';
 
 export async function initDocuments(): Promise<void> {
+  initListCardSize($('d-grid'), document.querySelector<HTMLElement>('[data-list-card-size]'));
   const version = $('d-config').dataset.version ?? '';
   const [{ documents: entries, error }, { characters }, { units }] = await Promise.all([
     loadDocumentsClient(version),
@@ -33,11 +37,6 @@ export async function initDocuments(): Promise<void> {
   const unitNames = order(flat((d) => d.units), units.map((u) => u.name));
   const categories = [...new Set(documents.map((d) => d.category).filter(Boolean))];
   const charOrder = new Map(characters.map((c, i) => [c.name, i]));
-  const charIcon = (n: string) => {
-    const src = thumbnailByName(n);
-    return src ? `<img src="${esc(src)}" alt="" width="20" height="20" loading="lazy" class="mr-1 h-5 w-5 rounded-full bg-white object-cover" />` : '';
-  };
-
   const coverUrl = (d: PreparedDocument) => coverOf({ db: 'documents', id: d.id, publicImages: d.publicImages })?.url || '';
 
   const cardHtml = (d: PreparedDocument): string => {
@@ -51,7 +50,7 @@ export async function initDocuments(): Promise<void> {
     const who = d.characters.length === 1 ? d.characters[0] : d.characters.length > 1 ? `${d.characters[0]} ほか ${d.characters.length - 1} 名` : '';
     const face = d.characters.length === 1 ? thumbnailByName(d.characters[0]) : '';
     return `<li>
-  <a href="${esc(withBase(`/documents/${encodeURIComponent(d.id)}/`))}" class="card group block h-full overflow-hidden no-underline transition hover:border-accent-300 hover:shadow">
+  <a href="${esc(withBase(`/documents/${encodeURIComponent(d.id)}/`))}" ${detailOpenAttr(d.name)} class="card group block h-full overflow-hidden no-underline transition hover:border-accent-300 hover:shadow">
     <span class="block aspect-[4/3] bg-stone-100">${thumb}</span>
     <span class="block p-3">
       <span class="flex flex-wrap items-center gap-1">${badges}</span>
@@ -64,6 +63,29 @@ export async function initDocuments(): Promise<void> {
   };
 
   const firstChar = (d: PreparedDocument) => charOrder.get(d.characters[0] ?? '') ?? 999;
+  const sort = buildNotionSort<PreparedDocument>({
+    keys: [
+      { id: 'order', label: '元の並び', type: 'number' },
+      { id: 'name', label: '名前', type: 'text' },
+      { id: 'character', label: 'キャラクター', type: 'select' },
+    ],
+    presets: [
+      { token: 'order', rules: [{ key: 'order', dir: 'asc' }], compare: (a, b) => a.order - b.order || collator.compare(a.name, b.name) },
+      { token: 'name', rules: [{ key: 'name', dir: 'asc' }], compare: (a, b) => collator.compare(a.name, b.name) },
+      { token: 'chara', rules: [{ key: 'character', dir: 'asc' }], compare: (a, b) => firstChar(a) - firstChar(b) || a.order - b.order },
+    ],
+    compareRules: (a, b, rules) => {
+      for (const r of rules) {
+        let c = 0;
+        if (r.key === 'order') c = a.order - b.order;
+        else if (r.key === 'name') c = collator.compare(a.name, b.name);
+        else if (r.key === 'character') c = firstChar(a) - firstChar(b);
+        const directed = applyDir(r.dir, c);
+        if (directed) return directed;
+      }
+      return a.order - b.order || collator.compare(a.name, b.name);
+    },
+  });
   // 「画像あり」は、この環境で実際に表示できる画像が1件でもあるときだけ出す (公開ビルドで個人用画像の有無を示さないため)
   const withImagesEl = $<HTMLInputElement>('d-with-images');
   const hasShownImages = privateImagesEnabled() || documents.some((d) => !!coverUrl(d));
@@ -75,31 +97,27 @@ export async function initDocuments(): Promise<void> {
     haystack: (d) => d.haystack,
     renderItem: cardHtml,
     searchEl: $<HTMLInputElement>('d-search'),
-    sortEl: $<HTMLSelectElement>('d-sort'),
-    sorts: [
-      { value: 'order', compare: (a, b) => a.order - b.order || collator.compare(a.name, b.name) },
-      { value: 'name', compare: (a, b) => collator.compare(a.name, b.name) },
-      { value: 'chara', compare: (a, b) => firstChar(a) - firstChar(b) || a.order - b.order },
-    ],
+    sorts: sort.sorts,
+    customSort: sort.customSort,
     selects: [{ param: 'category', el: $<HTMLSelectElement>('d-category'), options: categories.map((c) => ({ value: c, label: c })), test: (d, v) => d.category === v }],
     toggles: [
       ...withImagesToggle,
       { param: 'withText', el: $<HTMLInputElement>('d-with-text'), test: (d) => d.text !== '' },
     ],
     facets: [
-      { param: 'tag', el: $('d-tags'), values: tags, get: (d) => d.tags },
-      { param: 'media', el: $('d-medias'), values: medias, get: (d) => d.media },
-      { param: 'character', el: $('d-characters'), values: charNames, get: (d) => d.characters, label: (n) => `${charIcon(n)}${esc(n)}` },
-      { param: 'unit', el: $('d-units'), values: unitNames, get: (d) => d.units },
+      { param: 'tag', el: $('d-tags'), values: tags, get: (d) => d.tags, title: 'タグ' },
+      { param: 'media', el: $('d-medias'), values: medias, get: (d) => d.media, title: '媒体' },
+      { param: 'character', el: $('d-characters'), values: charNames, get: (d) => d.characters, chipClass: CHARACTER_CHIP_CLASS, label: characterSearchLabel, title: 'キャラクター' },
+      { param: 'unit', el: $('d-units'), values: unitNames, get: (d) => d.units, chipClass: UNIT_CHIP_CLASS, label: unitSearchLabel, title: 'ユニット' },
     ],
     hidden: [],
     bannerEl: $('d-banner'),
-    countEl: $('d-count'),
-    countLabel: (m, t) => (m === t ? `全 ${t} 件` : `${m} 件ヒット(全 ${t} 件)`),
+    summaryEl: $('d-summary'),
     gridEl: $('d-grid'),
     emptyEl: $('d-empty'),
     progressive: progressiveOptions('d', Number($('d-config').dataset.pageSize) || siteConfig.documentsPageSize),
     copyEl: $<HTMLButtonElement>('d-copy'),
     resetEl: $('d-reset'),
   });
+  sort.attach('d', page, $('d-reset'));
 }

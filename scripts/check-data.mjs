@@ -204,7 +204,7 @@ async function main() {
     for (const c of ser.characters || []) {
       if (!charNames.has(c)) seriesMissingChar.push(`${ser.id}:${c}`);
     }
-    for (const u of [ser.wikiUrl, ser.archiveUrl, ser.otherUrl]) {
+    for (const u of [ser.wikiUrl, ser.archiveUrl, ser.officialUrl, ser.otherUrl]) {
       if (u && !isHttpUrl(u)) badSeriesUrls.push(`${ser.id}:${u}`);
     }
   }
@@ -258,6 +258,34 @@ async function main() {
   summarizeMisses('個別ライト→未登録親ライトID', lightItemMissingSeries);
   summarizeMisses('個別ライト→未登録キャラクター名', lightItemMissingChar);
   summarizeMisses('個別ライト→未登録ユニット名', lightItemMissingUnit);
+
+  const lightMissingSeries = [];
+  for (const light of lights) {
+    for (const sid of light.seriesIds || []) {
+      if (!seriesMap.has(sid)) lightMissingSeries.push(`${light.id}->${sid}`);
+    }
+  }
+  summarizeMisses('ライト→未登録シリーズID', lightMissingSeries);
+
+  // 公式ライトは CSV 取り込みが現行。Notion 再取得や .png パスへの巻き戻りを止める。
+  const lightsMetaRes = await readData('lights.meta.json');
+  const lightItemsMetaRes = await readData('light-items.meta.json');
+  const lightsSource = lightsMetaRes?.data?.source;
+  if (typeof lightsSource !== 'string' || !lightsSource.startsWith('csv:')) {
+    fail('lights.meta.json: 取り込み元が CSV ではありません。npm run import:lights:csv で再生成してください');
+  }
+  const lightItemsSource = lightItemsMetaRes?.data?.source;
+  if (typeof lightItemsSource !== 'string' || !lightItemsSource.startsWith('csv:')) {
+    fail('light-items.meta.json: 取り込み元が CSV ではありません。npm run import:lights:csv で再生成してください');
+  }
+  if (lightsMetaRes?.data?.counts?.lights !== lights.length) {
+    fail(`lights.json: 件数 ${lights.length} が lights.meta.json の ${lightsMetaRes?.data?.counts?.lights ?? 'なし'} と一致しません`);
+  }
+  if (lightItemsMetaRes?.data?.count !== lightItems.length) {
+    fail(`light-items.json: 件数 ${lightItems.length} が light-items.meta.json の ${lightItemsMetaRes?.data?.count ?? 'なし'} と一致しません`);
+  }
+  const pngLights = lights.filter((light) => String(light.image || '').endsWith('.png')).map((light) => light.id);
+  if (pngLights.length) fail(`lights.json: 画像パスが .png の行が ${pngLights.length} 件 (${pngLights.slice(0, 5).join(', ')})。公開 R2 は .webp`);
 
   // 漫画 × X ポストの対応表 (src/data/manga-x-links.json)
   const xLinksRes = await readData('manga-x-links.json');

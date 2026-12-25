@@ -10,17 +10,18 @@ import { detailColor, detailLabels, detailLabelOf, detailsOf, majorColor, majorN
 import { YES_NO_OPTIONS, cardSynopsis, hasArchive, hasStill, matchYesNo, searchText, seriesSearchWords, sortPaidTypes } from '../lib/story-search';
 import { ENTRY_KIND_LABEL, ENTRY_TYPES, type EntryKind, compareMixedByRules, mangaHasArchive, matchesType, onlyFor, onlyLabel, paramsDisabledFor } from '../lib/story-manga';
 import { STORY_DEFAULT_SORT, STORY_NOTION_SORT, STORY_SORT_KEYS } from '../lib/story-sort';
-import { SPOILER_FACET_OPTIONS, spoilerBuckets, todayJst } from '../lib/story-spoiler';
-import { initStoryOpener } from './story-open';
-import { categoryClass } from '../lib/notion-colors';
+import { SPOILER_FACET_OPTIONS, normalizeSpoilerFacet, spoilerBuckets, todayJst } from '../lib/story-spoiler';
+import { CHARACTER_CHIP_CLASS, UNIT_CHIP_CLASS, characterSearchLabel, unitSearchLabel } from '../lib/search-chip';
+import { coverOf, loadWorkPrivateIndexes } from '../lib/image-visibility';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { normalizeXPostUrl } from '../lib/x-post';
 import { stripLinks } from '../lib/rich-text';
-import { $, collator, esc, progressiveOptions } from './list-ui';
+import { $, collator, detailOpenAttr, esc, progressiveOptions } from './list-ui';
 import { createListPage } from './list-page';
 import { encodeSortParam, parseSortToken, rulesFromSortParam } from '../lib/notion-sort';
 import { createNotionSortPopup } from './notion-sort-popup';
+import { initListCardSize } from './list-card-size';
 
 const NONE = '__none';
 const BADGE = 'inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700';
@@ -57,6 +58,7 @@ const mangaDateLabel = (d: string): string => {
 };
 
 export async function initStories(): Promise<void> {
+  initListCardSize($('s-grid'), document.querySelector<HTMLElement>('[data-list-card-size]'));
   const cfg = $('s-config').dataset;
   const [{ stories: entries, error: sErr }, { series, error: rErr }, { characters, error: cErr }, { units }, { manga: mangaEntries, error: mErr }] = await Promise.all([
     loadStoriesClient(),
@@ -64,6 +66,7 @@ export async function initStories(): Promise<void> {
     loadCharactersClient(),
     loadUnitsClient(),
     loadMangaClient(cfg.mangaVersion ?? ''),
+    loadWorkPrivateIndexes(['stories', 'manga']),
   ]);
   const error = [sErr || rErr || cErr, mErr].filter(Boolean).join(' / ');
   const errorEl = $('s-error');
@@ -158,14 +161,6 @@ export async function initStories(): Promise<void> {
     ]),
   );
 
-  const unitColor = new Map(units.map((u) => [u.name, u.color]));
-  const faceThumb = (n: string, size: string): string => {
-    const src = thumbnailByName(n);
-    return src
-      ? `<img src="${esc(src)}" alt="" width="20" height="20" loading="lazy" decoding="async" class="${size} shrink-0 rounded-full bg-white object-cover" />`
-      : `<span aria-hidden="true" class="inline-flex ${size} shrink-0 items-center justify-center rounded-full bg-stone-200 text-[10px] text-stone-600">${esc(n.slice(0, 1))}</span>`;
-  };
-
   // 以前のリンク (?category=元データの名前) を詳細カテゴリの表示名に読み替える
   const params = new URLSearchParams(location.search);
   if (params.has('category')) {
@@ -188,6 +183,25 @@ export async function initStories(): Promise<void> {
     return faces ? `<span class="mt-3 flex items-center -space-x-1.5">${faces}${more}</span>` : '';
   };
 
+  /** カードの関連ストーリー。カード本体のリンクの外に置き、データカードの開き方に従う */
+  const relatedLinksHtml = (s: PreparedStory): string => {
+    const seen = new Set<string>();
+    const links: string[] = [];
+    for (const id of s.relatedIds) {
+      if (seen.has(id)) continue;
+      const name = storyById.get(id)?.name ?? '';
+      if (!name) continue;
+      seen.add(id);
+      const href = withBase(`/stories/${encodeURIComponent(id)}/`);
+      links.push(
+        `<a href="${esc(href)}" ${detailOpenAttr(name)} class="underline decoration-stone-300 underline-offset-2 hover:text-accent-800">${esc(name)}</a>`,
+      );
+    }
+    if (links.length === 0) return '';
+    const more = links.length > 2 ? '...' : '';
+    return `<p class="line-clamp-2 px-4 pb-2 pt-1 text-[11px] leading-snug text-stone-500">（関連：${links.slice(0, 2).join('、')}${more}）</p>`;
+  };
+
   const storyCardHtml = (s: PreparedStory): string => {
     const cats = detailsOf(s.categories)
       .map((c) => `<span class="${BADGE}" style="${esc(categoryStyle(c))}">${esc(c)}</span>`)
@@ -197,32 +211,22 @@ export async function initStories(): Promise<void> {
     const date = s.date ? `<span>${esc(formatDate(s.date))}</span>` : '';
     const mediaRow = [media, date, ep].filter(Boolean).join('');
     const synopsis = cardSynopsis(stripLinks(s.synopsis));
-    const relatedSeen = new Set<string>();
-    const relatedItems: { id: string; name: string }[] = [];
-    for (const id of s.relatedIds) {
-      const name = storyById.get(id)?.name?.trim();
-      if (!name || relatedSeen.has(name)) continue;
-      relatedSeen.add(name);
-      relatedItems.push({ id, name });
-    }
-    const relatedShown = relatedItems.slice(0, 2);
-    const relatedHtml = relatedShown.length
-      ? `<p class="border-t border-stone-100 px-4 py-2 text-[11px] leading-snug text-stone-500">関連：${relatedShown
-          .map(
-            (item, index) =>
-              `${index ? '、' : ''}<a href="${esc(withBase(`/stories/${encodeURIComponent(item.id)}/`))}" class="text-stone-700 underline decoration-stone-300 underline-offset-2 hover:text-accent-800">${esc(item.name)}</a>`,
-          )
-          .join('')}${relatedItems.length > relatedShown.length ? '...' : ''}</p>`
-      : '';
+    const related = relatedLinksHtml(s);
     const detailHref = withBase(`/stories/${encodeURIComponent(s.id)}/`);
+    const cover = coverOf({ db: 'stories', id: s.id })?.url ?? '';
+    const coverHtml = cover
+      ? `<span class="mb-2 flex max-h-32 items-center justify-center overflow-hidden rounded-lg bg-stone-100"><img src="${esc(cover)}" alt="" loading="lazy" decoding="async" data-img-fallback class="max-h-32 w-full object-contain" /></span>`
+      : '';
     const xPostUrl = normalizeXPostUrl(s.xPostUrl);
     const xPostRow = xPostUrl
       ? `<div class="border-t border-stone-100 px-4 py-2 text-[11px]"><a href="${esc(xPostUrl)}" target="_blank" rel="noopener noreferrer" class="font-medium text-stone-700">X の公式告知<span aria-hidden="true"> ↗</span><span class="sr-only">(別タブで開きます)</span></a></div>`
       : '';
-    // 項目順: タイトル → メディア(枠付き) → カテゴリ(改行) → あらすじ → キャラクター → アーカイブ → X (日付は設定時のみメディア行)
+    // 項目順: 個人用画像 → タイトル → メディア(枠付き) → カテゴリ(改行) → あらすじ → キャラクター → 関連 → アーカイブ → X (日付は設定時のみメディア行。画像は個人用ビルドだけ)
+    const foot = `${related}${renderViewLinks(s, detailHref)}${xPostRow}`;
     return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow" data-kind="story">
-  <a href="${esc(detailHref)}" data-story-open data-story-name="${esc(s.name)}" class="block flex-1 p-4 no-underline">
+  <a href="${esc(detailHref)}" ${detailOpenAttr(s.name)} class="block p-3 no-underline">
     ${KIND_SR.story}
+    ${coverHtml}
     <span class="flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800">${storyIcon(s.categories, TITLE_ICON)}<span class="min-w-0">${esc(s.name)}${s.episodeNo !== null && s.isEpisode ? `<span class="ml-1 text-xs font-normal text-stone-500">第${s.episodeNo}話</span>` : ''}</span></span>
     ${mediaRow ? `<span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${mediaRow}</span>` : ''}
     ${cats ? `<span class="mt-1 flex flex-wrap gap-1">${cats}</span>` : ''}
@@ -230,7 +234,7 @@ export async function initStories(): Promise<void> {
     ${facesHtml(s.characters)}
     ${s.note.trim() ? '<span class="mt-2 block text-[10px] text-stone-400">解説＆備考あり</span>' : ''}
   </a>
-  ${relatedHtml}${renderViewLinks(s, detailHref)}${xPostRow}
+  ${foot ? `<div class="mt-auto shrink-0">${foot}</div>` : ''}
 </li>`;
   };
 
@@ -247,10 +251,15 @@ export async function initStories(): Promise<void> {
     ].join('');
     const synopsis = cardSynopsis(m.text);
     const xLink = mangaXLinkView(m);
-    // 項目順: タイトル → メディア(枠付き) → タグ等(改行) → あらすじ → キャラクター → アーカイブ → X
+    const cover = coverOf({ db: 'manga', id: m.id })?.url ?? '';
+    const coverHtml = cover
+      ? `<span class="mb-2 flex max-h-32 items-center justify-center overflow-hidden rounded-lg bg-stone-100"><img src="${esc(cover)}" alt="" loading="lazy" decoding="async" data-img-fallback class="max-h-32 w-full object-contain" /></span>`
+      : '';
+    // 項目順: 個人用画像、タイトル、メディア、タグ、あらすじ、キャラクター、アーカイブ、X
     return `<li class="card group flex h-full flex-col border-l-4 !border-l-manga-400 transition hover:border-accent-300 hover:shadow" data-kind="manga">
-  <a href="${esc(detailHref)}" data-story-open data-story-name="${esc(m.name)}" class="block flex-1 p-4 no-underline">
+  <a href="${esc(detailHref)}" ${detailOpenAttr(m.name)} class="block flex-1 p-3 no-underline">
     ${KIND_SR.manga}
+    ${coverHtml}
     <span class="flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800">${mangaIcon(TITLE_ICON)}<span class="min-w-0">${esc(m.name)}</span></span>
     ${mediaRow ? `<span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${mediaRow}</span>` : ''}
     ${badges ? `<span class="mt-1 flex flex-wrap gap-1">${badges}</span>` : ''}
@@ -336,9 +345,8 @@ export async function initStories(): Promise<void> {
         get: (e) => e.characters,
         mode: 'all',
         title: 'キャラクター',
-        showCount: false,
-        chipClass: '!pl-1.5 gap-1.5',
-        label: (v) => `${faceThumb(v, 'h-5 w-5')}${esc(v)}`,
+        chipClass: CHARACTER_CHIP_CLASS,
+        label: characterSearchLabel,
       },
       {
         param: 'unit',
@@ -346,9 +354,8 @@ export async function initStories(): Promise<void> {
         values: unitNames,
         get: (e) => e.units,
         title: 'ユニット',
-        showCount: false,
-        chipClass: '!pl-2 gap-1.5',
-        label: (v) => `<span aria-hidden="true" class="inline-block h-3 w-3 shrink-0 rounded-full border ${categoryClass(unitColor.get(v))}"></span>${esc(v)}`,
+        chipClass: UNIT_CHIP_CLASS,
+        label: unitSearchLabel,
       },
       {
         param: 'major',
@@ -356,7 +363,6 @@ export async function initStories(): Promise<void> {
         values: majors,
         get: storyValues((s) => majorsOf(s.categories)),
         title: 'カテゴリ',
-        showCount: false,
         label: (v) => `${colorDot(majorColor(v))}${esc(v)}`,
       },
       {
@@ -365,21 +371,20 @@ export async function initStories(): Promise<void> {
         values: details,
         get: storyValues((s) => detailsOf(s.categories)),
         title: 'カテゴリ(詳細)',
-        showCount: false,
         label: (v) => `${colorDot(detailColor(v))}${esc(v)}`,
       },
-      { param: 'tag', el: $('s-tags'), values: tags, get: storyValues((s) => s.tags), title: `${ENTRY_KIND_LABEL.story}タグ`, showCount: false },
-      { param: 'paid', el: $('s-paid'), values: paidTypes, get: storyValues((s) => s.paidTypes), title: '有償/無償', showCount: false },
+      { param: 'tag', el: $('s-tags'), values: tags, get: storyValues((s) => s.tags), title: `${ENTRY_KIND_LABEL.story}タグ` },
+      { param: 'paid', el: $('s-paid'), values: paidTypes, get: storyValues((s) => s.paidTypes), title: '有償/無償' },
       {
         param: 'spoiler',
         el: $('s-spoiler'),
         values: SPOILER_FACET_OPTIONS.map((o) => o.value),
         get: storyValues((s) => spoilerBuckets(s.paidTypes, s.date, asOfJst)),
         title: 'ネタバレ解禁',
-        showCount: false,
+        normalize: normalizeSpoilerFacet,
         label: (v) => esc(SPOILER_FACET_OPTIONS.find((o) => o.value === v)?.label ?? v),
       },
-      { param: 'mangaTag', el: $('s-manga-tags'), values: mangaTags, get: mangaValues((m) => m.tags), title: '漫画タグ', showCount: false },
+      { param: 'mangaTag', el: $('s-manga-tags'), values: mangaTags, get: mangaValues((m) => m.tags), title: '漫画タグ' },
     ],
     hidden: [
       {
@@ -404,8 +409,6 @@ export async function initStories(): Promise<void> {
     },
     bannerEl: $('s-banner'),
     summaryEl: $('s-summary'),
-    countEl: $('s-count'),
-    countLabel: (m, t) => (m === t ? `全 ${t.toLocaleString()} 件` : `${m.toLocaleString()} 件ヒット(全 ${t.toLocaleString()} 件)`),
     gridEl: $('s-grid'),
     emptyEl: $('s-empty'),
     progressive: progressiveOptions('s', Number(cfg.pageSize) || siteConfig.storiesPageSize, { narrow: Number(cfg.mobilePageSize) || siteConfig.storiesMobilePageSize }),
@@ -434,5 +437,4 @@ export async function initStories(): Promise<void> {
     typeSelect.value = v;
     typeSelect.dispatchEvent(new Event('change'));
   });
-  initStoryOpener();
 }

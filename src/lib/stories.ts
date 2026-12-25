@@ -3,6 +3,7 @@ import storyCategories from '../data/story-categories.json';
 import { loadClientLazy } from './data-source';
 import { normalizeText } from './kana';
 import { str, toArray, toTags } from './normalize';
+import { canonicalCategoryName } from './story-categories';
 import { MEDIA_ORDER, seriesOrderOf } from './story-sort';
 import { type StoryLink, type StoryLinkKind, buildStoryLinks } from './story-links';
 import type { SeriesEntry, StoryEntry, StoryMeta } from './types';
@@ -18,6 +19,16 @@ const num = (v: unknown): number | null => {
 const bool = (v: unknown): boolean => v === true || ['true', 'yes', '1', '○'].includes(str(v).toLowerCase());
 const rec = (r: unknown) => r as Record<string, unknown>;
 
+/** 公開用画像のパスだけを受け入れる。private/ から始まるパスは読み捨てる */
+function publicImagePaths(v: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, p] of Object.entries((rec(v) ?? {}) as Record<string, unknown>)) {
+    const path = str(p);
+    if (path && !/^private\//i.test(path)) out[k] = path;
+  }
+  return out;
+}
+
 export function normalizeStories(raw: unknown): StoryEntry[] {
   return toArray(raw)
     .map(rec)
@@ -27,7 +38,7 @@ export function normalizeStories(raw: unknown): StoryEntry[] {
       name: str(r.name),
       date: str(r.date),
       media: str(r.media),
-      categories: toTags(r.categories),
+      categories: toTags(r.categories).map(canonicalCategoryName),
       seriesIds: toTags(r.seriesIds),
       characters: toTags(r.characters),
       pickupCharacters: toTags(r.pickupCharacters),
@@ -79,13 +90,14 @@ export function normalizeSeries(raw: unknown): SeriesEntry[] {
         name: str(r.name),
         date: str(r.date),
         media: toTags(r.media),
-        categories: toTags(r.categories),
+        categories: toTags(r.categories).map(canonicalCategoryName),
         characters: toTags(r.characters),
         units: toTags(r.units),
         storyIds: toTags(r.storyIds),
         relatedIds: toTags(r.relatedIds),
         wikiUrl: str(r.wikiUrl),
         archiveUrl: str(r.archiveUrl),
+        officialUrl: str(r.officialUrl),
         otherUrl: str(r.otherUrl),
         text: str(r.text),
         note: str(r.note),
@@ -95,6 +107,7 @@ export function normalizeSeries(raw: unknown): SeriesEntry[] {
         order: num(r.order) ?? i,
         orderValue: num(r.order),
         refs: { cards: toTags(refs.cards), costumes: toTags(refs.costumes), manga: toTags(refs.manga) },
+        publicImages: publicImagePaths(r.publicImages),
       };
     });
 }

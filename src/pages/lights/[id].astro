@@ -10,16 +10,22 @@ import {
   safeHexColor,
 } from '../../lib/lights';
 import { loadLightItemsAtBuild, loadLightsAtBuild } from '../../lib/lights-bundled';
+import { isRealEventSeries, seriesPageUrl } from '../../lib/story-links';
+import { loadSeriesAtBuild } from '../../lib/stories-bundled';
 import { withBase } from '../../lib/url';
+import CharacterChipLink from '../../components/CharacterChipLink.astro';
+import UnitChipLink from '../../components/UnitChipLink.astro';
 import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
 
 export async function getStaticPaths() {
-  const [lights, allItems, characters, units] = await Promise.all([
+  const [lights, allItems, characters, units, series] = await Promise.all([
     loadLightsAtBuild(),
     loadLightItemsAtBuild(),
     loadCharactersAtBuild(),
     loadUnitsAtBuild(),
+    loadSeriesAtBuild(),
   ]);
+  const seriesById = new Map(series.map((row) => [row.id, row]));
   const charIdByName = new Map(characters.map((c) => [c.name, c.id]));
   const unitIdByName = new Map(units.map((u) => [u.name, u.id]));
   const itemsBySeries = new Map<string, typeof allItems>();
@@ -39,6 +45,10 @@ export async function getStaticPaths() {
         entry,
         children,
         sameEvent: entry.event ? lights.filter((l) => l.event === entry.event && l.id !== entry.id) : [],
+        linkedSeries: (entry.seriesIds ?? []).flatMap((id) => {
+          const row = seriesById.get(id);
+          return row ? [row] : [];
+        }),
         charLinks: Object.fromEntries(
           children.flatMap((c) => c.characters).flatMap((n) => (charIdByName.has(n) ? [[n, charIdByName.get(n)!]] : [])),
         ),
@@ -50,7 +60,7 @@ export async function getStaticPaths() {
   });
 }
 
-const { entry, children, sameEvent, charLinks, unitLinks } = Astro.props;
+const { entry, children, sameEvent, linkedSeries, charLinks, unitLinks } = Astro.props;
 const q = (k: string, v: string) => withBase(`/lights/?${k}=${encodeURIComponent(v)}`);
 const placeholder = withBase('/images/placeholder.svg');
 const image = entry.image ? resolveImageUrl(entry.image) : '';
@@ -61,7 +71,7 @@ import { archiveOfficialTitle } from '../../config/site';
 
 <BaseLayout title={entry.name} description={`${entry.name}の必要電池: ${batteryText || '不明'}`}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/lights/')}>&larr; {archiveOfficialTitle('/lights/')}へ戻る</a></p>
+    <p class="detail-back mb-4 text-sm"><a href={withBase('/lights/')}>&larr; {archiveOfficialTitle('/lights/')}へ戻る</a></p>
 
     <header class="mb-6">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -94,7 +104,37 @@ import { archiveOfficialTitle } from '../../config/site';
         </div>
         {entry.type && <div><dt class="mb-1 text-xs font-medium text-stone-500">タイプ</dt><dd><a href={q('type', entry.type)} class="chip no-underline">{entry.type}</a></dd></div>}
         {entry.date && <div><dt class="mb-1 text-xs font-medium text-stone-500">初出</dt><dd>{dateLabel(entry.date)}</dd></div>}
-        {entry.event && <div class="sm:col-span-2"><dt class="mb-1 text-xs font-medium text-stone-500">関連イベント</dt><dd>{entry.event}</dd></div>}
+        {(entry.event || linkedSeries.length > 0) && (
+          <div class="sm:col-span-2">
+            <dt class="mb-1 text-xs font-medium text-stone-500">関連イベント</dt>
+            <dd>
+              {linkedSeries.length === 1 ? (
+                <a href={withBase(`/series/${encodeURIComponent(linkedSeries[0].id)}/`)}>{entry.event || linkedSeries[0].name}</a>
+              ) : (
+                entry.event
+              )}
+              {linkedSeries.length > 0 && (
+                <ul class:list={['flex flex-wrap gap-1.5', entry.event || linkedSeries.length === 1 ? 'mt-1.5' : '']}>
+                  {linkedSeries.map((series) => {
+                    const pageUrl = seriesPageUrl(series);
+                    const pageLabel = isRealEventSeries(series.categories) ? '公式ページ' : 'アーカイブ';
+                    const showSeriesLink = linkedSeries.length > 1 || series.name !== entry.event;
+                    return (
+                      <li class="flex flex-wrap items-center gap-1.5">
+                        {showSeriesLink && (
+                          <a href={withBase(`/series/${encodeURIComponent(series.id)}/`)} class="chip no-underline">{series.name}</a>
+                        )}
+                        {/^https?:\/\//.test(pageUrl) && (
+                          <a href={pageUrl} target="_blank" rel="noopener noreferrer" class="text-xs">{pageLabel}<span aria-hidden="true"> ↗</span></a>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </dd>
+          </div>
+        )}
         {entry.hiddenInTable && <div class="sm:col-span-2 text-xs text-stone-500">元のデータベースでは「一覧表表示対象外」に設定されています(一覧の「一覧表の対象だけ」では除外されます)。</div>}
       </dl>
     </div>
@@ -143,14 +183,14 @@ import { archiveOfficialTitle } from '../../config/site';
                     <div class="mt-2 flex flex-wrap items-center gap-1 text-xs">
                       {item.characters.map((cName) =>
                         charLinks[cName] ? (
-                          <a href={withBase(`/characters/${encodeURIComponent(charLinks[cName])}/`)} class="chip !px-2 !py-0.5 !text-[11px]">{cName}</a>
+                          <CharacterChipLink href={withBase(`/characters/${encodeURIComponent(charLinks[cName])}/`)} name={cName} class="chip gap-1.5 !px-2 !py-0.5 !pl-1.5 !text-[11px] no-underline" />
                         ) : (
                           <span class="rounded-full border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] text-stone-700">{cName}</span>
                         ),
                       )}
                       {item.units.map((uName) =>
                         unitLinks[uName] ? (
-                          <a href={withBase(`/units/${encodeURIComponent(unitLinks[uName])}/`)} class="chip !px-2 !py-0.5 !text-[11px]">{uName}</a>
+                          <UnitChipLink href={withBase(`/units/${encodeURIComponent(unitLinks[uName])}/`)} name={uName} class="chip gap-1.5 !px-2 !py-0.5 !pl-2 !text-[11px] no-underline" />
                         ) : (
                           <span class="rounded-full border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] text-stone-700">{uName}</span>
                         ),

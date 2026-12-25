@@ -13,6 +13,7 @@ const quotesPayload = JSON.stringify(await loadQuotesAtBuild());
 ---
 
 <BaseLayout
+  fluid
   title={quotesTitle}
   description={`${quotesTitle}。語録・称号・名場面などを五十音・キャラクター・カテゴリで絞り込み、キーワード検索できる個人まとめです。`}
 >
@@ -120,7 +121,7 @@ const quotesPayload = JSON.stringify(await loadQuotesAtBuild());
 
   <div id="q-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
 
-  <ul id="q-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
+  <ul id="q-grid" class="list-card-grid"></ul>
   <p id="q-empty" class="hidden py-12 text-center text-stone-500">条件に一致する語録はありません。</p>
 
   <ProgressiveFooter prefix="q" />

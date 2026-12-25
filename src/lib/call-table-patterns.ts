@@ -13,6 +13,7 @@ export const PATTERN_COLORS: Record<PatternKind, Record<string, string>> = {
     名前: 'brown',
     名字: 'pink',
     肩書: 'yellow',
+    代名詞: 'brown',
     フルネーム呼び: 'orange',
     特殊: 'green',
     一人称: 'gray',
@@ -49,6 +50,24 @@ export const PATTERN_COLORS: Record<PatternKind, Record<string, string>> = {
 export const patternColor = (kind: PatternKind, value: string): string =>
   Object.prototype.hasOwnProperty.call(PATTERN_COLORS[kind], value) ? PATTERN_COLORS[kind][value] : 'gray';
 
+/** データ上の表記と、選択肢の正式名が違うもの */
+const PATTERN_ALIASES: Record<PatternKind, Record<string, string>> = {
+  call: { フルネーム: 'フルネーム呼び' },
+  honorific: {},
+  firstPerson: {},
+};
+
+/** 編集画面の候補。定義済みの選択肢に、データにある値を足して並べる */
+export const patternChoiceList = (kind: PatternKind, used: string[] = []): string[] =>
+  sortPatterns(kind, [...new Set([...Object.keys(PATTERN_COLORS[kind]), ...used.map((value) => value.trim()).filter(Boolean)])]);
+
+/** 選択肢の並び。定義済みは Notion の並び、それ以外は後ろに五十音順 */
+export const sortPatterns = (kind: PatternKind, values: string[]): string[] => {
+  const rank = new Map(Object.keys(PATTERN_COLORS[kind]).map((name, i) => [name, i]));
+  const indexOf = (value: string): number => rank.get(PATTERN_ALIASES[kind][value] ?? value) ?? 1000;
+  return [...values].sort((a, b) => indexOf(a) - indexOf(b) || a.localeCompare(b, 'ja'));
+};
+
 export interface PatternChip {
   text: string;
   /** Notion の選択肢色の名前 */
@@ -62,6 +81,15 @@ export const patternChips = (kind: PatternKind, values: string[]): PatternChip[]
 export const splitPatterns = (v: string | undefined): string[] => [
   ...new Set((v ?? '').split(/[,、，]/).map((t) => t.trim()).filter(Boolean)),
 ];
+
+/**
+ * 敬称の表示用。セルには分類用の「〜さん」と具体的な「さん」が両方入っていることがあり、
+ * 同じ敬称の繰り返しに見える。具体的な方があれば「〜」付きの方は出さない。
+ */
+export const visibleHonorifics = (values: string[]): string[] => {
+  const set = new Set(values);
+  return values.filter((value) => !value.startsWith('〜') || !set.has(value.slice(1)));
+};
 
 /** 一人称の呼称か: 自分自身への呼称、または呼称パターンに「一人称」を含むもの */
 export const isFirstPersonName = (o: { isSelf?: boolean; callPatterns: string[] }): boolean =>

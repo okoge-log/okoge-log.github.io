@@ -34,6 +34,35 @@ export interface CallTableCharacter {
   type?: string;
   /** 読み (任意。キーワード検索の対象。ひらがな・カタカナは区別しない) */
   reading?: string;
+  /** 呼称表キャラクターシートの備考。人物ホバーに出す */
+  note?: string;
+  romaji?: string;
+  cv?: string;
+  relatedIds?: string[];
+  attribute?: string;
+  bloodType?: string;
+  handedness?: string;
+  birthMonth?: number;
+  birthDay?: number;
+  height?: number;
+  weight?: number;
+  weightLabel?: string;
+  bust?: number;
+  hip?: number;
+  waist?: number;
+  bustLabel?: string;
+  waistLabel?: string;
+  hipLabel?: string;
+  birthplace?: string;
+  hobby?: string;
+  skill?: string;
+  likes?: string;
+  affiliation?: string;
+  otherAffiliation?: string;
+  grade?: number;
+  color?: string;
+  officialUrl?: string;
+  zodiacLabel?: string;
   thumb?: string;
   /** キャラクター既定の呼称パターン / 敬称パターン (行側に値が無いときの絞り込み用。任意) */
   callPattern?: string;
@@ -153,6 +182,16 @@ export interface QuoteMeta {
   characters: QuoteCharacterMeta[];
 }
 
+export interface CharacterCvSpan {
+  cv: string;
+  /** この日付以前（含む） */
+  until?: string;
+  /** この日付以降（含む） */
+  from?: string;
+  /** 発売日が空の曲にもこの CV を使う */
+  undated?: boolean;
+}
+
 /** キャラクターDB 1件。`characters.json` / GAS API はこの形(配列)で返す。数値列は数値または数字文字列、空は null / 空文字 */
 export interface CharacterEntry {
   /** URL・キー用 (Notion の No)。詳細ページは /characters/<id>/ */
@@ -166,6 +205,8 @@ export interface CharacterEntry {
   selfIntro: string;
   cv: string;
   cv2: string;
+  /** 初出日で切り替える CV。画面が出している現在の cv / cv2 とは別 */
+  cvHistory?: CharacterCvSpan[];
   zodiac: string;
   bloodType: string;
   birthplace: string;
@@ -287,6 +328,8 @@ export interface SeriesEntry {
   relatedIds: string[];
   wikiUrl: string;
   archiveUrl: string;
+  /** カテゴリがリアルイベントのときの公式ページ。それ以外のシリーズは持たない */
+  officialUrl: string;
   otherUrl: string;
   text: string;
   note: string;
@@ -298,6 +341,8 @@ export interface SeriesEntry {
   orderValue: number | null;
   /** 他DB(フォト＆カード・衣装＆立ち絵・漫画)への関連。短いIDで保持 (それぞれのPRで結合に使う) */
   refs: { cards: string[]; costumes: string[]; manga: string[] };
+  /** 公開用画像のみ ({ 連番: R2相対パス })。個人用のパスはデータに含めない */
+  publicImages: Record<string, string>;
 }
 
 export interface StoryMeta {
@@ -373,6 +418,8 @@ export interface DocumentEntry {
   url: string;
   imageCredit: string;
   order: number;
+  /** Order 列の素の値。未設定は null。一覧の既定順はこちらを使う */
+  sortOrder: number | null;
   date: string;
   publicImages: Record<string, string>;
 }
@@ -462,6 +509,8 @@ export interface LightEntry {
   hiddenInTable: boolean;
   event: string;
   date: string;
+  /** 関連イベントに結びつけたシリーズ DB の id。個別ライトの seriesId（親ライト）とは別 */
+  seriesIds: string[];
   /** 公開用 R2 の相対パス (resolveImageUrl で解決)。空ならプレースホルダー */
   image: string;
   imageName: string;
@@ -489,6 +538,8 @@ export interface LightItemEntry {
   attribute: string;
   /** 任意の発光色 (#rrggbb または色名) */
   color: string;
+  /** 複数色。空なら color を使う */
+  colors?: string[];
   /** 親と異なる電池仕様の上書き (未指定/空なら親 LightEntry.batteries を継承) */
   batteries?: { type: string; count: number }[];
   /** 親と異なるドライバー要否の上書き (undefined なら親 LightEntry.needsDriver を継承) */
@@ -532,6 +583,17 @@ export interface SongEntry {
   solo?: boolean;
   /** 元DBの「ユニット名義」などの表記 (例: 「DRAMATIC STARS & S.E.M」) */
   unitCredit?: string;
+  /** インスト (Off Vocal を含む) */
+  instrumental?: boolean;
+  originalTypes?: string[];
+  baseIds?: string[];
+  /** ベースVer でまとめた楽曲グループ */
+  groupId?: string;
+  trackType?: 'original' | 'solo_ver' | 'alt_ver' | 'instrumental' | 'cover';
+  isOriginal?: boolean;
+  /** その時代の 315 全員が揃っている */
+  allStars?: boolean;
+  artistAlias?: string;
 }
 
 export interface AlbumEntry {
@@ -551,6 +613,8 @@ export interface AlbumEntry {
   reading?: string;
   /** 元DBの紹介文 (収録内容の説明など) */
   text?: string;
+  /** ドラマパート */
+  drama?: boolean;
 }
 
 export interface MusicCreatorEntry {
@@ -559,6 +623,8 @@ export interface MusicCreatorEntry {
   reading: string;
   counts: { composer: number; lyricist: number; arranger: number; songs: number };
   aliases?: string[];
+  /** 表記を変えた日 (YYYY-MM-DD)。空なら未設定 */
+  nameChangeDate?: string;
 }
 
 /** gas/ (旧 4 シート版 GAS) の ?type=bundle 形式。UI 側は normalizeCallTableDataset で CallTableDataset に変換して扱う */

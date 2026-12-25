@@ -85,15 +85,23 @@ export function createR2Client(config, { fetchImpl = fetch, now = () => new Date
       const res = await request('PUT', key, { body, contentType, cacheControl });
       if (res.status !== 200) await fail('アップロード', key, res);
     },
-    /** ListObjectsV2 (1 ページ分)。戻り値: { keys, truncated } */
-    async list({ prefix = '', maxKeys = 5 } = {}) {
+    async get(key) {
+      const res = await request('GET', key);
+      if (res.status === 404) return null;
+      if (res.status !== 200) await fail('取得', key, res);
+      return Buffer.from(await res.arrayBuffer());
+    },
+    /** ListObjectsV2 (1 ページ分)。戻り値: { keys, truncated, nextToken } */
+    async list({ prefix = '', maxKeys = 5, continuationToken = '' } = {}) {
       const params = { 'list-type': 2, 'max-keys': maxKeys };
       if (prefix) params.prefix = prefix;
+      if (continuationToken) params['continuation-token'] = continuationToken;
       const res = await request('GET', '', { params });
       if (res.status !== 200) await fail('一覧取得', prefix || '(バケット全体)', res);
       const xml = await res.text();
-      const keys = [...xml.matchAll(/<Key>([^<]*)<\/Key>/g)].map((m) => m[1]);
-      return { keys, truncated: /<IsTruncated>true<\/IsTruncated>/.test(xml) };
+      const keys = [...xml.matchAll(/<Key>([^<]*)<\/Key>/g)].map((m) => m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
+      const next = xml.match(/<NextContinuationToken>([^<]*)<\/NextContinuationToken>/);
+      return { keys, truncated: /<IsTruncated>true<\/IsTruncated>/.test(xml), nextToken: next?.[1] || '' };
     },
     async delete(key) {
       const res = await request('DELETE', key);

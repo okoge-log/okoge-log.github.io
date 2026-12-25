@@ -35,7 +35,8 @@ import {
   propNumber,
   propText,
 } from './lib/notion-public.mjs';
-import { DATA_DIR, compact, describeProperties, parseArgs, shortId, writeJson } from './lib/notion-import.mjs';
+import { describeProperties } from './lib/notion-describe.mjs';
+import { DATA_DIR, compact, parseArgs, shortId, writeJson } from './lib/notion-import.mjs';
 import { IMAGE_OUT_DIR, writeImageOutputs } from './lib/page-images.mjs';
 
 const { option, flag } = parseArgs();

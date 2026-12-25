@@ -1,4 +1,9 @@
 ---
+import DetailOpen from '../../components/DetailOpen.astro';
+import FilterCharacterUnitFields from '../../components/FilterCharacterUnitFields.astro';
+import ListCardSize from '../../components/ListCardSize.astro';
+import ListFilter from '../../components/ListFilter.astro';
+import ListSortButton from '../../components/ListSortButton.astro';
 import ProgressiveFooter from '../../components/ProgressiveFooter.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
@@ -26,70 +31,28 @@ const mangaOnly = onlyBadge(onlyLabel('manga'));
   <p class="-mt-3 mb-6 flex flex-wrap gap-x-4 gap-y-1 text-sm">
     <a href={withBase('/stories/timeline/')}>古い順の年表で見る(キャラクター別・ユニット別の履修ページ)&rarr;</a>
     <a href={withBase('/manga-authors/')}>漫画作者の一覧へ &rarr;</a>
+    {(import.meta.env.DEV || siteConfig.channel === 'work') && <a href={withBase('/edit/?kind=story')}>ストーリーを手動で追加・編集 &rarr;</a>}
   </p>
 
-  <section
-    id="s-filter"
-    aria-label="検索と絞り込み"
-    class="card sticky top-[var(--s-sticky-top,0px)] z-20 mb-3 shadow-md"
-  >
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2">
-      <div class="min-w-0 basis-full sm:basis-0 sm:flex-1">
-        <label for="s-search" class="sr-only">キーワード</label>
-        <input id="s-search" type="search" class="field !py-1.5" placeholder="キーワード(タイトル・あらすじ・キャラ名・シリーズ名・タグ・漫画作者など / ひらがな・カタカナ・半角カナ可)" autocomplete="off" />
-      </div>
-      <div id="s-type" class="flex shrink-0 overflow-hidden rounded-lg border border-stone-300 text-xs" role="group" aria-label="種別で絞り込み">
+  <ListFilter prefix="s" placeholder="キーワード(タイトル・あらすじ・キャラ名・シリーズ名・タグ・漫画作者など / ひらがな・カタカナ・半角カナ可)">
+    <div slot="toolbar" class="flex shrink-0 flex-wrap items-center gap-1.5">
+      <div id="s-type" class="flex overflow-hidden rounded-lg border border-stone-300 text-xs" role="group" aria-label="種別で絞り込み">
         <button type="button" data-type="" class="s-type-btn px-2.5 py-1.5" aria-pressed="true">すべて</button>
         <button type="button" data-type="story" class="s-type-btn border-l border-stone-300 px-2.5 py-1.5" aria-pressed="false">{ENTRY_KIND_LABEL.story}</button>
         <button type="button" data-type="manga" class="s-type-btn border-l border-stone-300 px-2.5 py-1.5" aria-pressed="false">漫画</button>
       </div>
       <label for="s-type-select" class="sr-only">種別</label>
       <select id="s-type-select" class="hidden" tabindex="-1" aria-hidden="true"><option value="">すべて</option></select>
-      <button
-        id="s-filter-toggle"
-        type="button"
-        class="btn-outline !px-3 !py-1.5 text-xs"
-        aria-expanded="true"
-        aria-controls="s-filter-body"
-      >
-        <span id="s-filter-toggle-label">絞り込みを閉じる</span>
-        <span id="s-filter-toggle-mark" aria-hidden="true">&#9650;</span>
-      </button>
-      <span id="s-sort-wrap" class="relative shrink-0">
-        <button
-          id="s-sort-btn"
-          type="button"
-          class="btn-outline relative !px-2 !py-1.5 text-stone-600"
-          aria-expanded="false"
-          aria-haspopup="dialog"
-          aria-label="並べ替え"
-          title="並べ替え"
-        >
-          <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M5 3v10M5 3 3.2 4.8M5 3l1.8 1.8M11 13V3M11 13l1.8-1.8M11 13l-1.8-1.8"/></svg>
-          <span data-sort-badge class="absolute -right-1 -top-1 hidden min-w-[1rem] rounded-full bg-accent-600 px-1 text-[10px] font-medium leading-4 text-white" aria-hidden="true"></span>
-        </button>
-      </span>
-      <p id="s-count" class="min-w-0 flex-auto whitespace-nowrap text-xs text-stone-600 sm:flex-none" role="status" aria-live="polite">読み込み中…</p>
-      <button id="s-reset" type="button" class="btn-outline !px-3 !py-1.5 text-xs" aria-label="検索条件をリセット"><span><span class="hidden sm:inline">検索条件を</span>リセット</span></button>
-      <div id="s-summary" class="flex min-w-0 basis-full flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 [&>span]:shrink-0" aria-label="適用中の絞り込み"></div>
+      <ListSortButton prefix="s" />
     </div>
-    <div id="s-banner" class="hidden flex-wrap gap-1.5 px-3 pb-2" aria-label="適用中の条件"></div>
-
-    <div id="s-filter-body" class="max-h-[min(45vh,26rem)] space-y-4 overflow-y-auto overscroll-contain border-t border-stone-200 p-3">
       <p class="text-[11px] leading-relaxed text-stone-500">
 <Fragment set:html={storyOnly.replace('ml-1.5 ', '')} />・<Fragment set:html={mangaOnly.replace('ml-1.5 ', '')} /> の条件を指定すると、その種別だけに絞り込まれます。種別で「{ENTRY_KIND_LABEL.story}」「{ENTRY_KIND_LABEL.manga}」を選ぶと、もう一方の種別にしか無い条件は使えなくなります(指定していた値は解除)。
       </p>
 
-      <!-- 並び: キーワード直下 → キャラクター → ユニット → … → カテゴリ → タグ -->
-      <div>
-        <h2 class="mb-1.5 text-xs font-medium text-stone-600">キャラクター(複数選択可・選択したキャラが全員登場するもの)</h2>
-        <div id="s-characters" class="flex flex-wrap gap-1.5" role="group" aria-label="キャラクターで絞り込み"></div>
-      </div>
-
-      <div>
-        <h2 class="mb-1.5 text-xs font-medium text-stone-600">ユニット(複数選択可・いずれかに該当)</h2>
-        <div id="s-units" class="flex flex-wrap gap-1.5" role="group" aria-label="ユニットで絞り込み"></div>
-      </div>
+      <FilterCharacterUnitFields
+        prefix="s"
+        characterHint="キャラクター(複数選択可・選択したキャラが全員登場するもの)"
+      />
 
       <div class="grid gap-3 sm:grid-cols-2">
         <div>
@@ -160,39 +123,18 @@ const mangaOnly = onlyBadge(onlyLabel('manga'));
       </fieldset>
       <p id="s-only-note" class="hidden text-[11px] text-stone-500" role="note"></p>
 
-      <div class="flex justify-end">
-        <button id="s-copy" type="button" class="btn-outline !px-3 !py-1.5 text-xs">この条件のURLをコピー</button>
-      </div>
-    </div>
-  </section>
+  </ListFilter>
 
-  <div class="mb-4 flex flex-wrap items-center gap-2 text-xs text-stone-600">
-    <span id="s-open-mode-label">データカードの開き方</span>
-    <div id="s-open-mode" class="flex flex-wrap gap-1.5" role="group" aria-labelledby="s-open-mode-label"></div>
-  </div>
+  <DetailOpen>
+    <ListCardSize />
+  </DetailOpen>
 
   <div id="s-error" class="mb-4 hidden rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert"></div>
 
-  <ul id="s-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></ul>
+  <ul id="s-grid" class="list-card-grid" data-card-size="sm"></ul>
   <p id="s-empty" class="hidden py-12 text-center text-stone-500">条件に一致するストーリー・漫画はありません。</p>
 
   <ProgressiveFooter prefix="s" />
-
-  <dialog
-    id="s-dialog"
-    aria-labelledby="s-dialog-title"
-    class="m-auto h-[min(48rem,90vh)] w-[min(60rem,96vw)] overflow-hidden rounded-xl border border-stone-300 p-0 shadow-2xl backdrop:bg-stone-900/50"
-  >
-    <div class="flex h-full flex-col bg-white">
-      <div class="flex flex-wrap items-center gap-2 border-b border-stone-200 px-3 py-2">
-        <p id="s-dialog-title" class="min-w-0 flex-1 truncate text-sm font-bold text-stone-800"></p>
-        <button id="s-dialog-window" type="button" class="btn-outline !px-3 !py-1.5 text-xs">別ウィンドウで開く</button>
-        <button id="s-dialog-same" type="button" class="btn-outline !px-3 !py-1.5 text-xs">この画面で開く</button>
-        <button id="s-dialog-close" type="button" class="btn-outline !px-3 !py-1.5 text-xs">閉じる</button>
-      </div>
-      <iframe id="s-dialog-frame" title="ストーリー・漫画のデータカード" class="min-h-0 w-full flex-1 bg-white"></iframe>
-    </div>
-  </dialog>
 
   <p
     class="mt-10 text-xs leading-relaxed text-stone-500"
@@ -227,6 +169,6 @@ const mangaOnly = onlyBadge(onlyLabel('manga'));
 <script>
   import { initFilterPanel } from '../../scripts/filter-panel';
   import { initStories } from '../../scripts/stories';
-  initFilterPanel({ defaultOpen: true, closeOnScroll: true });
+  initFilterPanel({ defaultOpen: true, idPrefix: 's', closeOnScroll: true });
   initStories();
 </script>

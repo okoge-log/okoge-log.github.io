@@ -146,6 +146,17 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
   - 件数: ストーリー 3316 件 (取得 3317 件、初出日が未入力の 1 件を除外) / うち個別エピソード 869 件 / シリーズ 848 件
 - リンク確認: `npm run check:links` (ドメイン別の件数集計。`-- --check` で到達確認、`--host <ドメイン>` で全件)
 
+### シリーズの画像
+
+- 公開用のコピー: <https://okoge-p.notion.site/c17929aae7df4fdaa53de91be3edeac3?v=c1010277e4ce4d4190c10deeacc695e6>
+- 個人用のコピー: <https://okoge.notion.site/0f9de356550d47f8b72ab2568034812d?v=6e8b25346f0a485ab4438d48a83f6a36&pvs=74>
+- スクリプト: `npm run images:series:index` (索引のみ) / `npm run images:series:sample` / `npm run images:series` (`scripts/import-notion-series-images.mjs`)
+  - 画像はページ本文の画像ブロック。公開用は公開シリーズDBのページID (短いIDが `series.json` と一致) から取り、常に公開 (`forcePublic`)。パスは `series.json` の `publicImages` と `docs/manifests/series.public.json`
+  - 個人用は別コピーでページIDが違う。名前 (NFKC・空白を揃える) と初出日で公開シリーズに対応づけ、同名同日だけ `order` で一意になる行を結ぶ。初出日が両方空でも、名前が1件だけなら結ぶ。決められない行は結ばない。画像は常に個人用で、連番は 10001 から (公開の 1.. と重ならない)。パスは `src/data/private/series.images.json` にだけ書き、枚数は公開メタデータに入れない
+  - 個人用コピーには、公開コピーに置いていない画像だけを置く。両方に同じ絵があると一覧・詳細で2枚出る
+  - 再取り込み (`import:stories` / `import:sheets:stories`) は、同じ `id` の `publicImages` を引き継ぐ
+  - 一覧カードの先頭と詳細のギャラリーに出す。公開ビルドでは公開画像だけ。個人用ビルド (`PUBLIC_R2_PRIVATE_BASE_URL`) では公開画像のあとに個人用画像が続く
+
 ### データ構造と結合
 
 - ID: Notion ページIDの末尾12桁 (`stories/<id>/` `series/<id>/`)。ストーリー↔シリーズ↔関連ストーリー/シリーズはすべてこの短いIDで正規化
@@ -172,7 +183,7 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
 
 - 一覧はストーリー (`stories.json`) と漫画 (`manga.json`) を両方読み込み、1件ずつ種別 (`story` / `manga`) を持たせて混ぜて表示します。元のデータ構造・取り込みスクリプト・GAS API は変えていません
 - 共通の条件: キーワード・メディア (ストーリーの初出メディアと漫画の媒体を1つの選択肢にまとめる)・初出の年・アーカイブ収録 (ストーリーは識別IDあり、漫画は http(s) のアーカイブURLあり)・キャラクター・ユニット・シリーズ
-- ストーリーのみ: カテゴリ (大/詳細)・有償/無償・ネタバレ解禁 (`spoiler`: 解禁済 / 未解禁 / ネタバレOK)・ボイス・スチル・ストーリータグ (`tag`)。指定すると漫画は当てはまりません (「ボイスなし」でも漫画は含めない)。ネタバレ解禁は Notion 数式の意図どおり、有償は初出から公開経過月数 ≥ 6 (JST) で解禁、無償は OK (`src/lib/story-spoiler.ts`)
+- ストーリーのみ: カテゴリ (大/詳細)・有償/無償・ネタバレ解禁 (`spoiler`: ネタバレOK or 解禁済み / 未解禁。旧 `解禁済`・`ネタバレOK` は前者へ読み替え)・ボイス・スチル・ストーリータグ (`tag`)。指定すると漫画は当てはまりません (「ボイスなし」でも漫画は含めない)。ネタバレ解禁は Notion 数式の意図どおり、有償は初出から公開経過月数 ≥ 6 (JST) で解禁、無償は OK (`src/lib/story-spoiler.ts`)
 - 漫画のみ: 漫画作者 (`author`=作者ID)・場面 (`scene`)・漫画タグ (`mangaTag`)。指定するとストーリーは当てはまりません
 - 種別を「メイン」「漫画」(漫画以外=`story` の表示名は `src/lib/story-manga.ts` の `STORY_KIND_LABEL` 1 か所で管理)にすると、もう一方の種別専用の欄は無効 (淡色) になり、指定していた値は解除されます (URL から読み込んだときも同じ)
 - 並び順: 初出の新しい順/古い順は日付が第1キー。同じ日付はストーリーが先、ストーリーどうしは従来の並び (`story-sort.ts`)、漫画どうしは元DBの order → タイトル。ほかにタイトル順・漫画作者順
@@ -369,12 +380,13 @@ Notion の各データベース(DB)をこのサイトのページへ移植する
 2. `src/data/image-visibility.json` の `privateImages`(`"<行ID>/<連番>"` の配列) → 個人用
 3. 同 `publicImages`(`"<行ID>/<連番>"`) → 公開用
 4. 同 `publicRows`(`"<行ID>"`。その行の全画像) → 公開用
-5. 同 `default`(既定 `"private"`)
+5. 同 `publicDbs`(DB 名。衣装・衣装種類・雑録) → 公開用
+6. 同 `default`(既定 `"private"`)
 
-Notion 側に公開/個人を示す列があるか確認しましたが、衣装＆立ち絵DB・衣装種類DBにはありません(「画像提供」は提供者のクレジット欄で、公開可否ではありません)。そのため **全画像が個人用**で出力されます(公開用 0枚)。公開してよい画像だけ `image-visibility.json` に ID を書いて `npm run images:costumes` を再実行してください。
+Notion 側に公開/個人を示す列があるか確認しましたが、衣装＆立ち絵DB・衣装種類DBにはありません(「画像提供」は提供者のクレジット欄で、公開可否ではありません)。衣装＆立ち絵・衣装種類・雑録は `image-visibility.json` の `publicDbs` に入っていて、画像は公開用です。個人用に残す画像だけ `privateImages` に `"<行ID>/<連番>"` を書いて再実行します。
 
 ```json
-{ "default": "private", "publicRows": ["0004615a13c0"], "publicImages": ["00391105c2ca/2"], "privateImages": [] }
+{ "default": "private", "publicDbs": ["costumes", "costume-types", "documents"], "publicRows": [], "publicImages": [], "privateImages": ["00391105c2ca/2"] }
 ```
 
 - 公開用の画像: `PUBLIC_R2_BASE_URL` + `costumes/<行ID>/<連番>.webp`(`src/lib/image.ts` で解決)。パスは `costumes.json` の `publicImages` に入り、GAS/API 経由のデータにも入ります
@@ -386,7 +398,13 @@ Notion 側に公開/個人を示す列があるか確認しましたが、衣装
 ### R2 へのアップロード手順
 
 ```bash
-# 1. 画像を取得して WebP に変換 (Node 22 以上と ffmpeg が必要。数時間かかる場合があります)
+# 1. 画像を WebP に変換 (Node 22 以上。変換は ffmpeg の libwebp / cwebp / sharp のいずれか)
+#    保存済みの .notion-assets から紐づける (再ダウンロードしない)
+npm run images:costumes:order      # 公開ページの画像ブロック順を .notion-assets/image-order.json に保存（連番の根拠）
+npm run images:costumes:notion -- --dry-run
+npm run images:costumes:notion     # image-order.json の順で 1.webp から振る。ファイルが無い画像はダウンロード時刻順
+npm run images:costumes:upload     # image-out/public/costumes/ だけを公開 R2 の costumes/ へ送る (rclone 不要。認証は npm run img と同じ)
+#    Notion API から取り直す場合
 npm run images:costumes:sample   # 先に12行だけ試す (任意)
 npm run images:costumes          # 全件。出力先 (既定 image-out/、IMAGE_OUT_DIR / --out で変更可) に出力 (中断しても再実行で続きから)
 
@@ -543,7 +561,7 @@ rclone copy "$IMAGE_OUT_DIR/private/" r2:okoge-private/ --progress
   - 出力: `src/data/documents.json`(676件・145KB) / `documents.meta.json`(列の扱い・件数・画像統計・警告)
 - 画像取得: `npm run images:documents`(全件) / `npm run images:documents:sample`(20行)。方針・出力先・R2 へのアップロード手順は「衣装＆立ち絵DB」と共通です(`scripts/lib/page-images.mjs`)
   - 画像は行ページ本文の画像ブロック。サンプル20行・33枚で取得失敗 0、元 86MB → 変換後 1.7MB(1枚約53KB)。全件でも数十MB規模と推定(未検証。枚数は秘匿のため記載しません)
-  - 公開用/個人用の判定は衣装DBと同じ(既定は個人用。`src/data/image-visibility.json` の `publicRows` などで個別に公開)。公開用のパスは `documents/<行ID>/<連番>.webp`
+  - 雑録の画像は公開用です。公開用のパスは `documents/<行ID>/<連番>.webp`。個人用に残す画像だけ `privateImages` に書きます
 
 ### データ構造と結合
 
@@ -675,12 +693,12 @@ rclone copy "$IMAGE_OUT_DIR/private/" r2:okoge-private/ --progress
 - 公開ビュー(漫画DB): <https://okoge-p.notion.site/4b0d995af9f24b8bb35ad5e2f72a82ad?v=b2b2cb88e47a4aed832b3e5a0f367d57>
 - 公開ビュー(漫画作者DB): <https://okoge-p.notion.site/b879d0c721c94f4d80fd4847bd548027?v=87990f0423ad42fa97966571ebc16530>
 - スクリプト: `npm run import:manga`(`scripts/import-notion-manga.mjs`)。両DBを一度に取り込みます。事前に `import:characters` / `import:stories`(シリーズ) を実行してください(キャラクター名・ユニット・シリーズ名と日付を再計算するため)
-  - 出力: `src/data/manga.json`(2,458件・約1.3MB) / `manga.meta.json`、`src/data/manga-authors.json`(18名) / `manga-authors.meta.json`
+  - 出力: `src/data/manga.json`(2,456件・約1.3MB) / `manga.meta.json`、`src/data/manga-authors.json`(18名) / `manga-authors.meta.json`
 - **CSV は補助です**: `npm run import:manga -- --csv <ファイル>` を付けたときだけ、公開ビューにない行・列を CSV から補います(付けなければ公開ビューだけで完結します)。現在コミットしているデータは CSV 補完込みです
   - 公開ビュー(Notion の公開キャッシュ)は CSV 書き出しより古く、**47行**(ポプマスまんが・第○話など)と **「場面」「関連キャラクター」列**がありません。CSV の「漫画DB」ファイルIDとビューURLのIDは別の値ですが、名前で突き合わせて補完します(同名は出現順で対応)
   - 公開ビューには本文のない空白行が144行あり、取り込まない
   - CSV だけにある行のIDは `x` + 名前のハッシュで作るため、公開ビューに反映された後は ID が変わります(その場合は CSV 補完なしで再取り込みしてください)
-- 画像取得: `npm run images:manga`(全件) / `npm run images:manga:sample`。方針・出力先・R2 へのアップロード手順は「衣装＆立ち絵DB」と共通です
+- 画像取得: 公開 Notion は `npm run images:manga`(全件) / `npm run images:manga:sample`。個人用アカウント (SideM 漫画DB) の本文画像は `npm run images:manga:notion`(`scripts/link-notion-manga-images.mjs`)。アップロードは `npm run images:private:upload`。公開 JSON にはパスを書かない
   - 画像が入った場合のために、個人用ビルドの詳細ページに画像ギャラリーを用意してあります(公開ビルドでは枚数・有無とも出しません)
   - **漫画の画像は常に個人用**(`forcePrivate`)。公開サイトのデータ・HTMLにパスは入りません
 
@@ -1051,11 +1069,11 @@ rclone copy "${IMAGE_OUT_DIR:-image-out}/private/" r2:okoge-private/ --progress
 | キャラクターDB | 移植済み | `/characters/` `/characters/<No>/` | `characters.json` / `import:characters` | 画像はリポジトリ内 |
 | ユニットDB | 移植済み | `/units/` `/units/<No>/` | `units.json` / `import:characters` | 画像はリポジトリ内 |
 | 語録 | 移植済み (PR #5) | `/quotes/` `/quotes/<id>/` | `quotes.json` / `import:quotes` | 関連キャラは名前で結合 |
-| ストーリーDB | 移植済み | `/stories/` `/stories/<id>/` | `stories.json` / `import:stories` | リンクは素の値から生成。外部リンクの確認は `check:links` |
-| シリーズDB | 移植済み | `/series/` `/series/<id>/` | `series.json` / `import:stories` | `refs` にカード・衣装・漫画DBへの関連IDを保持 |
+| ストーリーDB | 移植済み | `/stories/` `/stories/<id>/` | `stories.json` / `import:stories` `images:stories` | リンクは素の値から生成。外部リンクの確認は `check:links`。本文画像は個人用DBから名前+初出日で対応づけ、常に個人用 |
+| シリーズDB | 移植済み | `/series/` `/series/<id>/` | `series.json` / `import:stories` `images:series` | `refs` にカード・衣装・漫画DBへの関連IDを保持。本文画像は公開コピーと個人用コピーで取得元が違う |
 | 衣装＆立ち絵DB | 移植済み | `/costumes/` `/costumes/<id>/` | `costumes.json` / `import:costumes` `images:costumes` | 画像は R2 (公開用/個人用)。リポジトリには画像を入れない |
 | 衣装種類DB | 移植済み | `/costume-types/` `/costume-types/<id>/` | `costume-types.json` / `import:costumes` | 立ち絵の親。タグ・説明文・着用キャラ |
-| 資料関係DB | 移植済み | `/documents/` `/documents/<id>/` | `documents.json` / `import:documents` `images:documents` | 画像は R2 (衣装DBと同方針・既定は個人用) |
+| 資料関係DB | 移植済み | `/documents/` `/documents/<id>/` | `documents.json` / `import:documents` `images:documents` | 画像は公開用 R2 (`publicDbs`) |
 | フォト&カードDB | 移植済み | `/cards/` `/cards/<id>/` | `cards.json` / `import:cards` `images:cards` | 画像は常に個人用(R2個人用バケット) |
 | 漫画DB | 移植済み | `/stories/?type=manga` (一覧はストーリーに統合) `/manga/<id>/` | `manga.json` / `import:manga` `images:manga` | 漫画作者へのリンク・シリーズ詳細に関連漫画。漫画タグは別枠 (`mangaTag`)。画像は常に個人用 (枚数は非公開)。CSV補完は任意 |
 | 漫画作者DB | 移植済み | `/manga-authors/` `/manga-authors/<id>/` | `manga-authors.json` / `import:manga` | 18名。担当した漫画を逆引き |
@@ -1121,7 +1139,7 @@ npm run import:sheets:costumes
 - 元画像の配置（既定: `image-out-src/<db>/`、`--src` または `IMAGE_SOURCE_DIR` で変更可。リポジトリ外推奨）:
   - サブフォルダ形式: `<src>/<db>/<rowId>/1.png`, `2.png` …
   - フラット形式: `<src>/<db>/<rowId>_1.png`, `<rowId>_2.png` …
-- 公開範囲は `src/data/image-visibility.json` に従います（既定はすべて `private`。`cards` / `manga` は常に `private` 強制）。
+- 公開範囲は `src/data/image-visibility.json` に従います（`publicDbs` の衣装・衣装種類・雑録は公開用、公式ライトは取り込み側で公開用に固定、それ以外の既定は `private`。`cards` / `manga` は常に `private` 強制）。
 
 ```bash
 # 衣装＆立ち絵・衣装種類の新規・差し替え画像だけを差分 WebP 化

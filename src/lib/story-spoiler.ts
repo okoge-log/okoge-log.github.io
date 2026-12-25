@@ -11,11 +11,19 @@ const YMD = /^\d{4}-\d{2}-\d{2}$/;
 
 export type SpoilerBucket = '解禁済' | '未解禁' | 'ネタバレOK';
 
-export const SPOILER_FACET_OPTIONS: { value: SpoilerBucket; label: string }[] = [
-  { value: '解禁済', label: '解禁済' },
+/** 絞り込み上は解禁済とネタバレOKを1つにまとめる */
+export const SPOILER_OPEN_FACET = 'ネタバレOK or 解禁済み';
+
+export const SPOILER_FACET_OPTIONS: { value: string; label: string }[] = [
+  { value: SPOILER_OPEN_FACET, label: SPOILER_OPEN_FACET },
   { value: '未解禁', label: '未解禁' },
-  { value: 'ネタバレOK', label: 'ネタバレOK' },
 ];
+
+/** 旧 URL (`spoiler=解禁済` / `ネタバレOK`) をまとめた選択肢へ読み替える */
+export function normalizeSpoilerFacet(value: string): string {
+  if (value === '解禁済' || value === 'ネタバレOK') return SPOILER_OPEN_FACET;
+  return value;
+}
 
 export type SpoilerStatus =
   | { kind: 'unlocked'; bucket: '解禁済'; label: string }
@@ -109,8 +117,10 @@ export function spoilerStatus(paidTypes: readonly string[], publishYmd: string, 
 export const spoilerEpisodeLabel = (paidTypes: readonly string[], publishYmd: string, asOfYmd?: string): string | null =>
   spoilerStatus(paidTypes, publishYmd, asOfYmd).label;
 
-/** 絞り込み用バケット。対象外は空配列 */
-export const spoilerBuckets = (paidTypes: readonly string[], publishYmd: string, asOfYmd?: string): SpoilerBucket[] => {
+/** 絞り込み用の値。解禁済とネタバレOKは同じ選択肢。対象外は空配列 */
+export const spoilerBuckets = (paidTypes: readonly string[], publishYmd: string, asOfYmd?: string): string[] => {
   const b = spoilerStatus(paidTypes, publishYmd, asOfYmd).bucket;
-  return b ? [b] : [];
+  if (b === '解禁済' || b === 'ネタバレOK') return [SPOILER_OPEN_FACET];
+  if (b === '未解禁') return ['未解禁'];
+  return [];
 };

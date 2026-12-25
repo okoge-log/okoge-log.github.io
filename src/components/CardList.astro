@@ -17,7 +17,7 @@ const shown = limit ? cards.slice(0, limit) : cards;
       const who = c.mainCharacters[0] ?? c.characters[0] ?? '';
       return (
         <li>
-          <a href={withBase(`/cards/${encodeURIComponent(c.id)}/`)} class="card flex h-full items-center gap-2.5 px-3 py-2 no-underline hover:border-accent-300">
+          <a href={withBase(`/cards/${encodeURIComponent(c.id)}/`)} data-detail-open data-detail-name={c.name} class="card flex h-full items-center gap-2.5 px-3 py-2 no-underline hover:border-accent-300">
             {thumbnailByName(who) ? (
               <img src={thumbnailByName(who)} alt="" width="32" height="32" loading="lazy" class="h-8 w-8 shrink-0 rounded-full bg-white object-cover" />
             ) : (

@@ -2,8 +2,9 @@ import { siteConfig } from '../config/site';
 import {
   type BatterySummary,
   batteryLabel,
+  itemColorHexes,
   itemTargetLabel,
-  safeHexColor,
+  variationIconHtml,
   seriesShortTitle,
 } from '../lib/lights';
 import type { LightsCalcController } from './lights-calc';
@@ -317,8 +318,8 @@ export function renderPackingPagesToPng(summary: BatterySummary, opts: { title: 
   drawLightHeader();
 
   for (const { item, qty } of summary.selected) {
-    const hex = safeHexColor(item.color);
-    const namePad = hex ? 28 : 10;
+    const hexes = itemColorHexes(item).slice(0, 8);
+    const namePad = hexes.length > 0 ? 16 + hexes.length * 16 : 10;
     cur.ctx.font = `600 18px ${FONT_FAMILY}`;
     const nameLines = wrapText(cur.ctx, item.displayName, lightCols[1].w - namePad - 10, 2);
 
@@ -351,15 +352,15 @@ export function renderPackingPagesToPng(summary: BatterySummary, opts: { title: 
 
     // ライト名 + 色ドット
     let colX = MARGIN + lightCols[0].w;
-    if (hex) {
+    hexes.forEach((hex, i) => {
       cur.ctx.fillStyle = hex;
       cur.ctx.beginPath();
-      cur.ctx.arc(colX + 16, cur.y + 22, 7, 0, Math.PI * 2);
+      cur.ctx.arc(colX + 16 + i * 16, cur.y + 22, 6, 0, Math.PI * 2);
       cur.ctx.fill();
       cur.ctx.strokeStyle = '#a8a29e';
       cur.ctx.lineWidth = 1;
       cur.ctx.stroke();
-    }
+    });
     cur.ctx.fillStyle = '#1c1917';
     cur.ctx.font = `600 18px ${FONT_FAMILY}`;
     nameLines.forEach((line, i) => {
@@ -502,12 +503,12 @@ function buildPrintHtml(summary: BatterySummary, opts: { title: string; memo: st
   </thead>
   <tbody>
     ${summary.selected.map(({ item, qty }) => {
-      const hex = safeHexColor(item.color);
+      const mark = variationIconHtml(item);
       const note = [item.needsDriver ? '要ドライバー' : '', item.note].filter(Boolean).join(' / ');
       return `<tr>
       <td class="border border-stone-400 px-2 py-1.5 text-center">□</td>
       <td class="border border-stone-400 px-2 py-1.5 font-medium">
-        ${hex ? `<span class="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border border-stone-400 align-middle" style="background-color:${hex}"></span>` : ''}${esc(item.displayName)}
+        ${mark ? `<span class="mr-1.5">${mark}</span>` : ''}${esc(item.displayName)}
       </td>
       <td class="border border-stone-400 px-2 py-1.5 text-xs">${esc(itemTargetLabel(item))}</td>
       <td class="border border-stone-400 px-2 py-1.5 text-right font-bold">${qty}本</td>
@@ -553,7 +554,9 @@ function triggerDownload(url: string, filename: string): void {
 }
 
 export function initLightsExport(calc: LightsCalcController): void {
+  if (siteConfig.channel !== 'work') return;
   const modal = $('lc-export-modal');
+  if (!modal) return;
   const backdrop = $('lc-export-backdrop');
   const closeBtn = $<HTMLButtonElement>('lc-export-close');
   const titleInput = $<HTMLInputElement>('le-title');
@@ -572,7 +575,7 @@ export function initLightsExport(calc: LightsCalcController): void {
 
   function renderSlots(summary: BatterySummary): void {
     const slots = document.querySelectorAll<HTMLElement>('[data-export-slot]');
-    const html = summary.totalLights > 0
+    const html = siteConfig.channel === 'work' && summary.totalLights > 0
       ? `<div class="space-y-2 border-t border-stone-200 pt-3">
   <button type="button" data-open-export class="btn w-full">持ち物リストを出力 (CSV / PNG / 印刷)</button>
   <button type="button" data-quick-csv class="btn-outline w-full !py-1.5 !text-xs">CSV をすぐダウンロード</button>

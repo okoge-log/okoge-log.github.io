@@ -128,8 +128,59 @@
   .filter-panel-body--instant {
     transition: none !important;
   }
+  /* 呼称表: 絞り込み + 不透明な隙間 + 列見出しを 1 ブロックで固定。一覧はその下でスクロール */
+  #ct-sticky-stack {
+    isolation: isolate;
+  }
+  #ct-sticky-stack > #ct-filter {
+    position: relative;
+    z-index: 2;
+    background-color: #fff;
+  }
+  #ct-sticky-gap {
+    position: relative;
+    z-index: 1;
+  }
+  #ct-table-head-bar {
+    position: relative;
+    z-index: 2;
+  }
+  @media (min-width: 640px) {
+    .ct-table-head-bar {
+      grid-template-columns:
+        calc((100% - 9.5rem) * 0.22)
+        calc((100% - 9.5rem) * 0.22)
+        calc((100% - 9.5rem) * 0.28)
+        calc((100% - 9.5rem) * 0.28)
+        9.5rem;
+    }
+    #ct-table-wrap {
+      box-shadow:
+        0 0 0 1px var(--color-stone-200),
+        0 1px 2px 0 rgb(0 0 0 / 0.05);
+    }
+  }
+
+  .filter-chevron {
+    display: inline-block;
+    transform-origin: center;
+    transition: transform 0.2s ease;
+  }
+  .filter-chevron.is-closed {
+    transform: rotate(-90deg);
+  }
+  .filter-surface {
+    cursor: pointer;
+  }
+  .filter-surface :is(input, select, textarea) {
+    cursor: auto;
+  }
+  .filter-surface .chip {
+    cursor: default;
+  }
   @media (prefers-reduced-motion: reduce) {
-    .filter-panel-body {
+    .filter-panel-body,
+    .filter-chevron {
       transition: none !important;
     }
   }
@@ -578,6 +629,23 @@
 .q-card-thumb img {
   @apply block h-full w-full object-cover transition duration-300 group-hover:scale-[1.02];
   vertical-align: top;
+}
+
+/* 一覧カード。ウィンドウ幅に合わせて列数とカード幅が変わる */
+.list-card-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+}
+.list-card-grid[data-card-size='lg'] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+}
+/* 衣装・資料・カード: 大表示の列最小幅 26rem→22rem（1 枚幅は従来大の約 75〜80%。画面いっぱいの 2〜3 列を抑える） */
+.list-card-grid[data-list-half-lg][data-card-size='lg'] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+}
+.list-card-grid[data-card-size='lg'] [data-card-more] {
+  display: none;
 }
 
 /* カバープレビュー枠のラベルは pages/quotes/cover-preview.astro 側 */

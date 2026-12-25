@@ -23,6 +23,8 @@ interface Props {
    * サイト相対パス。未指定時は現在の pathname。
    */
   canonicalPath?: string;
+  /** 本文をウィンドウ幅いっぱいに広げる */
+  fluid?: boolean;
 }
 
 const {
@@ -32,6 +34,7 @@ const {
   ogType = 'website',
   noindex = false,
   canonicalPath,
+  fluid = false,
 } = Astro.props;
 const isWork = siteConfig.channel === 'work';
 const maintenanceOn = siteConfig.maintenance;
@@ -103,7 +106,7 @@ const ogImage = (() => {
       )
     }
     <Header isArchive={isArchive} />
-    <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+    <main id="main" class:list={['mx-auto w-full flex-1 px-4 py-8 sm:px-6', fluid ? 'max-w-none' : 'max-w-6xl']}>
       <slot />
     </main>
     <Footer isArchive={isArchive} />

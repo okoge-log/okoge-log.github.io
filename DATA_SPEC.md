@@ -20,6 +20,8 @@
 | 作業 | `dev` | ローカルの `npm run dev`。外部からは `https://work.okoge-log.com`（Cloudflare Worker）。Basic 認証（パスワード未設定なら 403）。GitHub Pages には出ない |
 | 本番 | `production` | `https://passion.okoge-log.com`。このブランチへの push と、毎日の再ビルドだけが公開サイトを更新する |
 
+データの手動編集は手元の `http://127.0.0.1:4321/edit/` と、作業環境の `https://work.okoge-log.com/edit/` が保存する。手元の保存先は `src/data/*.json` と `src/data/manual-additions.json`。作業環境の保存先は非公開 R2 の `work-data/` で、一覧の `/data/*.json` は再ビルド前でもその内容を返す。保存できた JSON は GitHub の `dev` にも書く。作業環境の画像は同じ非公開 R2 に置き、個人用の索引と salt は `work-data/private/` に残す。この索引は GitHub には書かない。アルバムのジャケット差し替えは今のキーを上書きするので、既に出している詳細ページの URL はそのまま新しい画像を返す。作業環境のアルバム一覧・楽曲一覧と、それらの詳細は `/api/private-index/albums.images.json` を読んで、保存直後のジャケットを出す。シリーズの関連画像は編集画面から上げられる。公開は `publicImages` の 1 から、個人用は `series.images.json` の 10001 から。作業環境のシリーズ一覧は `/api/private-index/series.images.json` を読む。詳細ページの画像ギャラリーとシリーズ詳細の関連ライトも、同じ索引と `/data/*.json` を読んで保存直後の内容を出す。`dev` の画面が、いま出している作業環境より古いあいだは、作業環境を `dev` から作り直さない。画面の組み立て自体を変えたときだけ `npm run pull:work-data` のあと `npm run deploy:work` で新しくする。本番は保存しない。確認と公開の順は、作業環境で編集して確認し、出してよい変更をコミットして `dev` を `production` にマージ、の順にする。
+
 `src/data/maintenance.json` の `enabled` が true のとき、本番ビルドはメンテナンス画面だけを出す。管理は Cloudflare Pages（`/manage` と Tina の `/admin`）。`/manage` は Basic 認証のうしろでこのファイルを `dev` に保存し、そのファイルだけを `production` に載せて公開サイトを作り直す。中身のページは `production` のまま。Actions の Variable `SITE_MAINTENANCE`（`on` / `off`）がファイルより優先される。手元の `npm run dev` は中身を表示する。GitHub Pages は Functions を実行しないので、`/manage` は公開 URL には出ない。
 
 `draft: true` の下書きと `/quotes/preview/`・`/blog/preview/`・`/quotes/cover-preview/` は本番ビルドに含めない。スプレッドシート同期と漫画×X の PR は `production` 向けで、`dev` にある未公開のコミットは混ぜない。本番へ出すときは、出してよい状態の `dev` を `production` にマージする。
@@ -46,18 +48,18 @@
 | 衣装＆立ち絵 | 1492 | `src/data/costumes.json` + `costumes.meta.json` | JSON 配列 | `/costumes/` `/costumes/<id>/` |
 | 衣装種類 | 406 | `src/data/costume-types.json` | JSON 配列 | `/costume-types/` `/costume-types/<id>/` |
 | 衣装の選択肢 | — | `src/data/costume-sort-options.json` | JSON | 媒体・タグ・バリアント |
-| 雑録（資料関係） | 676 | `src/data/documents.json` + `documents.meta.json` | JSON 配列 | `/documents/` `/documents/<id>/` |
+| 資料（資料関係） | 676 | `src/data/documents.json` + `documents.meta.json` | JSON 配列 | `/documents/` `/documents/<id>/` |
 | フォト＆カード | 7944 | `src/data/cards.json` + `cards.meta.json` | JSON 配列 | `/cards/` `/cards/<id>/` |
-| 漫画 | 2458 | `src/data/manga.json` + `manga.meta.json` | JSON 配列 | 一覧は `/stories/?type=manga`。詳細 `/manga/<id>/` |
+| 漫画 | 2456 | `src/data/manga.json` + `manga.meta.json` | JSON 配列 | 一覧は `/stories/?type=manga`。詳細 `/manga/<id>/` |
 | 漫画作者 | 18 | `src/data/manga-authors.json` + `manga-authors.meta.json` | JSON 配列 | `/manga-authors/` `/manga-authors/<id>/` |
 | 漫画×X | — | `src/data/manga-x-links.json` | `{ updatedAt, links: { [mangaId]: { url } } }` | 漫画の `xPostUrl` が空のときの補完 |
-| 公式ライト（大種別） | 37 | `src/data/lights.json` + `lights.meta.json` | JSON 配列 | `/lights/` `/lights/<id>/` |
-| 個別ライト | 70 | `src/data/light-items.json` + `light-items.meta.json` | JSON 配列 | ライト詳細の子 |
+| 公式ライト（大種別） | 45 | `src/data/lights.json` + `lights.meta.json` | JSON 配列 | `/lights/` `/lights/<id>/` |
+| 個別ライト | 553 | `src/data/light-items.json` + `light-items.meta.json` | JSON 配列 | ライト詳細の子 |
 | 楽曲 | 868 | `src/data/songs.json` + `songs.meta.json` | JSON 配列 | `/songs/` `/songs/<id>/` |
 | アルバム | 206 | `src/data/albums.json` + `albums.meta.json` | JSON 配列 | `/albums/` `/albums/<id>/` |
 | 楽曲クリエイター | 213 | `src/data/music-creators.json` + `music-creators.meta.json` | JSON 配列 | `/music-creators/` `/music-creators/<id>/` |
 | 楽曲リンク補助 | 空 | `src/data/music-links.json` | JSON オブジェクト | — |
-| 呼称表 | サンプル | `src/data/call-table.sample.json` | JSON（下記） | `/call-table/`。本番は GAS |
+| 呼称表 | サンプル | `src/data/call-table.json` | JSON（下記） | `/call-table/`。`sample: true` の間だけ GAS |
 | キャラアイコン対応 | — | `src/data/character-thumbnails.json` | `{ "キャラ名": "/images/icons/NN.webp" }` | 名前引きサムネ |
 | 画像の公開範囲 | — | `src/data/image-visibility.json` | JSON | ローカル画像同期の公開判定 |
 | 公開画像マニフェスト | — | `docs/manifests/<db>.public.json` | JSON | 公開用 R2 キーの台帳 |
@@ -71,7 +73,7 @@
 | 対象 | 規則 | URL |
 | --- | --- | --- |
 | キャラクター・ユニット | Notion の `No` を文字列化した `id`（例 `"1"`）。`no` は数値 | `/characters/<No>/` `/units/<No>/` |
-| ストーリー、シリーズ、衣装、衣装種類、雑録、カード、漫画、漫画作者、ライト大種別、楽曲、アルバム、クリエイター、既存語録 | Notion ページ ID 末尾 **12 桁 hex** | 各種 `/<id>/` |
+| ストーリー、シリーズ、衣装、衣装種類、資料、カード、漫画、漫画作者、ライト大種別、楽曲、アルバム、クリエイター、既存語録 | Notion ページ ID 末尾 **12 桁 hex** | 各種 `/<id>/` |
 | 個別ライト | `<親ライト12桁>-<連番2桁>`（例 `d4721475c7e7-01`） | 親 `/lights/<seriesId>/` の子 |
 | 新規語録（Tina） | ファイル名が id。空の ASCII タイトル時は 12 桁 hex を 1 回だけ生成。ASCII タイトルはスラッグ化される | `/quotes/<filename>/` |
 | 新規ブログ（Tina） | ASCII スラッグ。空なら `post-<yyyyMMddHHmmss>` | Astro id は `tina/<filename>` |
@@ -176,7 +178,7 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 
 ### 3.7 シリーズ `SeriesEntry`
 
-`id` `name`。`date`。`media` `categories` `characters` `units` `altNames` は string[]。`storyIds` `relatedIds` は 12 桁 id。`wikiUrl` `archiveUrl` `otherUrl` `text` `note` `portalId`。`isSerial` boolean。`order` / `orderValue`。`refs.cards` `refs.costumes` `refs.manga` は各 DB の 12 桁 id。
+`id` `name`。`date`。`media` `categories` `characters` `units` `altNames` は string[]。`storyIds` `relatedIds` は 12 桁 id。`wikiUrl` `archiveUrl` `officialUrl` `otherUrl` `text` `note` `portalId`。カテゴリがリアルイベントのシリーズは閲覧 URL を `officialUrl` に持ち、一覧と詳細はそれを公式ページとして出す。それ以外は `archiveUrl`。`isSerial` boolean。`order` / `orderValue`。`refs.cards` `refs.costumes` `refs.manga` は各 DB の 12 桁 id。`publicImages` は `{ "連番": "R2相対パス" }`。個人用パスは持たない。
 
 ### 3.8 衣装＆立ち絵 `CostumeEntry` / 衣装種類 `CostumeTypeEntry`
 
@@ -184,7 +186,7 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 
 衣装種類: `id` `name` `summary` `description` `note`、`media` `tags` `seriesNames` `characters` string[]、`seriesIds` `relatedTypeIds`、`gameLimited` boolean、`wikiUrl` `order` `sortOrder` `date` `publicImages`。
 
-### 3.9 雑録 `DocumentEntry`
+### 3.9 資料 `DocumentEntry`
 
 `id` `name`、`category`（元「シリーズ」テキスト。称号 / LINK 等）、`seriesIds`、`tags` `media` `characters` `units` `relatedCharacters` string[]、`costumeName` `text` `note` `url` `imageCredit`、`order` `date`、`publicImages`。
 
@@ -200,7 +202,7 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 
 ### 3.12 ライト `LightEntry` / `LightItemEntry`
 
-大種別: `id` `name` `shortName` `colorType` `type` `event` `date` `image`（公開 R2 相対パス）`imageName`。`kinds` string[]（コンサートライト / リングライト / バングルライト / マルチカラーライト）。`batteries` は `{type, count}[]`。`needsDriver` `hiddenInTable` boolean。`type` はユニット / 個人 / その他。
+大種別: `id` `name` `shortName` `colorType` `type` `event` `date` `seriesIds` `image`（公開 R2 相対パス。拡張子は `.webp`）`imageName`。`kinds` string[]（コンサートライト / リングライト / バングルライト / マルチカラーライト）。`batteries` は `{type, count}[]`。`needsDriver` `hiddenInTable` boolean。`type` はユニット / 個人 / その他。`seriesIds` は関連イベントに結びつけたシリーズ DB の id。詳細はシリーズへリンクし、編集画面で付け外しできる。現行の取り込みはスプレッドシート「データ移行用」の CSV 3 点（`npm run import:lights:csv`）。`npm run import:lights` の Notion 公開ビューは古い。
 
 個別: `id` 必須、`seriesId` は親 `LightEntry.id`、`name`、`label`、`variantType` は `ユニット|アイドル|属性|その他`、`units` `characters` string[]、`attribute` `color` `shopUrl` `note`、`order`（未指定は 9999）、`batteries?`、`needsDriver?`（未指定は親を継承）。
 
@@ -214,11 +216,11 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 
 ### 3.14 呼称表 `CallTableDataset`
 
-本番は GAS。同梱は `call-table.sample.json`。受け付ける形は `{ brands, units, characters, entries|items, updatedAt? }` または旧 `{ items, characters?, masters? }`。クライアントは `normalizeCallTableDataset` で前者に揃える。
+正本は `src/data/call-table.json`（`{ version, brands, units, characters, items, updatedAt? }`）。`sample: true` のあいだは同梱サンプルで、`PUBLIC_GAS_CALLTABLE_API_URL` があればそれを表示する。取り込みは `npm run import:call-table`。受け付ける形は `{ brands, units, characters, entries|items, updatedAt? }` または旧 `{ items, characters?, masters? }`。クライアントは `normalizeCallTableDataset` で前者に揃える。
 
 - ブランド: `id` `name` `color` `no`、`shortName?`
 - ユニット: `id` `name` `color` `no`、`brandIds` string[]（シート上は単一 `ブランドID` を配列化）
-- キャラ: `id` `name` `no` `age`、`ageLabel?` `type?` `reading?` `thumb?` `callPattern?` `honorificPattern?`、`brandIds` `unitIds`
+- キャラ: `id` `name` `no` `age`、`ageLabel?` `type?` `reading?` `romaji?` `cv?` `relatedIds?` `attribute?` `bloodType?` `handedness?` `birthMonth?` `birthDay?` `height?` `weight?` `weightLabel?` `bust?` `waist?` `hip?` `bustLabel?` `waistLabel?` `hipLabel?` `birthplace?` `hobby?` `skill?` `likes?` `affiliation?` `otherAffiliation?` `grade?` `color?` `note?` `officialUrl?` `zodiacLabel?` `thumb?` `callPattern?` `honorificPattern?`、`brandIds` `unitIds`。シート反映は `npm run apply:call-characters`（空欄は上書きしない）。No 専用シートは `npm run apply:call-character-nos`。重複整理は `npm run dedupe:call-characters`
 - 呼称 `CallEntry`: `callName` 必須（空行は API から除外）。`caller` と `callerId`、`target` と `targetId`。グループは `targetGroup` と `targetIds` / `targetMembers`（キャラ id と名前）。`firstPerson?` `priority?`（同一ペア内の順。非表示）`note?` `callPattern?` `honorificPattern?` `firstPersonPattern?` `isSelf?` `callerIsGroup?` `relatedNos?` `subNos?`
 
 シート列の詳細は `docs/databases.md` の「呼称表」節。`公開=FALSE` の行は API から落とす。
@@ -243,6 +245,7 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 | カード | costumeTypeIds, costumeIds, seriesIds | 衣装種類 / 衣装 / シリーズ | id |
 | 漫画 | authorIds, seriesIds, characters | 作者 / シリーズ / キャラ | id または name |
 | 漫画×X | links のキー | 漫画 | id。漫画自身の xPostUrl / archiveUrl があると対応表は使わない |
+| ライト大種別 | seriesIds | シリーズ | id |
 | 個別ライト | seriesId, characters, units | ライト / キャラ / ユニット | id または name |
 | 楽曲 | albumIds, *Ids, characters, units | アルバム / クリエイター / キャラ / ユニット | id または name |
 | 語録 | characters, related, relatedStories | キャラ / 語録 / ストーリー | name または id |
@@ -264,17 +267,18 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 | 用途 | 置き場所 |
 | --- | --- |
 | キャラ立ち絵・アイコン | `public/images/characters/<No>.webp`（360px）、`public/images/characters/icons/<No>.webp`（128px） |
-| 共通丸アイコン | `public/images/icons/<No を2桁>.webp`（`01`〜`54` と `99`）。`thumbnail` と `character-thumbnails.json` |
+| 共通丸アイコン | `public/images/icons/<No を2桁>.webp`（`01`〜`54` と `99`）。`thumbnail` と `character-thumbnails.json`。他ブランドは `public/images/icons/<brand-slug>/<No を2桁>.webp`（`765` `shinycolors` `gakuen`）。`npm run link:call-icons` で 256x256 WebP に揃えて紐づける |
 | ユニットロゴ | `public/images/units/<No>.webp`（480px） |
 | 語録のリポジトリ内画像 | `public/images/quotes/`。cover は `/images/quotes/...` または絶対 URL |
 | ブログのリポジトリ内サンプル | `public/images/blog/` |
 | ブログの本番画像 | R2 キー `blog/<yyyy>/<mm>/<sha256先頭8桁>-<slug>.webp`。本文には `npm run img` が出す絶対 URL |
-| 衣装・衣装種類・雑録の公開画像 | `publicImages` の R2 相対パス。`private/` 始まりは読み込み時に破棄 |
+| 衣装・衣装種類・資料の公開画像 | `publicImages` の R2 相対パス。`private/` 始まりは読み込み時に破棄 |
+| 衣装の Notion 保存済み画像 | `npm run images:costumes:notion` が `.notion-assets/manifest.json` の画像ブロックをページ ID 末尾 12 桁で衣装 `id` に結び、長辺 1400px・品質 70 の WebP にする。既定では個人用（`src/data/private/costumes.images.json` と `image-out/`）。公開 JSON には個人用パスを書かない |
 | カード・漫画・アルバムジャケット・歌詞 | 公開 JSON にパスを持たない。個人用 R2。`PUBLIC_R2_PRIVATE_BASE_URL` は公開ビルドでは未設定 |
 | ライトイラスト | `LightEntry.image` の公開 R2 相対パス |
 | 呼称表サムネ | `thumb` は `THUMB_BASE_URL` + `sidem/1.webp` のような相対パス。`..` と絶対 URL は無視。実ファイルは `thumb-host/` に置かず別配信 |
 
-公開範囲の既定は `image-visibility.json` の `default: "private"`。`cards` と `manga` は同期スクリプト側で private 固定。個人用の枚数・パス・歌詞は `src/data` に置かない（`check:data` の禁止キー）。
+公開範囲の既定は `image-visibility.json` の `default: "private"`。`publicDbs` は衣装・衣装種類・資料が公開用。公式ライトのイラストは取り込みスクリプトが公開用に固定する。`cards` と `manga` は同期スクリプト側で private 固定。個人用の枚数・パス・歌詞は `src/data` に置かない（`check:data` の禁止キー）。例外は `privateImages`（`"行ID/連番"`）で個人用に戻す。
 
 ## 6. 保守・CMS の現状と不統一
 
@@ -286,9 +290,9 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 | 既存 `.md` ブログ | Pages CMS（`.pages.yml`）と Tina `legacyPost` が同じディレクトリを指す | 新規は `src/content/blog/tina/` の MDX |
 | カテゴリ色 | Pages CMS のみ | — |
 | ストーリー・シリーズ・衣装・衣装種類 | Notion 取り込みスクリプトに加え、公開 CSV（`import:sheets:*` と `.github/workflows/sync-data.yml`） | リポジトリ JSON を直接更新 |
-| キャラ、ユニット、雑録、カード、漫画、ライト大種別、楽曲一式 | `npm run import:*`（Notion 公開ビュー、楽曲は CSV） | 同上。シート同期ワークフローの対象外 |
-| 個別ライト | スプレッドシート / GAS 想定。同梱 JSON あり（空配列を許容） | 要整理 |
-| 呼称表 | 4 シート + 読み取り専用 `scripts/gas/call-table.gs`。書き込みは `gas/call-table-admin/`（自分のみ） | リポジトリ同梱はサンプルのまま |
+| キャラ、ユニット、資料、カード、漫画、楽曲一式 | `npm run import:*`（Notion 公開ビュー、楽曲は CSV） | 同上。シート同期ワークフローの対象外 |
+| ライト大種別・個別ライト | `npm run import:lights:csv`（データ移行用 CSV）。`import:lights` の Notion 公開ビューは使わない | リポジトリ JSON を直接更新 |
+| 呼称表 | `src/data/call-table.json`。取り込みは `npm run import:call-table`（GAS URL または 4 CSV）。キャラクター、呼称、好き＆嫌いの追加・編集は手元と作業環境の `/edit/`。`npm run call-table:character -- --serve` の画面も `/edit/` へ移る。好き＆嫌いは `src/data/preferences.json`。シート反映は `npm run apply:call-characters` / `npm run apply:call-character-nos` | シートと GAS は取り込み元 |
 | 新着 | Tina の updates コレクション | 継続 |
 
 環境変数 `PUBLIC_GAS_*_API_URL` があるとビルド／一覧は API を優先し、失敗時だけ同梱 JSON に戻る（`src/lib/data-source.ts`）。API レスポンスは配列、または `{items}` / `{data}`。
@@ -305,7 +309,7 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 8. **`src/lib/types.ts` 先頭の `DatabaseItem` は現行 DB の行型ではない**（初期サンプル用）。
 9. **新着 `newsAt`。** Tina は日付のみに揃えるが、`updates/index.json` の既存値は ISO UTC（`2026-12-04T00:00:00.000Z`）のまま。
 10. **呼称表ユニットの「よみがな」。** シートにはある。`CallTableUnit` 型には `reading` が無く、API 例の `yomi` も型に無い。
-11. **ライトの「シリーズ」。** `LightItemEntry.seriesId` はシリーズ DB ではなく親ライト id。
+11. **ライトの「シリーズ」。** `LightItemEntry.seriesId` はシリーズ DB ではなく親ライト id。大種別の関連イベントは `LightEntry.seriesIds` でシリーズ DB に結ぶ。
 12. **カテゴリ色の大半が空**（無色）。Pages CMS で編集可能だが Tina コレクションには無い。
 13. **`music-links.json` は `{}`、`manga-x-links.json` の `links` は空。** 漫画の X URL は各行の `xPostUrl` が本体。
 14. **件数の古い記述。** `docs/databases.md` はストーリー 3316 / シリーズ 848。調査時点の JSON は 3320 / 849。件数はファイルを数える。
@@ -315,4 +319,4 @@ Tina の MDX 本文ブロック（語録と共通）: `Figure`（src 必須）, 
 - `npm run check:data` — 16 DB の id・禁止キー・主要リレーション
 - `npm run verify:private` — 個人用画像の混入
 - `npm run check:links` — ストーリー外部リンクのドメイン集計
-- `npm run import:*` / `import:sheets:*` / `images:*` — 再生成。チャット上で JSON を一件ずつ直す運用にはしない
+- `npm run import:*` / `import:sheets:*` / `import:lights:csv` / `images:*` — 再生成。チャット上で JSON を一件ずつ直す運用にはしない

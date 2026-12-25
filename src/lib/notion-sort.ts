@@ -21,7 +21,7 @@ export interface SortRule {
 
 /** 型ごとの昇順/降順ラベル (Notion 寄せ) */
 export const DIRECTION_LABELS: Record<SortValueType, { asc: string; desc: string }> = {
-  date: { asc: '古い→新しい', desc: '新しい→古い' },
+  date: { asc: '古い順', desc: '新しい順' },
   number: { asc: '低い→高い', desc: '高い→低い' },
   text: { asc: 'A→Z', desc: 'Z→A' },
   select: { asc: '昇順で並べ替え', desc: '降順で並べ替え' },

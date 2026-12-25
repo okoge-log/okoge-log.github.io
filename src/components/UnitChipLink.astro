@@ -1,0 +1,15 @@
+---
+import { unitMarkHtml } from '../lib/search-chip';
+
+interface Props {
+  href: string;
+  name: string;
+  class?: string;
+}
+const { href, name, class: className = 'chip gap-1.5 !pl-2 no-underline' } = Astro.props;
+---
+
+<a href={href} class={className}>
+  <Fragment set:html={unitMarkHtml(name)} />
+  {name}
+</a>

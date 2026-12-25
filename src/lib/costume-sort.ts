@@ -5,8 +5,15 @@
  *   6. 表示種別  7. order(衣装)      8. order  9. 名前   (すべて昇順)
  *
  * 一覧の初期表示・他の並び順の同順位の決め方・テストがすべてこの1か所を使う。
- * Node の単体テストから直接読み込めるよう、実行時の import は持たない。
  */
+
+import {
+  type SortKeyDef,
+  type SortRule,
+  compareNullable,
+  isBlank,
+  serializeSortRules,
+} from './notion-sort.ts';
 
 export interface CostumeSortOptions {
   /** 衣装＆立ち絵DBの「メディア」の選択肢 (Notion の定義順) */
@@ -87,4 +94,33 @@ export function createCostumeComparator(config: CostumeSortConfig): (a: CostumeS
 
 export function sortCostumes<T extends CostumeSortable>(items: readonly T[], config: CostumeSortConfig): T[] {
   return [...items].sort(createCostumeComparator(config));
+}
+
+/** 一覧ポップアップ。既定は Notion 公開ビューの複合順 */
+export const COSTUME_SORT_KEYS: SortKeyDef[] = [
+  { id: 'default', label: 'デフォルト', type: 'select' },
+  { id: 'date', label: '初出', type: 'date' },
+  { id: 'name', label: 'タイトル', type: 'text' },
+];
+
+export const COSTUME_DEFAULT_RULES: SortRule[] = [{ key: 'default', dir: 'asc' }];
+
+export const COSTUME_DEFAULT_SORT = serializeSortRules(COSTUME_DEFAULT_RULES);
+
+const codePoint = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+export function compareCostumeRules(a: CostumeSortable, b: CostumeSortable, rules: readonly SortRule[], config: CostumeSortConfig): number {
+  const byDefault = createCostumeComparator(config);
+  for (const r of rules) {
+    const c =
+      r.key === 'default'
+        ? byDefault(a, b) * (r.dir === 'asc' ? 1 : -1)
+        : r.key === 'date'
+          ? compareNullable(a.date, b.date, r.dir, isBlank, codePoint)
+          : r.key === 'name'
+            ? compareNullable(a.name, b.name, r.dir, isBlank, (x, y) => x.localeCompare(y, 'ja'))
+            : 0;
+    if (c !== 0) return c;
+  }
+  return 0;
 }

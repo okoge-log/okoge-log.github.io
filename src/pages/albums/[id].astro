@@ -3,9 +3,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import MusicNotice from '../../components/MusicNotice.astro';
 import { loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
 import { coverOf } from '../../lib/image-visibility';
-import { dateLabel, hostOf, pickLink, thumbHtml } from '../../lib/music';
+import { singerCredit } from '../../lib/music-credit';
+import { TRACK_LABELS, dateLabel, hostOf, pickLink, thumbHtml } from '../../lib/music';
 import { loadAlbumsAtBuild, loadMusicCreatorsAtBuild, loadSongsAtBuild } from '../../lib/music-bundled';
-import { thumbnailByName } from '../../lib/thumbnail';
+import CharacterChipLink from '../../components/CharacterChipLink.astro';
 import { withBase } from '../../lib/url';
 import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
 
@@ -16,11 +17,11 @@ export async function getStaticPaths() {
   const unitId = new Map(units.map((u) => [u.name, u.id]));
   return albums.map((entry) => ({
     params: { id: entry.id },
-    props: { entry, songs: entry.songIds.map((id) => songById.get(id)).filter((s) => !!s), charId, unitId },
+    props: { entry, songs: entry.songIds.map((id) => songById.get(id)).filter((s) => !!s), charId, unitId, characters, units },
   }));
 }
 
-const { entry, songs, charId, unitId } = Astro.props;
+const { entry, songs, charId, unitId, characters, units } = Astro.props;
 const q = (k: string, v: string) => withBase(`/albums/?${k}=${encodeURIComponent(v)}`);
 const link = pickLink(entry, entry.url);
 const jacket = coverOf({ db: 'albums', id: entry.id })?.url ?? '';
@@ -35,12 +36,12 @@ import { archiveOfficialTitle } from '../../config/site';
 
 <BaseLayout title={entry.name} description={`${entry.name}の収録曲(${entry.songIds.length}曲)・リリース日・シリーズ`}>
   <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/albums/')}>&larr; アルバム一覧へ戻る</a></p>
+    <p class="detail-back mb-4 text-sm"><a href={withBase('/albums/')}>&larr; アルバム一覧へ戻る</a></p>
 
-    <header class="mb-6 flex items-start gap-4">
+    <header class="mb-6 flex items-start gap-4" data-album-jacket={entry.id}>
       {
         jacket ? (
-          <img src={jacket} alt="" width="128" height="128" data-img-fallback class="h-32 w-32 shrink-0 rounded-lg bg-stone-100 object-cover" />
+          <img src={jacket} alt="" width="128" height="128" data-img-fallback data-jacket class="h-32 w-32 shrink-0 rounded-lg bg-stone-100 object-cover" />
         ) : (
           <Fragment set:html={thumbHtml({ link, esc, size: 'h-32 w-32' })} />
         )
@@ -52,7 +53,7 @@ import { archiveOfficialTitle } from '../../config/site';
           {entry.date && <span>{dateLabel(entry.date)}</span>}
         </p>
         <h1 class={DETAIL_TITLE_H1_CLASS}>
-          <Fragment set:html={pageIcon('music')} />
+          <Fragment set:html={pageIcon('album')} />
           <span class="min-w-0">{entry.name}</span>
         </h1>
         {entry.reading && <p class="mt-1 text-sm text-stone-500">{entry.reading}</p>}
@@ -82,10 +83,7 @@ import { archiveOfficialTitle } from '../../config/site';
             <dd class="flex flex-wrap items-center gap-2">
               {entry.characters.map((n) => (
                 <span class="inline-flex items-center gap-1.5">
-                  <a href={q('character', n)} class="chip gap-1.5 !pl-1.5 no-underline">
-                    {thumbnailByName(n) && <img src={thumbnailByName(n)} alt="" width="20" height="20" class="h-5 w-5 rounded-full bg-white object-cover" />}
-                    {n}
-                  </a>
+                  <CharacterChipLink href={q('character', n)} name={n} />
                   {charId.get(n) && <a class="text-[11px]" href={withBase(`/characters/${encodeURIComponent(charId.get(n)!)}/`)}>プロフィール</a>}
                 </span>
               ))}
@@ -121,12 +119,13 @@ import { archiveOfficialTitle } from '../../config/site';
                 <a href={withBase(`/songs/${encodeURIComponent(s!.id)}/`)} class="flex items-baseline gap-3 px-3 py-2 no-underline hover:bg-stone-50">
                   <span class="w-6 shrink-0 text-right text-xs text-stone-400">{i + 1}</span>
                   <span class="min-w-0 flex-1 truncate font-medium text-stone-900">{s!.name}</span>
-                  <span class="hidden shrink-0 truncate text-[11px] text-stone-500 sm:block sm:max-w-[16rem]">{s!.unitCredit || s!.characters.join('・')}</span>
+                  <span class="chip !py-0 !text-[10px]">{TRACK_LABELS[s!.trackType || 'alt_ver']}</span>
+                  <span class="hidden shrink-0 truncate text-[11px] text-stone-500 sm:block sm:max-w-[16rem]">{singerCredit(s!, characters, units, { cv: false, members: false }).text}</span>
                 </a>
               </li>
             ))}
           </ol>
-          <p class="mt-2 text-sm"><a href={withBase(`/songs/?album=${encodeURIComponent(entry.id)}&sort=track`)}>{archiveOfficialTitle('/songs/')}で見る &rarr;</a></p>
+          <p class="mt-2 text-sm"><a href={withBase(`/songs/?album=${encodeURIComponent(entry.id)}`)}>{archiveOfficialTitle('/songs/')}で見る &rarr;</a></p>
         </section>
       )
     }
@@ -134,3 +133,28 @@ import { archiveOfficialTitle } from '../../config/site';
     <MusicNotice personal={!!jacket} />
   </article>
 </BaseLayout>
+
+<script>
+  import { coverOf, loadWorkPrivateIndexes } from '../../lib/image-visibility';
+
+  const header = document.querySelector<HTMLElement>('[data-album-jacket]');
+  const id = header?.dataset.albumJacket || '';
+  if (header && id) {
+    await loadWorkPrivateIndexes(['albums']);
+    const url = coverOf({ db: 'albums', id })?.url || '';
+    if (url) {
+      let img = header.querySelector<HTMLImageElement>('[data-jacket]');
+      if (!img) {
+        img = document.createElement('img');
+        img.alt = '';
+        img.width = 128;
+        img.height = 128;
+        img.dataset.imgFallback = '';
+        img.dataset.jacket = '';
+        img.className = 'h-32 w-32 shrink-0 rounded-lg bg-stone-100 object-cover';
+        header.firstElementChild?.replaceWith(img);
+      }
+      img.src = url;
+    }
+  }
+</script>

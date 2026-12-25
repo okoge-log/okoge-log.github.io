@@ -58,7 +58,7 @@ npm run preview        # ビルド結果を確認
 | 変数 | 説明 |
 | --- | --- |
 | `PUBLIC_R2_BASE_URL` | Cloudflare R2 の公開URL(例: `https://pub-xxxx.r2.dev`)。データ内の画像パスが `http` で始まらない相対パス(例: `db/item01.jpg`)のとき、この値と結合して表示します。独自ドメインへ変更しても、この1箇所を変えるだけで全画像が切り替わります。未設定時は `public/` 配下を参照します |
-| `PUBLIC_GAS_CALLTABLE_API_URL` | 呼称表用 GAS 公開 Web API の URL。未設定時は `src/data/call-table.sample.json` |
+| `PUBLIC_GAS_CALLTABLE_API_URL` | `src/data/call-table.json` がサンプルのあいだだけ使う呼称表 API。取り込みは `npm run import:call-table` |
 | `PUBLIC_GAS_QUOTES_API_URL` | 語録まとめ用 GAS 公開 Web API の URL。未設定時は `src/data/quotes.json`(Notion から取り込んだ静的データ) |
 | `PUBLIC_GAS_CHARACTERS_API_URL` / `PUBLIC_GAS_UNITS_API_URL` | キャラクターDB・ユニットDB用 GAS 公開 Web API の URL。未設定時は `src/data/characters.json` / `units.json`(Notion から取り込んだ静的データ) |
 | `PUBLIC_GAS_STORIES_API_URL` / `PUBLIC_GAS_SERIES_API_URL` | ストーリーDB・シリーズDB用 GAS 公開 Web API の URL。未設定時は `src/data/stories.json` / `series.json`(Notion から取り込んだ静的データ) |
@@ -142,7 +142,7 @@ npm run build
 
 ### ストーリー(`/stories/`)・シリーズ(`/series/`)
 
-Notion のストーリーDB(約3,300件)・シリーズDB(約850件)を静的ファイルとして取り込んだ別ページです。**漫画DB(2,458件)もこの一覧に統合**しており、ストーリーと漫画を一緒に検索・表示します(下の「漫画・漫画作者」も参照)。列の扱い・データ構造・URL設計・外部リンクの扱いは [`docs/databases.md`](docs/databases.md) を参照してください。
+Notion のストーリーDB(約3,300件)・シリーズDB(約850件)を静的ファイルとして取り込んだ別ページです。**漫画DB(2,456件)もこの一覧に統合**しており、ストーリーと漫画を一緒に検索・表示します(下の「漫画・漫画作者」も参照)。列の扱い・データ構造・URL設計・外部リンクの扱いは [`docs/databases.md`](docs/databases.md) を参照してください。
 
 **機能**: キーワード検索 / 種別(すべて・ストーリー・漫画。`type=story|manga`)/ メディア・初出の年 / カテゴリ・有償無償・ネタバレ解禁・ボイス・スチル・ストーリータグ(ストーリーのみ)/ 漫画作者・場面・漫画タグ(漫画のみ)/ アーカイブ収録・ユニット・キャラクター(共通。キャラは「全員が登場」)/ 並び順(新しい順・古い順・タイトル順・漫画作者順)/ 段階的読み込み / 条件のURL共有(`/stories/?character=天ヶ瀬 冬馬,御手洗 翔太&media=サイスタ`)/ ストーリー詳細(シリーズ・登場キャラ・エピソード情報のネタバレ解禁状態・外部リンク・同シリーズ・関連)/ シリーズ詳細(含まれるストーリー・関連する漫画の一覧)/ キャラクター詳細の「関連するストーリー」。
 
@@ -150,10 +150,14 @@ Notion のストーリーDB(約3,300件)・シリーズDB(約850件)を静的フ
 
 ```bash
 npm run import:stories     # 公開ビューから再取得 (ffmpeg 不要)
+npm run images:stories     # 個人用ストーリー画像を取得して WebP 化 (要 ffmpeg・常に個人用)
+npm run images:series:index # シリーズ本文画像の索引 (公開コピー=公開、個人用コピー=個人用)
+npm run images:series      # シリーズ画像を取得して WebP 化 (要 ffmpeg)
 npm run check:links        # 外部リンクのドメイン別集計 (-- --check で到達確認)
 npm run build
 ```
 
+- シリーズ本文の画像は、公開用 Notion と個人用 Notion でコピーが違います。公開サイトには公開コピーの画像だけが出ます。手順は [`docs/databases.md`](docs/databases.md) の「シリーズの画像」を参照してください。
 - 外部リンク(アソビストア アーカイブ・wikiwiki・YouTube など)は第三者サイトです。`rel="noopener noreferrer"` で別タブに開き、詳細ページに注記を出しています。リンク先の都合で閲覧できなくなる場合があります。
 - `stories.json` / `series.json` はビルド時に `dist/data/` へ出力され、一覧ページを開いたときに実行時 fetch で読み込まれます(ページのJSには埋め込みません)。
 - カテゴリごとの色は `src/data/category-colors.json`(`#rrggbb`)で設定できます。Pages CMS の「カテゴリの色」からも編集可能です。
@@ -199,7 +203,7 @@ npm run images:cards                       # 画像を取得 → 出力先 (個�
 
 ### 漫画・漫画作者(`/stories/?type=manga` `/manga/<ID>/` `/manga-authors/`)
 
-Notion の漫画DB(2,458件)と漫画作者DB(18名)を取り込んだデータです。**漫画の一覧はストーリーまとめ(`/stories/`)に統合**し、種別「漫画」で絞り込んだ状態(`/stories/?type=manga`)が漫画の一覧です。漫画の詳細(`/manga/<ID>/`)・漫画作者の一覧と詳細(`/manga-authors/`)は従来どおりで、漫画作者↔漫画の相互リンク、シリーズ詳細の「関連する漫画」があります。画面上の「作者」は「漫画作者」と表示します。漫画本体は外部のアーカイブサイトへのリンクで、列の扱い・CSV補完・壊れたURLは [`docs/databases.md`](docs/databases.md) を参照してください。
+Notion の漫画DB(2,456件)と漫画作者DB(18名)を取り込んだデータです。**漫画の一覧はストーリーまとめ(`/stories/`)に統合**し、種別「漫画」で絞り込んだ状態(`/stories/?type=manga`)が漫画の一覧です。漫画の詳細(`/manga/<ID>/`)・漫画作者の一覧と詳細(`/manga-authors/`)は従来どおりで、漫画作者↔漫画の相互リンク、シリーズ詳細の「関連する漫画」があります。画面上の「作者」は「漫画作者」と表示します。漫画本体は外部のアーカイブサイトへのリンクで、列の扱い・CSV補完・壊れたURLは [`docs/databases.md`](docs/databases.md) を参照してください。
 
 - 漫画DBのタグは、ストーリーのタグとは別の「漫画タグ」(`mangaTag`)で絞り込みます
 - 旧一覧 `/manga/?...` は転送ページで、条件を読み替えて `/stories/?type=manga&...` へ移動します(`tag`→`mangaTag`、`withLink=1`→`archive=yes`、`media` は先頭の1つ)
@@ -208,7 +212,8 @@ Notion の漫画DB(2,458件)と漫画作者DB(18名)を取り込んだデータ�
 ```bash
 npm run import:manga                          # 公開ビューから再取得(約1分)
 npm run import:manga -- --csv <漫画DB.csv>    # 公開ビューに無い行・列をCSVで補う(任意)
-npm run images:manga                          # 画像を取得 → 出力先 (常に個人用)
+npm run images:manga                          # 公開 Notion の本文画像 (個人用アカウントの画像は含まない)
+npm run images:manga:notion                   # 個人用 Notion の本文画像 → image-out/private (公開 JSON には書かない)
 X_BEARER_TOKEN=... npm run sync:manga-x       # 漫画(ポプマス/サイスタ)と公式アカウントの X ポストを紐づけ (src/data/manga-x-links.json)
 npm run sync:manga-x -- --fixture tests/fixtures/manga-x-posts.json --dry-run   # トークン無しで動作確認
 ```
@@ -236,7 +241,7 @@ npm run import:light-items -- --csv <file.csv>   # 個別ライト CSV から静
 | 個人用 | **個人用バケット**(`PUBLIC_R2_PRIVATE_BASE_URL`) | 自分専用ビルドだけが持つ索引 + `PUBLIC_R2_PRIVATE_BASE_URL` | Cloudflare Access でログインした自分だけ |
 | 未配置・取得失敗・個人用で閲覧不可 | - | プレースホルダー(`public/images/placeholder.svg`) | - |
 
-フォト＆カード・漫画の画像は常に個人用です。それ以外(衣装＆立ち絵・雑録)は、`src/data/image-visibility.json` で公開してよいと指定した画像だけが公開用で、**指定がなければ個人用**(安全側)です。判定ルールは [`docs/databases.md`](docs/databases.md#画像の公開用--個人用の判定ルール) を参照してください。
+公開用は衣装＆立ち絵、衣装種類、雑録（`image-visibility.json` の `publicDbs`）と、公式ライトのイラストです。フォト＆カード・漫画・アルバムジャケットなどそれ以外は個人用です。判定ルールは [`docs/databases.md`](docs/databases.md#画像の公開用--個人用の判定ルール) を参照してください。
 
 #### 個人用画像の置き場所とアクセス保護(Cloudflare R2 + Zero Trust Access)
 
@@ -247,6 +252,8 @@ npm run import:light-items -- --csv <file.csv>   # 個別ライト CSV から静
    - Access で保護された Worker(R2 バケットをバインドして配信)を使う方法でも構いません。その場合も Worker のドメインを同じ Access アプリで保護します。
 5. 個人用画像を表示したい**自分専用の閲覧環境**だけで、`PUBLIC_R2_PRIVATE_BASE_URL=https://img.example.com` を設定してビルドします。この環境(サイト本体)も Access で保護してください(同じ親ドメイン配下に置くと、ログインのCookieが画像リクエストにも送られて確実です。別サイトのドメインから読み込む構成では、ブラウザのサードパーティCookie制限で表示されないことがあります)。
 6. **公開サイト(GitHub Pages)のビルドには `PUBLIC_R2_PRIVATE_BASE_URL` を設定しません。** 未設定のビルドには、個人用画像のパス索引そのものが取り込まれません。
+
+手元の確認だけなら `npm run dev:private` です。`image-out/private` を `127.0.0.1:8788` で配信し、その URL を付けて開発サーバーを起動します。`npm run deploy:work` と公開ビルドはこの URL を使いません。
 
 > フォルダ名(個人用画像のパス)は `<出力先>/.private-salt` から作る HMAC で推測しにくくしていますが、**秘匿の本体は Access です**。パスを知られても Access をすり抜けられなければ画像は取得できません。`.private-salt` はコミットせず、バックアップしてください(失うとパスが変わります)。
 
@@ -326,6 +333,19 @@ npm run notion:assets -- --page <ID> --limit 5                        # お試�
 - **URL の失効**: Notion の file URL は約 1 時間で失効するため、ブロックを見つけたらすぐダウンロードします。失効(403 など)した場合は API から URL を取り直して 1 回だけ再試行します。レート制限(429 / `Retry-After`)は待って再試行します。
 - トークンの権限は読み取りのみで足ります。**トークンをコミット・共有しないでください**(スクリプトはログ・エラー文・manifest にトークンや署名付き URL を出しません)。取得した画像は第三者の著作物を含み得るので、リポジトリには入れません。
 - テスト(Notion API はモック): `npm run test:notion-assets`
+
+### 衣装DBへの画像の紐づけ(`npm run images:costumes:notion`)
+
+`.notion-assets` に保存済みの画像を、衣装＆立ち絵の行（ページ ID の末尾 12 桁）へまとめて紐づけます。原本は再ダウンロードせず、R2 に置くファイルは長辺 1400px・品質 70 の WebP に揃えます。公開範囲は `src/data/image-visibility.json` です。衣装は公開用として `image-out/public/costumes/` と `costumes.json` の `publicImages` に出ます。個人用に戻した画像だけ `src/data/private/costumes.images.json` と `image-out/private/` に出ます。
+
+```bash
+npm run images:costumes:notion -- --dry-run
+npm run images:costumes:notion
+# 変換済み WebP を R2 へ差分アップロードする場合
+RCLONE_PRIVATE_REMOTE="r2:okoge-private" npm run images:costumes:notion -- --upload
+```
+
+途中で止めても `image-out/state.costumes.notion-assets.json` を見て続きから変換します。`--limit` は変換の試し打ち用で、索引は書き換えません。
 
 ### 楽曲(`/songs/`)・アルバム(`/albums/`)・楽曲クリエイター(`/music-creators/`)
 

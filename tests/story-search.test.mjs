@@ -69,12 +69,14 @@ test('元データのカテゴリ名を詳細カテゴリの表示名に読み�
   assert.equal(detailLabelOf('モバエム・キャンペーン'), 'ガシャ＆キャンペーン');
   assert.equal(detailLabelOf('Other（その他ストーリー）'), 'その他ストーリー');
   assert.equal(detailLabelOf('SideMemories'), 'SideMemories');
+  assert.equal(detailLabelOf('日常での1コマ'), '日常での１コマ');
   assert.equal(detailLabelOf('MV'), 'MV');
 });
 
 test('詳細カテゴリは親の大カテゴリに属し、重複なく大カテゴリを返す', () => {
   assert.equal(majorOfDetail('CONNECT WITH MUSIC !'), 'ポータル');
   assert.equal(majorOfDetail('日常での１コマ'), '1コマ');
+  assert.deepEqual(majorsOf(['日常での1コマ']), ['1コマ']);
   assert.equal(majorOfDetail('サイスタ・エピソードゼロ'), 'サイスタ');
   assert.equal(majorOfDetail('その他ストーリー'), 'ストーリー');
   assert.equal(majorOfDetail('未知'), 'Other');
@@ -135,7 +137,7 @@ test('ボイス・スチル・アーカイブ収録の すべて/あり/なし',
   assert.equal(hasArchive({ sourceId: '', archiveMissing: false }), false);
 });
 
-test('データカードの開き方: PC はポップアップ、スマホは同じ画面が標準。保存した選択を優先', () => {
+test('詳細ページの開き方: PC はポップアップ、スマホは同じ画面が標準。保存した選択を優先', () => {
   assert.equal(resolveOpenMode(null, true), 'popup');
   assert.equal(resolveOpenMode(null, false), 'same');
   assert.equal(resolveOpenMode('window', false), 'window');

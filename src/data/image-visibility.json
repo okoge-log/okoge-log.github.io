@@ -1,5 +1,6 @@
 {
   "default": "private",
+  "publicDbs": ["costumes", "costume-types", "documents"],
   "publicRows": [],
   "publicImages": [],
   "privateImages": []

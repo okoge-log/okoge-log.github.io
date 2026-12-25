@@ -1,0 +1,17 @@
+---
+import { characterFaceHtml } from '../lib/search-chip';
+
+interface Props {
+  href: string;
+  name: string;
+  fallbackPath?: string;
+  class?: string;
+}
+const { href, name, fallbackPath = '', class: className = 'chip gap-1.5 !pl-1.5 no-underline' } = Astro.props;
+---
+
+<a href={href} class={className}>
+  <Fragment set:html={characterFaceHtml(name, fallbackPath)} />
+  {name}
+  <slot />
+</a>

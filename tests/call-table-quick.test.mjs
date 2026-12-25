@@ -35,6 +35,8 @@ test('キャラ・ブランド・ユニットのどれかがあればクイッ�
   assert.equal(isQuickActive(quick({ role: 'target' })), false);
   assert.equal(isQuickActive(quick({ char: 'ユウ' })), true);
   assert.equal(isQuickActive(quick({ brand: 'B01' })), true);
+  assert.equal(isQuickActive(quick({ brand: 'B04' }), 'B04'), false);
+  assert.equal(isQuickActive(quick({ brand: 'B01' }), 'B04'), true);
   assert.equal(isQuickActive(quick({ units: ['U1'] })), true);
 });
 
@@ -42,6 +44,30 @@ test('呼ぶ側として指定すると、呼ぶ側の欄へそのまま入り�
   const d = quickToDetail(quick({ char: 'ユウ', role: 'caller', brand: 'B01', units: ['U1', 'U3'] }));
   assert.deepEqual(d.selects, { callerBrand: 'B01', caller: 'ユウ', targetBrand: ALL_BRANDS, target: '' });
   assert.deepEqual(d.facets, { callerUnits: ['U1', 'U3'], targetUnits: [] });
+});
+
+test('全ては両側を絞らず、呼称の絞り込みは画面側で行う', () => {
+  const d = quickToDetail(quick({ char: 'ユウ', role: 'all', brand: 'B01', units: ['U1'] }));
+  assert.deepEqual(d.selects, { callerBrand: ALL_BRANDS, caller: '', targetBrand: ALL_BRANDS, target: '' });
+  assert.deepEqual(d.facets, { callerUnits: [], targetUnits: [] });
+});
+
+test('全ては、そのキャラが呼ぶ側か呼ばれる側なら一致する', () => {
+  assert.equal(matchQuick(single, quick({ char: 'ユウ', role: 'all' }), 'C1'), true);
+  assert.equal(matchQuick(single, quick({ char: 'ミオ', role: 'all' }), 'C2'), true);
+  assert.equal(matchQuick(single, quick({ char: 'ソラ', role: 'all' }), 'C3'), false);
+  assert.equal(matchQuick(group, quick({ char: 'ミオ', role: 'all' }), 'C2'), true);
+});
+
+test('役割が呼ぶ側なら呼ばれる側はすべて、呼ばれる側なら呼ぶ側はすべて', () => {
+  const caller = quickToDetail(quick({ role: 'caller', brand: 'B04' }));
+  assert.equal(caller.selects.callerBrand, 'B04');
+  assert.equal(caller.selects.targetBrand, ALL_BRANDS);
+  assert.equal(caller.selects.target, '');
+  const target = quickToDetail(quick({ role: 'target', brand: 'B04' }));
+  assert.equal(target.selects.callerBrand, ALL_BRANDS);
+  assert.equal(target.selects.caller, '');
+  assert.equal(target.selects.targetBrand, 'B04');
 });
 
 test('呼ばれる側として指定すると、呼ばれる側の欄へそのまま入り、呼ぶ側は絞り込みなしになる', () => {
@@ -105,6 +131,9 @@ test('ユニットは、ブランド・キャラの条件を満たす側のユ�
 });
 
 test('ユニットのチップの件数用: 条件を満たさないカードは空、満たすカードは役割の側のユニットを返す', () => {
+  assert.deepEqual(quickUnitIds(single, quick({ role: 'all' })), ['U1', 'U2']);
+  assert.deepEqual(quickUnitIds(single, quick({ role: 'all', char: 'ユウ' }), 'C1'), ['U1']);
+  assert.deepEqual(quickUnitIds(single, quick({ role: 'all', char: 'ミオ' }), 'C2'), ['U2']);
   assert.deepEqual(quickUnitIds(single, quick({ role: 'caller' })), ['U1']);
   assert.deepEqual(quickUnitIds(single, quick({ role: 'target' })), ['U2']);
   assert.deepEqual(quickUnitIds(group, quick({ role: 'target', char: 'ユウ' }), 'C1'), ['U1', 'U2']);

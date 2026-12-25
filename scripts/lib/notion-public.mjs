@@ -8,6 +8,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
+import { createWebpConverter, detectWebpSupport, parseImageSize, webpAdvice } from './webp.mjs';
 import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
@@ -133,7 +134,7 @@ export function createNotionClient(origin) {
 
   async function post(endpoint, body) {
     let lastErr;
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 8; attempt++) {
       try {
         const res = await fetch(`${origin}/api/v3/${endpoint}`, {
           method: 'POST',
@@ -142,7 +143,11 @@ export function createNotionClient(origin) {
         });
         if (res.ok) return await res.json();
         lastErr = new Error(`${endpoint} failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
-        if (res.status < 500 && res.status !== 429) break;
+        if (res.status === 429) {
+          await sleep(4000 * (attempt + 1));
+          continue;
+        }
+        if (res.status < 500) break;
       } catch (e) {
         lastErr = e;
       }
@@ -288,6 +293,15 @@ export function attachmentKey(url) {
  */
 export function createImageSaver({ origin, enabled = true, force = false, quality = 76 }) {
   const stats = { fetched: 0, reused: 0, origBytes: 0, savedBytes: 0, failed: [] };
+  let converterPromise = null;
+  const converter = () => {
+    converterPromise ??= detectWebpSupport().then((support) => {
+      if (!support.method) return null;
+      console.error(webpAdvice(support).message);
+      return createWebpConverter(support.method);
+    });
+    return converterPromise;
+  };
 
   async function save(rawSrc, blockId, variants, { table = 'block', force: forceOne = false } = {}) {
     if (!enabled || !rawSrc) return variants.map(() => null);
@@ -326,30 +340,26 @@ export function createImageSaver({ origin, enabled = true, force = false, qualit
     stats.fetched++;
     stats.origBytes += buf.byteLength;
 
-    const tmpIn = path.join('/tmp', `notion-img-${crypto.randomBytes(6).toString('hex')}`);
+    const ext = buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 ? '.jpg' : '.png';
+    const tmpIn = path.join('/tmp', `notion-img-${crypto.randomBytes(6).toString('hex')}${ext}`);
     await fs.writeFile(tmpIn, buf);
     const out = [];
+    const convert = await converter();
     try {
       for (const v of variants) {
         await fs.mkdir(v.dir, { recursive: true });
-        if (await hasFfmpeg()) {
+        if (convert) {
           const file = path.join(v.dir, `${v.stem}.webp`);
-          await execFileAsync('ffmpeg', [
-            '-y',
-            '-i',
-            tmpIn,
-            '-vf',
-            `scale='min(${v.maxDim},iw)':'min(${v.maxDim},ih)':force_original_aspect_ratio=decrease:flags=lanczos`,
-            '-c:v',
-            'libwebp',
-            '-quality',
-            String(quality),
-            '-compression_level',
-            '6',
-            file,
-          ]);
-          stats.savedBytes += (await fs.stat(file)).size;
-          out.push({ src: `${v.webDir}/${v.stem}.webp`, ...((await probeSize(file)) || {}) });
+          try {
+            await convert(tmpIn, file, { maxDim: v.maxDim, quality });
+            const outBuf = await fs.readFile(file);
+            const size = parseImageSize(outBuf);
+            stats.savedBytes += outBuf.length;
+            out.push({ src: `${v.webDir}/${v.stem}.webp`, ...(size || {}) });
+          } catch (err) {
+            stats.failed.push(`${rawSrc}: ${err.message || err}`);
+            out.push(null);
+          }
         } else {
           const file = path.join(v.dir, `${v.stem}.png`);
           await fs.writeFile(file, buf);

@@ -1,0 +1,11 @@
+---
+import { unitMarkHtml } from '../lib/search-chip';
+
+interface Props {
+  name: string;
+  sizeClass?: string;
+}
+const { name, sizeClass = 'h-5 w-5' } = Astro.props;
+---
+
+<Fragment set:html={unitMarkHtml(name, sizeClass)} />

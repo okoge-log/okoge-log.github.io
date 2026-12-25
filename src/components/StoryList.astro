@@ -18,7 +18,7 @@ const shown = limit ? stories.slice(0, limit) : stories;
   {
     shown.map((s) => (
       <li>
-        <a href={withBase(`/stories/${encodeURIComponent(s.id)}/`)} class="block px-4 py-2.5 no-underline hover:bg-stone-50">
+        <a href={withBase(`/stories/${encodeURIComponent(s.id)}/`)} data-detail-open data-detail-name={s.name} class="block px-4 py-2.5 no-underline hover:bg-stone-50">
           <span class="flex flex-wrap items-center gap-x-2 text-[11px] text-stone-500">
             <span>{s.date ? formatDate(s.date) : '日付不明'}</span>
             {s.media && <span>{mediaLabel(s.media)}</span>}

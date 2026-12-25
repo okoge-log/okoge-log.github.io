@@ -1,5 +1,4 @@
 ---
-import { archiveOfficialTitle } from '../config/site';
 import { withBase } from '../lib/url';
 
 interface Props {
@@ -7,22 +6,34 @@ interface Props {
 }
 const { current } = Astro.props;
 const tabs = [
-  { id: 'songs', label: archiveOfficialTitle('/songs/'), href: '/songs/' },
   { id: 'albums', label: 'アルバム', href: '/albums/' },
-  { id: 'creators', label: '作詞・作曲・編曲', href: '/music-creators/' },
+  { id: 'songs', label: '楽曲', href: '/songs/' },
+  { id: 'creators', label: '楽曲クリエイター', href: '/music-creators/' },
 ] as const;
 ---
 
-<nav aria-label="楽曲データベース" class="mb-4 flex flex-wrap gap-1.5 text-sm">
+<nav aria-label="楽曲データベース" class="mb-6 inline-flex flex-wrap gap-1.5 rounded-xl border border-stone-200 bg-white p-1.5 shadow-sm">
   {
     tabs.map((t) => (
       <a
         href={withBase(t.href)}
+        data-music-tab
         aria-current={t.id === current ? 'page' : undefined}
-        class={`rounded-full border px-3 py-1 no-underline ${t.id === current ? 'border-accent-600 bg-accent-600 text-white' : 'border-stone-300 bg-white text-stone-700 hover:border-accent-300'}`}
+        class={`rounded-lg px-4 py-2 text-sm font-bold no-underline transition ${t.id === current ? 'bg-accent-600 text-white' : 'text-stone-600 hover:bg-accent-50 hover:text-accent-800'}`}
       >
         {t.label}
       </a>
     ))
   }
 </nav>
+<script>
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-music-tab]')) {
+    link.addEventListener('click', () => {
+      const next = new URLSearchParams(location.search);
+      next.delete('sort');
+      const qs = next.toString();
+      const path = new URL(link.href, location.origin).pathname;
+      link.href = `${path}${qs ? `?${qs}` : ''}`;
+    });
+  }
+</script>

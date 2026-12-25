@@ -1,0 +1,55 @@
+---
+import type { GalleryImage } from '../lib/image-visibility';
+
+interface Props {
+  img: GalleryImage;
+  alt: string;
+  total: number;
+  slideIndex: number;
+  placeholder: string;
+  frameClass: string;
+  imageClass: string;
+}
+const { img, alt, total, slideIndex, placeholder, frameClass, imageClass } = Astro.props;
+---
+
+<li class={frameClass}>
+  {
+    img.url ? (
+      <button
+        type="button"
+        class="relative block min-w-0 max-w-full cursor-zoom-in overflow-hidden rounded-xl border border-stone-200 bg-stone-100 text-left shadow-sm"
+        data-gallery-open
+        data-gallery-index={slideIndex}
+        data-gallery-src={img.url}
+        data-gallery-n={img.n}
+        aria-label={`${alt}の画像 ${img.n} を拡大表示`}
+      >
+        {total > 1 && (
+          <span class="pointer-events-none absolute top-2 left-2 z-10 rounded bg-stone-950/70 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-white tabular-nums">
+            {img.n} / {total}
+          </span>
+        )}
+        <img
+          src={img.url}
+          alt={`${alt} (${img.n}/${total})`}
+          loading="lazy"
+          decoding="async"
+          data-placeholder-src={placeholder}
+          data-img-fallback
+          class={imageClass}
+        />
+      </button>
+    ) : (
+      <div class="relative flex min-h-48 items-center justify-center rounded-xl border border-stone-200 bg-stone-100">
+        {total > 1 && (
+          <span class="pointer-events-none absolute top-2 left-2 z-10 rounded bg-stone-950/70 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-white tabular-nums">
+            {img.n} / {total}
+          </span>
+        )}
+        <img src={placeholder} alt="" data-placeholder-src={placeholder} class="h-24 w-full object-contain p-8 opacity-50" />
+      </div>
+    )
+  }
+  {img.visibility === 'private' && <p class="mt-1.5 text-center text-xs text-stone-500">{img.url ? '個人用画像' : '個人用画像(この環境では非表示)'}</p>}
+</li>

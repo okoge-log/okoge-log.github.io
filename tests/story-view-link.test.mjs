@@ -47,7 +47,7 @@ test('設定の公式ドメインと非公式ドメインが重複しない', ()
   assert.deepEqual(dup, []);
 });
 
-test('複数URL: 優先順 (再生 > 詳細 > 公式 > 雑誌 > その他) で最大 maxLinks 件、残りは hidden', () => {
+test('複数URL: 優先順 (詳細 > 再生 > 公式 > 雑誌 > その他) で最大 maxLinks 件、残りは hidden', () => {
   const links = [
     { kind: 'other', url: 'https://a.example/o' },
     { kind: 'detail', url: 'https://asobistory.asobistore.jp/d' },
@@ -56,22 +56,35 @@ test('複数URL: 優先順 (再生 > 詳細 > 公式 > 雑誌 > その他) で�
     { kind: 'wiki', url: 'https://wikiwiki.jp/w' },
   ];
   const { shown, hidden } = pickViewLinks(links);
-  assert.deepEqual(shown.map((l) => l.kind), ['play', 'detail']);
+  assert.deepEqual(shown.map((l) => l.kind), ['detail', 'play']);
   assert.equal(hidden, 2);
   assert.equal(pickViewLinks(links, 10).shown.some((l) => l.kind === 'wiki'), false);
 });
 
-test('リンク名は詳細ページの外部リンクと同じ表記 (最初から再生 / 詳細ページ)', () => {
+test('リンク名は詳細ページの外部リンクと同じ表記 (詳細ページが上、最初から再生が下)', () => {
   const { shown } = pickViewLinks([
     { kind: 'play', url: 'https://asobistory.asobistore.jp/p' },
     { kind: 'detail', url: 'https://asobistory.asobistore.jp/d' },
   ]);
-  assert.deepEqual(shown.map((l) => l.label), ['最初から再生', '詳細ページ']);
+  assert.deepEqual(shown.map((l) => l.label), ['詳細ページ', '最初から再生']);
 });
 
 test('URL が無いストーリーは何も出さない', () => {
   assert.equal(renderViewLinks(story(), '/stories/x/'), '');
   assert.equal(renderViewLinks(story({ archiveMissing: true, categories: ['リアルイベント'] }), '/stories/x/'), '');
+});
+
+test('カードのリンクはホスト名を出さず、マウスオーバー用の説明に載せる', () => {
+  const html = renderViewLinks(story({ sourceId: 'abc123' }), '/stories/x/');
+  assert.doesNotMatch(html, /sm:inline/);
+  assert.match(html, /group-hover\/vlink:block/);
+  assert.match(html, /flex-col/);
+  assert.match(html, /最初から再生/);
+  const detailAt = html.indexOf('/detail/');
+  const playAt = html.indexOf('/episode/entrance/');
+  assert.ok(detailAt >= 0 && playAt > detailAt);
+  assert.match(html, /asobistory\.asobistore\.jp \(ASOBI STORY\)/);
+  assert.match(html, /class="sr-only"> asobistory\.asobistore\.jp \(ASOBI STORY\)/);
 });
 
 test('アーカイブのストーリー: 公式バッジ + 別タブ + rel', () => {
@@ -96,6 +109,7 @@ test('公式リンクは emerald ではなくサイト chrome の stone 無彩�
 test('非公式 (wikiwiki) は「非公式」の文字で示し、警告色ではなく淡い stone', () => {
   const html = renderViewLinks(story({ otherUrl: 'https://wikiwiki.jp/imas-sidem/story' }), '/stories/x/');
   assert.match(html, /data-origin="unofficial"/);
+  assert.match(html, /Wikiページ/);
   assert.match(html, />非公式</);
   assert.match(html, /border-stone-200/);
   assert.match(html, /text-stone-500/);

@@ -3,19 +3,26 @@ import { type PreparedUnit, loadCharactersClient, loadUnitsClient, prepareUnits 
 import { resolveImageUrl } from '../lib/image';
 import { characterThumbnail } from '../lib/thumbnail';
 import { INDEX_ROW_ORDER, normalizeText, type IndexRow } from '../lib/kana';
-import { categoryClass } from '../lib/notion-colors';
+import { type SortKeyDef, type SortRule } from '../lib/notion-sort';
 import { createProgressiveView } from '../lib/progressive-view';
 import { withBase } from '../lib/url';
-import { $, collator, copyCurrentUrl, esc, progressiveOptions, readRowKana, renderKanaIndex, returnToListTop } from './list-ui';
+import { $, collator, copyCurrentUrl, detailOpenAttr, esc, progressiveOptions, readRowKana, renderKanaIndex, returnToListTop } from './list-ui';
+import { createNotionSortPopup } from './notion-sort-popup';
+import { characterFaceHtml, unitMarkHtml } from '../lib/search-chip';
 
 type SortKey = 'no' | 'kana' | 'members';
 
+const UNIT_SORT_KEYS: readonly SortKeyDef[] = [
+  { id: 'no', label: 'No.順', type: 'number' },
+  { id: 'kana', label: '五十音順', type: 'text' },
+  { id: 'members', label: 'メンバーが多い順', type: 'number' },
+];
+const DEFAULT_UNIT_RULES: readonly SortRule[] = [{ key: 'no', dir: 'asc' }];
+
 export async function initUnits(): Promise<void> {
   const searchEl = $<HTMLInputElement>('u-search');
-  const sortEl = $<HTMLSelectElement>('u-sort');
   const indexEl = $('u-index');
   const kanaEl = $('u-kana');
-  const countEl = $('u-count');
   const copyEl = $<HTMLButtonElement>('u-copy');
   const resetEl = $('u-reset');
   const gridEl = $('u-grid');
@@ -42,7 +49,6 @@ export async function initUnits(): Promise<void> {
     const sort = p.get('sort') as SortKey | null;
     state.sort = sort && ['no', 'kana', 'members'].includes(sort) ? sort : 'no';
     searchEl.value = state.q;
-    sortEl.value = state.sort;
   }
 
   function buildQuery(): string {
@@ -68,18 +74,16 @@ export async function initUnits(): Promise<void> {
       .map((n) => {
         const c = charByName.get(n);
         const thumb = c ? characterThumbnail(c) : '';
-        const icon = thumb
-          ? `<img src="${esc(thumb)}" alt="" width="28" height="28" loading="lazy" class="h-7 w-7 rounded-full bg-stone-100 object-cover" />`
-          : '';
+        const icon = characterFaceHtml(n, thumb);
         return `<li class="inline-flex items-center gap-1 text-xs text-stone-600">${icon}${esc(n)}</li>`;
       })
       .join('');
     return `<li>
-  <a href="${esc(withBase(`/units/${encodeURIComponent(u.id)}/`))}" class="card group flex h-full flex-col overflow-hidden no-underline transition hover:-translate-y-0.5 hover:border-accent-300 hover:shadow">
-    ${u.image ? `<img src="${esc(resolveImageUrl(u.image))}" alt="" width="480" height="270" loading="lazy" decoding="async" class="aspect-[16/9] w-full bg-stone-100 object-cover" />` : ''}
-    <span class="flex flex-1 flex-col p-4">
+  <a href="${esc(withBase(`/units/${encodeURIComponent(u.id)}/`))}" ${detailOpenAttr(u.name)} class="card group flex h-full flex-col overflow-hidden no-underline transition hover:-translate-y-0.5 hover:border-accent-300 hover:shadow">
+    ${u.image ? `<span class="flex h-16 items-center justify-center bg-stone-50 px-3 pt-3"><img src="${esc(resolveImageUrl(u.image))}" alt="" width="240" height="80" loading="lazy" decoding="async" class="max-h-14 w-auto max-w-full object-contain" /></span>` : ''}
+    <span class="flex flex-1 flex-col p-3">
       ${u.reading ? `<span class="block text-[10px] text-stone-500">${esc(u.reading)}</span>` : ''}
-      <span class="inline-flex items-center gap-2 text-base font-bold text-stone-900 group-hover:text-accent-800"><span class="inline-block h-3 w-3 shrink-0 rounded-full border ${categoryClass(u.color)}"></span>${esc(u.name)}</span>
+      <span class="inline-flex items-center gap-2 text-base font-bold text-stone-900 group-hover:text-accent-800">${unitMarkHtml(u.name)}${esc(u.name)}</span>
       ${u.catchCopy ? `<span class="mt-1 block whitespace-pre-line text-xs leading-relaxed text-stone-600">${esc(u.catchCopy)}</span>` : ''}
       <ul class="mt-3 flex flex-wrap gap-x-3 gap-y-1.5">${members}</ul>
     </span>
@@ -109,10 +113,6 @@ export async function initUnits(): Promise<void> {
       list.sort((a, b) => b.members.length - a.members.length || byNo(a, b));
     } else list.sort(byNo);
 
-    countEl.textContent =
-      list.length === units.length
-        ? `全 ${units.length} ユニット`
-        : `${list.length} ユニットがヒット(全 ${units.length})`;
     gridEl.innerHTML = list.slice(0, view.reset(list.length)).map(cardHtml).join('');
     currentList = list;
     view.update();
@@ -136,9 +136,25 @@ export async function initUnits(): Promise<void> {
     state.q = searchEl.value.trim();
     render();
   });
-  sortEl.addEventListener('change', () => {
-    state.sort = sortEl.value as SortKey;
-    render();
+  const sortKey = (rules: readonly SortRule[]): SortKey => {
+    const k = rules[0]?.key;
+    return k === 'kana' || k === 'members' ? k : 'no';
+  };
+  const sortPopup = createNotionSortPopup({
+    button: $<HTMLButtonElement>('u-sort-btn'),
+    anchor: $('u-sort-wrap'),
+    keys: UNIT_SORT_KEYS,
+    defaultRules: DEFAULT_UNIT_RULES,
+    initialRules: (() => {
+      const sort = new URLSearchParams(location.search).get('sort') as SortKey | null;
+      if (sort === 'kana' || sort === 'members') return [{ key: sort, dir: 'asc' as const }];
+      return DEFAULT_UNIT_RULES.map((r) => ({ ...r }));
+    })(),
+    allowAdd: false,
+    onChange: (rules) => {
+      state.sort = sortKey(rules);
+      render();
+    },
   });
   indexEl.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-row]');
@@ -156,7 +172,7 @@ export async function initUnits(): Promise<void> {
   resetEl.addEventListener('click', () => {
     Object.assign(state, { q: '', row: '', kana: '', sort: 'no' });
     searchEl.value = '';
-    sortEl.value = 'no';
+    sortPopup.setRules(DEFAULT_UNIT_RULES.map((r) => ({ ...r })));
     render();
   });
   copyEl.addEventListener('click', () => {

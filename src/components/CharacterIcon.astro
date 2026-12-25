@@ -1,0 +1,12 @@
+---
+import { characterFaceHtml } from '../lib/search-chip';
+
+interface Props {
+  name: string;
+  fallbackPath?: string;
+  sizeClass?: string;
+}
+const { name, fallbackPath = '', sizeClass = 'h-5 w-5' } = Astro.props;
+---
+
+<Fragment set:html={characterFaceHtml(name, fallbackPath, sizeClass)} />

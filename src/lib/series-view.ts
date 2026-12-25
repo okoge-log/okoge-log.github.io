@@ -2,6 +2,7 @@
  * シリーズ一覧カードの見た目部品 (Notion シリーズDBギャラリー寄せ)。
  * ブラウザ・Astro・Node テストから読めるよう、DOM 非依存の純粋関数だけにする。
  */
+import { seriesPageUrl } from './story-links.ts';
 import { majorColor } from './story-categories.ts';
 import { displayHostOf } from './story-view-link.ts';
 
@@ -17,11 +18,11 @@ export function seriesMediaColor(media: string): string {
 }
 
 /**
- * カードに出す URL。Notion ギャラリーの「アーカイブURL」相当を優先し、
+ * カードに出す URL。公式URL／アーカイブURLを優先し、
  * 無ければその他URL。Wiki (非公式まとめ) はカードには出さない。
  */
-export function seriesCardUrl(entry: { archiveUrl?: string; otherUrl?: string; wikiUrl?: string }): string {
-  for (const raw of [entry.archiveUrl, entry.otherUrl]) {
+export function seriesCardUrl(entry: { officialUrl?: string; archiveUrl?: string; otherUrl?: string; wikiUrl?: string; categories?: readonly string[] }): string {
+  for (const raw of [seriesPageUrl(entry), entry.otherUrl]) {
     const url = (raw ?? '').trim();
     if (/^https?:\/\//i.test(url)) return url;
   }

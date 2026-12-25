@@ -37,6 +37,14 @@ export function normalizeSongs(raw: unknown): SongEntry[] {
       arrangerText: str(r.arrangerText),
       unitCredit: str(r.unitCredit) || undefined,
       solo: bool(r.solo),
+      instrumental: bool(r.instrumental) || undefined,
+      originalTypes: list(r.originalTypes),
+      baseIds: list(r.baseIds),
+      groupId: str(r.groupId) || undefined,
+      trackType: (str(r.trackType) || undefined) as SongEntry['trackType'],
+      isOriginal: bool(r.isOriginal) || undefined,
+      allStars: bool(r.allStars) || undefined,
+      artistAlias: str(r.artistAlias) || undefined,
       date: str(r.date),
       order: str(r.order) ? num(r.order) : i,
       video: url(r.video) || undefined,
@@ -61,6 +69,7 @@ export function normalizeAlbums(raw: unknown): AlbumEntry[] {
       units: list(r.units),
       songIds: list(r.songIds),
       text: str(r.text) || undefined,
+      drama: bool(r.drama) || undefined,
       video: url(r.video) || undefined,
       shop: url(r.shop) || undefined,
     }));
@@ -77,6 +86,7 @@ export function normalizeMusicCreators(raw: unknown): MusicCreatorEntry[] {
         name: str(r.name),
         reading: str(r.reading),
         aliases: list(r.aliases),
+        nameChangeDate: str(r.nameChangeDate) || undefined,
         counts: { composer: num(c?.composer), lyricist: num(c?.lyricist), arranger: num(c?.arranger), songs: num(c?.songs) },
       };
     });
@@ -89,6 +99,17 @@ export function dateLabel(d: string): string {
 }
 
 export const ROLE_LABELS = { composer: '作曲', lyricist: '作詞', arranger: '編曲' } as const;
+export const TRACK_LABELS: Record<NonNullable<SongEntry['trackType']>, string> = {
+  original: '原曲',
+  solo_ver: 'ソロ',
+  alt_ver: '別Ver',
+  instrumental: 'インスト',
+  cover: 'カバー',
+};
+export const trackBadge = (type: SongEntry['trackType']): string => {
+  if (!type) return '';
+  return `<span class="chip !py-0 !text-[10px]">${TRACK_LABELS[type]}</span>`;
+};
 export type CreatorRole = keyof typeof ROLE_LABELS;
 
 export interface PreparedSong extends SongEntry {
@@ -96,14 +117,41 @@ export interface PreparedSong extends SongEntry {
   creatorIds: string[];
 }
 
-export function prepareSongs(entries: SongEntry[], creatorNames: Map<string, string> = new Map()): PreparedSong[] {
+/** グループの検索用の名前。原曲があればその曲名、無ければグループ内の先頭曲名 */
+export function songGroupNames(entries: SongEntry[]): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const s of entries) if (s.groupId && s.isOriginal) names.set(s.groupId, s.name);
+  for (const s of entries) if (s.groupId && !names.has(s.groupId)) names.set(s.groupId, s.name);
+  return names;
+}
+
+export function prepareSongs(
+  entries: SongEntry[],
+  creatorNames: Map<string, string> = new Map(),
+  extra: { groupNames?: Map<string, string>; creatorAliases?: Map<string, string> } = {},
+): PreparedSong[] {
   return entries.map((e) => {
     const creatorIds = [...new Set([...e.composerIds, ...e.lyricistIds, ...e.arrangerIds])];
+    const groupName = e.groupId ? extra.groupNames?.get(e.groupId) : '';
     return {
       ...e,
       creatorIds,
       haystack: normalizeText(
-        [e.name, e.reading, e.unitCredit, ...e.albumNames, ...e.seriesNames, ...e.characters, ...e.units, e.composerText, e.lyricistText, e.arrangerText, ...creatorIds.map((id) => creatorNames.get(id) ?? '')].join('\n'),
+        [
+          e.name,
+          e.reading,
+          e.artistAlias,
+          groupName,
+          e.unitCredit,
+          ...e.albumNames,
+          ...e.seriesNames,
+          ...e.characters,
+          ...e.units,
+          e.composerText,
+          e.lyricistText,
+          e.arrangerText,
+          ...creatorIds.flatMap((id) => [creatorNames.get(id) ?? '', extra.creatorAliases?.get(id) ?? '']),
+        ].join('\n'),
       ),
     };
   });

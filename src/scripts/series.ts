@@ -1,17 +1,20 @@
 import { siteConfig } from '../config/site';
+import { coverOf, loadWorkPrivateIndexes } from '../lib/image-visibility';
 import { loadCharactersClient, loadUnitsClient } from '../lib/characters';
 import { MEDIA_ORDER, type PreparedSeries, formatDate, loadSeriesClient, loadStoryMeta, prepareSeries } from '../lib/stories';
 import { categoryDot, categoryStyle } from '../lib/category-color';
-import { categoryClass } from '../lib/notion-colors';
+import { CHARACTER_CHIP_CLASS, UNIT_CHIP_CLASS, characterSearchLabel, unitSearchLabel } from '../lib/search-chip';
+import { colorDotHtml } from '../lib/palette';
 import { SERIES_DEFAULT_SORT, SERIES_NOTION_SORT, SERIES_SORT_KEYS, compareSeries } from '../lib/series-sort';
 import { renderSeriesViewLinks } from '../lib/story-view-link';
 import { thumbnailByName } from '../lib/thumbnail';
 import { withBase } from '../lib/url';
 import { stripLinks } from '../lib/rich-text';
-import { $, collator, esc, progressiveOptions } from './list-ui';
+import { $, collator, detailOpenAttr, esc, progressiveOptions } from './list-ui';
 import { createListPage } from './list-page';
 import { encodeSortParam, parseSortToken, rulesFromSortParam } from '../lib/notion-sort';
 import { createNotionSortPopup } from './notion-sort-popup';
+import { initListCardSize } from './list-card-size';
 
 /** ストーリー一覧カードと同じバッジ／ユニットチップ */
 const BADGE = 'inline-flex items-center rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] leading-none text-stone-700';
@@ -21,10 +24,12 @@ const UNIT_CHIP =
   'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-stone-300 bg-white px-2 py-0.5 text-[10px] leading-none text-stone-600';
 
 export async function initSeries(): Promise<void> {
+  initListCardSize($('r-grid'), document.querySelector<HTMLElement>('[data-list-card-size]'));
   const [{ series: entries, error: rErr }, { characters, error: cErr }, { units }] = await Promise.all([
     loadSeriesClient(),
     loadCharactersClient(),
     loadUnitsClient(),
+    loadWorkPrivateIndexes(['series']),
   ]);
   const error = rErr || cErr;
   const errorEl = $('r-error');
@@ -49,11 +54,6 @@ export async function initSeries(): Promise<void> {
   const unitSet = flat((s) => s.units);
   const unitNames = [...units.map((u) => u.name).filter((n) => unitSet.has(n)), ...[...unitSet].filter((n) => !units.some((u) => u.name === n)).sort(collator.compare)];
   const years = [...new Set(series.map((s) => s.year).filter(Boolean))].sort().reverse();
-  const charIcon = (n: string) => {
-    const src = thumbnailByName(n);
-    return src ? `<img src="${esc(src)}" alt="" width="20" height="20" loading="lazy" class="mr-1 h-5 w-5 rounded-full bg-white object-cover" />` : '';
-  };
-
   const facesHtml = (names: string[]): string => {
     const faces = names
       .slice(0, 8)
@@ -80,14 +80,19 @@ export async function initSeries(): Promise<void> {
       .slice(0, 6)
       .map(
         (u) =>
-          `<span class="${UNIT_CHIP}"><span aria-hidden="true" class="mr-1 inline-block h-2.5 w-2.5 shrink-0 rounded-full border ${categoryClass(unitColor.get(u))}"></span>${esc(u)}</span>`,
+          `<span class="${UNIT_CHIP}">${colorDotHtml(u, unitColor.get(u) ?? '', 'mr-1 inline-block h-2.5 w-2.5 shrink-0 rounded-full border')}${esc(u)}</span>`,
       )
       .join('');
     const unitMore = s.units.length > 6 ? `<span class="text-[11px] text-stone-500">+${s.units.length - 6}</span>` : '';
     const detailHref = withBase(`/series/${encodeURIComponent(s.id)}/`);
-    // 項目順: タイトル → メディア(枠付き) → カテゴリ(改行) → あらすじ → キャラクター → ユニット → アーカイブ
+    const cover = coverOf({ db: 'series', id: s.id, publicImages: s.publicImages })?.url ?? '';
+    const coverHtml = cover
+      ? `<span class="mb-2 flex max-h-28 items-center justify-center overflow-hidden rounded-lg bg-stone-100"><img src="${esc(cover)}" alt="" loading="lazy" decoding="async" data-img-fallback class="max-h-28 w-full object-contain" /></span>`
+      : '';
+    // 項目順: 画像 → タイトル → メディア(枠付き) → カテゴリ(改行) → あらすじ → キャラクター → ユニット → アーカイブ
     return `<li class="card group flex h-full flex-col transition hover:border-accent-300 hover:shadow">
-  <a href="${esc(detailHref)}" class="block flex-1 p-4 no-underline">
+  <a href="${esc(detailHref)}" ${detailOpenAttr(s.name)} class="block flex-1 p-3 no-underline">
+    ${coverHtml}
     <span class="flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800"><span class="min-w-0">${esc(s.name)}</span></span>
     ${mediaRow ? `<span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">${mediaRow}</span>` : ''}
     ${catBadges ? `<span class="mt-1 flex flex-wrap gap-1">${catBadges}</span>` : ''}
@@ -126,20 +131,18 @@ export async function initSeries(): Promise<void> {
     toggles: [{ param: 'withStories', el: $<HTMLInputElement>('r-with-stories'), test: (s) => s.storyCount > 0 }],
     facets: [
       // 表示順: キャラクター → ユニット → 媒体 → カテゴリ
-      { param: 'character', el: $('r-characters'), values: charNames, get: (s) => s.characters, mode: 'all', label: (n) => `${charIcon(n)}${esc(n)}` },
+      { param: 'character', el: $('r-characters'), values: charNames, get: (s) => s.characters, mode: 'all', chipClass: CHARACTER_CHIP_CLASS, label: characterSearchLabel },
       {
         param: 'unit',
         el: $('r-units'),
         values: unitNames,
         get: (s) => s.units,
-        label: (n) =>
-          `<span aria-hidden="true" class="mr-1 inline-block h-2.5 w-2.5 rounded-full border ${categoryClass(unitColor.get(n))}"></span>${esc(n)}`,
+        chipClass: UNIT_CHIP_CLASS,
+        label: unitSearchLabel,
       },
       { param: 'media', el: $('r-medias'), values: medias, get: (s) => s.media },
       { param: 'category', el: $('r-categories'), values: categories, get: (s) => s.categories, label: (n) => `${categoryDot(n)}${esc(n)}` },
     ],
-    countEl: $('r-count'),
-    countLabel: (m, t) => (m === t ? `全 ${t} シリーズ` : `${m} シリーズヒット(全 ${t} 件)`),
     gridEl: $('r-grid'),
     emptyEl: $('r-empty'),
     bannerEl: $('r-banner'),

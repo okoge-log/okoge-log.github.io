@@ -415,6 +415,11 @@ async function main() {
   const write = (file, data) => fs.writeFile(path.join(DATA_DIR, file), `${JSON.stringify(data, null, 2)}\n`, 'utf8');
   const thumbs = applyThumbnails(characters);
   if (thumbs.missing.length) console.warn(`サムネイル画像が無いキャラクター: ${thumbs.missing.join('、')}`);
+  const prevCharacters = await readJson(path.join(DATA_DIR, 'characters.json'), []);
+  const historyById = new Map(
+    prevCharacters.filter((c) => Array.isArray(c.cvHistory) && c.cvHistory.length).map((c) => [c.id, c.cvHistory]),
+  );
+  for (const c of characters) if (!c.cvHistory && historyById.has(c.id)) c.cvHistory = historyById.get(c.id);
   await write('characters.json', characters);
   await writeThumbnailMap(characters);
   await write('units.json', unitItems);

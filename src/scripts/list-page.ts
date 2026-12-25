@@ -68,10 +68,10 @@ export interface ChipFacet<T> {
   groups?: () => { heading?: string; values: string[] }[];
   /** 条件の要約に出す値の表記 (既定は値そのまま)。ID を名前に直す用 */
   summaryText?: (value: string) => string;
-  /** false にすると、チップに件数を表示しない (件数 0 のチップを選べなくする挙動は変わらない) */
-  showCount?: boolean;
   /** チップに足す class (余白の調整など) */
   chipClass?: string;
+  /** URL の値を現在の選択肢へ読み替える (旧パラメータの互換) */
+  normalize?: (value: string) => string;
 }
 export interface HiddenFilter<T> {
   param: string;
@@ -121,14 +121,24 @@ export interface ListPageOptions<T> {
   bannerEl?: HTMLElement;
   /** 適用中の条件 (キーワード・単一選択・チップ) の要約の出力先。折りたたんだ絞り込みでも見せる用 */
   summaryEl?: HTMLElement;
-  countEl: HTMLElement;
-  countLabel: (matched: number, total: number) => string;
   gridEl: HTMLElement;
   emptyEl: HTMLElement;
+  /**
+   * 絞り込みと並びのあとに、描画する項目を組み替える。
+   * カードのチェンジ前後を1枠に畳むときに使う。件数と続きの読み込みはこの結果を数える。
+   */
+  present?: (matched: T[]) => T[];
+  /** 呼称表など、表示順の組み直し。present と同じく件数はこの戻り値を数える */
+  arrange?: (items: T[]) => T[];
   /** 最初は一定件数だけ表示し、末尾が近づいたら続きを追加する (list-ui の progressiveOptions で作る) */
   progressive: ProgressiveOptions;
   copyEl: HTMLButtonElement;
   resetEl: HTMLElement;
+  /**
+   * この一覧では使わないが、タブを往復しても残したい URL パラメータ。
+   * 絞り込みには使わず、描き直しのときに同じ値を書き戻す。
+   */
+  preserveParams?: readonly string[];
 }
 
 export function createListPage<T>(o: ListPageOptions<T>): {
@@ -165,6 +175,7 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     toggles: new Set<string>(),
     facets: new Map<string, Set<string>>(facets.map((f) => [f.param, new Set<string>()])),
     hidden: new Map<string, string>(),
+    preserved: new Map<string, string>(),
   };
 
   const api: StateApi = {
@@ -214,13 +225,21 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     state.toggles = new Set(toggles.filter((t) => p.get(t.param) === '1').map((t) => t.param));
     for (const t of toggles) t.el.checked = state.toggles.has(t.param);
     for (const f of facets) {
-      const wanted = (p.get(f.param) ?? '').split(',').filter((v) => f.values.includes(v));
+      const wanted = (p.get(f.param) ?? '')
+        .split(',')
+        .map((v) => (f.normalize ? f.normalize(v) : v))
+        .filter((v) => f.values.includes(v));
       state.facets.set(f.param, new Set(wanted));
     }
     for (const h of hidden) {
       const v = p.get(h.param);
       if (v) state.hidden.set(h.param, v);
       else state.hidden.delete(h.param);
+    }
+    state.preserved.clear();
+    for (const key of o.preserveParams ?? []) {
+      const v = p.get(key);
+      if (v) state.preserved.set(key, v);
     }
   }
 
@@ -253,6 +272,7 @@ export function createListPage<T>(o: ListPageOptions<T>): {
       emit(pairs.slice(toggleIndex));
     }
     for (const [k, v] of state.hidden) p.set(k, v);
+    for (const [k, v] of state.preserved) if (!p.has(k)) p.set(k, v);
     if (state.sort !== defaultSort) p.set('sort', state.sort);
     return p.toString();
   }
@@ -323,7 +343,7 @@ export function createListPage<T>(o: ListPageOptions<T>): {
         const label = f.label ? f.label(v) : esc(v);
         return chip(
           `data-facet="${esc(f.param)}" data-value="${esc(v)}" ${disabled ? 'disabled' : ''}`,
-          f.showCount === false ? label : `${label}<span class="ml-1 text-[10px] opacity-60">${n}</span>`,
+          label,
           sel.has(v),
           `${f.chipClass ?? ''} ${disabled ? 'pointer-events-none opacity-35' : ''}`,
         );
@@ -410,8 +430,9 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     }
     pendingChange = undefined;
     const compare = resolveCompare(state.sort);
-    const list = prepared.filter((r) => matches(r)).map((r) => r.item).sort(compare);
-    o.countEl.textContent = o.countLabel(list.length, o.items.length);
+    const matched = prepared.filter((r) => matches(r)).map((r) => r.item).sort(compare);
+    const reshape = o.present ?? o.arrange;
+    const list = reshape ? reshape(matched) : matched;
     const first = view.reset(list.length);
     currentList = list;
     currentSort = state.sort;
@@ -488,6 +509,7 @@ export function createListPage<T>(o: ListPageOptions<T>): {
     state.sort = defaultSort;
     state.toggles.clear();
     state.hidden.clear();
+    state.preserved.clear();
     for (const s of selects) state.selects.set(s.param, s.defaultValue ?? '');
     for (const set of state.facets.values()) set.clear();
     for (const t of texts) {

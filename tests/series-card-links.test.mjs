@@ -3,6 +3,16 @@ import test from 'node:test';
 import { buildSeriesLinks } from '../src/lib/story-links.ts';
 import { pickViewLinks, renderArchiveLink, renderSeriesViewLinks } from '../src/lib/story-view-link.ts';
 
+test('シリーズリンク: 公式URLは kind=official', () => {
+  const links = buildSeriesLinks({
+    officialUrl: 'https://idolmaster-official.jp/live_event/sidem11th/',
+    archiveUrl: 'https://example.org/old',
+    categories: ['リアルイベント'],
+  });
+  assert.equal(links[0].kind, 'official');
+  assert.equal(links[0].url, 'https://idolmaster-official.jp/live_event/sidem11th/');
+});
+
 test('シリーズリンク: アーカイブURLは kind=official (公式扱い)', () => {
   const links = buildSeriesLinks({
     archiveUrl: 'https://www.youtube.com/watch?v=abc',

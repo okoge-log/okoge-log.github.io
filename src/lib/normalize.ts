@@ -63,12 +63,25 @@ const isExplicitlyHidden = (v: unknown): boolean => {
   return s === 'false' || s === '0' || s === 'no' || s === '非公開' || s === '×';
 };
 
+/** 未指定は公開。published: false、または公開列が非公開の行は一覧・詳細に出さない */
+export function isPublished(row: unknown): boolean {
+  if (!row || typeof row !== 'object') return false;
+  const r = row as Record<string, unknown>;
+  if (r.published === false) return false;
+  return !isExplicitlyHidden(pickField(r, ['public', '公開', '公開可否']));
+}
+
 const toFiniteNum = (v: unknown): number | null => {
   if (typeof v === 'number' && Number.isFinite(v)) return v;
   const s = str(v);
   if (!s) return null;
   const n = Number(s);
   return Number.isFinite(n) ? n : null;
+};
+
+const positiveNum_ = (v: unknown): number | null => {
+  const n = toFiniteNum(v);
+  return n !== null && n > 0 ? n : null;
 };
 
 const toPriority = (v: unknown): number | undefined => {
@@ -98,6 +111,11 @@ const sanitizePublicThumbUrl = (v: unknown): string => {
   const s = str(v);
   if (!s) return '';
   if (s.startsWith('private/') || s.includes('/private/')) return '';
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) {
+    const parts = s.replace(/^\/+/, '').split('/');
+    if (s.startsWith('/') || parts.length < 2 || parts.some((part) => !part || part === '.' || part === '..') || /[\\?#]/.test(s)) return '';
+    return parts.join('/');
+  }
   try {
     const u = new URL(s);
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
@@ -167,6 +185,34 @@ function normalizeCharacters(raw: unknown): CallTableCharacter[] {
       const callPattern = str(pickField(r, ['callPattern', '呼称パターン']));
       const honorificPattern = str(pickField(r, ['honorificPattern', '敬称パターン']));
       const reading = str(pickField(r, ['reading', '読み', 'kana', 'yomi']));
+      const note = str(pickField(r, ['note', '備考']));
+      const romaji = str(pickField(r, ['romaji', 'ローマ字表記']));
+      const cv = str(pickField(r, ['cv', 'CV']));
+      const relatedIds = toStringArray(r.relatedIds);
+      const attribute = str(pickField(r, ['attribute', '属性']));
+      const bloodType = str(pickField(r, ['bloodType', '血液型']));
+      const handedness = str(pickField(r, ['handedness', '利き手']));
+      const birthplace = str(pickField(r, ['birthplace', '出身地']));
+      const hobby = str(pickField(r, ['hobby', '趣味']));
+      const skill = str(pickField(r, ['skill', '特技']));
+      const likes = str(pickField(r, ['likes', '好きなもの']));
+      const affiliation = str(pickField(r, ['affiliation', '所属']));
+      const otherAffiliation = str(pickField(r, ['otherAffiliation', '所属（その他）']));
+      const color = str(pickField(r, ['color', '個人カラーコード']));
+      const officialUrl = str(pickField(r, ['officialUrl', '公式紹介ページ']));
+      const weightLabel = str(pickField(r, ['weightLabel', '体重（特殊表記）', '体重(特殊表記）']));
+      const bustLabel = str(pickField(r, ['bustLabel', 'スリーサイズ(B)(特殊表記）']));
+      const waistLabel = str(pickField(r, ['waistLabel', 'スリーサイズ(W)(特殊表記）']));
+      const hipLabel = str(pickField(r, ['hipLabel', 'スリーサイズ(H)(特殊表記）']));
+      const zodiacLabel = str(pickField(r, ['zodiacLabel', '星座(特殊表記）']));
+      const birthMonth = positiveNum_(pickField(r, ['birthMonth', '誕生日（月）']));
+      const birthDay = positiveNum_(pickField(r, ['birthDay', '誕生日（日）']));
+      const height = positiveNum_(pickField(r, ['height', '身長']));
+      const weight = positiveNum_(pickField(r, ['weight', '体重']));
+      const bust = positiveNum_(pickField(r, ['bust', 'スリーサイズ(B)']));
+      const hip = positiveNum_(pickField(r, ['hip', 'スリーサイズ(H)']));
+      const waist = positiveNum_(pickField(r, ['waist', 'スリーサイズ(W)']));
+      const grade = positiveNum_(pickField(r, ['grade', '学年']));
       const rawAge = toFiniteNum(r.age);
       return {
         id: str(r.id),
@@ -176,6 +222,34 @@ function normalizeCharacters(raw: unknown): CallTableCharacter[] {
         ...(ageLabel ? { ageLabel } : {}),
         ...(type ? { type } : {}),
         ...(reading ? { reading } : {}),
+        ...(note ? { note } : {}),
+        ...(romaji ? { romaji } : {}),
+        ...(cv ? { cv } : {}),
+        ...(relatedIds.length ? { relatedIds } : {}),
+        ...(attribute ? { attribute } : {}),
+        ...(bloodType ? { bloodType } : {}),
+        ...(handedness ? { handedness } : {}),
+        ...(birthplace ? { birthplace } : {}),
+        ...(hobby ? { hobby } : {}),
+        ...(skill ? { skill } : {}),
+        ...(likes ? { likes } : {}),
+        ...(affiliation ? { affiliation } : {}),
+        ...(otherAffiliation ? { otherAffiliation } : {}),
+        ...(color ? { color } : {}),
+        ...(officialUrl ? { officialUrl } : {}),
+        ...(weightLabel ? { weightLabel } : {}),
+        ...(bustLabel ? { bustLabel } : {}),
+        ...(waistLabel ? { waistLabel } : {}),
+        ...(hipLabel ? { hipLabel } : {}),
+        ...(zodiacLabel ? { zodiacLabel } : {}),
+        ...(birthMonth !== null ? { birthMonth } : {}),
+        ...(birthDay !== null ? { birthDay } : {}),
+        ...(height !== null ? { height } : {}),
+        ...(weight !== null ? { weight } : {}),
+        ...(bust !== null ? { bust } : {}),
+        ...(hip !== null ? { hip } : {}),
+        ...(waist !== null ? { waist } : {}),
+        ...(grade !== null ? { grade } : {}),
         ...(thumb ? { thumb } : {}),
         ...(callPattern ? { callPattern } : {}),
         ...(honorificPattern ? { honorificPattern } : {}),

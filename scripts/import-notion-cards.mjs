@@ -33,7 +33,8 @@ import {
   propRelationIds,
   propText,
 } from './lib/notion-public.mjs';
-import { DATA_DIR, compact, describeProperties, parseArgs, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
+import { describeProperties } from './lib/notion-describe.mjs';
+import { DATA_DIR, compact, parseArgs, readJson, schemaKey, shortId, writeJson } from './lib/notion-import.mjs';
 import { IMAGE_OUT_DIR, collectPageImages, planAndFetchImages, writeImageOutputs, writeImageReport } from './lib/page-images.mjs';
 
 const { option, flag } = parseArgs();

@@ -1,4 +1,5 @@
 ---
+import CostumeGallery from '../../components/CostumeGallery.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CopyLinkButton from '../../components/CopyLinkButton.astro';
 import EntryRelationFields from '../../components/EntryRelationFields.astro';
@@ -27,9 +28,16 @@ export async function getStaticPaths() {
   const charId = new Map(characters.map((c) => [c.name, c.id]));
   const unitId = new Map(units.map((u) => [u.name, u.id]));
   const unitByName = new Map(units.map((u) => [u.name, u]));
-  return stories.map((entry) => ({ params: { id: entry.id }, props: { entry, series, seriesById, storyById, charId, unitId, unitByName } }));
+  const pages = stories.map((entry) => ({ params: { id: entry.id }, props: { entry, series, seriesById, storyById, charId, unitId, unitByName } }));
+  for (const row of series) {
+    if (storyById.has(row.id) || !(row.categories || []).includes('リアルイベント')) continue;
+    pages.push({ params: { id: row.id }, props: { movedTo: withBase(`/series/${encodeURIComponent(row.id)}/`) } });
+  }
+  return pages;
 }
 
+const { movedTo } = Astro.props;
+if (movedTo) return Astro.redirect(movedTo);
 const { entry, series, seriesById, storyById, charId, unitId, unitByName } = Astro.props;
 const links = linksOf(entry, seriesById);
 const { official: officialLinks, unofficial: unofficialLinks } = partitionStoryLinks(links);
@@ -54,8 +62,8 @@ import { archiveOfficialTitle } from '../../config/site';
 ---
 
 <BaseLayout title={entry.name} description={description}>
-  <article class="mx-auto max-w-4xl">
-    <p class="mb-4 text-sm"><a href={withBase('/stories/')} id="s-back">&larr; {archiveOfficialTitle('/stories/')}へ戻る</a></p>
+  <article class="mx-auto max-w-4xl" data-live-story data-story-id={entry.id}>
+    <p class="detail-back mb-4 text-sm"><a href={withBase('/stories/')} id="s-back">&larr; {archiveOfficialTitle('/stories/')}へ戻る</a></p>
 
     <header class="mb-8">
       <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
@@ -177,6 +185,8 @@ import { archiveOfficialTitle } from '../../config/site';
       ) : null
     }
 
+    <CostumeGallery db="stories" id={entry.id} publicImages={{}} alt={entry.name} frameClass="w-full max-w-lg" />
+
     {
       related.length > 0 && (
         <section class="mb-8" aria-labelledby="rel-heading">
@@ -201,3 +211,8 @@ import { archiveOfficialTitle } from '../../config/site';
     {entry.xPostUrl && <StoryXEmbed url={entry.xPostUrl} />}
   </article>
 </BaseLayout>
+
+<script>
+  import { initLiveStory } from '../../scripts/live-story';
+  await initLiveStory();
+</script>

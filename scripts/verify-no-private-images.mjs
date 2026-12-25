@@ -88,9 +88,9 @@ check('git 管理下のデータに Notion 画像ホストの URL が無い', no
 
 // 楽曲・アルバム・クリエイターの公開データはキーを許可リスト方式で検査 (想定外のキー=歌詞・ジャケット等の混入を検出)
 const MUSIC_KEYS = {
-  songs: ['id', 'name', 'reading', 'trackNo', 'albumIds', 'albumNames', 'seriesNames', 'characters', 'units', 'composerIds', 'lyricistIds', 'arrangerIds', 'composerText', 'lyricistText', 'arrangerText', 'unitCredit', 'solo', 'date', 'order', 'video', 'shop'],
-  albums: ['id', 'name', 'reading', 'seriesNames', 'subSeries', 'url', 'date', 'order', 'characters', 'units', 'songIds', 'text', 'video', 'shop'],
-  'music-creators': ['id', 'name', 'reading', 'counts', 'aliases'],
+  songs: ['id', 'name', 'reading', 'trackNo', 'albumIds', 'albumNames', 'seriesNames', 'characters', 'units', 'composerIds', 'lyricistIds', 'arrangerIds', 'composerText', 'lyricistText', 'arrangerText', 'unitCredit', 'artistAlias', 'solo', 'instrumental', 'originalTypes', 'baseIds', 'groupId', 'trackType', 'isOriginal', 'allStars', 'date', 'order', 'video', 'shop'],
+  albums: ['id', 'name', 'reading', 'seriesNames', 'subSeries', 'url', 'date', 'order', 'characters', 'units', 'songIds', 'text', 'video', 'shop', 'drama'],
+  'music-creators': ['id', 'name', 'reading', 'counts', 'aliases', 'nameChangeDate'],
 };
 function unexpectedMusicKeys(file) {
   const name = file.replace(/^.*\//, '').replace(/\.json$/, '');
@@ -190,7 +190,7 @@ if (!existsSync(DIST)) {
     return existsSync(f) ? new Set((JSON.parse(readFileSync(f, 'utf8')).files || []).map((x) => x.rowId)) : new Set();
   };
   const galleryLeaks = [];
-  for (const db of ['costumes', 'documents', 'cards', 'manga', 'albums']) {
+  for (const db of ['costumes', 'documents', 'cards', 'manga', 'albums', 'stories', 'series']) {
     const allowed = publicRows(db);
     for (const f of files.filter((p) => p.startsWith(`${DIST}/${db}/`) && p.endsWith('/index.html'))) {
       const id = f.slice(`${DIST}/${db}/`.length, -'/index.html'.length);

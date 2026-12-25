@@ -1,0 +1,14 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="ストーリー" description="保存したストーリーを表示します。">
+  <article class="mx-auto max-w-4xl" data-live-story>
+    <p class="text-sm text-stone-500">読み込み中…</p>
+  </article>
+</BaseLayout>
+
+<script>
+  import { initLiveStory } from '../../scripts/live-story';
+  await initLiveStory();
+</script>

@@ -15,7 +15,7 @@ test('段階的読み込みの件数は、呼称ではなくグループ化後�
   s.reset(cards.length);
   assert.equal(s.total, 6);
   assert.equal(s.shown, 4);
-  assert.equal(loadMoreStatus(s.shown, s.total).startsWith('4 / 6 件を表示中'), true);
+  assert.match(loadMoreStatus(s.shown, s.total), /下へスクロールすると続きを自動で表示します/);
   assert.equal(s.loadMore(), 2);
   assert.equal(s.hasMore(), false);
   assert.equal(loadMoreStatus(s.shown, s.total), '');

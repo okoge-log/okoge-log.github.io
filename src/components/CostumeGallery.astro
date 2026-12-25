@@ -1,48 +1,245 @@
 ---
-import { buildGallery, type GalleryInput } from '../lib/image-visibility';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import GalleryFrame from './GalleryFrame.astro';
+import { buildGallery, type GalleryImage, type GalleryInput } from '../lib/image-visibility';
+import { gallerySignature } from '../lib/live-gallery';
+import { siteConfig } from '../config/site';
+import { readWebpSize } from '../lib/webp-size';
 import { withBase } from '../lib/url';
 
 interface Props extends GalleryInput {
   alt: string;
+  /**
+   * 2 のとき SDキャラ用。縦画像は3列（列を先に埋める）、横画像は幅いっぱい。
+   * Notion の SD ページと同じ並び。
+   */
+  columns?: 1 | 2;
+  /** 見出し。未指定は「画像」 */
+  heading?: string;
+  /** 同じ値のギャラリー同士を、拡大表示の中で切り替える */
+  group?: string;
+  /** before / after など。グループ内の並び */
+  side?: string;
+  sideLabel?: string;
+  /** 1列表示の枠と画像。未指定は従来の大きい表示 */
+  frameClass?: string;
+  imageClass?: string;
 }
-const { alt, ...input } = Astro.props;
+
+interface BoardSegment {
+  wide: boolean;
+  items: GalleryImage[];
+  rows: number;
+}
+
+const BOARD_COLUMNS = 3;
+const imageRoot = path.resolve(fileURLToPath(new URL('../..', import.meta.url)), 'image-out', 'public');
+
+/** 横長かどうか。ローカルに WebP が無いときは null */
+function wideFromFile(relative: string | undefined): boolean | null {
+  if (!relative) return null;
+  const size = readWebpSize(path.join(imageRoot, relative));
+  if (!size) return null;
+  return size.width > size.height;
+}
+
+const { alt, columns = 1, heading = '画像', group, side, sideLabel, frameClass: frameClassProp, imageClass: imageClassProp, ...input } = Astro.props;
+const singleFrame = frameClassProp ?? 'w-full max-w-3xl';
+const singleImage = imageClassProp ?? 'block h-auto max-w-full';
 const images = buildGallery(input);
 const placeholder = withBase('/images/placeholder.svg');
 const privateCount = images.filter((i) => i.visibility === 'private').length;
+const slides = images.filter((img) => img.url);
+const captionId = `gallery-caption-${input.db}-${input.id}`;
+const liveGallery = siteConfig.channel === 'work';
+const showGallery = images.length > 0 || liveGallery;
+
+const publicKeys = [...new Set(Object.keys(input.publicImages ?? {}).map(Number).filter((n) => n > 0))].sort((a, b) => a - b);
+const measured = images.map((_, index) => wideFromFile(input.publicImages?.[String(publicKeys[index])]));
+const wideFlags: boolean[] =
+  columns !== 2
+    ? images.map(() => false)
+    : measured.every((flag) => flag !== null)
+      ? (measured as boolean[])
+      : images.length === 7
+        ? [false, false, false, false, false, true, true]
+        : images.map((_, index) => index >= images.length - 2 && images.length > 2);
+
+const segments: BoardSegment[] = [];
+if (columns === 2) {
+  for (let index = 0; index < images.length; index++) {
+    const wide = wideFlags[index];
+    const last = segments[segments.length - 1];
+    if (last && last.wide === wide) last.items.push(images[index]);
+    else segments.push({ wide, items: [images[index]], rows: 1 });
+  }
+  for (const segment of segments) {
+    if (!segment.wide) segment.rows = Math.max(1, Math.ceil(segment.items.length / BOARD_COLUMNS));
+  }
+}
 ---
 
 {
-  images.length > 0 && (
-    <section aria-labelledby="gallery-heading" class="mb-8">
-      <h2 id="gallery-heading" class="mb-2 text-lg font-bold text-stone-900">
-        画像 <span class="text-sm font-normal text-stone-500">({images.length}枚)</span>
+  showGallery && (
+    <section
+      aria-labelledby={`gallery-heading-${input.db}-${input.id}`}
+      class="mb-8"
+      data-gallery
+      data-live-gallery={liveGallery ? '' : undefined}
+      data-gallery-db={input.db}
+      data-gallery-id={input.id}
+      data-public-images={JSON.stringify(input.publicImages ?? {})}
+      data-gallery-heading={heading}
+      data-gallery-placeholder={placeholder}
+      data-gallery-frame={singleFrame}
+      data-gallery-image={singleImage}
+      data-gallery-columns={String(columns)}
+      data-gallery-signature={gallerySignature(images)}
+      data-gallery-title={alt}
+      data-gallery-group={group}
+      data-gallery-side={side}
+      data-gallery-side-label={sideLabel}
+      hidden={images.length === 0}
+    >
+      <h2 id={`gallery-heading-${input.db}-${input.id}`} class="mb-2 text-lg font-bold text-stone-900">
+        {heading} <span class="text-sm font-normal text-stone-500">({images.length}枚)</span>
       </h2>
       {privateCount > 0 && images.some((i) => i.reason !== 'ok') && (
         <p class="mb-3 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs leading-relaxed text-stone-600">
           このページの画像は<strong>個人用</strong>です。公開サイトには表示されません。
         </p>
       )}
-      <ul id="gallery" class="grid gap-3 sm:grid-cols-2">
-        {images.map((img) => (
-          <li class="card overflow-hidden">
-            <div class="flex aspect-[4/3] items-center justify-center bg-stone-100">
-              <img
-                src={img.url || placeholder}
-                alt={`${alt} (${img.n}/${images.length})`}
-                loading="lazy"
-                decoding="async"
-                data-placeholder-src={placeholder}
-                {...(img.url ? { 'data-img-fallback': '' } : {})}
-                class={`h-full w-full ${img.url ? 'object-contain' : 'object-contain p-8 opacity-50'}`}
+      {
+        columns === 2 ? (
+          <div id="gallery" class="flex flex-col gap-6">
+            {segments.map((segment) =>
+              segment.wide ? (
+                <ul class="flex flex-col gap-6">
+                  {segment.items.map((img) => (
+                    <GalleryFrame
+                      img={img}
+                      alt={alt}
+                      total={images.length}
+                      slideIndex={slides.indexOf(img)}
+                      placeholder={placeholder}
+                      frameClass="w-full"
+                      imageClass="block h-auto w-full"
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <ul
+                  class="grid w-full grid-flow-col justify-items-start gap-x-4 gap-y-4"
+                  style={`grid-template-columns: repeat(${BOARD_COLUMNS}, minmax(0, 1fr)); grid-template-rows: repeat(${segment.rows}, auto);`}
+                >
+                  {segment.items.map((img) => (
+                    <GalleryFrame
+                      img={img}
+                      alt={alt}
+                      total={images.length}
+                      slideIndex={slides.indexOf(img)}
+                      placeholder={placeholder}
+                      frameClass="w-full max-w-52"
+                      imageClass="block h-auto w-full"
+                    />
+                  ))}
+                </ul>
+              ),
+            )}
+          </div>
+        ) : (
+          <ul id={`gallery-${input.db}-${input.id}`} class="grid grid-cols-1 justify-items-center gap-4">
+            {images.map((img) => (
+              <GalleryFrame
+                img={img}
+                alt={alt}
+                total={images.length}
+                slideIndex={slides.indexOf(img)}
+                placeholder={placeholder}
+                frameClass={singleFrame}
+                imageClass={singleImage}
               />
+            ))}
+          </ul>
+        )
+      }
+      {(slides.length > 0 || liveGallery) && (
+        <dialog
+          data-gallery-dialog
+          aria-labelledby={captionId}
+          class="gallery-lightbox m-auto h-[min(92dvh,56rem)] w-[min(96vw,72rem)] max-h-none max-w-none overflow-hidden rounded-xl border border-stone-300 bg-white p-0 shadow-2xl backdrop:bg-stone-900/60"
+        >
+          <div class="flex h-full min-h-0 flex-col">
+            <div class="flex shrink-0 flex-col gap-2 border-b border-stone-200 px-3 py-2">
+              <div data-gallery-sides hidden class="flex flex-wrap gap-1" role="group" aria-label="チェンジ前後"></div>
+              <div class="flex flex-wrap items-center gap-2">
+              <p id={captionId} class="flex min-w-0 flex-1 items-baseline gap-2 text-sm font-bold text-stone-800">
+                <span data-gallery-name class="min-w-0 truncate"></span>
+                <span data-gallery-index class="shrink-0 tabular-nums font-medium text-stone-600"></span>
+              </p>
+              <div class="flex items-center gap-1">
+                <button type="button" data-gallery-zoom-out class="btn-outline !px-2.5 !py-1.5 text-sm" aria-label="縮小">
+                  −
+                </button>
+                <button type="button" data-gallery-zoom-reset class="btn-outline min-w-14 !px-2 !py-1.5 text-xs tabular-nums" aria-label="表示倍率を戻す">
+                  100%
+                </button>
+                <button type="button" data-gallery-zoom-in class="btn-outline !px-2.5 !py-1.5 text-sm" aria-label="拡大">
+                  ＋
+                </button>
+              </div>
+                <a data-gallery-external class="btn-outline !px-3 !py-1.5 text-xs" target="_blank" rel="noopener noreferrer" href={slides[0]?.url || placeholder}>
+                別ウィンドウで開く
+              </a>
+              <button type="button" data-gallery-close class="btn-outline !px-3 !py-1.5 text-xs">
+                閉じる
+              </button>
+              </div>
             </div>
-            <p class="px-3 py-1.5 text-[11px] text-stone-500">
-              {img.n} / {images.length}
-              <span>{img.visibility === 'private' ? (img.url ? '・個人用画像' : '・個人用画像(この環境では非表示)') : ''}</span>
-            </p>
-          </li>
-        ))}
-      </ul>
+            <div class="grid min-h-0 flex-1 grid-cols-2 grid-rows-[minmax(0,1fr)_auto] bg-stone-100 sm:grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] sm:grid-rows-1">
+              <button
+                type="button"
+                data-gallery-prev
+                class="col-start-1 row-start-2 grid min-h-12 place-items-center border-t border-stone-200 text-3xl leading-none text-stone-800 hover:bg-stone-200 sm:row-start-1 sm:min-h-0 sm:border-t-0 sm:border-r"
+                aria-label="前の画像"
+                title="前の画像 (←)"
+              >
+                <span aria-hidden="true">‹</span>
+              </button>
+              <div data-gallery-stage class="relative col-span-2 col-start-1 row-start-1 min-h-0 cursor-zoom-in overflow-hidden sm:col-span-1 sm:col-start-2">
+                <img data-gallery-view alt="" draggable="false" class="absolute inset-0 h-full w-full select-none object-contain" />
+              </div>
+              <button
+                type="button"
+                data-gallery-next
+                class="col-start-2 row-start-2 grid min-h-12 place-items-center border-t border-l border-stone-200 text-3xl leading-none text-stone-800 hover:bg-stone-200 sm:col-start-3 sm:row-start-1 sm:min-h-0 sm:border-t-0 sm:border-l"
+                aria-label="次の画像"
+                title="次の画像 (→)"
+              >
+                <span aria-hidden="true">›</span>
+              </button>
+            </div>
+          </div>
+        </dialog>
+      )}
     </section>
   )
 }
+
+<style>
+  [data-gallery-stage] {
+    touch-action: none;
+  }
+  [data-gallery-view] {
+    transform-origin: center center;
+  }
+</style>
+
+<script>
+  import { initGalleryLightboxes } from '../scripts/gallery-lightbox';
+  import { refreshLiveGalleries } from '../scripts/live-gallery';
+  initGalleryLightboxes();
+  await refreshLiveGalleries();
+  initGalleryLightboxes();
+</script>

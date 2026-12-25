@@ -1,250 +1,2648 @@
 {
   "source": {
-    "csv": "SideM楽曲DB 14b55d39f1ec49c6a207e271db76ab81_all.csv",
-    "publicView": {
-      "used": true,
-      "url": "https://okoge-p.notion.site/14b55d39f1ec49c6a207e271db76ab81",
-      "title": "SideM楽曲DB",
-      "rows": 866,
-      "matched": 866
-    }
+    "url": "https://okoge.notion.site/14b55d39f1ec49c6a207e271db76ab81?v=42f9ada93e8f80d180f7000c450d21c4",
+    "pageId": "14b55d39-f1ec-49c6-a207-e271db76ab81",
+    "viewId": "42f9ada9-3e8f-80d1-80f7-000c450d21c4",
+    "collectionId": "50293fb6-bbb5-4ad4-a872-7fcc9aaf5e72",
+    "origin": "https://okoge.notion.site"
   },
-  "fetchedAt": "2026-12-03T02:31:46.164Z",
+  "fetchedAt": "2026-12-10T06:21:55.876Z",
   "counts": {
-    "songs": 868,
-    "idFromPublicView": 866,
-    "idFromRelations": 0,
-    "idTemporary": 2,
-    "withAlbum": 857,
-    "withCharacters": 774,
-    "solo": 391,
-    "withCredit": 831,
-    "withVideo": 0,
-    "withShop": 0
+    "queried": 1595,
+    "songs": 1595,
+    "excludedDrafts": 0,
+    "titleNormalized": 215,
+    "groups": 377,
+    "components": 504,
+    "noSingleOriginalGroups": 2,
+    "multiOriginalGroups": 0,
+    "allStars": 15,
+    "instrumental": 434,
+    "debutMismatch": 3,
+    "unmatchedCharacters": 1
   },
+  "excludedDrafts": [],
+  "unmatchedCharacters": [
+    "Other (cdae341debc2)"
+  ],
+  "noSingleOriginalGroups": [
+    {
+      "id": "5071dd3280d7",
+      "songIds": [
+        "eff05f6d6953",
+        "ece9410b1cee",
+        "d8d55577db7c",
+        "db37a5a1d13c",
+        "f172b31deeeb",
+        "c0c2b986c9bc",
+        "fb872b31046e",
+        "ca6e24434e9d",
+        "cd75e7727ce7",
+        "ee3d59569b36",
+        "db82febe5c84",
+        "ef81fb2bd17e",
+        "cc02fc30ed13",
+        "e82c8a17b0c7",
+        "c1f8dc8895ec",
+        "fa852f8ed3a7",
+        "e9d80722ebcc",
+        "d2256f182c04",
+        "c79d9540ad7e",
+        "c67db3047b20",
+        "e58baaa2ae39",
+        "e2e32524f529",
+        "edc576a4d053",
+        "d23cf91a3892",
+        "e3b908aaf155",
+        "fd79d5d1054b",
+        "ec709168825d",
+        "f3f556200ad7",
+        "5071dd3280d7",
+        "f4238ff45229",
+        "ddace20eb8cc",
+        "e701c1e16ef0",
+        "f95553602d4e"
+      ],
+      "names": [
+        "DRIVE A LIVE（DRAMATIC STARS ver.）",
+        "DRIVE A LIVE（Jupiter ver.）",
+        "DRIVE A LIVE（Beit ver.）",
+        "DRIVE A LIVE（High×Joker ver.）",
+        "DRIVE A LIVE（S.E.M ver.）",
+        "DRIVE A LIVE（W ver.）",
+        "DRIVE A LIVE（FRAME ver.）",
+        "DRIVE A LIVE（彩 ver.）",
+        "DRIVE A LIVE（Café Parade ver.）",
+        "DRIVE A LIVE（神速一魂 ver.）",
+        "DRIVE A LIVE（Altessimo ver.）",
+        "DRIVE A LIVE（THE 虎牙道 ver.）",
+        "DRIVE A LIVE（F-LAGS ver.）",
+        "DRIVE A LIVE（Legenders ver.）",
+        "DRIVE A LIVE（もふもふえん ver.）",
+        "DRIVE A LIVE (Classic BGM Version)",
+        "DRIVE A LIVE (Common BGM Version)",
+        "DRIVE A LIVE (Piano BGM Version)",
+        "DRIVE A LIVE (第13話 Ver)",
+        "どらいぶ あ らいぶ (WakeMini Version)",
+        "どらいぶ あ らいぶ (WakeMini Version) -Short Size-",
+        "DRIVE A LIVE（46人Ver.）",
+        "DRIVE A LIVE (Off Vocal)",
+        "DRIVE A LIVE（49人Ver.）",
+        "DRIVE A LIVE（C.FIRST Ver.）",
+        "DRIVE A LIVE （F-LAGS Ver.）",
+        "DRIVE A LIVE",
+        "DRIVE A LIVE (DRAMATIC STARS & S.E.M Ver.)",
+        "DRIVE A LIVE (CONNECTIME!!!! Ver.)",
+        "DRIVE A LIVE (HEARTMAKER!!!! Ver.)",
+        "DRIVE A LIVE (PINATATIME!! Ver.)",
+        "DRIVE A LIVE (AtoZto!! Ver.)",
+        "DRIVE A LIVE (CHOCOFFICERANGER!! Ver.)"
+      ],
+      "originals": []
+    },
+    {
+      "id": "c600619f62de",
+      "songIds": [
+        "c77b529cf07e",
+        "fd0c7ceb2858",
+        "d91aacf124eb",
+        "f638d022e57e",
+        "ef14e4961e75",
+        "d455ef8a41e9",
+        "ce3cd379c6bf",
+        "ff514e2f5aff",
+        "ca896fc2a6ef",
+        "f6463dd36f98",
+        "ff731947427f",
+        "e362f9bf342c",
+        "f4f6b6d1a182",
+        "e4d67e9f87c9",
+        "f8444878605e",
+        "c600619f62de",
+        "e57a98d64658",
+        "d3f783ffd117",
+        "fd219b99ebc0",
+        "f4f4a1b5bcd3",
+        "ef0972458c04",
+        "fab6fc221f50",
+        "f0d051bc99a2",
+        "f2df5bae09bf",
+        "de4ff15b4b93",
+        "f42de16579be",
+        "cab9e96cd2fb",
+        "ec0027b18b0f",
+        "fd08037cce30",
+        "e46e021db473",
+        "e335e4428171"
+      ],
+      "names": [
+        "MEET THE WORLD! (Beit Ver.)",
+        "MEET THE WORLD!(FRANCE Ver.)",
+        "MEET THE WORLD!(AMERICA Ver.)",
+        "MEET THE WORLD!(SPAIN Ver.)",
+        "MEET THE WORLD!(CHINA Ver.)",
+        "MEET THE WORLD!(HAWAII Ver.)",
+        "MEET THE WORLD!(GERMANY Ver.)",
+        "MEET THE WORLD!(FINLAND Ver.)",
+        "MEET THE WORLD!(CANADA Ver.)",
+        "MEET THE WORLD!(RUSSIA Ver.)",
+        "MEET THE WORLD!(THAILAND Ver.)",
+        "MEET THE WORLD!(INDIA Ver.)",
+        "MEET THE WORLD!(UNITED KINGDOM Ver.)",
+        "MEET THE WORLD!(JAPAN Ver.)",
+        "MEET THE WORLD! (315 ALLSTARS Ver.)",
+        "MEET THE WORLD! (Altessimo Ver.)",
+        "MEET THE WORLD! (Beit Ver.)",
+        "MEET THE WORLD! (Café Parade Ver.)",
+        "MEET THE WORLD! (DRAMATIC STARS Ver.)",
+        "MEET THE WORLD! (F-LAGS Ver.)",
+        "MEET THE WORLD! (FRAME Ver.)",
+        "MEET THE WORLD! (High x Joker Ver.)",
+        "MEET THE WORLD! (Jupiter Ver.)",
+        "MEET THE WORLD! (Legenders Ver.)",
+        "MEET THE WORLD! (S.E.M Ver.)",
+        "MEET THE WORLD! (THE 虎牙道 Ver.)",
+        "MEET THE WORLD! (W Ver.)",
+        "MEET THE WORLD! (もふもふえん Ver.)",
+        "MEET THE WORLD! (彩 Ver.)",
+        "MEET THE WORLD! (神速一魂 Ver.)",
+        "MEET THE WORLD!"
+      ],
+      "originals": []
+    }
+  ],
+  "largestGroups": [
+    {
+      "id": "5071dd3280d7",
+      "size": 33,
+      "hasSingleOriginal": false,
+      "names": [
+        "DRIVE A LIVE（DRAMATIC STARS ver.）",
+        "DRIVE A LIVE（Jupiter ver.）",
+        "DRIVE A LIVE（Beit ver.）",
+        "DRIVE A LIVE（High×Joker ver.）",
+        "DRIVE A LIVE（S.E.M ver.）",
+        "DRIVE A LIVE（W ver.）",
+        "DRIVE A LIVE（FRAME ver.）",
+        "DRIVE A LIVE（彩 ver.）"
+      ]
+    },
+    {
+      "id": "c600619f62de",
+      "size": 31,
+      "hasSingleOriginal": false,
+      "names": [
+        "MEET THE WORLD! (Beit Ver.)",
+        "MEET THE WORLD!(FRANCE Ver.)",
+        "MEET THE WORLD!(AMERICA Ver.)",
+        "MEET THE WORLD!(SPAIN Ver.)",
+        "MEET THE WORLD!(CHINA Ver.)",
+        "MEET THE WORLD!(HAWAII Ver.)",
+        "MEET THE WORLD!(GERMANY Ver.)",
+        "MEET THE WORLD!(FINLAND Ver.)"
+      ]
+    },
+    {
+      "id": "c3a3ccd7ecee",
+      "size": 26,
+      "hasSingleOriginal": true,
+      "names": [
+        "CROWN US KING!",
+        "CROWN US KING! (握野英雄 ソロVer.)",
+        "CROWN US KING! (伊瀬谷四季 ソロVer.)",
+        "CROWN US KING! (円城寺道流 ソロVer.)",
+        "CROWN US KING! (華村翔真 ソロVer.)",
+        "CROWN US KING! (牙崎 漣 ソロVer.)",
+        "CROWN US KING! (葛之葉雨彦 ソロVer.)",
+        "CROWN US KING! (兜 大吾 ソロVer.)"
+      ]
+    },
+    {
+      "id": "c78cde5ea657",
+      "size": 22,
+      "hasSingleOriginal": true,
+      "names": [
+        "SUPREME STARS !!!",
+        "SUPREME STARS !!! (Off Vocal)",
+        "SUPREME STARS !!! (メンタル Ver.)",
+        "SUPREME STARS !!!(インテリ Ver.)",
+        "SUPREME STARS !!!(フィジカル Ver.)",
+        "SUPREME STARS !!! (Altessimo ver.)",
+        "SUPREME STARS !!! (Beit ver.)",
+        "SUPREME STARS !!! (C.FIRST ver.)"
+      ]
+    },
+    {
+      "id": "0192f497c972",
+      "size": 21,
+      "hasSingleOriginal": true,
+      "names": [
+        "Hands & Claps!",
+        "Hands & Claps! (INTELLIGENCE Ver.)",
+        "Hands & Claps! (MENTAL Ver.)",
+        "Hands & Claps! (Off Vocal)",
+        "Hands & Claps! (PHYSICAL Ver.)",
+        "Hands & Claps! (Altessimo Ver.)",
+        "Hands & Claps! (Beit Ver.)",
+        "Hands & Claps! (C.FIRST Ver.)"
+      ]
+    },
+    {
+      "id": "c273937ec577",
+      "size": 21,
+      "hasSingleOriginal": true,
+      "names": [
+        "POKER FAITH -ポーカーフェイス-",
+        "POKER FAITH -ポーカーフェイス- (Off Vocal)",
+        "POKER FAITH -ポーカーフェイス-(BGM Version)",
+        "POKER FAITH -ポーカーフェイス-(握野英雄 ソロVer.)",
+        "POKER FAITH -ポーカーフェイス-(伊集院北斗 ソロVer.)",
+        "POKER FAITH -ポーカーフェイス-(岡村直央 ソロVer.)",
+        "POKER FAITH -ポーカーフェイス-(葛之葉雨彦 ソロVer.)",
+        "POKER FAITH -ポーカーフェイス-(九十九一希 ソロVer.)"
+      ]
+    },
+    {
+      "id": "7c3887933c20",
+      "size": 20,
+      "hasSingleOriginal": true,
+      "names": [
+        "NEXT STAGE！(THE 虎牙道 Ver.)",
+        "NEXT STAGE！(もふもふえん Ver.)",
+        "NEXT STAGE！ (Café Parade Ver.)",
+        "NEXT STAGE！(Jupiter Ver.)",
+        "NEXT STAGE！(Beit Ver.)",
+        "NEXT STAGE！(神速一魂 Ver.)",
+        "NEXT STAGE！（Altessimo Ver.）",
+        "NEXT STAGE！（High×Joker Ver.）"
+      ]
+    },
+    {
+      "id": "c0ff11f50baf",
+      "size": 20,
+      "hasSingleOriginal": true,
+      "names": [
+        "ANYWHERE",
+        "ANYWHERE (Off Vocal)",
+        "ANYWHERE(握野英雄 ソロVer.)",
+        "ANYWHERE(伊集院北斗 ソロVer.)",
+        "ANYWHERE(岡村直央 ソロVer.)",
+        "ANYWHERE(葛之葉雨彦 ソロVer.)",
+        "ANYWHERE(九十九一希 ソロVer.)",
+        "ANYWHERE(古論クリス ソロVer. )"
+      ]
+    },
+    {
+      "id": "c4c7e75ba4d8",
+      "size": 19,
+      "hasSingleOriginal": true,
+      "names": [
+        "Growing Smiles！",
+        "Growing Smiles！ (Off Vocal)",
+        "Growing Smiles！（Altessimo ver.）",
+        "Growing Smiles！（Beit ver.）",
+        "Growing Smiles！（C.FIRST ver.）",
+        "Growing Smiles！（Café Parade ver.）",
+        "Growing Smiles！（DRAMATIC STARS ver.）",
+        "Growing Smiles！（F-LAGS ver.）"
+      ]
+    },
+    {
+      "id": "c568ad46567d",
+      "size": 19,
+      "hasSingleOriginal": true,
+      "names": [
+        "PRIDE STAR",
+        "PRIDE STAR (Off Vocal)",
+        "PRIDE STAR（Altessimo ver.）",
+        "PRIDE STAR（Beit ver.）",
+        "PRIDE STAR（Café Parade ver.）",
+        "PRIDE STAR（DRAMATIC STARS ver.）",
+        "PRIDE STAR（F-LAGS ver.）",
+        "PRIDE STAR（FRAME ver.）"
+      ]
+    },
+    {
+      "id": "c23da48c1f96",
+      "size": 18,
+      "hasSingleOriginal": true,
+      "names": [
+        "Friendly Smile",
+        "Friendly Smile (Off Vocal)",
+        "Friendly Smile(BGM Version)",
+        "Friendly Smile(ピエール ソロVer.)",
+        "Friendly Smile(卯月巻緒 ソロVer.)",
+        "Friendly Smile(華村翔真 ソロVer.)",
+        "Friendly Smile(御手洗翔太 ソロVer.)",
+        "Friendly Smile(若里春名 ソロVer.)"
+      ]
+    },
+    {
+      "id": "c8f8eaa1dd18",
+      "size": 18,
+      "hasSingleOriginal": true,
+      "names": [
+        "リトルハピネス",
+        "リトルハピネス (Off Vocal)",
+        "リトルハピネス (ピエール ソロVer.)",
+        "リトルハピネス (卯月巻緒 ソロVer.)",
+        "リトルハピネス (花園百々人 ソロVer. )",
+        "リトルハピネス (華村翔真 ソロVer.)",
+        "リトルハピネス (御手洗翔太 ソロVer.)",
+        "リトルハピネス (若里春名 ソロVer.)"
+      ]
+    },
+    {
+      "id": "c11b69e1ff39",
+      "size": 17,
+      "hasSingleOriginal": true,
+      "names": [
+        "RED HOT BEAT!!",
+        "RED HOT BEAT!! (Off Vocal)",
+        "RED HOT BEAT!!（アスラン=ベルゼビュートII世 ソロVer.）",
+        "RED HOT BEAT!!（伊瀬谷四季 ソロVer.）",
+        "RED HOT BEAT!!（円城寺道流 ソロVer.）",
+        "RED HOT BEAT!!（牙崎 漣 ソロVer.）",
+        "RED HOT BEAT!!（兜 大吾 ソロVer.）",
+        "RED HOT BEAT!!（橘 志狼 ソロVer.）"
+      ]
+    },
+    {
+      "id": "c2db2b596f91",
+      "size": 17,
+      "hasSingleOriginal": true,
+      "names": [
+        "LET’S GO!!",
+        "LET’S GO!! (Off Vocal)",
+        "LET'S GO!!（BGM Version）",
+        "LET’S GO!!(アスラン=ベルゼビュートII世 ソロVer)",
+        "LET’S GO!!(伊瀬谷四季 ソロVer)",
+        "LET’S GO!!(円城寺道流 ソロVer)",
+        "LET’S GO!!(牙崎 漣 ソロVer)",
+        "LET’S GO!!(兜 大吾 ソロVer)"
+      ]
+    },
+    {
+      "id": "02c57e6ccbb3",
+      "size": 15,
+      "hasSingleOriginal": true,
+      "names": [
+        "Beyond The Dream",
+        "Beyond The Dream（インテリ Ver.）",
+        "Beyond The Dream（フィジカル Ver.）",
+        "Beyond The Dream（メンタル Ver.）",
+        "Beyond The Dream (BGM Version)",
+        "Beyond The Dream (第2話 Ver)",
+        "Beyond The Dream（46人Ver.）",
+        "Beyond The Dream (Off Vocal)"
+      ]
+    }
+  ],
+  "cv": {
+    "九十九 一希": [
+      {
+        "id": "cc02fc30ed13",
+        "name": "DRIVE A LIVE（F-LAGS ver.）",
+        "date": "2016-10-26",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM ST@RTING LINE -14 F-LAGS"
+        ]
+      },
+      {
+        "id": "e0becc3c7b54",
+        "name": "With...STORY",
+        "date": "2016-10-26",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM ST@RTING LINE -14 F-LAGS",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 14 F-LAGS",
+          "THE IDOLM@STER SideM ST@RTING LINE -BEST"
+        ]
+      },
+      {
+        "id": "f5e53e243c43",
+        "name": "夢色VOYAGER",
+        "date": "2016-10-26",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM ST@RTING LINE -14 F-LAGS",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 14 F-LAGS",
+          "THE IDOLM@STER SideM ST@RTING LINE -BEST"
+        ]
+      },
+      {
+        "id": "fb9ced041593",
+        "name": "Beyond The Dream",
+        "date": "2017-02-01",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM「Beyond The Dream」"
+        ]
+      },
+      {
+        "id": "f347f98e55a5",
+        "name": "Beyond The Dream（インテリ Ver.）",
+        "date": "2017-02-01",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM「Beyond The Dream」"
+        ]
+      },
+      {
+        "id": "efa7adb8ebbb",
+        "name": "…掲げよう、偽りなき自分を。",
+        "date": "2017-09-06",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM ORIGIN@L PIECES 07"
+        ]
+      },
+      {
+        "id": "c99f9c5a876d",
+        "name": "♡Cupids!",
+        "date": "2018-02-14",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 3rd ANNIVERSARY DISC 02",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 14 F-LAGS"
+        ]
+      },
+      {
+        "id": "f7e4a065ec31",
+        "name": "Compass Gripper!!!",
+        "date": "2018-02-14",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 3rd ANNIVERSARY DISC 02"
+        ]
+      },
+      {
+        "id": "c166aef1b716",
+        "name": "♡Cupids!（九十九 一希 ソロVer.）",
+        "date": "2018-02-24",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 3rd ANNIVERSARY SOLO COLLECTION 02",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 14 F-LAGS"
+        ]
+      },
+      {
+        "id": "cde80201cc0a",
+        "name": "POKER FAITH -ポーカーフェイス-",
+        "date": "2018-12-19",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM WakeMini! MUSIC COLLECTION 03"
+        ]
+      },
+      {
+        "id": "ed6f093e1e37",
+        "name": "POKER FAITH -ポーカーフェイス-(九十九一希 ソロVer.)",
+        "date": "2019-03-15",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM WakeMini! SOLO COLLECTION 03 INTELLIGENCE Ver."
+        ]
+      },
+      {
+        "id": "c3d39d54ea3c",
+        "name": "DREAM JOURNEY",
+        "date": "2019-05-10",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 4th ANNIVERSARY DISC 「LIVE in your SMILE / DREAM JOURNEY」"
+        ]
+      },
+      {
+        "id": "fd45b1ba137a",
+        "name": "スマイル・エンゲージ (プロミ2019 Ver.)",
+        "date": "2019-11-06",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM PRODUCER MEETING 315 SPARKLING TIME WITH ALL!!! 「パッション炸裂!楽曲シャッフル大作戦!プロデューサーミーティング出張版!」LIVE音源CD"
+        ]
+      },
+      {
+        "id": "cf4409c54090",
+        "name": "Beyond The Dream（46人Ver.）",
+        "date": "2019-12-18",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY DISC 01 PRIDE STAR"
+        ]
+      },
+      {
+        "id": "e2e32524f529",
+        "name": "DRIVE A LIVE（46人Ver.）",
+        "date": "2019-12-18",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY DISC 01 PRIDE STAR"
+        ]
+      },
+      {
+        "id": "f8bfded73d5f",
+        "name": "GLORIOUS RO@D（46人Ver.）",
+        "date": "2019-12-18",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY DISC 01 PRIDE STAR"
+        ]
+      },
+      {
+        "id": "f96576ca5b3d",
+        "name": "PRIDE STAR",
+        "date": "2019-12-18",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY DISC 01 PRIDE STAR"
+        ]
+      },
+      {
+        "id": "e0735b3f31ff",
+        "name": "Reason!!（46人Ver.）",
+        "date": "2019-12-18",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY DISC 01 PRIDE STAR"
+        ]
+      },
+      {
+        "id": "d320e3e86089",
+        "name": "Fine Day! Find Way!",
+        "date": "2020-01-22",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY DISC 02 DRAMATIC STARS＆神速一魂＆F-LAGS"
+        ]
+      },
+      {
+        "id": "d740e362fa93",
+        "name": "Waving FLAGS",
+        "date": "2020-01-22",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY DISC 02 DRAMATIC STARS＆神速一魂＆F-LAGS",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 14 F-LAGS"
+        ]
+      },
+      {
+        "id": "f4f6b6d1a182",
+        "name": "MEET THE WORLD!(UNITED KINGDOM Ver.)",
+        "date": "2020-02-05",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM WORLD TRE@SURE 12"
+        ]
+      },
+      {
+        "id": "d0cd8c1d54d6",
+        "name": "Your Nobility",
+        "date": "2020-02-05",
+        "cv": "徳武 竜也",
+        "reason": "2020-02-19 以前",
+        "albums": [
+          "THE IDOLM@STER SideM WORLD TRE@SURE 12"
+        ]
+      },
+      {
+        "id": "c5eca1b3ae03",
+        "name": "PRIDE STAR（F-LAGS ver.）",
+        "date": "2020-03-06",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY UNIT COLLECTION -PRIDE STAR-"
+        ]
+      },
+      {
+        "id": "ecfdb816f009",
+        "name": "Waving FLAGS（九十九一希 ソロver.）",
+        "date": "2020-08-26",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY SOLO COLLECTION 01"
+        ]
+      },
+      {
+        "id": "f8444878605e",
+        "name": "MEET THE WORLD! (315 ALLSTARS Ver.)",
+        "date": "2021-02-07",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM UNIT COLLECTION -MEET THE WORLD!-"
+        ]
+      },
+      {
+        "id": "f4f4a1b5bcd3",
+        "name": "MEET THE WORLD! (F-LAGS Ver.)",
+        "date": "2021-02-07",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM UNIT COLLECTION -MEET THE WORLD!-"
+        ]
+      },
+      {
+        "id": "c8f11fc2a3f6",
+        "name": "Hope's Journey",
+        "date": "2021-04-07",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE  IDOLM@STER SideM NEW STAGE EPISODE：15 F-LAGS",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 14 F-LAGS"
+        ]
+      },
+      {
+        "id": "d5168c29fc06",
+        "name": "NEXT STAGE！(F-LAGS Ver.)",
+        "date": "2021-04-07",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE  IDOLM@STER SideM NEW STAGE EPISODE：15 F-LAGS"
+        ]
+      },
+      {
+        "id": "ec9aefb3ace6",
+        "name": "Beyond The Dream（49人Ver.）",
+        "date": "2021-09-29",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L 01 Growing Smiles！"
+        ]
+      },
+      {
+        "id": "d23cf91a3892",
+        "name": "DRIVE A LIVE（49人Ver.）",
+        "date": "2021-09-29",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L 01 Growing Smiles！"
+        ]
+      },
+      {
+        "id": "eb37cda79186",
+        "name": "Growing Smiles！",
+        "date": "2021-09-29",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L 01 Growing Smiles！"
+        ]
+      },
+      {
+        "id": "c54b95d645d4",
+        "name": "NEXT STAGE！（49人Ver.）",
+        "date": "2021-09-29",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L 01 Growing Smiles！"
+        ]
+      },
+      {
+        "id": "c4828d6d792b",
+        "name": "Sugaring Off Party!  (プロミ2022 Ver.)",
+        "date": "2021-11-03",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM PRODUCER MEETING WELCOME TO PLEASURE 315 G＠RDEN!!!「パッション炸裂!楽曲シャッフル大作戦!プロデューサーミーティング出張版!」LIVE音源CD"
+        ]
+      },
+      {
+        "id": "c9c5f1fdd646",
+        "name": "Growing Smiles！（F-LAGS ver.）",
+        "date": "2022-01-08",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM UNIT COLLECTION -Growing Smiles！-"
+        ]
+      },
+      {
+        "id": "d5cc3f54d05b",
+        "name": "ANYWHERE",
+        "date": "2022-03-12",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM PASSION@TE FORMATION -INTELLIGENCE-"
+        ]
+      },
+      {
+        "id": "d734a85d8b1a",
+        "name": "ANYWHERE(九十九一希 ソロVer.)",
+        "date": "2022-03-12",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM PASSION@TE FORMATION -INTELLIGENCE-"
+        ]
+      },
+      {
+        "id": "e47677e436db",
+        "name": "Casually!",
+        "date": "2022-08-03",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L 10 F-LAGS",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 14 F-LAGS"
+        ]
+      },
+      {
+        "id": "fd79d5d1054b",
+        "name": "DRIVE A LIVE （F-LAGS Ver.）",
+        "date": "2022-08-03",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L 10 F-LAGS"
+        ]
+      },
+      {
+        "id": "eb5d284fba90",
+        "name": "Made in「 ♪ 」",
+        "date": "2022-08-03",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L 10 F-LAGS",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 14 F-LAGS"
+        ]
+      },
+      {
+        "id": "f7e492ae85f3",
+        "name": "Made in「 ♪ 」（九十九一希　ソロ ver.）",
+        "date": "2022-12-03",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L SOLO COLLECTION 02"
+        ]
+      },
+      {
+        "id": "dd121f5a2d05",
+        "name": "Take a StuMp!",
+        "date": "2022-12-21",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L 15 Take a StuMp!"
+        ]
+      },
+      {
+        "id": "da9581555e2f",
+        "name": "安寧のDystopia",
+        "date": "2023-03-11",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "アイドルマスター SideM 超常事変～対立スル正義～ 主題歌「幻想のUtopia」/「安寧のDystopia」"
+        ]
+      },
+      {
+        "id": "f8cfefa76c51",
+        "name": "Tricolor Rendezvous",
+        "date": "2023-03-29",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM 49 ELEMENTS -10 F-LAGS",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 14 F-LAGS"
+        ]
+      },
+      {
+        "id": "c24b78e2f4f1",
+        "name": "筆跡の彼方",
+        "date": "2023-03-29",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM 49 ELEMENTS -10 F-LAGS"
+        ]
+      },
+      {
+        "id": "6020dd271a44",
+        "name": "Hands & Claps!",
+        "date": "2023-10-28",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM 8th STAGE THEME SONG「Hands & Claps!」"
+        ]
+      },
+      {
+        "id": "85937521d5b1",
+        "name": "Hands & Claps! (INTELLIGENCE Ver.)",
+        "date": "2023-10-28",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM 8th STAGE THEME SONG「Hands & Claps!」"
+        ]
+      },
+      {
+        "id": "75d54a24eb76",
+        "name": "Hands & Claps! (F-LAGS Ver.)",
+        "date": "2024-02-10",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM UNIT COLLECTION -Hands & Claps!-"
+        ]
+      },
+      {
+        "id": "789f3703b411",
+        "name": "四心争乱 -天地一指-",
+        "date": "2024-02-10",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "アイドルマスター SideM 天地四心伝 主題歌「四心争乱 -天地一指-」"
+        ]
+      },
+      {
+        "id": "f4d44a532b44",
+        "name": "四心争乱 -天地一指-　Side 若",
+        "date": "2024-02-10",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "アイドルマスター SideM 天地四心伝 主題歌「四心争乱 -天地一指-」"
+        ]
+      },
+      {
+        "id": "0974e2cc1c38",
+        "name": "Bitter Sweetアドレセンス",
+        "date": "2024-03-27",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM CIRCLE OF DELIGHT 07 F-LAGS",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 14 F-LAGS"
+        ]
+      },
+      {
+        "id": "aa9095c37e7a",
+        "name": "FANTASTIC DISCOTHEQUE",
+        "date": "2024-03-27",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM CIRCLE OF DELIGHT 07 F-LAGS",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 14 F-LAGS"
+        ]
+      },
+      {
+        "id": "7ad74cc53aa9",
+        "name": "Gather Round!",
+        "date": "2024-07-13",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM 9th STAGE THEME SONG「Gather Round!」"
+        ]
+      },
+      {
+        "id": "a2ed2e1e4be8",
+        "name": "Gather Round! (インテリ Ver.)",
+        "date": "2024-07-13",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM 9th STAGE THEME SONG「Gather Round!」"
+        ]
+      },
+      {
+        "id": "e6f78872635f",
+        "name": "Bitter Sweetアドレセンス (九十九一希 ソロVer.)",
+        "date": "2025-02-08",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM CIRCLE OF DELIGHT SOLO COLLECTION 03"
+        ]
+      },
+      {
+        "id": "e067d03e2aef",
+        "name": "BRIGHT SUNNY DAY",
+        "date": "2025-04-30",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 14 F-LAGS"
+        ]
+      },
+      {
+        "id": "e55315ff0ce5",
+        "name": "ミート・ユメノトピア",
+        "date": "2025-04-30",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 14 F-LAGS"
+        ]
+      },
+      {
+        "id": "db550e92f170",
+        "name": "SUPREME STARS !!!",
+        "date": "2025-06-11",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 17 SUPREME STARS !!!"
+        ]
+      },
+      {
+        "id": "d6f50e677a82",
+        "name": "SUPREME STARS !!!(インテリ Ver.)",
+        "date": "2025-06-11",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 17 SUPREME STARS !!!"
+        ]
+      },
+      {
+        "id": "d3ae7928852a",
+        "name": "SUPREME STARS !!! (F-LAGS ver.)",
+        "date": "2025-07-12",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM UNIT COLLECTION -SUPREME STARS !!!-"
+        ]
+      },
+      {
+        "id": "d2d2d8549046",
+        "name": "Beyond The Dream (AtoZto!! Ver.)",
+        "date": "2025-08-06",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM F＠NTASTIC COMBINATION～AtoZto!!～ F-LAGS"
+        ]
+      },
+      {
+        "id": "e701c1e16ef0",
+        "name": "DRIVE A LIVE (AtoZto!! Ver.)",
+        "date": "2025-08-06",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM F＠NTASTIC COMBINATION～AtoZto!!～ Jupiter"
+        ]
+      },
+      {
+        "id": "ea6beb99ab6b",
+        "name": "GRAND-NEW UNIVERSE",
+        "date": "2025-08-06",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM F＠NTASTIC COMBINATION～AtoZto!!～ Jupiter",
+          "THE IDOLM@STER SideM F＠NTASTIC COMBINATION～AtoZto!!～ F-LAGS"
+        ]
+      },
+      {
+        "id": "c70bf4178bee",
+        "name": "Radiant Letter (F-LAGS Ver.)",
+        "date": "2025-08-06",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM F＠NTASTIC COMBINATION～AtoZto!!～ F-LAGS"
+        ]
+      },
+      {
+        "id": "e1ff14f29985",
+        "name": "Rainy Memories (プロミ2025 Ver.)",
+        "date": "2025-12-03",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "パッション爆裂！楽曲シャッフル大作戦！10thプロミ幕張版 LIVE音源CD"
+        ]
+      },
+      {
+        "id": "da0ae3ad8b07",
+        "name": "VIVA!!ファミリーリズム (プロミ2025 Ver.)",
+        "date": "2025-12-03",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "パッション爆裂！楽曲シャッフル大作戦！10thプロミ幕張版 LIVE音源CD"
+        ]
+      },
+      {
+        "id": "dd1ab596aab9",
+        "name": "CROWN US KING!",
+        "date": "2026-02-04",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM F＠NTASTIC BATTLE FES ～Who goes first～ 「CROWN US KING!」"
+        ]
+      },
+      {
+        "id": "d20a5f95c01d",
+        "name": "CROWN US KING! (九十九一希 ソロVer.)",
+        "date": "2026-02-04",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM F＠NTASTIC BATTLE FES ～Who goes first～ 「CROWN US KING!」"
+        ]
+      },
+      {
+        "id": "e1dceddd39a3",
+        "name": "SUPREME STARS !!! (Who goes first Ver.)",
+        "date": "2026-02-04",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM F＠NTASTIC BATTLE FES ～Who goes first～ 「CROWN US KING!」"
+        ]
+      },
+      {
+        "id": "fd3b2e61fc63",
+        "name": "Duckling Soars",
+        "date": "2026-03-04",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM TRANSCENDENT T@LES 06"
+        ]
+      },
+      {
+        "id": "ffa792faf30f",
+        "name": "Duckling Soars (九十九一希 ソロVer.）",
+        "date": "2026-03-04",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM TRANSCENDENT T@LES 06"
+        ]
+      },
+      {
+        "id": "fe5c36a7ecde",
+        "name": "BRIGHT SUNNY DAY (九十九一希 ソロVer.)",
+        "date": "2026-09-12",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION SOLO COLLECTION 04"
+        ]
+      },
+      {
+        "id": "e53a1fe9f8f2",
+        "name": "Summer Begins, Summer Moves",
+        "date": "2026-09-30",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM ～P@SSION CHALLENGE We are 315！～ MONTHLY THEME SONG 11 F-LAGS"
+        ]
+      },
+      {
+        "id": "ce2f956f2f38",
+        "name": "Summer Begins, Summer Moves (九十九一希 ソロVer.)",
+        "date": "2026-09-30",
+        "cv": "比留間 俊哉",
+        "reason": "2020-03-06 以降",
+        "albums": [
+          "THE IDOLM@STER SideM ～P@SSION CHALLENGE We are 315！～ MONTHLY THEME SONG 11 F-LAGS"
+        ]
+      }
+    ],
+    "姫野 かのん": [
+      {
+        "id": "c1f8dc8895ec",
+        "name": "DRIVE A LIVE（もふもふえん ver.）",
+        "date": "2016-10-26",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM ST@RTING LINE -13 もふもふえん"
+        ]
+      },
+      {
+        "id": "d761e0ab5a20",
+        "name": "うぇるかむ・はぴきらパーク！",
+        "date": "2016-10-26",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM ST@RTING LINE -13 もふもふえん",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 11 もふもふえん",
+          "THE IDOLM@STER SideM ST@RTING LINE -BEST"
+        ]
+      },
+      {
+        "id": "e740141c227a",
+        "name": "もっふ・いんざぼっくす♪",
+        "date": "2016-10-26",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM ST@RTING LINE -13 もふもふえん",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 11 もふもふえん",
+          "THE IDOLM@STER SideM ST@RTING LINE -BEST"
+        ]
+      },
+      {
+        "id": "fb9ced041593",
+        "name": "Beyond The Dream",
+        "date": "2017-02-01",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM「Beyond The Dream」"
+        ]
+      },
+      {
+        "id": "e1a8707c48e1",
+        "name": "Beyond The Dream（メンタル Ver.）",
+        "date": "2017-02-01",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM「Beyond The Dream」"
+        ]
+      },
+      {
+        "id": "d23d0cbab070",
+        "name": "ふわもこシフォンなゆめのなか♪",
+        "date": "2017-02-01",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM ORIGIN@L PIECES 03"
+        ]
+      },
+      {
+        "id": "f7e4a065ec31",
+        "name": "Compass Gripper!!!",
+        "date": "2018-02-14",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 3rd ANNIVERSARY DISC 02"
+        ]
+      },
+      {
+        "id": "ed00ccb93681",
+        "name": "伝えたいのはこんなきもち",
+        "date": "2018-02-14",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 3rd ANNIVERSARY DISC 02",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 11 もふもふえん"
+        ]
+      },
+      {
+        "id": "c09021e5e458",
+        "name": "伝えたいのはこんなきもち（姫野 かのん ソロVer.）",
+        "date": "2018-02-24",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 3rd ANNIVERSARY SOLO COLLECTION 02"
+        ]
+      },
+      {
+        "id": "cf3337f53305",
+        "name": "ALOHA! HAPPY CREATOR!",
+        "date": "2018-12-05",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM WORLD TRE@SURE 05"
+        ]
+      },
+      {
+        "id": "cb2bd319aa8f",
+        "name": "Friendly Smile",
+        "date": "2018-12-05",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM WakeMini! MUSIC COLLECTION 02"
+        ]
+      },
+      {
+        "id": "d455ef8a41e9",
+        "name": "MEET THE WORLD!(HAWAII Ver.)",
+        "date": "2018-12-05",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM WORLD TRE@SURE 05"
+        ]
+      },
+      {
+        "id": "d292c8b75a60",
+        "name": "Friendly Smile(姫野かのん ソロVer.)",
+        "date": "2019-03-15",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM WakeMini! SOLO COLLECTION 02 MENTAL Ver."
+        ]
+      },
+      {
+        "id": "c3d39d54ea3c",
+        "name": "DREAM JOURNEY",
+        "date": "2019-05-10",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 4th ANNIVERSARY DISC 「LIVE in your SMILE / DREAM JOURNEY」"
+        ]
+      },
+      {
+        "id": "cf4409c54090",
+        "name": "Beyond The Dream（46人Ver.）",
+        "date": "2019-12-18",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY DISC 01 PRIDE STAR"
+        ]
+      },
+      {
+        "id": "e2e32524f529",
+        "name": "DRIVE A LIVE（46人Ver.）",
+        "date": "2019-12-18",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY DISC 01 PRIDE STAR"
+        ]
+      },
+      {
+        "id": "f8bfded73d5f",
+        "name": "GLORIOUS RO@D（46人Ver.）",
+        "date": "2019-12-18",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY DISC 01 PRIDE STAR"
+        ]
+      },
+      {
+        "id": "f96576ca5b3d",
+        "name": "PRIDE STAR",
+        "date": "2019-12-18",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY DISC 01 PRIDE STAR"
+        ]
+      },
+      {
+        "id": "e0735b3f31ff",
+        "name": "Reason!!（46人Ver.）",
+        "date": "2019-12-18",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY DISC 01 PRIDE STAR"
+        ]
+      },
+      {
+        "id": "c465f6d09eef",
+        "name": "はんどめいど・きみはーと！",
+        "date": "2020-02-19",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY DISC 03 W＆Café Parade&もふもふえん",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 11 もふもふえん"
+        ]
+      },
+      {
+        "id": "fa4604fce329",
+        "name": "ミュージアムジカ",
+        "date": "2020-02-19",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY DISC 03 W＆Café Parade&もふもふえん"
+        ]
+      },
+      {
+        "id": "f5917f9582e7",
+        "name": "PRIDE STAR（もふもふえん ver.）",
+        "date": "2020-03-06",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY UNIT COLLECTION -PRIDE STAR-"
+        ]
+      },
+      {
+        "id": "ea157f803562",
+        "name": "はんどめいど・きみはーと！（姫野かのん ソロver.）",
+        "date": "2020-08-26",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 5th ANNIVERSARY SOLO COLLECTION 02",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 11 もふもふえん"
+        ]
+      },
+      {
+        "id": "d34142523f09",
+        "name": "NEXT STAGE！(もふもふえん Ver.)",
+        "date": "2020-10-07",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM NEW STAGE EPISODE：01 もふもふえん"
+        ]
+      },
+      {
+        "id": "dc3fe7f82dc3",
+        "name": "わんだー×まーちんぐ！",
+        "date": "2020-10-07",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM NEW STAGE EPISODE：01 もふもふえん",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 11 もふもふえん"
+        ]
+      },
+      {
+        "id": "f8444878605e",
+        "name": "MEET THE WORLD! (315 ALLSTARS Ver.)",
+        "date": "2021-02-07",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM UNIT COLLECTION -MEET THE WORLD!-"
+        ]
+      },
+      {
+        "id": "ec0027b18b0f",
+        "name": "MEET THE WORLD! (もふもふえん Ver.)",
+        "date": "2021-02-07",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM UNIT COLLECTION -MEET THE WORLD!-"
+        ]
+      },
+      {
+        "id": "ec9aefb3ace6",
+        "name": "Beyond The Dream（49人Ver.）",
+        "date": "2021-09-29",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L 01 Growing Smiles！"
+        ]
+      },
+      {
+        "id": "d23cf91a3892",
+        "name": "DRIVE A LIVE（49人Ver.）",
+        "date": "2021-09-29",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L 01 Growing Smiles！"
+        ]
+      },
+      {
+        "id": "eb37cda79186",
+        "name": "Growing Smiles！",
+        "date": "2021-09-29",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L 01 Growing Smiles！"
+        ]
+      },
+      {
+        "id": "c54b95d645d4",
+        "name": "NEXT STAGE！（49人Ver.）",
+        "date": "2021-09-29",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L 01 Growing Smiles！"
+        ]
+      },
+      {
+        "id": "f7f6355b7912",
+        "name": "Growing Smiles！（もふもふえん ver.）",
+        "date": "2022-01-08",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM UNIT COLLECTION -Growing Smiles！-"
+        ]
+      },
+      {
+        "id": "d2d077b64cb9",
+        "name": "リトルハピネス",
+        "date": "2022-03-12",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM PASSION@TE FORMATION -MENTAL-"
+        ]
+      },
+      {
+        "id": "dc2fc945e474",
+        "name": "リトルハピネス (姫野かのん ソロVer.)",
+        "date": "2022-03-12",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM PASSION@TE FORMATION -MENTAL-"
+        ]
+      },
+      {
+        "id": "e9ad15a09fb5",
+        "name": "そだてっ！たいむかぷせる",
+        "date": "2022-05-11",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L 07 もふもふえん",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 11 もふもふえん"
+        ]
+      },
+      {
+        "id": "c7c794d35f1b",
+        "name": "はるかぜバトン",
+        "date": "2022-05-11",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L 07 もふもふえん",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 11 もふもふえん"
+        ]
+      },
+      {
+        "id": "fb275eac8fa2",
+        "name": "はるかぜバトン（姫野かのん ソロ ver.）",
+        "date": "2022-12-03",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L SOLO COLLECTION 02"
+        ]
+      },
+      {
+        "id": "dd121f5a2d05",
+        "name": "Take a StuMp!",
+        "date": "2022-12-21",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM GROWING SIGN@L 15 Take a StuMp!"
+        ]
+      },
+      {
+        "id": "c6908666c852",
+        "name": "ぽっぷこーん・くろーぜっと！",
+        "date": "2023-07-26",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 49 ELEMENTS -13 もふもふえん"
+        ]
+      },
+      {
+        "id": "fb94fd278226",
+        "name": "もふ・きゅ～と・デイズ☆",
+        "date": "2023-07-26",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 49 ELEMENTS -13 もふもふえん",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 11 もふもふえん"
+        ]
+      },
+      {
+        "id": "6020dd271a44",
+        "name": "Hands & Claps!",
+        "date": "2023-10-28",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 8th STAGE THEME SONG「Hands & Claps!」"
+        ]
+      },
+      {
+        "id": "34f15699c1d4",
+        "name": "Hands & Claps! (MENTAL Ver.)",
+        "date": "2023-10-28",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 8th STAGE THEME SONG「Hands & Claps!」"
+        ]
+      },
+      {
+        "id": "f8007b12250e",
+        "name": "からふる・とれじゃ～わ～るど！",
+        "date": "2024-01-31",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM CIRCLE OF DELIGHT 04 もふもふえん",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 11 もふもふえん"
+        ]
+      },
+      {
+        "id": "4e6d663982ea",
+        "name": "もふデビ★うぉんてっど",
+        "date": "2024-01-31",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM CIRCLE OF DELIGHT 04 もふもふえん",
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 11 もふもふえん"
+        ]
+      },
+      {
+        "id": "e736eaa672da",
+        "name": "Hands & Claps! (もふもふえん Ver.)",
+        "date": "2024-02-10",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM UNIT COLLECTION -Hands & Claps!-"
+        ]
+      },
+      {
+        "id": "7ad74cc53aa9",
+        "name": "Gather Round!",
+        "date": "2024-07-13",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 9th STAGE THEME SONG「Gather Round!」"
+        ]
+      },
+      {
+        "id": "61c048a9c831",
+        "name": "Gather Round! (メンタル Ver.)",
+        "date": "2024-07-13",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 9th STAGE THEME SONG「Gather Round!」"
+        ]
+      },
+      {
+        "id": "b1dd8889c1e0",
+        "name": "からふる・とれじゃ～わ～るど！ (姫野かのん ソロ Ver.)",
+        "date": "2024-07-13",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM CIRCLE OF DELIGHT SOLO COLLECTION 01"
+        ]
+      },
+      {
+        "id": "d7659ab37782",
+        "name": "＊ましゅまろ色のまほう使い＊",
+        "date": "2025-03-19",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 11 もふもふえん"
+        ]
+      },
+      {
+        "id": "e67b07c75756",
+        "name": "もふっと・ゆにばぁ～す・とらべら～！",
+        "date": "2025-03-19",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 11 もふもふえん"
+        ]
+      },
+      {
+        "id": "db550e92f170",
+        "name": "SUPREME STARS !!!",
+        "date": "2025-06-11",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 17 SUPREME STARS !!!"
+        ]
+      },
+      {
+        "id": "ccf3e2563afb",
+        "name": "SUPREME STARS !!! (メンタル Ver.)",
+        "date": "2025-06-11",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION 17 SUPREME STARS !!!"
+        ]
+      },
+      {
+        "id": "e7dec46bb9c8",
+        "name": "SUPREME STARS !!! (もふもふえん ver.)",
+        "date": "2025-07-12",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM UNIT COLLECTION -SUPREME STARS !!!-"
+        ]
+      },
+      {
+        "id": "d6d0441d54de",
+        "name": "Beyond The Dream (CHOCOFFICERANGER!! Ver.)",
+        "date": "2025-08-06",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM F＠NTASTIC COMBINATION～CHOCOFFICERANGER!!～ もふもふえん"
+        ]
+      },
+      {
+        "id": "f95553602d4e",
+        "name": "DRIVE A LIVE (CHOCOFFICERANGER!! Ver.)",
+        "date": "2025-08-06",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM F＠NTASTIC COMBINATION～CHOCOFFICERANGER!!～ FRAME"
+        ]
+      },
+      {
+        "id": "cb325e33310d",
+        "name": "ムゲンダイグロウアップ！",
+        "date": "2025-08-06",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM F＠NTASTIC COMBINATION～CHOCOFFICERANGER!!～ FRAME",
+          "THE IDOLM@STER SideM F＠NTASTIC COMBINATION～CHOCOFFICERANGER!!～ もふもふえん"
+        ]
+      },
+      {
+        "id": "f3fa9e3e7344",
+        "name": "リビングアイズヒーロー (もふもふえん Ver.)",
+        "date": "2025-08-06",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM F＠NTASTIC COMBINATION～CHOCOFFICERANGER!!～ もふもふえん"
+        ]
+      },
+      {
+        "id": "d4e7d65b9a80",
+        "name": "＊ましゅまろ色のまほう使い＊ (姫野かのん ソロVer.)",
+        "date": "2026-03-14",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION SOLO COLLECTION 03"
+        ]
+      },
+      {
+        "id": "f126b935e22b",
+        "name": "お菓子なアドベンチャー",
+        "date": "2026-06-03",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM TRANSCENDENT T@LES 09"
+        ]
+      },
+      {
+        "id": "ff8d1b6d8611",
+        "name": "お菓子なアドベンチャー (姫野かのん ソロVer.)",
+        "date": "2026-06-03",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM TRANSCENDENT T@LES 09"
+        ]
+      },
+      {
+        "id": "f2d4fef5b6bb",
+        "name": "もふパ・で・いりゅ～じょん！",
+        "date": "2026-08-26",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM ～P@SSION CHALLENGE We are 315！～ MONTHLY THEME SONG 10 もふもふえん"
+        ]
+      },
+      {
+        "id": "ddb2cc690486",
+        "name": "もふパ・で・いりゅ～じょん！ (姫野かのん ソロVer.)",
+        "date": "2026-08-26",
+        "cv": "村瀬 歩",
+        "reason": "2026-08-26 以前",
+        "albums": [
+          "THE IDOLM@STER SideM ～P@SSION CHALLENGE We are 315！～ MONTHLY THEME SONG 10 もふもふえん"
+        ]
+      }
+    ]
+  },
+  "examples": [
+    {
+      "needle": "リトルハピネス",
+      "songs": [
+        {
+          "id": "d2d077b64cb9",
+          "name": "リトルハピネス",
+          "trackType": "original",
+          "isOriginal": true,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "f28ced643821",
+          "name": "リトルハピネス (Off Vocal)",
+          "trackType": "instrumental",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "e095cb580ae9",
+          "name": "リトルハピネス (ピエール ソロVer.)",
+          "trackType": "solo_ver",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "eb8895c0faf2",
+          "name": "リトルハピネス (卯月巻緒 ソロVer.)",
+          "trackType": "solo_ver",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "d7eeea497acf",
+          "name": "リトルハピネス (花園百々人 ソロVer. )",
+          "trackType": "solo_ver",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "c8f8eaa1dd18",
+          "name": "リトルハピネス (華村翔真 ソロVer.)",
+          "trackType": "solo_ver",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "fd07eed9e9da",
+          "name": "リトルハピネス (御手洗翔太 ソロVer.)",
+          "trackType": "solo_ver",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "dd8931257000",
+          "name": "リトルハピネス (若里春名 ソロVer.)",
+          "trackType": "solo_ver",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "f8e894a87420",
+          "name": "リトルハピネス (秋月 涼 ソロVer.)",
+          "trackType": "solo_ver",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "feea35ffc146",
+          "name": "リトルハピネス (信玄誠司 ソロVer.)",
+          "trackType": "solo_ver",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "f70255bd7394",
+          "name": "リトルハピネス (神谷幸広 ソロVer.)",
+          "trackType": "solo_ver",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "d0c2eb0485b3",
+          "name": "リトルハピネス (清澄九郎 ソロVer.)",
+          "trackType": "solo_ver",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "d8ce92a827da",
+          "name": "リトルハピネス (蒼井悠介 ソロVer.)",
+          "trackType": "solo_ver",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "cc2d6a8963d3",
+          "name": "リトルハピネス (都築圭 ソロVer.)",
+          "trackType": "solo_ver",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "fb740f16c359",
+          "name": "リトルハピネス (柏木翼 ソロVer.)",
+          "trackType": "solo_ver",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "dc2fc945e474",
+          "name": "リトルハピネス (姫野かのん ソロVer.)",
+          "trackType": "solo_ver",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "ef6f678c1bc6",
+          "name": "リトルハピネス (舞田類 ソロVer.)",
+          "trackType": "solo_ver",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        },
+        {
+          "id": "f8a8034895c4",
+          "name": "リトルハピネス (北村想楽ソロVer.)",
+          "trackType": "solo_ver",
+          "isOriginal": false,
+          "groupId": "c8f8eaa1dd18"
+        }
+      ],
+      "excluded": []
+    },
+    {
+      "needle": "Red Hot",
+      "songs": [],
+      "excluded": []
+    },
+    {
+      "needle": "MEET THE WORLD!",
+      "songs": [
+        {
+          "id": "c77b529cf07e",
+          "name": "MEET THE WORLD! (Beit Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "fd0c7ceb2858",
+          "name": "MEET THE WORLD!(FRANCE Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "d91aacf124eb",
+          "name": "MEET THE WORLD!(AMERICA Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "f638d022e57e",
+          "name": "MEET THE WORLD!(SPAIN Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "ef14e4961e75",
+          "name": "MEET THE WORLD!(CHINA Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "d455ef8a41e9",
+          "name": "MEET THE WORLD!(HAWAII Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "ce3cd379c6bf",
+          "name": "MEET THE WORLD!(GERMANY Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "ff514e2f5aff",
+          "name": "MEET THE WORLD!(FINLAND Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "ca896fc2a6ef",
+          "name": "MEET THE WORLD!(CANADA Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "f6463dd36f98",
+          "name": "MEET THE WORLD!(RUSSIA Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "ff731947427f",
+          "name": "MEET THE WORLD!(THAILAND Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "e362f9bf342c",
+          "name": "MEET THE WORLD!(INDIA Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "f4f6b6d1a182",
+          "name": "MEET THE WORLD!(UNITED KINGDOM Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "e4d67e9f87c9",
+          "name": "MEET THE WORLD!(JAPAN Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "f8444878605e",
+          "name": "MEET THE WORLD! (315 ALLSTARS Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "c600619f62de",
+          "name": "MEET THE WORLD! (Altessimo Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "e57a98d64658",
+          "name": "MEET THE WORLD! (Beit Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "d3f783ffd117",
+          "name": "MEET THE WORLD! (Café Parade Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "fd219b99ebc0",
+          "name": "MEET THE WORLD! (DRAMATIC STARS Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "f4f4a1b5bcd3",
+          "name": "MEET THE WORLD! (F-LAGS Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "ef0972458c04",
+          "name": "MEET THE WORLD! (FRAME Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "fab6fc221f50",
+          "name": "MEET THE WORLD! (High x Joker Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "f0d051bc99a2",
+          "name": "MEET THE WORLD! (Jupiter Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "f2df5bae09bf",
+          "name": "MEET THE WORLD! (Legenders Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "de4ff15b4b93",
+          "name": "MEET THE WORLD! (S.E.M Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "f42de16579be",
+          "name": "MEET THE WORLD! (THE 虎牙道 Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "cab9e96cd2fb",
+          "name": "MEET THE WORLD! (W Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "ec0027b18b0f",
+          "name": "MEET THE WORLD! (もふもふえん Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "fd08037cce30",
+          "name": "MEET THE WORLD! (彩 Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "e46e021db473",
+          "name": "MEET THE WORLD! (神速一魂 Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        },
+        {
+          "id": "e335e4428171",
+          "name": "MEET THE WORLD!",
+          "trackType": "instrumental",
+          "isOriginal": false,
+          "groupId": "c600619f62de"
+        }
+      ],
+      "excluded": []
+    },
+    {
+      "needle": "DRIVE A LIVE",
+      "songs": [
+        {
+          "id": "eff05f6d6953",
+          "name": "DRIVE A LIVE（DRAMATIC STARS ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "ece9410b1cee",
+          "name": "DRIVE A LIVE（Jupiter ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "d8d55577db7c",
+          "name": "DRIVE A LIVE（Beit ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "db37a5a1d13c",
+          "name": "DRIVE A LIVE（High×Joker ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "f172b31deeeb",
+          "name": "DRIVE A LIVE（S.E.M ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "c0c2b986c9bc",
+          "name": "DRIVE A LIVE（W ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "fb872b31046e",
+          "name": "DRIVE A LIVE（FRAME ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "ca6e24434e9d",
+          "name": "DRIVE A LIVE（彩 ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "cd75e7727ce7",
+          "name": "DRIVE A LIVE（Café Parade ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "ee3d59569b36",
+          "name": "DRIVE A LIVE（神速一魂 ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "db82febe5c84",
+          "name": "DRIVE A LIVE（Altessimo ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "ef81fb2bd17e",
+          "name": "DRIVE A LIVE（THE 虎牙道 ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "cc02fc30ed13",
+          "name": "DRIVE A LIVE（F-LAGS ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "e82c8a17b0c7",
+          "name": "DRIVE A LIVE（Legenders ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "c1f8dc8895ec",
+          "name": "DRIVE A LIVE（もふもふえん ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "fa852f8ed3a7",
+          "name": "DRIVE A LIVE (Classic BGM Version)",
+          "trackType": "instrumental",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "e9d80722ebcc",
+          "name": "DRIVE A LIVE (Common BGM Version)",
+          "trackType": "instrumental",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "d2256f182c04",
+          "name": "DRIVE A LIVE (Piano BGM Version)",
+          "trackType": "instrumental",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "c79d9540ad7e",
+          "name": "DRIVE A LIVE (第13話 Ver)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "e2e32524f529",
+          "name": "DRIVE A LIVE（46人Ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "edc576a4d053",
+          "name": "DRIVE A LIVE (Off Vocal)",
+          "trackType": "instrumental",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "d23cf91a3892",
+          "name": "DRIVE A LIVE（49人Ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "e3b908aaf155",
+          "name": "DRIVE A LIVE（C.FIRST Ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "fd79d5d1054b",
+          "name": "DRIVE A LIVE （F-LAGS Ver.）",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "ec709168825d",
+          "name": "DRIVE A LIVE",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "f3f556200ad7",
+          "name": "DRIVE A LIVE (DRAMATIC STARS & S.E.M Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "5071dd3280d7",
+          "name": "DRIVE A LIVE (CONNECTIME!!!! Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "f4238ff45229",
+          "name": "DRIVE A LIVE (HEARTMAKER!!!! Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "ddace20eb8cc",
+          "name": "DRIVE A LIVE (PINATATIME!! Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "e701c1e16ef0",
+          "name": "DRIVE A LIVE (AtoZto!! Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        },
+        {
+          "id": "f95553602d4e",
+          "name": "DRIVE A LIVE (CHOCOFFICERANGER!! Ver.)",
+          "trackType": "alt_ver",
+          "isOriginal": false,
+          "groupId": "5071dd3280d7"
+        }
+      ],
+      "excluded": []
+    }
+  ],
   "columns": [
     {
-      "name": "名前",
+      "name": "歌手名：ユニット表記",
+      "type": "checkbox",
       "status": "migrated",
-      "field": "name",
-      "note": "タイトル列",
-      "filled": 868,
-      "total": 868
-    },
-    {
-      "name": "ID抽出用",
-      "status": "ignored",
-      "field": "-",
-      "note": "ID 取り出し用の補助リレーション (中身は固定のページ)",
-      "filled": 58,
-      "total": 868
-    },
-    {
-      "name": "RandomID",
-      "status": "ignored",
-      "field": "-",
-      "note": "数式 (ランダム表示用の乱数)",
-      "filled": 868,
-      "total": 868
-    },
-    {
-      "name": "SideMアルバムDB",
-      "status": "migrated",
-      "field": "albumIds / albumNames",
-      "note": "リレーション → アルバムDB (短ID)",
-      "filled": 857,
-      "total": 868
-    },
-    {
-      "name": "trackNo",
-      "status": "migrated",
-      "field": "trackNo",
-      "note": "収録順 (入力のある曲のみ)",
-      "filled": 304,
-      "total": 868
-    },
-    {
-      "name": "よみがな",
-      "status": "migrated",
-      "field": "reading",
+      "field": "unitCredit",
       "note": "",
-      "filled": 291,
-      "total": 868
+      "filled": 1,
+      "total": 1595
     },
     {
-      "name": "アルバムアートワーク",
-      "status": "private",
+      "name": "配信リンク",
+      "type": "url",
+      "status": "ignored",
       "field": "-",
-      "note": "ロールアップ (アルバムのジャケット)。公開データに含めない。個人用画像は images:albums で別出力"
-    },
-    {
-      "name": "アルバムシリーズタグ",
-      "status": "derived",
-      "field": "seriesNames",
-      "note": "ロールアップ。アルバムの「シリーズ名」から",
-      "filled": 821,
-      "total": 868
-    },
-    {
-      "name": "アルバムシリーズ名",
-      "status": "derived",
-      "field": "seriesNames",
-      "note": "ロールアップ。アルバムの「シリーズ名」から",
-      "filled": 821,
-      "total": 868
+      "note": "楽曲側の配信 URL は出さない。視聴・通販はアルバムの URL と music-links.json",
+      "filled": 22,
+      "total": 1595
     },
     {
       "name": "アルバム名",
+      "type": "formula",
       "status": "derived",
       "field": "albumNames",
-      "note": "ロールアップ。リレーション先のアルバム名",
-      "filled": 857,
-      "total": 868
-    },
-    {
-      "name": "アートワーク",
-      "status": "private",
-      "field": "-",
-      "note": "楽曲固有の画像 (ジャケット扱い)。公開データに含めない"
-    },
-    {
-      "name": "キャラクター",
-      "status": "derived",
-      "field": "characters",
-      "note": "ロールアップ。キャラクター詳細から",
-      "filled": 774,
-      "total": 868
-    },
-    {
-      "name": "キャラクター詳細",
-      "status": "migrated",
-      "field": "characters",
-      "note": "リレーション → キャラクターDB (名前で保持)",
-      "filled": 774,
-      "total": 868
-    },
-    {
-      "name": "キャラタグテスト",
-      "status": "ignored",
-      "field": "-",
-      "note": "数式 (検証用)",
-      "filled": 774,
-      "total": 868
-    },
-    {
-      "name": "ソロ楽曲",
-      "status": "ignored",
-      "field": "solo",
-      "note": "数式。キャラクターが1人の曲として再計算 (CSVと一致)",
-      "filled": 868,
-      "total": 868
-    },
-    {
-      "name": "ユニット",
-      "status": "derived",
-      "field": "units",
-      "note": "ロールアップ。キャラクターのユニットから再計算",
-      "filled": 774,
-      "total": 868
-    },
-    {
-      "name": "ユニット詳細",
-      "status": "derived",
-      "field": "units",
-      "note": "ロールアップ (ユニットのページURL)",
-      "filled": 774,
-      "total": 868
-    },
-    {
-      "name": "ランダム表示",
-      "status": "ignored",
-      "field": "-",
-      "note": "数式",
-      "filled": 868,
-      "total": 868
-    },
-    {
-      "name": "リリース日",
-      "status": "derived",
-      "field": "date",
-      "note": "ロールアップ。アルバムのリリース日の最古から再計算",
-      "filled": 829,
-      "total": 868
-    },
-    {
-      "name": "作曲",
-      "status": "migrated",
-      "field": "composerText",
-      "note": "テキスト。クリエイターDBに紐づかない表記の補い",
-      "filled": 316,
-      "total": 868
-    },
-    {
-      "name": "作曲家詳細",
-      "status": "migrated",
-      "field": "composerIds",
-      "note": "リレーション → 楽曲クリエイターDB (短ID)",
-      "filled": 798,
-      "total": 868
-    },
-    {
-      "name": "作詞",
-      "status": "migrated",
-      "field": "lyricistText",
-      "note": "テキスト",
-      "filled": 316,
-      "total": 868
-    },
-    {
-      "name": "作詞・作曲・編曲",
-      "status": "ignored",
-      "field": "-",
-      "note": "数式 (クレジット文字列)。リレーション・テキスト列から表示側で組み立てる",
-      "filled": 868,
-      "total": 868
+      "note": "",
+      "filled": 4,
+      "total": 1595
     },
     {
       "name": "作詞家詳細",
+      "type": "relation",
       "status": "migrated",
       "field": "lyricistIds",
-      "note": "リレーション → 楽曲クリエイターDB (短ID)",
-      "filled": 798,
-      "total": 868
+      "note": "",
+      "filled": 1482,
+      "total": 1595
+    },
+    {
+      "name": "作曲家詳細",
+      "type": "relation",
+      "status": "migrated",
+      "field": "composerIds",
+      "note": "",
+      "filled": 1528,
+      "total": 1595
+    },
+    {
+      "name": "キャラタグテスト",
+      "type": "formula",
+      "status": "ignored",
+      "field": "-",
+      "note": "数式",
+      "filled": 0,
+      "total": 1595
     },
     {
       "name": "歌手名表記",
+      "type": "formula",
       "status": "ignored",
       "field": "-",
-      "note": "数式 (キャラ名+CV表記の連結)。キャラクターDBから表示側で組み立てる",
-      "filled": 749,
-      "total": 868
+      "note": "数式。歌手表記は画面側で組む",
+      "filled": 0,
+      "total": 1595
     },
     {
-      "name": "歌手名：ユニット表記",
+      "name": "アルバムアートワーク",
+      "type": "rollup",
+      "status": "private",
+      "field": "-",
+      "note": "ジャケットのロールアップ。公開 JSON に出さない",
+      "filled": 0,
+      "total": 1595
+    },
+    {
+      "name": "アルバムシリーズタグ",
+      "type": "rollup",
+      "status": "derived",
+      "field": "seriesNames",
+      "note": "",
+      "filled": 0,
+      "total": 1595
+    },
+    {
+      "name": "オリジナルタイプ",
+      "type": "multi_select",
       "status": "migrated",
-      "field": "unitCredit",
-      "note": "checkbox (歌唱表記をユニット名で行う曲)",
-      "filled": 868,
-      "total": 868
+      "field": "originalTypes",
+      "note": "",
+      "filled": 538,
+      "total": 1595
+    },
+    {
+      "name": "ユニット",
+      "type": "rollup",
+      "status": "derived",
+      "field": "units",
+      "note": "",
+      "filled": 0,
+      "total": 1595
+    },
+    {
+      "name": "キャラクター",
+      "type": "rollup",
+      "status": "derived",
+      "field": "characters",
+      "note": "ロールアップ。キャラクター詳細から解決する",
+      "filled": 0,
+      "total": 1595
+    },
+    {
+      "name": "Spotify",
+      "type": "url",
+      "status": "ignored",
+      "field": "-",
+      "note": "",
+      "filled": 25,
+      "total": 1595
     },
     {
       "name": "編曲",
+      "type": "text",
       "status": "migrated",
       "field": "arrangerText",
-      "note": "テキスト",
-      "filled": 316,
-      "total": 868
+      "note": "同上",
+      "filled": 403,
+      "total": 1595
+    },
+    {
+      "name": "アルバムシリーズ名",
+      "type": "rollup",
+      "status": "derived",
+      "field": "seriesNames",
+      "note": "",
+      "filled": 0,
+      "total": 1595
+    },
+    {
+      "name": "アーティスト別名表記",
+      "type": "text",
+      "status": "migrated",
+      "field": "artistAlias",
+      "note": "",
+      "filled": 47,
+      "total": 1595
+    },
+    {
+      "name": "リリース日",
+      "type": "rollup",
+      "status": "derived",
+      "field": "date",
+      "note": "収録アルバムの最古日",
+      "filled": 0,
+      "total": 1595
     },
     {
       "name": "編曲家詳細",
+      "type": "relation",
       "status": "migrated",
       "field": "arrangerIds",
-      "note": "リレーション → 楽曲クリエイターDB (短ID)",
-      "filled": 791,
-      "total": 868
+      "note": "",
+      "filled": 1572,
+      "total": 1595
+    },
+    {
+      "name": "ロールアップ",
+      "type": "rollup",
+      "status": "ignored",
+      "field": "-",
+      "note": "数式またはロールアップ",
+      "filled": 0,
+      "total": 1595
+    },
+    {
+      "name": "キャラクター詳細",
+      "type": "relation",
+      "status": "migrated",
+      "field": "characters",
+      "note": "既存キャラの name に解決。未一致は警告して結ばない",
+      "filled": 1123,
+      "total": 1595
+    },
+    {
+      "name": "作曲",
+      "type": "text",
+      "status": "migrated",
+      "field": "composerText",
+      "note": "同上",
+      "filled": 403,
+      "total": 1595
+    },
+    {
+      "name": "楽曲初出",
+      "type": "date",
+      "status": "ignored",
+      "field": "-",
+      "note": "初出日は収録アルバムの最古リリース日を使う",
+      "filled": 6,
+      "total": 1595
+    },
+    {
+      "name": "Instrumental",
+      "type": "checkbox",
+      "status": "migrated",
+      "field": "instrumental",
+      "note": "",
+      "filled": 460,
+      "total": 1595
+    },
+    {
+      "name": "ユニット詳細",
+      "type": "rollup",
+      "status": "derived",
+      "field": "units",
+      "note": "",
+      "filled": 0,
+      "total": 1595
+    },
+    {
+      "name": "作詞・作曲・編曲",
+      "type": "formula",
+      "status": "ignored",
+      "field": "-",
+      "note": "数式",
+      "filled": 0,
+      "total": 1595
+    },
+    {
+      "name": "よみがな",
+      "type": "text",
+      "status": "migrated",
+      "field": "reading",
+      "note": "",
+      "filled": 410,
+      "total": 1595
+    },
+    {
+      "name": "SideMアルバムDB",
+      "type": "relation",
+      "status": "migrated",
+      "field": "albumIds",
+      "note": "",
+      "filled": 1595,
+      "total": 1595
+    },
+    {
+      "name": "作詞",
+      "type": "text",
+      "status": "migrated",
+      "field": "lyricistText",
+      "note": "リレーションが空のときの表記。既存画面のクレジット用",
+      "filled": 403,
+      "total": 1595
+    },
+    {
+      "name": "ベースVer",
+      "type": "relation",
+      "status": "migrated",
+      "field": "baseIds",
+      "note": "楽曲グループの連結に使う",
+      "filled": 1437,
+      "total": 1595
+    },
+    {
+      "name": "名前",
+      "type": "title",
+      "status": "migrated",
+      "field": "name",
+      "note": "タイトル。末尾の Off Vocal / Instrumental だけ表示用に揃える",
+      "filled": 1595,
+      "total": 1595
     }
   ],
   "warnings": [
-    "同名で重複していたクリエイター行を統合: 1 件"
+    "視聴URL に https:// を補完: 315 St＠rry Collaboration 02　～High×Joker＆W～",
+    "キャラクターマスタに無い参照 1 件: Other (cdae341debc2)",
+    "アルバムの収録楽曲のうち、取り込み対象外の参照 6 件を外しました",
+    "ベースVer が取り込み対象外または不明 5 件"
   ]
 }

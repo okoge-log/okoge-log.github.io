@@ -1,11 +1,11 @@
 /**
  * シリーズ一覧の並び順。
  *
- * 並べ替えポップアップの選択肢は 初出 / 名前 のみ。
- * 既定は Notion ギャラリー「All」の初出キーに合わせ、初出の古い順。
- * (media / order の比較ロジックは内部に残し、明示ルールでも使える)
+ * ポップアップの選択肢と既定はストーリーと同じ (初出 / タイトル、既定は初出の新しい順)。
+ * media / order の比較は明示ルール用に残す。
  *
  * 複数選択のメディアは先頭の値だけで比べる (衣装と同じ Notion 挙動)。
+ * すべてのキーが同じなら 0 (元の並びを保つ)。
  */
 import { MEDIA_ORDER } from './story-sort.ts';
 import {
@@ -26,14 +26,14 @@ export interface SeriesSortable {
   orderValue: number | null;
 }
 
-/** ポップアップに出す並べ替えキー (初出・名前のみ) */
+/** ポップアップに出す並べ替えキー (ストーリーと同じ 初出・タイトル) */
 export const SERIES_SORT_KEYS: SortKeyDef[] = [
   { id: 'date', label: '初出', type: 'date' },
-  { id: 'name', label: '名前', type: 'text' },
+  { id: 'name', label: 'タイトル', type: 'text' },
 ];
 
-/** 既定: 初出の古い順 (Notion シリーズビューの date キー方向に合わせる) */
-export const SERIES_NOTION_SORT: SortRule[] = [{ key: 'date', dir: 'asc' }];
+/** 既定: 初出の新しい順 (ストーリー一覧と同じ) */
+export const SERIES_NOTION_SORT: SortRule[] = [{ key: 'date', dir: 'desc' }];
 
 export const SERIES_DEFAULT_SORT = serializeSortRules(SERIES_NOTION_SORT);
 
@@ -59,7 +59,7 @@ function compareKey(a: SeriesSortable, b: SeriesSortable, key: string, dir: Sort
     case 'order':
       return compareNullable(a.orderValue, b.orderValue, dir, isBlank, (x, y) => x - y);
     case 'name':
-      return compareNullable(a.name, b.name, dir, isBlank, (x, y) => x.localeCompare(y, 'ja') || codePoints(x, y));
+      return compareNullable(a.name, b.name, dir, isBlank, (x, y) => x.localeCompare(y, 'ja'));
     default:
       return 0;
   }
@@ -70,7 +70,7 @@ export function compareSeries(a: SeriesSortable, b: SeriesSortable, rules: reado
     const c = compareKey(a, b, r.key, r.dir);
     if (c !== 0) return c;
   }
-  return codePoints(a.id, b.id);
+  return 0;
 }
 
 export const sortSeries = <T extends SeriesSortable>(list: readonly T[], rules: readonly SortRule[] = SERIES_NOTION_SORT): T[] =>

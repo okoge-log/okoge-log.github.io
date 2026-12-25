@@ -36,6 +36,20 @@ const CALLTABLE_CHAR_COLS = {
   AGE_LABEL: '年齢（特殊表記）',
   TYPE: 'キャラクタータイプ',
   READING: '読み',
+  NOTE: '備考',
+  ROMAJI: 'ローマ字表記',
+  ATTRIBUTE: '属性',
+  BLOOD_TYPE: '血液型',
+  HANDEDNESS: '利き手',
+  BIRTH_MONTH: '誕生日（月）',
+  BIRTH_DAY: '誕生日（日）',
+  HEIGHT: '身長',
+  WEIGHT: '体重',
+  BUST: 'スリーサイズ(B)',
+  HIP: 'スリーサイズ(H)',
+  WAIST: 'スリーサイズ(W)',
+  BIRTHPLACE: '出身地',
+  HOBBY: '趣味',
   BRAND_IDS: 'ブランドID',
   UNIT_IDS: 'ユニットID',
   THUMB_FILE: 'サムネイル（ファイル名）',
@@ -257,6 +271,20 @@ function buildCallTablePayload_() {
       const ageLabel = ctStr_(r[CALLTABLE_CHAR_COLS.AGE_LABEL]);
       const type = ctStr_(r[CALLTABLE_CHAR_COLS.TYPE]);
       const reading = ctStr_(r[CALLTABLE_CHAR_COLS.READING]);
+      const note = ctStr_(r[CALLTABLE_CHAR_COLS.NOTE]);
+      const romaji = ctStr_(r[CALLTABLE_CHAR_COLS.ROMAJI]);
+      const attribute = ctStr_(r[CALLTABLE_CHAR_COLS.ATTRIBUTE]);
+      const bloodType = ctStr_(r[CALLTABLE_CHAR_COLS.BLOOD_TYPE]);
+      const handedness = ctStr_(r[CALLTABLE_CHAR_COLS.HANDEDNESS]);
+      const birthplace = ctStr_(r[CALLTABLE_CHAR_COLS.BIRTHPLACE]);
+      const hobby = ctStr_(r[CALLTABLE_CHAR_COLS.HOBBY]);
+      const birthMonth = ctPositive_(ctNum_(r[CALLTABLE_CHAR_COLS.BIRTH_MONTH]));
+      const birthDay = ctPositive_(ctNum_(r[CALLTABLE_CHAR_COLS.BIRTH_DAY]));
+      const height = ctPositive_(ctNum_(r[CALLTABLE_CHAR_COLS.HEIGHT]));
+      const weight = ctPositive_(ctNum_(r[CALLTABLE_CHAR_COLS.WEIGHT]));
+      const bust = ctPositive_(ctNum_(r[CALLTABLE_CHAR_COLS.BUST]));
+      const hip = ctPositive_(ctNum_(r[CALLTABLE_CHAR_COLS.HIP]));
+      const waist = ctPositive_(ctNum_(r[CALLTABLE_CHAR_COLS.WAIST]));
       const rawAge = ctNum_(r[CALLTABLE_CHAR_COLS.AGE]);
       const item = {
         id: ctStr_(r[CALLTABLE_CHAR_COLS.ID]),
@@ -270,6 +298,20 @@ function buildCallTablePayload_() {
       if (ageLabel) item.ageLabel = ageLabel;
       if (type) item.type = type;
       if (reading) item.reading = reading;
+      if (note) item.note = note;
+      if (romaji) item.romaji = romaji;
+      if (attribute) item.attribute = attribute;
+      if (bloodType) item.bloodType = bloodType;
+      if (handedness) item.handedness = handedness;
+      if (birthplace) item.birthplace = birthplace;
+      if (hobby) item.hobby = hobby;
+      if (birthMonth) item.birthMonth = birthMonth;
+      if (birthDay) item.birthDay = birthDay;
+      if (height) item.height = height;
+      if (weight) item.weight = weight;
+      if (bust) item.bust = bust;
+      if (hip) item.hip = hip;
+      if (waist) item.waist = waist;
       return item;
     })
     .filter(function (c) {
@@ -415,6 +457,10 @@ function buildCallTablePayload_() {
 
 function ctStr_(v) {
   return v === null || v === undefined ? '' : String(v).trim();
+}
+
+function ctPositive_(n) {
+  return n !== null && n > 0 ? n : null;
 }
 
 function ctNum_(v) {

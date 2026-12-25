@@ -14,10 +14,14 @@ test('partitionStoryLinks: 公式アーカイブと wiki を分ける', () => {
   assert.equal(unofficial.length, 2);
 });
 
-test('storyDetailLinkLabel: 非公式の再生は関連リンク', () => {
+test('storyDetailLinkLabel: Wiki系は専用ラベル、それ以外の非公式再生は関連リンク', () => {
   assert.equal(storyDetailLinkLabel('play', 'https://asobistory.asobistore.jp/episode/entrance/x/'), '最初から再生');
-  assert.equal(storyDetailLinkLabel('play', 'https://wikiwiki.jp/x'), '関連リンク');
-  assert.equal(storyDetailLinkLabel('wiki', 'https://wikiwiki.jp/x'), '非公式まとめ');
+  assert.equal(storyDetailLinkLabel('play', 'https://wikiwiki.jp/x'), 'Wikiページ');
+  assert.equal(storyDetailLinkLabel('wiki', 'https://wikiwiki.jp/x'), 'Wikiページ');
+  assert.equal(storyDetailLinkLabel('other', 'https://ja.wikipedia.org/wiki/x'), 'Wikiページ');
+  assert.equal(storyDetailLinkLabel('other', 'https://dic.pixiv.net/a'), 'Wikiページ');
+  assert.equal(storyDetailLinkLabel('play', 'https://note.com/x'), '関連リンク');
+  assert.equal(storyDetailLinkLabel('wiki', 'https://example.org/x'), '非公式まとめ');
 });
 
 test('storyDetailLinkHostSuffix: ホスト種別ごとの括弧表記', () => {

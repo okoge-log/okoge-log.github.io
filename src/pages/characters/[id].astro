@@ -1,23 +1,19 @@
 ---
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { archiveOfficialTitle } from '../../config/site';
-import {
-  KIND_LABELS,
-  formatBirthday,
-  kindOf,
-  loadCharacterMeta,
-  loadCharactersAtBuild,
-  loadUnitsAtBuild,
-} from '../../lib/characters';
+import { STAFF_UNIT, loadCharacterMeta, loadCharactersAtBuild, loadUnitsAtBuild } from '../../lib/characters';
 import { resolveImageUrl } from '../../lib/image';
-import { characterThumbnail } from '../../lib/thumbnail';
-import { categoryClass } from '../../lib/notion-colors';
+import { swatch, unitPaletteColor } from '../../lib/palette';
+import DataCard from '../../components/DataCard.astro';
+import UnitChipLink from '../../components/UnitChipLink.astro';
 import StoryList from '../../components/StoryList.astro';
 import { loadStoriesAtBuild } from '../../lib/stories-bundled';
-import { richText, stripLinks } from '../../lib/rich-text';
+import { escapeHtml, richText, stripLinks } from '../../lib/rich-text';
 import { withBase } from '../../lib/url';
-import { callRows, extraRows, hobbyRows, preferenceRows, profileRows } from '../../lib/character-fields';
-import { DETAIL_TITLE_H1_CLASS, pageIcon } from '../../lib/entry-icon-view';
+import { cvText, hobbyRows, profileLines, type FieldRow } from '../../lib/character-fields';
+import { PREFERENCE_CATEGORIES, preferencesFor } from '../../lib/preferences';
 
 export async function getStaticPaths() {
   const characters = await loadCharactersAtBuild();
@@ -33,207 +29,225 @@ const { entry, units, stories, prev, next } = Astro.props;
 const latestStories = [...stories].sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.order - a.order);
 const meta = loadCharacterMeta();
 const attrColor = new Map(meta.attributes.map((a) => [a.name, a.color]));
+const attrSwatch = entry.attribute ? swatch(entry.attribute, attrColor.get(entry.attribute) ?? '') : null;
 const unitByName = new Map(units.map((u) => [u.name, u]));
-const kind = kindOf(entry);
+const colorUnit =
+  entry.units.find((name) => name !== STAFF_UNIT && unitPaletteColor(name)) ??
+  entry.units.find((name) => unitPaletteColor(name)) ??
+  '';
+const barColor = (colorUnit && unitPaletteColor(colorUnit)) || '#daefe5';
+const portrait = entry.icon || entry.thumbnail || entry.image;
+const showSideMeta = entry.units.length > 0 || !!entry.attribute || entry.isUnitLeader;
+const idolNo = entry.hasIdolNo && entry.no !== null && entry.no <= 49 ? String(entry.no).padStart(2, '0') : '';
 
-const profile = profileRows(entry);
-const hobbies = hobbyRows(entry);
-const preferences = preferenceRows(entry);
-const extras = extraRows(entry);
-const calls = callRows(entry);
+const nameLines: FieldRow[][] = [
+  ...(entry.reading ? [[{ label: 'フリガナ', value: entry.reading }]] : []),
+  [{ label: '氏名', value: entry.name, emphasis: true }],
+];
+const profile = profileLines(entry);
+const hobbies = hobbyRows(entry).map((row) => [row]);
+const callLine = [
+  { label: '一人称', value: entry.firstPerson },
+  { label: 'Pの呼び方', value: entry.producerCallName },
+].filter((cell) => cell.value);
+const affiliation = entry.otherAffiliation ? [[{ label: '315プロ以外の所属先', value: entry.otherAffiliation }]] : [];
+const hasPreferenceRows = preferencesFor(entry.name).length > 0;
+const preferenceItemHtml = (name: string, note: string): string => {
+  if (!note) return escapeHtml(name);
+  return `<span data-note-trigger="1" data-note-title="${escapeHtml(name)}" data-note-body="${escapeHtml(note)}" tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="c-note-pop" class="cursor-help rounded-sm underline decoration-stone-400 decoration-dotted underline-offset-4 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500">${escapeHtml(name)}<span class="sr-only">（説明）</span></span>`;
+};
+const preferenceLine = (category: (typeof PREFERENCE_CATEGORIES)[number], fallback: string): FieldRow[][] => {
+  if (!hasPreferenceRows) return fallback ? [[{ label: category, value: fallback }]] : [];
+  const items = preferencesFor(entry.name).filter((row) => row.category === category);
+  if (!items.length) return [];
+  const value = items
+    .map((row, i) => `${i ? '<span class="text-stone-400">、</span>' : ''}${preferenceItemHtml(row.name, row.note)}`)
+    .join('');
+  return [[{ label: category, value, html: true }]];
+};
+const likeLines = [
+  ...preferenceLine('好きな食べ物', entry.likesFood),
+  ...preferenceLine('好きなもの・こと', entry.likes),
+];
+const dislikeLines = [
+  ...preferenceLine('苦手な食べ物', entry.dislikesFood),
+  ...preferenceLine('苦手なもの・こと', entry.dislikes),
+];
+const prefDigest = preferencesFor(entry.name)
+  .map((row) => `${row.id}\t${row.category}\t${row.name}\t${row.note}\t${row.order}`)
+  .join('\n');
+const preferenceSource = hasPreferenceRows ? 'list' : likeLines.length > 0 || dislikeLines.length > 0 ? 'legacy' : 'none';
+const showPreferenceSection = preferenceSource !== 'none';
+const callIcon = readFileSync(join(process.cwd(), 'public/icons/call-table.svg'), 'utf8').replace(
+  '<svg ',
+  '<svg class="h-4 w-4 shrink-0" width="16" height="16" aria-hidden="true" focusable="false" ',
+);
+const officialIcon =
+  '<svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2.5 4.5 5.6v5.7c0 4.6 3.1 8.6 7.5 10.2 4.4-1.6 7.5-5.6 7.5-10.2V5.6L12 2.5Zm-1.2 13.3-3.3-3.3 1.4-1.4 1.9 1.9 4.4-4.4 1.4 1.4-5.8 5.8Z"/></svg>';
+const cv = cvText(entry);
 
 const description = [entry.copy, entry.selfIntro].map(stripLinks).filter(Boolean).join(' ') || `${entry.name} - ${meta.title}`;
-const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${encodeURIComponent(entry.name)}`);
+const callHref = withBase(`/call-table/?char=${encodeURIComponent(entry.name)}&charRole=all`);
 ---
 
 <BaseLayout title={entry.name} description={description}>
   <article class="mx-auto max-w-4xl">
     <p class="mb-4 text-sm"><a href={withBase('/characters/')} id="c-back">&larr; {archiveOfficialTitle('/characters/')}へ戻る</a></p>
 
-    <header class="mb-8 grid gap-6 sm:grid-cols-[11rem_1fr]">
-      <div class="mx-auto w-36 sm:w-full">
-        {
-          entry.image ? (
-            <img
-              src={resolveImageUrl(entry.image)}
-              alt={`${entry.name}のイメージ`}
-              width="360"
-              height="360"
-              class="card aspect-square w-full bg-stone-100 object-cover"
-            />
-          ) : (
-            <div class="card aspect-square w-full bg-stone-100" />
-          )
-        }
-      </div>
-      <div>
-        <ul class="mb-2 flex flex-wrap gap-1.5">
-          <li>
-            <a
-              href={withBase(`/characters/?kind=${kind}`)}
-              class="inline-flex items-center rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-xs text-stone-600 no-underline hover:bg-stone-50"
-            >
-              {KIND_LABELS[kind]}
-            </a>
-          </li>
-          {entry.isUnitLeader && <li class="inline-flex items-center rounded-full bg-accent-600 px-2.5 py-0.5 text-xs text-white">ユニットリーダー</li>}
-        </ul>
-        {entry.reading && <p class="text-xs text-stone-500">{entry.reading}</p>}
-        <div class="mt-0.5 flex items-center gap-3">
+    <header id="official-sheet" class="mb-8 overflow-hidden rounded-md border-2 border-stone-300 bg-white">
+      <div class="h-3.5" style={`background-color:${barColor}`} aria-hidden="true" />
+      {entry.copy && <p class="copy-text whitespace-pre-line px-3 pt-3 text-base font-bold leading-snug text-stone-900 sm:px-4" data-copy set:html={richText(entry.copy)} />}
+      <div class="grid grid-cols-1 items-start gap-x-4 gap-y-2 px-3 pb-2 pt-2 sm:grid-cols-[13rem_minmax(0,1fr)] sm:px-4">
+        <div>
+          {idolNo && <p class="copy-text mb-1 text-xs font-semibold tracking-wide text-stone-400" data-copy>No.{idolNo}</p>}
           {
-            characterThumbnail(entry) && (
+            portrait ? (
               <img
-                src={characterThumbnail(entry)}
+                src={resolveImageUrl(portrait)}
                 alt=""
-                width="40"
-                height="40"
-                class="h-10 w-10 shrink-0 rounded-full border border-stone-200 bg-stone-100 object-cover"
+                width="128"
+                height="128"
+                class="aspect-square w-32 bg-stone-50 object-cover"
               />
+            ) : (
+              <div class="aspect-square w-32 bg-stone-50" />
             )
           }
-          <h1 class={DETAIL_TITLE_H1_CLASS}>
-            <Fragment set:html={pageIcon('character')} />
-            <span class="min-w-0">{entry.name}</span>
-          </h1>
-        </div>
-        {entry.romaji && <p class="text-xs tracking-wide text-stone-400">{entry.romaji}</p>}
-        <dl class="mt-3 flex flex-col gap-1.5 text-sm">
-          {
-            entry.units.length > 0 && (
-              <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <dt class="w-14 shrink-0 text-xs font-medium text-stone-500">ユニット</dt>
-                <dd>
-                  <ul class="flex flex-wrap gap-1.5">
+          {entry.selfIntro && <p class="copy-text mt-2 whitespace-pre-line text-xs leading-snug text-stone-700" data-copy set:html={`「${richText(entry.selfIntro)}」`} />}
+          {showSideMeta && (
+          <div class="mt-2 overflow-hidden rounded border-2 border-stone-300 bg-white px-2 py-1">
+          <ul class="space-y-1.5 text-[11px] leading-snug">
+            {
+              entry.units.length > 0 && (
+                <li>
+                  <span class="block text-[10px] font-bold text-stone-600">ユニット</span>
+                  <ul class="mt-0.5 space-y-1">
                     {entry.units.map((name) => {
                       const unit = unitByName.get(name);
+                      const href = unit ? withBase(`/units/${encodeURIComponent(unit.id)}/`) : withBase(`/characters/?unit=${encodeURIComponent(name)}`);
                       return (
                         <li>
-                          <a
-                            href={unit ? withBase(`/units/${encodeURIComponent(unit.id)}/`) : withBase(`/characters/?unit=${encodeURIComponent(name)}`)}
-                            class="chip gap-1.5"
-                          >
-                            {name}
-                          </a>
+                          <UnitChipLink href={href} name={name} class="copy-text gap-1.5 !pl-2 no-underline" />
                         </li>
                       );
                     })}
                   </ul>
-                </dd>
-              </div>
-            )
-          }
-          {
-            entry.attribute && (
-              <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <dt class="w-14 shrink-0 text-xs font-medium text-stone-500">属性</dt>
-                <dd>
+                </li>
+              )
+            }
+            {
+              entry.attribute && (
+                <li class="flex items-center gap-1">
+                  <span class="shrink-0 text-[10px] font-bold text-stone-600">属性</span>
                   <a
                     href={withBase(`/characters/?attribute=${encodeURIComponent(entry.attribute)}`)}
-                    class={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs no-underline hover:opacity-80 ${categoryClass(attrColor.get(entry.attribute))}`}
+                    class="inline-flex min-w-0 items-center gap-1 text-stone-800 no-underline hover:underline"
                   >
-                    {entry.attribute}
+                    {attrSwatch && <span class={`inline-block h-2 w-2 shrink-0 rounded-full border ${attrSwatch.className}`} style={attrSwatch.style} aria-hidden="true" />}
+                    <span class="copy-text" data-copy>{entry.attribute}</span>
                   </a>
-                </dd>
-              </div>
-            )
-          }
-        </dl>
-        {
-          entry.selfIntro && (
-            <blockquote class="mt-3 border-l-4 border-accent-200 pl-3 text-sm leading-relaxed text-stone-600" set:html={richText(entry.selfIntro)} />
-          )
-        }
-        {entry.copy && <p class="mt-3 whitespace-pre-line leading-relaxed text-stone-700" set:html={richText(entry.copy)} />}
+                </li>
+              )
+            }
+            {entry.isUnitLeader && <li class="copy-text font-bold text-stone-600" data-copy>ユニットリーダー</li>}
+          </ul>
+          </div>
+          )}
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-2">
+          <div class="max-w-lg">
+            {entry.romaji && <p class="copy-text mb-0.5 text-center text-[11px] tracking-[0.16em] text-stone-500" data-copy>{entry.romaji}</p>}
+            <DataCard lines={nameLines} labelWidth="w-16" strong />
+            {
+              cv && (
+                <p class="mt-1.5 text-xs text-stone-700">
+                  <span class="mr-1.5 text-[11px] font-bold text-stone-600">CV</span>
+                  <span class="copy-text" data-copy set:html={richText(cv)} />
+                </p>
+              )
+            }
+          </div>
+
+          {profile.length > 0 && <DataCard lines={profile} strong />}
+
+          {hobbies.length > 0 && <DataCard lines={hobbies} strong />}
+          {entry.motto && <DataCard band={{ label: '座右の銘', value: entry.motto }} strong />}
+        </div>
       </div>
     </header>
 
-    {
-      [
-        { id: 'c-profile', title: 'プロフィール', list: profile },
-        { id: 'c-hobby', title: '趣味・特技', list: hobbies },
-      ]
-        .filter((sec) => sec.list.length > 0)
-        .map((sec) => (
-          <section class="mb-8" aria-labelledby={sec.id}>
-            <h2 id={sec.id} class="mb-2 text-base font-bold text-stone-900">{sec.title}</h2>
-            <dl class="card grid gap-x-6 gap-y-3 p-4 text-sm sm:grid-cols-2">
-              {sec.list.map((p) => (
-                <div>
-                  <dt class="text-xs font-medium text-stone-500">{p.label}</dt>
-                  <dd class="whitespace-pre-line" set:html={richText(p.value)} />
-                </div>
-              ))}
-            </dl>
+    <div class="mt-6 space-y-4">
+      {callLine.length > 0 && <DataCard lines={[callLine]} strong />}
+      {affiliation.length > 0 && <DataCard lines={affiliation} strong />}
+      <section
+        id="c-preference-sheet"
+        aria-labelledby="c-preference"
+        data-character-name={entry.name}
+        data-preferences-url={withBase('/data/preferences.json')}
+        data-preference-source={preferenceSource}
+        data-preference-digest={prefDigest}
+        class:list={[!showPreferenceSection && 'hidden']}
+        hidden={!showPreferenceSection || undefined}
+      >
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 id="c-preference" class="text-sm font-bold text-stone-900">好き＆苦手</h2>
+          <p class="text-xs leading-relaxed text-stone-500">※個人や有志で調査した非公式まとめ情報となります</p>
+        </div>
+        <div class="mt-2 space-y-4">
+          <div data-pref-like class="overflow-hidden rounded-md border-2 border-stone-300 bg-white px-3 py-2 sm:px-4">
+            {likeLines.length > 0 && (
+              <DataCard lines={likeLines} labelWidth="w-[8.5rem] min-w-[8.5rem]" labelSize="text-[10px]" strong />
+            )}
+          </div>
+          <div data-pref-dislike class="overflow-hidden rounded-md border-2 border-stone-300 bg-white px-3 py-2 sm:px-4">
+            {dislikeLines.length > 0 && (
+              <DataCard lines={dislikeLines} labelWidth="w-[8.5rem] min-w-[8.5rem]" labelSize="text-[10px]" strong />
+            )}
+          </div>
+        </div>
+      </section>
+      {
+        entry.note && (
+          <section aria-labelledby="c-note">
+            <h2 id="c-note" class="text-base font-bold text-stone-900">備考</h2>
+            <p class="mt-1 whitespace-pre-line text-sm leading-relaxed text-stone-900" set:html={richText(entry.note)} />
           </section>
-        ))
-    }
-
-    {
-      calls.length > 0 && (
-        <section class="mb-8" aria-labelledby="c-call">
-          <h2 id="c-call" class="mb-2 text-base font-bold text-stone-900">呼称</h2>
-          <dl class="card grid gap-x-6 gap-y-3 p-4 text-sm sm:grid-cols-2">
-            {calls.map((p) => (
-              <div>
-                <dt class="text-xs font-medium text-stone-500">{p.label}</dt>
-                <dd class="whitespace-pre-line" set:html={richText(p.value)} />
-              </div>
-            ))}
-          </dl>
-          <p class="mt-2 flex flex-wrap gap-3 text-sm">
-            <a href={callQuery('caller')}>{archiveOfficialTitle('/call-table/')}で「{entry.name}」の呼び方を見る &rarr;</a>
-            <a href={callQuery('target')}>{archiveOfficialTitle('/call-table/')}で「{entry.name}」が呼ばれ方を見る &rarr;</a>
+        )
+      }
+      {
+        entry.officialUrl && (
+          <p class="flex items-center gap-1.5 text-sm">
+            <span class="text-stone-700" set:html={officialIcon} />
+            <a href={entry.officialUrl} target="_blank" rel="noopener noreferrer">{entry.name}の公式紹介ページ</a>
           </p>
-        </section>
-      )
-    }
-
-    {
-      [
-        { id: 'c-preference', title: '好き・苦手', list: preferences },
-        { id: 'c-extra', title: 'その他', list: extras },
-      ]
-        .filter((sec) => sec.list.length > 0)
-        .map((sec) => (
-          <section class="mb-8" aria-labelledby={sec.id}>
-            <h2 id={sec.id} class="mb-2 text-base font-bold text-stone-900">{sec.title}</h2>
-            <dl class="card grid gap-x-6 gap-y-3 p-4 text-sm sm:grid-cols-2">
-              {sec.list.map((p) => (
-                <div>
-                  <dt class="text-xs font-medium text-stone-500">{p.label}</dt>
-                  <dd class="whitespace-pre-line" set:html={richText(p.value)} />
-                </div>
-              ))}
-            </dl>
-          </section>
-        ))
-    }
-
-    {
-      stories.length > 0 && (
-        <section class="mb-8" aria-labelledby="c-stories">
-          <h2 id="c-stories" class="mb-2 text-base font-bold text-stone-900">関連するストーリー(初出が新しい順)</h2>
-          <StoryList stories={latestStories} limit={10} />
-          <p class="mt-2 text-sm">
-            <a href={withBase(`/stories/?type=story&character=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/stories/')}で「{entry.name}」が登場するストーリーを見る({stories.length}件) &rarr;</a>
-          </p>
-        </section>
-      )
-    }
-
-    <div class="mb-8 flex flex-col gap-2 text-sm">
-      <p><a href={withBase(`/songs/?character=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/songs/')}で「{entry.name}」が歌う楽曲を見る &rarr;</a></p>
-      <p><a href={withBase(`/lights/?character=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/lights/')}で「{entry.name}」のライトを見る &rarr;</a></p>
+        )
+      }
     </div>
 
-    {
-      entry.note && (
-        <section class="mb-8" aria-labelledby="c-note">
-          <h2 id="c-note" class="mb-2 text-base font-bold text-stone-900">備考</h2>
-          <p class="card whitespace-pre-line p-4 text-sm leading-relaxed text-stone-700" set:html={richText(entry.note)} />
-        </section>
-      )
-    }
+    <div class="mb-8 mt-8 border-t border-stone-300 pt-6">
+      <p class="mb-6 flex items-center gap-1.5 text-sm">
+        <span class="text-stone-700" set:html={callIcon} />
+        <a href={callHref}>「{entry.name}」に関する呼称を見る &rarr;</a>
+      </p>
+
+      {
+        stories.length > 0 && (
+          <section class="mb-8" aria-labelledby="c-stories">
+            <h2 id="c-stories" class="mb-2 text-base font-bold text-stone-900">関連するストーリー(初出が新しい順)</h2>
+            <StoryList stories={latestStories} limit={10} />
+            <p class="mt-2 text-sm">
+              <a href={withBase(`/stories/?type=story&character=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/stories/')}で「{entry.name}」が登場するストーリーを見る({stories.length}件) &rarr;</a>
+            </p>
+          </section>
+        )
+      }
+
+      <div class="mb-8 flex flex-col gap-2 text-sm">
+        <p><a href={withBase(`/songs/?character=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/songs/')}で「{entry.name}」が歌う楽曲を見る &rarr;</a></p>
+        <p><a href={withBase(`/lights/?character=${encodeURIComponent(entry.name)}`)}>{archiveOfficialTitle('/lights/')}で「{entry.name}」のライトを見る &rarr;</a></p>
+      </div>
+    </div>
 
     <nav class="mt-10 grid grid-cols-2 gap-3 text-sm" aria-label="前後のキャラクター">
       <div>
@@ -255,10 +269,25 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
         )
       }
     </p>
+    <div
+      id="c-note-pop"
+      role="dialog"
+      aria-label="説明"
+      tabindex="-1"
+      class="fixed z-50 hidden max-h-[60vh] w-[min(20rem,calc(100vw-1rem))] overflow-y-auto rounded-xl border border-stone-700 bg-stone-900 p-3 text-xs text-white shadow-xl focus:outline-none"
+    >
+      <div class="mb-1 flex items-start justify-between gap-3">
+        <strong id="c-note-pop-title" class="min-w-0 break-words font-semibold text-stone-100"></strong>
+        <button id="c-note-pop-close" type="button" class="-mr-1 -mt-0.5 rounded px-1.5 py-0.5 text-stone-300 hover:bg-stone-800 hover:text-white" aria-label="説明を閉じる">×</button>
+      </div>
+      <div id="c-note-pop-body" class="whitespace-pre-wrap break-words leading-relaxed text-stone-100"></div>
+    </div>
   </article>
 </BaseLayout>
 
 <script>
+  import '../../scripts/character-preferences';
+  import { splitLinks } from '../../lib/linkify';
   const back = document.getElementById('c-back');
   back?.addEventListener('click', (e) => {
     const ref = document.referrer;
@@ -267,4 +296,224 @@ const callQuery = (key: 'caller' | 'target') => withBase(`/call-table/?${key}=${
       history.back();
     }
   });
+
+  const sheet = document.getElementById('official-sheet');
+  let toastTimer = 0;
+  const showCopied = () => {
+    let toast = document.getElementById('copy-toast');
+    if (!toast) {
+      toast = document.createElement('p');
+      toast.id = 'copy-toast';
+      toast.setAttribute('role', 'status');
+      toast.className = 'fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-stone-900 px-4 py-2 text-sm text-white shadow-lg';
+      toast.textContent = 'テキストをコピーしました';
+      document.body.appendChild(toast);
+    }
+    toast.hidden = false;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toast.hidden = true;
+    }, 1600);
+  };
+  const writeText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.left = '-9999px';
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+    }
+    showCopied();
+  };
+  const selectionIn = (root: Element): string => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) return '';
+    const node = sel.getRangeAt(0).commonAncestorContainer;
+    const el = node instanceof Element ? node : node.parentElement;
+    if (!el || !root.contains(el)) return '';
+    return sel.toString().replace(/\u00a0/g, ' ').trim();
+  };
+  const bindCopy = (root: HTMLElement | null) => {
+    root?.addEventListener('click', (e) => {
+      const hit = (e.target as Element | null)?.closest('[data-copy]');
+      if (!hit || !root.contains(hit)) return;
+      const sel = window.getSelection();
+      const picked = sel && sel.containsNode(hit, true) ? selectionIn(root) : '';
+      if ((e.target as Element | null)?.closest('[data-note-trigger]') && !picked) return;
+      const anchor = (e.target as Element).closest('a');
+      if (picked) {
+        if (anchor) e.preventDefault();
+        void writeText(picked);
+        return;
+      }
+      const hostLink = hit.closest('a');
+      if (anchor && anchor !== hostLink) return;
+      if (hostLink) e.preventDefault();
+      const text = (hit as HTMLElement).innerText.replace(/\s+\n/g, '\n').trim();
+      if (!text) return;
+      void writeText(text);
+    });
+  };
+  bindCopy(sheet);
+  bindCopy(document.getElementById('c-preference-sheet'));
+
+  const noteRoot = document.getElementById('c-preference-sheet');
+  const notePop = document.getElementById('c-note-pop');
+  const noteTitle = document.getElementById('c-note-pop-title');
+  const noteBody = document.getElementById('c-note-pop-body');
+  const noteClose = document.getElementById('c-note-pop-close');
+  let noteTrigger: HTMLElement | null = null;
+  let notePinned = false;
+  let noteTimer = 0;
+  const HOVER_OPEN_MS = 120;
+  const HOVER_CLOSE_MS = 260;
+  const clearNoteTimer = () => {
+    window.clearTimeout(noteTimer);
+    noteTimer = 0;
+  };
+  const linkEl = (text: string, href: string) => {
+    const a = document.createElement('a');
+    a.href = href;
+    a.textContent = text;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.className = 'break-all text-accent-300 underline underline-offset-2 hover:text-white';
+    return a;
+  };
+  const fillNote = (text: string) => {
+    if (!noteBody) return;
+    noteBody.textContent = '';
+    const md = /\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g;
+    let last = 0;
+    const chunks: { kind: 'text' | 'link'; text: string; href?: string }[] = [];
+    for (const m of text.matchAll(md)) {
+      chunks.push({ kind: 'text', text: text.slice(last, m.index) });
+      chunks.push({ kind: 'link', text: m[1], href: m[2] });
+      last = (m.index ?? 0) + m[0].length;
+    }
+    chunks.push({ kind: 'text', text: text.slice(last) });
+    for (const chunk of chunks) {
+      if (chunk.kind === 'link' && chunk.href) {
+        noteBody.append(linkEl(chunk.text, chunk.href));
+        continue;
+      }
+      for (const part of splitLinks(chunk.text)) {
+        if (part.type === 'text') noteBody.append(document.createTextNode(part.text));
+        else noteBody.append(linkEl(part.text, part.href));
+      }
+    }
+  };
+  const placeNotePop = () => {
+    if (!notePop || !noteTrigger) return;
+    const rect = noteTrigger.getBoundingClientRect();
+    const popW = notePop.offsetWidth;
+    const popH = notePop.offsetHeight;
+    const left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - popW - 8));
+    let top = rect.bottom + 4;
+    if (top + popH > window.innerHeight - 8) top = Math.max(8, rect.top - popH - 4);
+    notePop.style.left = `${left}px`;
+    notePop.style.top = `${top}px`;
+  };
+  const closeNotePop = (returnFocus = false) => {
+    clearNoteTimer();
+    if (!notePop || !noteTrigger) return;
+    const trigger = noteTrigger;
+    notePop.classList.add('hidden');
+    trigger.setAttribute('aria-expanded', 'false');
+    noteTrigger = null;
+    notePinned = false;
+    if (returnFocus && trigger.isConnected) trigger.focus();
+  };
+  const openNotePop = (trigger: HTMLElement, pin: boolean) => {
+    if (!notePop || !noteTitle) return;
+    clearNoteTimer();
+    if (noteTrigger && noteTrigger !== trigger) noteTrigger.setAttribute('aria-expanded', 'false');
+    noteTrigger = trigger;
+    notePinned = notePinned || pin;
+    noteTitle.textContent = trigger.dataset.noteTitle ?? '';
+    fillNote(trigger.dataset.noteBody ?? '');
+    trigger.setAttribute('aria-expanded', 'true');
+    notePop.classList.remove('hidden');
+    placeNotePop();
+  };
+  const scheduleNoteClose = () => {
+    if (notePinned) return;
+    clearNoteTimer();
+    noteTimer = window.setTimeout(() => closeNotePop(), HOVER_CLOSE_MS);
+  };
+  const noteTriggerOf = (ev: Event) => (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-note-trigger]') ?? null;
+  noteRoot?.addEventListener('pointerover', (ev) => {
+    if (ev.pointerType !== 'mouse') return;
+    const t = noteTriggerOf(ev);
+    if (!t || t === noteTrigger) {
+      if (t) clearNoteTimer();
+      return;
+    }
+    clearNoteTimer();
+    noteTimer = window.setTimeout(() => openNotePop(t, false), HOVER_OPEN_MS);
+  });
+  noteRoot?.addEventListener('pointerout', (ev) => {
+    if (ev.pointerType !== 'mouse') return;
+    const t = noteTriggerOf(ev);
+    if (!t) return;
+    const to = ev.relatedTarget as Node | null;
+    if (to && (t.contains(to) || notePop?.contains(to))) return;
+    if (noteTrigger === t) scheduleNoteClose();
+    else clearNoteTimer();
+  });
+  noteRoot?.addEventListener('focusin', (ev) => {
+    const t = noteTriggerOf(ev);
+    if (t) openNotePop(t, false);
+  });
+  noteRoot?.addEventListener('focusout', (ev) => {
+    const t = noteTriggerOf(ev);
+    if (!t || notePinned) return;
+    const to = ev.relatedTarget as Node | null;
+    if (to && notePop?.contains(to)) return;
+    scheduleNoteClose();
+  });
+  noteRoot?.addEventListener('click', (ev) => {
+    const t = noteTriggerOf(ev);
+    if (!t) return;
+    if (noteTrigger === t && notePinned) {
+      closeNotePop();
+      return;
+    }
+    openNotePop(t, true);
+  });
+  noteRoot?.addEventListener('keydown', (ev) => {
+    const t = noteTriggerOf(ev);
+    if (!t || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+    ev.preventDefault();
+    openNotePop(t, true);
+    notePop?.focus();
+  });
+  notePop?.addEventListener('pointerenter', clearNoteTimer);
+  notePop?.addEventListener('pointerleave', (ev) => {
+    if (ev.pointerType === 'mouse') scheduleNoteClose();
+  });
+  noteClose?.addEventListener('click', () => closeNotePop(true));
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && noteTrigger) closeNotePop(true);
+  });
+  document.addEventListener('click', (ev) => {
+    if (!noteTrigger) return;
+    const target = ev.target as HTMLElement | null;
+    if (target && (notePop?.contains(target) || target.closest('[data-note-trigger]'))) return;
+    closeNotePop();
+  });
+  window.addEventListener('scroll', placeNotePop, { passive: true });
+  window.addEventListener('resize', placeNotePop);
 </script>
+
+<style>
+  #official-sheet .copy-text {
+    cursor: pointer;
+  }
+</style>

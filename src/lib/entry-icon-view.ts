@@ -30,3 +30,14 @@ export const summaryIcon = (sizeClass?: string): string => entryIconHtml(withBas
 export function pageIcon(key: PageIconKey, sizeClass: string = DETAIL_TITLE_ICON_CLASS): string {
   return entryIconHtml(withBase(PAGE_ICON_PATH[key]), PAGE_ICON_COLOR, sizeClass);
 }
+
+/** 一覧カードのタイトル行。ストーリーカードと同じアイコン＋名前の並び */
+export const LIST_TITLE_ICON = 'mt-[0.2rem] h-4 w-4';
+export const LIST_TITLE_CLASS = 'flex items-start gap-1.5 font-bold leading-snug text-stone-900 group-hover:text-accent-800';
+
+export function listTitleHtml(iconHtml: string, nameHtml: string): string {
+  return `<span class="${LIST_TITLE_CLASS}">${iconHtml}<span class="min-w-0">${nameHtml}</span></span>`;
+}
+
+/** 一覧の節見出しに置くページ種別アイコン */
+export const SUMMARY_ICON_CLASS = 'h-6 w-6 sm:h-7 sm:w-7';

@@ -1,0 +1,2103 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../config/site';
+import { withBase } from '../../lib/url';
+
+if (!import.meta.env.DEV && siteConfig.channel !== 'work') return new Response('Not found', { status: 404 });
+
+const api = withBase('/api/manual-entry');
+const imageApi = withBase('/api/manual-image');
+---
+
+<BaseLayout
+  title="データの手動追加・編集"
+  description="ストーリー、シリーズ、衣装、資料、カード、ライト、楽曲を追加・編集します。"
+  noindex={true}
+>
+  <h1 class="mb-2 text-2xl font-bold text-stone-900">データの手動追加・編集</h1>
+  <p class="mb-6 text-sm leading-relaxed text-stone-600">
+    手元の <code>npm run dev</code> では各 JSON と <code>src/data/manual-additions.json</code> に保存します。
+    作業環境では同じ画面から保存し、一覧は再読み込みで確認できます。あとから取り込みを走らせても、同じ id の手元の内容を残します。呼称は <code>src/data/call-table.json</code>、好き＆苦手は <code>src/data/preferences.json</code> に書きます。
+    歌詞は書けません。画像は個人用の置き場へ保存します。ジャケットの差し替えは今の1枚を置き換えます。作業環境では、保存した画像も再読み込みで確認できます。
+  </p>
+
+  <form id="entry-form" class="card space-y-4 p-4 sm:p-5" data-api={api} data-images={imageApi}>
+    <div class="flex flex-wrap gap-2" role="group" aria-label="種別">
+      <button type="button" class="chip" data-kind="story" aria-pressed="true">ストーリー</button>
+      <button type="button" class="chip" data-kind="series" aria-pressed="false">シリーズ</button>
+      <button type="button" class="chip" data-kind="costume" aria-pressed="false">衣装＆立ち絵</button>
+      <button type="button" class="chip" data-kind="costumeType" aria-pressed="false">衣装種類</button>
+      <button type="button" class="chip" data-kind="document" aria-pressed="false">資料</button>
+      <button type="button" class="chip" data-kind="card" aria-pressed="false">フォト＆カード</button>
+      <button type="button" class="chip" data-kind="light" aria-pressed="false">コンサートライト</button>
+      <button type="button" class="chip" data-kind="color" aria-pressed="false">カラー</button>
+      <button type="button" class="chip" data-kind="song" aria-pressed="false">楽曲</button>
+      <button type="button" class="chip" data-kind="album" aria-pressed="false">アルバム</button>
+      <button type="button" class="chip" data-kind="creator" aria-pressed="false">クリエイター</button>
+      <button type="button" class="chip" data-kind="character" aria-pressed="false">キャラクター</button>
+      <button type="button" class="chip" data-kind="preference" aria-pressed="false">好き＆苦手</button>
+      <button type="button" class="chip" data-kind="call" aria-pressed="false">呼称</button>
+      <button type="button" class="chip" data-kind="callCharacter" aria-pressed="false">呼称のキャラ</button>
+      <button type="button" class="chip" data-kind="callUnit" aria-pressed="false">呼称のユニット</button>
+      <button type="button" class="chip" data-kind="callBrand" aria-pressed="false">呼称のブランド</button>
+    </div>
+
+    <div id="story-fields" class="space-y-4">
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class="chip" id="story-mode-new" aria-pressed="true">新規</button>
+      <button type="button" class="chip" id="story-mode-edit" aria-pressed="false">既存を編集</button>
+    </div>
+    <div id="story-edit-pick" hidden>
+      <label class="block text-sm font-medium text-stone-700" for="story-record-q">既存の行</label>
+      <input id="story-record-q" type="search" class="field mt-1" placeholder="名前で絞る" autocomplete="off" />
+      <select id="story-record-pick" class="field mt-2" size="6"></select>
+    </div>
+    <label class="block text-sm font-medium text-stone-700">
+      名前
+      <input name="name" required class="field mt-1" autocomplete="off" />
+    </label>
+
+    <label class="block text-sm font-medium text-stone-700">
+      初出日
+      <input name="date" type="date" required class="field mt-1" />
+    </label>
+    <label class="block text-sm font-medium text-stone-700" data-for="story">
+      order
+      <input name="order" inputmode="numeric" class="field mt-1" />
+      <span class="mt-1 block text-xs font-normal text-stone-500">同じ日の並びです。小さいほど先に出ます。</span>
+    </label>
+
+    <fieldset>
+      <legend class="text-sm font-medium text-stone-700">メディア</legend>
+      <div id="media-box" class="mt-2 flex flex-wrap gap-2"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend class="text-sm font-medium text-stone-700">カテゴリ</legend>
+      <div id="story-template" class="mt-2" data-for="story">
+        <button type="button" class="btn-outline" id="story-template-koma">アイドルたちの1コマを入れる</button>
+        <p class="mt-1 text-xs font-normal text-stone-500">メディアをポータル、カテゴリをアイドルたちの1コマ、エピソード数を1にします。</p>
+      </div>
+      <div id="category-box" class="mt-2 flex max-h-36 flex-wrap gap-2 overflow-auto"></div>
+    </fieldset>
+
+    <fieldset id="char-picker">
+      <legend class="text-sm font-medium text-stone-700">キャラクター</legend>
+    </fieldset>
+
+    <div data-for="story">
+      <label class="block text-sm font-medium text-stone-700" for="series-q">紐づけるシリーズ</label>
+      <input id="series-q" type="search" class="field mt-1" placeholder="シリーズ名で絞る" autocomplete="off" />
+      <select id="series-pick" multiple size="6" class="field mt-2"></select>
+    </div>
+
+    <div data-for="series" hidden>
+      <label class="block text-sm font-medium text-stone-700" for="story-q">紐づける既存ストーリー</label>
+      <input id="story-q" type="search" class="field mt-1" placeholder="ストーリー名で絞る" autocomplete="off" />
+      <select id="story-pick" multiple size="6" class="field mt-2"></select>
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-stone-700" for="song-q">紐づける楽曲</label>
+      <input id="song-q" type="search" class="field mt-1" placeholder="曲名で絞る" autocomplete="off" />
+      <p class="mt-1 text-xs text-stone-500">チェックで複数選べます。検索しても、選んだ曲は上に残ります。</p>
+      <div id="song-pick" class="mt-2 flex max-h-48 flex-col gap-0.5 overflow-auto rounded-lg border border-stone-200 p-2"></div>
+    </div>
+    <div>
+      <label class="block text-sm font-medium text-stone-700" for="album-q">紐づけるアルバム</label>
+      <input id="album-q" type="search" class="field mt-1" placeholder="アルバム名で絞る" autocomplete="off" />
+      <p class="mt-1 text-xs text-stone-500">チェックで複数選べます。検索しても、選んだアルバムは上に残ります。</p>
+      <div id="album-pick" class="mt-2 flex max-h-48 flex-col gap-0.5 overflow-auto rounded-lg border border-stone-200 p-2"></div>
+    </div>
+
+    <label class="block text-sm font-medium text-stone-700" data-for="story">
+      あらすじ
+      <textarea name="synopsis" rows="3" class="field mt-1"></textarea>
+    </label>
+    <label class="block text-sm font-medium text-stone-700" data-for="series" hidden>
+      説明
+      <textarea name="text" rows="3" class="field mt-1"></textarea>
+    </label>
+    <label class="block text-sm font-medium text-stone-700" data-for="story">
+      解説＆備考
+      <textarea name="note" rows="3" class="field mt-1"></textarea>
+    </label>
+    <label class="block text-sm font-medium text-stone-700" data-for="series" hidden>
+      メモ
+      <textarea name="note" rows="2" class="field mt-1"></textarea>
+    </label>
+
+    <div class="grid gap-3 sm:grid-cols-2" data-for="story">
+      <label class="block text-sm font-medium text-stone-700">
+        エピソード数
+        <input name="episodeCount" inputmode="numeric" class="field mt-1" />
+      </label>
+      <label class="block text-sm font-medium text-stone-700">
+        スチル枚数
+        <input name="stillCount" inputmode="numeric" class="field mt-1" />
+      </label>
+      <label class="flex items-center gap-2 text-sm text-stone-700">
+        <input name="hasVoice" type="checkbox" />
+        ボイス
+      </label>
+      <label class="flex items-center gap-2 text-sm text-stone-700">
+        <input name="voiceWatchable" type="checkbox" />
+        ボイス視聴可
+      </label>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2" data-for="story">
+      <label class="block text-sm font-medium text-stone-700">
+        公式 URL
+        <input name="officialUrl" type="url" class="field mt-1" placeholder="https://" />
+      </label>
+      <label class="block text-sm font-medium text-stone-700">
+        その他 URL
+        <input name="otherUrl" type="url" class="field mt-1" placeholder="https://" />
+      </label>
+      <label class="block text-sm font-medium text-stone-700 sm:col-span-2">
+        X の投稿 URL
+        <input name="xPostUrl" type="url" class="field mt-1" placeholder="https://x.com/user/status/123" />
+      </label>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2" data-for="series" hidden>
+      <label class="block text-sm font-medium text-stone-700">
+        Wiki URL
+        <input name="wikiUrl" type="url" class="field mt-1" placeholder="https://" />
+      </label>
+      <label id="series-archive-url" class="block text-sm font-medium text-stone-700">
+        アーカイブ URL
+        <input name="archiveUrl" type="url" class="field mt-1" placeholder="https://" />
+      </label>
+      <label id="series-official-url" class="block text-sm font-medium text-stone-700" hidden>
+        公式 URL
+        <input name="officialUrl" type="url" class="field mt-1" placeholder="https://" />
+      </label>
+      <label class="flex items-center gap-2 text-sm text-stone-700 sm:col-span-2">
+        <input name="isSerial" type="checkbox" />
+        連作
+      </label>
+    </div>
+
+    <div data-for="story">
+      <p class="text-sm font-medium text-stone-700">エピソード・アーカイブ</p>
+      <div class="mt-3 grid gap-3 sm:grid-cols-2">
+        <label class="flex items-center gap-2 text-sm text-stone-700 sm:col-span-2">
+          <input name="isEpisode" type="checkbox" />
+          エピソード
+        </label>
+        <label class="block text-sm font-medium text-stone-700">
+          話数
+          <input name="episodeNo" inputmode="numeric" class="field mt-1" />
+        </label>
+        <label class="block text-sm font-medium text-stone-700">
+          話数ラベル
+          <input name="episodeLabel" class="field mt-1" />
+        </label>
+        <label class="block text-sm font-medium text-stone-700">
+          アーカイブ ID
+          <input name="sourceId" class="field mt-1" />
+        </label>
+        <label class="block text-sm font-medium text-stone-700">
+          動画 ID
+          <input name="videoId" class="field mt-1" />
+        </label>
+      </div>
+    </div>
+
+    <div>
+      <p class="text-sm font-medium text-stone-700">関連画像</p>
+      <p id="story-image-help" class="mt-1 text-xs text-stone-500">ストーリーの画像は個人用です。ファイルをドロップするか選びます。一覧で見るには、個人用の画像 URL を設定したビルドが必要です。この画面では手元のファイルをプレビューします。</p>
+      <p id="series-image-help" class="mt-1 text-xs text-stone-500" hidden>シリーズの画像は、個人用と公開を選べます。公開にしたものだけ行の保存でデータに付きます。個人用の連番は 10001 からです。この画面では手元のファイルをプレビューします。</p>
+      <input type="hidden" name="id" id="story-image-id" />
+      <textarea name="publicImages" data-input hidden></textarea>
+      <div class="mt-2" data-image-slot data-private-only="1"></div>
+    </div>
+
+    <label class="block text-sm font-medium text-stone-700">
+      公開状態
+      <select name="published" class="field mt-1">
+        <option value="true" selected>公開</option>
+        <option value="false">非公開</option>
+      </select>
+      <span class="mt-1 block text-xs font-normal text-stone-500">非公開は一覧と詳細に出ません。</span>
+    </label>
+    </div>
+
+    <div id="record-fields" class="space-y-4" hidden>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="chip" id="mode-new" aria-pressed="true">新規</button>
+        <button type="button" class="chip" id="mode-edit" aria-pressed="false">既存を編集</button>
+      </div>
+      <div id="edit-pick" hidden>
+        <label class="block text-sm font-medium text-stone-700" for="record-q">既存の行</label>
+        <input id="record-q" type="search" class="field mt-1" placeholder="名前で絞る" autocomplete="off" />
+        <select id="record-pick" class="field mt-2" size="6"></select>
+      </div>
+      <div id="generic-fields" class="space-y-4"></div>
+    </div>
+
+    <label class="flex items-center gap-2 text-sm text-stone-700">
+      <input name="dryRun" type="checkbox" />
+      書き込まずに確認する
+    </label>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <button type="submit" class="btn" id="save-button">追加する</button>
+      <button type="button" class="btn-outline" id="delete-button" hidden>このデータを削除</button>
+      <p id="status" class="text-sm text-stone-600" role="status"></p>
+    </div>
+  </form>
+</BaseLayout>
+
+<script>
+  import { normalizeText } from '../../lib/kana';
+  import { patternChoiceList, type PatternKind } from '../../lib/call-table-patterns';
+
+  const form = document.querySelector<HTMLFormElement>('#entry-form');
+  if (!form) throw new Error('form');
+  const api = form.dataset.api || '/api/manual-entry';
+  const imageApi = form.dataset.images || '/api/manual-image';
+  const status = document.querySelector<HTMLElement>('#status');
+  const storyKinds = new Set(['story', 'series']);
+  let kind = new URLSearchParams(location.search).get('kind') || 'story';
+  let recordFields: { key: string; label?: string; help?: string; type: string; options?: unknown[]; privateOnly?: boolean; picker?: boolean }[] = [];
+  let recordIndex: { id: string; name: string; hint?: string }[] = [];
+  let editingId = '';
+  let iconChoices: { thumb: string; web: string }[] = [];
+  let imageId = '';
+  type VariationOption = { type: string; name: string; hex?: string; no?: number | null; reading?: string };
+  let variationCatalog: { units: VariationOption[]; idols: VariationOption[]; attributes: VariationOption[]; brands: VariationOption[]; clans: VariationOption[]; named: VariationOption[] } = { units: [], idols: [], attributes: [], brands: [], clans: [], named: [] };
+  let variationExtras: { id: string; label: string }[] = [];
+  let variationOn = new Set<string>();
+  let patternChoices: Record<PatternKind, string[]> = {
+    call: patternChoiceList('call'),
+    honorific: patternChoiceList('honorific'),
+    firstPerson: patternChoiceList('firstPerson'),
+  };
+  const patternKindOf = (key: string): PatternKind | null =>
+    key === 'callPattern' ? 'call' : key === 'honorificPattern' ? 'honorific' : key === 'firstPersonPattern' ? 'firstPerson' : null;
+
+  type Opt = { id: string; name: string; date: string; text?: string };
+  const matchesQuery = (q: string, ...parts: (string | undefined)[]) => {
+    const needle = normalizeText(q);
+    if (!needle) return true;
+    return normalizeText(parts.filter((part): part is string => Boolean(part)).join('\n')).includes(needle);
+  };
+  type PeopleOption = { value: string; label: string; no?: number | null; reading?: string; rank?: number; search?: string };
+  let options: { characters: string[]; characterCatalog?: PeopleOption[]; media: string[]; categories: string[]; series: Opt[]; stories: Opt[]; songs: Opt[]; albums: Opt[] } = {
+    characters: [],
+    media: [],
+    categories: [],
+    series: [],
+    stories: [],
+    songs: [],
+    albums: [],
+  };
+
+  const setStatus = (text: string) => {
+    if (status) status.textContent = text;
+  };
+  const syncDelete = () => {
+    const button = document.querySelector<HTMLButtonElement>('#delete-button');
+    if (button) button.hidden = !editingId;
+  };
+
+  const checks = (boxId: string, name: string, items: string[], type: 'checkbox' | 'radio') => {
+    const box = document.querySelector(boxId);
+    if (!box) return;
+    box.replaceChildren();
+    for (const item of items) {
+      const label = document.createElement('label');
+      label.className = 'chip cursor-pointer';
+      const input = document.createElement('input');
+      input.type = type;
+      input.name = name;
+      input.value = item;
+      input.className = 'mr-1';
+      label.append(input, document.createTextNode(item));
+      box.append(label);
+    }
+  };
+
+  const paintChars = () => {
+    const wrap = document.querySelector<HTMLElement>('#char-picker');
+    if (!wrap) return;
+    const catalog = options.characterCatalog?.length ? options.characterCatalog : options.characters;
+    if (!wrap.dataset.picker) mountPeoplePicker(wrap, catalog, 'characters');
+    else {
+      wrap.dataset.options = JSON.stringify(catalog.map(peopleOption));
+      paintPeoplePicker(wrap);
+    }
+  };
+
+  const pickedIds = (box: Element) =>
+    box instanceof HTMLSelectElement
+      ? [...box.selectedOptions].map((option) => option.value).filter(Boolean)
+      : [...box.querySelectorAll<HTMLInputElement>('input:checked')].map((input) => input.value);
+  const pickedIn = (id: string) => {
+    const box = document.querySelector(id);
+    return box ? pickedIds(box) : [];
+  };
+  const pickLabel = (row: Opt) => (row.date ? `${row.name}（${row.date}）` : row.name);
+
+  const paintPick = (selectId: string, queryId: string, rows: Opt[]) => {
+    const box = document.querySelector(selectId);
+    const q = (document.querySelector<HTMLInputElement>(queryId)?.value || '').trim();
+    if (!box) return;
+    const selected = new Set(pickedIds(box));
+    const matched = rows.filter((row) => matchesQuery(q, row.name, row.date, row.text) || selected.has(row.id));
+    const chosen = matched.filter((row) => selected.has(row.id));
+    const rest = matched.filter((row) => !selected.has(row.id)).slice(0, 80);
+    const shown = [...chosen, ...rest];
+    box.replaceChildren();
+    if (box instanceof HTMLSelectElement) {
+      for (const row of shown) {
+        const opt = document.createElement('option');
+        opt.value = row.id;
+        opt.textContent = pickLabel(row);
+        opt.selected = selected.has(row.id);
+        box.append(opt);
+      }
+      if (shown.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = q ? '該当なし' : '読み込み待ち';
+        opt.disabled = true;
+        box.append(opt);
+      }
+      return;
+    }
+    if (shown.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'px-1 text-xs text-stone-500';
+      empty.textContent = q ? '該当なし' : '読み込み待ち';
+      box.append(empty);
+      return;
+    }
+    for (const row of shown) {
+      const label = document.createElement('label');
+      label.className = 'flex cursor-pointer items-start gap-2 rounded px-1 py-0.5 text-sm hover:bg-stone-50';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = row.id;
+      input.checked = selected.has(row.id);
+      input.className = 'mt-1';
+      const span = document.createElement('span');
+      span.textContent = pickLabel(row);
+      label.append(input, span);
+      box.append(label);
+    }
+  };
+
+  const setDisabled = (root: ParentNode | null, disabled: boolean) => {
+    if (!root) return;
+    for (const el of root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLButtonElement>('input, textarea, select, button')) {
+      el.disabled = disabled;
+    }
+  };
+
+  const optionValue = (option: unknown) => {
+    if (Array.isArray(option)) return String(option[0]);
+    if (option && typeof option === 'object') {
+      const row = option as { value?: string; id?: string; name?: string };
+      return String(row.value ?? row.id ?? row.name ?? '');
+    }
+    return String(option);
+  };
+  const optionLabel = (option: unknown) => {
+    if (Array.isArray(option)) return String(option[1]);
+    if (option && typeof option === 'object') {
+      const row = option as { label?: string; name?: string; hint?: string };
+      const name = String(row.label || row.name || '');
+      return row.hint ? `${name}（${row.hint}）` : name;
+    }
+    return String(option);
+  };
+  const peopleOption = (option: unknown): PeopleOption => {
+    if (typeof option === 'string') return { value: option, label: option };
+    if (Array.isArray(option)) return { value: String(option[0]), label: String(option[1]) };
+    const row = (option || {}) as { value?: string; id?: string; name?: string; label?: string; hint?: string; no?: number | null; reading?: string; rank?: number; search?: string };
+    const value = String(row.value ?? row.id ?? row.name ?? '');
+    const name = String(row.label || row.name || value);
+    return {
+      value,
+      label: row.hint ? `${name}（${row.hint}）` : name,
+      no: row.no == null ? null : Number(row.no),
+      reading: row.reading || '',
+      rank: row.rank,
+      search: row.search || row.hint || '',
+    };
+  };
+  const sortPeople = (items: PeopleOption[], mode: 'no' | 'kana') =>
+    [...items].sort((a, b) => {
+      if (mode === 'kana') return (a.reading || a.label).localeCompare(b.reading || b.label, 'ja') || a.label.localeCompare(b.label, 'ja');
+      const rankA = a.rank ?? 0;
+      const rankB = b.rank ?? 0;
+      if (rankA !== rankB) return rankA - rankB;
+      const noA = a.no == null || Number.isNaN(Number(a.no)) ? 9999 : Number(a.no);
+      const noB = b.no == null || Number.isNaN(Number(b.no)) ? 9999 : Number(b.no);
+      if (noA !== noB) return noA - noB;
+      return a.label.localeCompare(b.label, 'ja');
+    });
+  const pickerOrder = (wrap: HTMLElement) => {
+    try {
+      const parsed = JSON.parse(wrap.dataset.order || '[]');
+      return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [];
+    } catch {
+      return [];
+    }
+  };
+  const setPickerOrder = (wrap: HTMLElement, values: string[]) => {
+    wrap.dataset.order = JSON.stringify([...new Set(values.filter(Boolean))]);
+  };
+  const pickerItems = (wrap: HTMLElement) => {
+    try {
+      const parsed = JSON.parse(wrap.dataset.options || '[]');
+      return Array.isArray(parsed) ? parsed.map(peopleOption) : [];
+    } catch {
+      return [];
+    }
+  };
+  const paintPeoplePicker = (wrap: HTMLElement) => {
+    const box = wrap.querySelector<HTMLElement>('[data-picker-box]');
+    if (!box) return;
+    const q = (wrap.querySelector<HTMLInputElement>('[data-picker-q]')?.value || '').trim();
+    const mode = wrap.querySelector<HTMLSelectElement>('[data-picker-sort]')?.value === 'kana' ? 'kana' : 'no';
+    const selected = new Set(pickerOrder(wrap));
+    const shown = sortPeople(
+      pickerItems(wrap).filter((item) => matchesQuery(q, item.label, item.reading, item.search) || selected.has(item.value)),
+      mode,
+    );
+    const inputName = wrap.dataset.pickerName || '';
+    box.replaceChildren();
+    for (const item of shown) {
+      const label = document.createElement('label');
+      label.className = 'chip cursor-pointer';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      if (inputName) input.name = inputName;
+      input.value = item.value;
+      input.checked = selected.has(item.value);
+      input.className = 'mr-1';
+      input.addEventListener('change', () => {
+        const order = pickerOrder(wrap).filter((value) => value !== item.value);
+        if (input.checked) order.push(item.value);
+        setPickerOrder(wrap, order);
+      });
+      const text = item.no == null || Number.isNaN(Number(item.no)) ? item.label : `${item.no} ${item.label}`;
+      label.append(input, document.createTextNode(text));
+      box.append(label);
+    }
+  };
+  const mountPeoplePicker = (wrap: HTMLElement, rawOptions: unknown[], inputName = '') => {
+    wrap.dataset.picker = '1';
+    wrap.dataset.pickerName = inputName;
+    wrap.dataset.options = JSON.stringify(rawOptions.map(peopleOption));
+    if (!wrap.dataset.order) setPickerOrder(wrap, []);
+    wrap.querySelector('[data-picker-tools]')?.remove();
+    wrap.querySelector('[data-picker-q]')?.remove();
+    wrap.querySelector('[data-picker-box]')?.remove();
+    const tools = document.createElement('div');
+    tools.dataset.pickerTools = '1';
+    tools.className = 'mt-2 flex flex-wrap items-center gap-2';
+    const all = document.createElement('button');
+    all.type = 'button';
+    all.className = 'btn-outline !px-2.5 !py-1 !text-xs';
+    all.textContent = 'すべて選択';
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'btn-outline !px-2.5 !py-1 !text-xs';
+    clear.textContent = '選択を消す';
+    const sortWrap = document.createElement('label');
+    sortWrap.className = 'flex items-center gap-1 text-xs text-stone-600';
+    sortWrap.append('並べ替え');
+    const sort = document.createElement('select');
+    sort.dataset.pickerSort = '1';
+    sort.className = 'field !mt-0 !w-auto !py-1 text-xs';
+    for (const [value, label] of [['no', 'No順'], ['kana', '五十音順']] as const) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      sort.append(option);
+    }
+    sortWrap.append(sort);
+    tools.append(all, clear, sortWrap);
+    const search = document.createElement('input');
+    search.dataset.pickerQ = '1';
+    search.type = 'search';
+    search.className = 'field mt-2';
+    search.placeholder = '名前で絞る';
+    search.autocomplete = 'off';
+    const box = document.createElement('div');
+    box.dataset.pickerBox = '1';
+    box.className = 'mt-2 flex max-h-56 flex-wrap gap-2 overflow-auto';
+    all.addEventListener('click', () => {
+      const q = search.value.trim();
+      const mode = sort.value === 'kana' ? 'kana' : 'no';
+      const selected = new Set(pickerOrder(wrap));
+      const shown = sortPeople(
+        pickerItems(wrap).filter((item) => matchesQuery(q, item.label, item.reading, item.search) || selected.has(item.value)),
+        mode,
+      );
+      const order = pickerOrder(wrap);
+      for (const item of shown) if (!order.includes(item.value)) order.push(item.value);
+      setPickerOrder(wrap, order);
+      paintPeoplePicker(wrap);
+    });
+    clear.addEventListener('click', () => {
+      setPickerOrder(wrap, []);
+      paintPeoplePicker(wrap);
+    });
+    search.addEventListener('input', () => paintPeoplePicker(wrap));
+    sort.addEventListener('change', () => paintPeoplePicker(wrap));
+    wrap.append(tools, search, box);
+    paintPeoplePicker(wrap);
+  };
+
+  type Shot = { n: number; visibility: string; rel: string; url?: string; remoteUrl?: string };
+  const currentImageId = () => editingId || imageId || document.querySelector<HTMLInputElement>('#story-image-id')?.value || '';
+  const rememberImageId = (id: string) => {
+    imageId = id;
+    const hidden = document.querySelector<HTMLInputElement>('#story-image-id');
+    if (hidden) hidden.value = id;
+  };
+  const srcFor = (image: Shot) => (image.url?.startsWith('file:') ? `${imageApi}?file=${encodeURIComponent(image.rel)}` : image.remoteUrl || '');
+  const syncPublicField = (slot: HTMLElement, image: Shot, remove = false) => {
+    const wrap = slot.parentElement;
+    const input = wrap?.querySelector<HTMLInputElement>('input[data-input]');
+    if (input && slot.dataset.single) {
+      input.value = remove ? '' : image.rel;
+      return;
+    }
+    const area = wrap?.querySelector<HTMLTextAreaElement>('textarea[data-input]');
+    if (!area || image.visibility !== 'public') return;
+    const lines = area.value.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith(`${image.n} `));
+    if (!remove) lines.push(`${image.n} ${image.rel}`);
+    area.value = lines.join('\n');
+  };
+  const paintSlot = (slot: HTMLElement, images: Shot[]) => {
+    const fill = (visibility: 'private' | 'public') => {
+      const list = slot.querySelector<HTMLElement>(`[data-previews="${visibility}"]`);
+      if (!list) return;
+      list.replaceChildren();
+      const shots = images.filter((image) => image.visibility === visibility);
+      if (!shots.length) {
+        const empty = document.createElement('p');
+        empty.className = 'text-xs text-stone-400';
+        empty.textContent = 'まだありません';
+        list.append(empty);
+        return;
+      }
+      for (const image of shots) {
+        const fig = document.createElement('figure');
+        fig.className = 'w-28';
+        const src = srcFor(image);
+        if (src) {
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = visibility === 'private' ? '個人用画像' : '公開画像';
+          img.className = 'h-24 w-full rounded border border-stone-200 bg-white object-contain';
+          fig.append(img);
+        } else {
+          const missing = document.createElement('p');
+          missing.className = 'flex h-24 items-center rounded border border-stone-200 bg-white px-2 text-xs text-stone-500';
+          missing.textContent = '手元にファイルがありません';
+          fig.append(missing);
+        }
+        const cap = document.createElement('figcaption');
+        cap.className = 'mt-1 flex items-center justify-between gap-2 text-xs text-stone-500';
+        cap.append(String(image.n));
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'underline';
+        rm.textContent = '外す';
+        rm.addEventListener('click', () => removeImage(slot, image));
+        cap.append(rm);
+        fig.append(cap);
+        list.append(fig);
+      }
+    };
+    fill('private');
+    fill('public');
+  };
+  const refreshSlot = async (slot: HTMLElement) => {
+    const id = currentImageId();
+    const lists = slot.querySelectorAll<HTMLElement>('[data-previews]');
+    if (!lists.length) return;
+    if (!id) {
+      paintSlot(slot, []);
+      return;
+    }
+    const res = await fetch(`${imageApi}?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    paintSlot(slot, data.images || []);
+  };
+  type ListRow = Record<string, unknown>;
+  const prefCategories = ['好きな食べ物', '好きなもの・こと', '苦手な食べ物', '苦手なもの・こと'];
+  const mountPatternCombo = (value: string, choices: string[], onChange: (value: string) => void) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'relative';
+    const input = document.createElement('input');
+    input.className = 'field';
+    input.autocomplete = 'off';
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-expanded', 'false');
+    input.value = value;
+    const menu = document.createElement('div');
+    menu.hidden = true;
+    menu.setAttribute('role', 'listbox');
+    menu.className = 'absolute z-20 mt-1 max-h-40 w-full overflow-auto rounded-md border border-stone-200 bg-white py-1 shadow-sm';
+    const tokenOf = (text: string) => {
+      const cut = Math.max(text.lastIndexOf(','), text.lastIndexOf('、'), text.lastIndexOf('，'));
+      return { cut, token: text.slice(cut + 1).trim() };
+    };
+    const close = () => {
+      menu.hidden = true;
+      wrap.style.zIndex = '';
+      input.setAttribute('aria-expanded', 'false');
+    };
+    const apply = (choice: string) => {
+      const { cut } = tokenOf(input.value);
+      const prefix = cut >= 0 ? input.value.slice(0, cut + 1) : '';
+      const lead = cut >= 0 && /^\s/.test(input.value.slice(cut + 1)) ? ' ' : '';
+      input.value = `${prefix}${lead}${choice}`;
+      onChange(input.value);
+      close();
+    };
+    const paint = (filter = true) => {
+      const { token } = tokenOf(input.value);
+      const needle = filter ? normalizeText(token) : '';
+      const shown = choices.filter((choice) => !needle || normalizeText(choice).includes(needle));
+      menu.replaceChildren();
+      if (!shown.length) {
+        close();
+        return;
+      }
+      for (const choice of shown) {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'block w-full px-2 py-1 text-left text-sm hover:bg-stone-50';
+        option.setAttribute('role', 'option');
+        option.textContent = choice;
+        option.addEventListener('mousedown', (event) => {
+          event.preventDefault();
+          apply(choice);
+        });
+        menu.append(option);
+      }
+      menu.hidden = false;
+      wrap.style.zIndex = '30';
+      input.setAttribute('aria-expanded', 'true');
+    };
+    input.addEventListener('focus', () => paint(false));
+    input.addEventListener('input', () => {
+      onChange(input.value);
+      paint(true);
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') close();
+      if (event.key === 'ArrowDown' && menu.hidden) {
+        event.preventDefault();
+        paint(false);
+      }
+    });
+    input.addEventListener('blur', () => {
+      window.setTimeout(close, 0);
+    });
+    wrap.append(input, menu);
+    return { wrap, input };
+  };
+  const listStore = new WeakMap<HTMLElement, ListRow[]>();
+  const readList = (wrap: HTMLElement): ListRow[] => listStore.get(wrap) || [];
+  const flattenPreferences = (items: ListRow[]) => {
+    const out: ListRow[] = [];
+    for (const category of prefCategories) {
+      for (const item of items) {
+        if (item.category === category) out.push(item);
+      }
+    }
+    for (const item of items) {
+      if (!prefCategories.includes(String(item.category || ''))) out.push(item);
+    }
+    return out;
+  };
+
+  const writeList = (wrap: HTMLElement, items: ListRow[]) => {
+    const box = wrap.querySelector<HTMLElement>('[data-list]');
+    if (!box) return;
+    const type = box.dataset.list;
+    const stored = type === 'preferenceList' ? flattenPreferences(items) : items;
+    listStore.set(wrap, stored);
+    box.replaceChildren();
+    if (type === 'preferenceList') {
+      for (const category of prefCategories) {
+        const block = document.createElement('div');
+        block.className = 'space-y-2 rounded-lg border border-stone-200 p-2';
+        const title = document.createElement('p');
+        title.className = 'text-xs font-semibold text-stone-700';
+        title.textContent = category;
+        const catBox = document.createElement('div');
+        catBox.className = 'space-y-2';
+        const catItems = stored.filter((item) => item.category === category);
+        const paintCat = () => {
+          catBox.replaceChildren();
+          if (!catItems.length) {
+            const empty = document.createElement('p');
+            empty.className = 'text-xs text-stone-500';
+            empty.textContent = 'まだありません。';
+            catBox.append(empty);
+            return;
+          }
+          catItems.forEach((item, index) => {
+            const row = document.createElement('div');
+            row.className = 'grid grid-cols-[auto_1fr_auto] items-center gap-2 rounded-lg border border-stone-200 p-2';
+            const no = document.createElement('span');
+            no.className = 'text-xs text-stone-500';
+            no.textContent = String(index + 1);
+            const body = document.createElement('div');
+            body.className = 'grid gap-2';
+            const put = (key: string, placeholder: string, multiline = false) => {
+              const el = document.createElement(multiline ? 'textarea' : 'input') as HTMLInputElement | HTMLTextAreaElement;
+              el.className = 'field';
+              el.placeholder = placeholder;
+              el.value = item[key] == null ? '' : String(item[key]);
+              el.addEventListener('input', () => { item[key] = el.value; });
+              body.append(el);
+            };
+            item.category = category;
+            put('name', '内容');
+            put('note', '備考', true);
+            const tools = document.createElement('div');
+            tools.className = 'flex flex-col gap-1';
+            const move = (from: number, to: number) => {
+              if (to < 0 || to >= catItems.length) return;
+              const globalFrom = stored.indexOf(catItems[from]);
+              const globalTo = stored.indexOf(catItems[to]);
+              if (globalFrom < 0 || globalTo < 0) return;
+              const [moved] = stored.splice(globalFrom, 1);
+              stored.splice(globalTo, 0, moved);
+              writeList(wrap, stored);
+            };
+            const action = (label: string, fn: () => void) => {
+              const b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'btn-outline text-xs';
+              b.textContent = label;
+              b.addEventListener('click', fn);
+              tools.append(b);
+            };
+            action('上へ', () => move(index, index - 1));
+            action('下へ', () => move(index, index + 1));
+            action('外す', () => {
+              const globalIndex = stored.indexOf(item);
+              if (globalIndex >= 0) stored.splice(globalIndex, 1);
+              writeList(wrap, stored);
+            });
+            row.append(no, body, tools);
+            catBox.append(row);
+          });
+        };
+        paintCat();
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'btn-outline text-xs';
+        add.textContent = 'このカテゴリに追加';
+        add.addEventListener('click', () => {
+          stored.push({ category, name: '', note: '' });
+          writeList(wrap, stored);
+        });
+        block.append(title, catBox, add);
+        box.append(block);
+      }
+      return;
+    }
+    if (!stored.length) {
+      const empty = document.createElement('p');
+      empty.className = 'text-xs text-stone-500';
+      empty.textContent = 'まだありません。末尾に追加できます。';
+      box.append(empty);
+      return;
+    }
+    stored.forEach((item, index) => {
+      const row = document.createElement('div');
+      row.className = 'grid grid-cols-[auto_1fr_auto] items-center gap-2 rounded-lg border border-stone-200 p-2';
+      const no = document.createElement('span');
+      no.className = 'text-xs text-stone-500';
+      no.textContent = String(index + 1);
+      const body = document.createElement('div');
+      body.className = 'grid gap-2 sm:grid-cols-2';
+      const put = (key: string, placeholder: string, multiline = false) => {
+        const patternKind = patternKindOf(key);
+        if (patternKind) {
+          const combo = mountPatternCombo(item[key] == null ? '' : String(item[key]), patternChoices[patternKind], (value) => { item[key] = value; });
+          combo.input.placeholder = placeholder;
+          body.append(combo.wrap);
+          return;
+        }
+        const el = document.createElement(multiline ? 'textarea' : 'input') as HTMLInputElement | HTMLTextAreaElement;
+        el.className = 'field';
+        el.placeholder = placeholder;
+        el.value = item[key] == null ? '' : String(item[key]);
+        el.addEventListener('input', () => { item[key] = el.value; });
+        body.append(el);
+      };
+      if (type === 'callList') {
+        put('callName', '呼称');
+        put('callPattern', '呼称パターン');
+        put('honorificPattern', '敬称パターン');
+        put('firstPerson', '一人称');
+        put('firstPersonPattern', '一人称パターン');
+        put('note', '備考', true);
+      }
+      const tools = document.createElement('div');
+      tools.className = 'flex flex-col gap-1';
+      const move = (from: number, to: number) => {
+        if (to < 0 || to >= items.length) return;
+        const [moved] = items.splice(from, 1);
+        items.splice(to, 0, moved);
+        writeList(wrap, items);
+      };
+      const action = (label: string, fn: () => void) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn-outline text-xs';
+        b.textContent = label;
+        b.addEventListener('click', fn);
+        tools.append(b);
+      };
+      action('上へ', () => move(index, index - 1));
+      action('下へ', () => move(index, index + 1));
+      action('外す', () => { items.splice(index, 1); writeList(wrap, items); });
+      row.draggable = true;
+      row.addEventListener('dragstart', (event) => event.dataTransfer?.setData('text/plain', String(index)));
+      row.addEventListener('dragover', (event) => event.preventDefault());
+      row.addEventListener('drop', (event) => {
+        event.preventDefault();
+        const from = Number(event.dataTransfer?.getData('text/plain'));
+        if (Number.isInteger(from)) move(from, index);
+      });
+      row.append(no, body, tools);
+      box.append(row);
+    });
+  };
+  const fieldValue = (key: string) => {
+    const el = document.querySelector<HTMLInputElement | HTMLSelectElement>(`#generic-fields [data-field="${key}"] select, #generic-fields [data-field="${key}"] [data-input]`);
+    return el ? el.value : '';
+  };
+  const watchList = (wrap: HTMLElement, type: string) => {
+    const keys = type === 'callList' ? ['callerId', 'targetId', 'targetGroup'] : ['character', 'name'];
+    const reload = async () => {
+      if (type === 'callList') {
+        const callerId = fieldValue('callerId');
+        const targetId = fieldValue('targetId');
+        const targetGroup = fieldValue('targetGroup');
+        if (!callerId || (!targetId && !targetGroup)) {
+          writeList(wrap, []);
+          return;
+        }
+        const q = new URLSearchParams({ kind: 'call', callerId, targetId, targetGroup, list: '1' });
+        const data = await (await fetch(`${api}?${q}`)).json();
+        writeList(wrap, Array.isArray(data.items) ? data.items : []);
+        return;
+      }
+      const character = fieldValue('character') || fieldValue('name');
+      if (!character) {
+        writeList(wrap, []);
+        return;
+      }
+      const q = new URLSearchParams({ kind: 'preference', character, list: '1' });
+      const data = await (await fetch(`${api}?${q}`)).json();
+      writeList(wrap, Array.isArray(data.items) ? data.items : []);
+    };
+    for (const key of keys) {
+      const el = document.querySelector<HTMLElement>(`#generic-fields [data-field="${key}"] select, #generic-fields [data-field="${key}"] [data-input]`);
+      el?.addEventListener('change', () => { void reload(); });
+    }
+    void reload();
+  };
+  const thumbRelOf = (value: string) => {
+    const web = value.trim().split(/[?#]/)[0];
+    const sidem = web.match(/\/images\/icons\/(\d+)\.webp$/i);
+    if (sidem) return `sidem/${Number(sidem[1])}.webp`;
+    const brand = web.match(/\/images\/icons\/([a-z0-9][a-z0-9-]*)\/(\d+)\.webp$/i);
+    if (brand) return `${brand[1].toLowerCase()}/${Number(brand[2])}.webp`;
+    const m = value.trim().split(/[?#]/)[0].match(/(?:^|\/)([a-z0-9][a-z0-9-]*)\/([1-9]\d*)\.webp$/i);
+    return m ? `${m[1].toLowerCase()}/${m[2]}.webp` : '';
+  };
+  const paintThumbPreview = (wrap: HTMLElement) => {
+    const img = wrap.querySelector<HTMLImageElement>('[data-thumb-preview]');
+    const empty = wrap.querySelector<HTMLElement>('[data-thumb-empty]');
+    const value = wrap.querySelector<HTMLInputElement>('[data-input]')?.value || '';
+    if (!img || !empty) return;
+    const rel = thumbRelOf(value);
+    const src = /^https?:/i.test(value) ? value : rel ? `${imageApi}?thumb=${encodeURIComponent(rel)}` : '';
+    const show = (el: HTMLElement, on: boolean) => {
+      el.hidden = !on;
+      el.style.display = on ? '' : 'none';
+      el.classList.toggle('hidden', !on);
+    };
+    if (!src) {
+      img.removeAttribute('src');
+      show(img, false);
+      show(empty, true);
+      return;
+    }
+    img.src = src;
+    show(img, true);
+    show(empty, false);
+  };
+  const uploadThumb = async (wrap: HTMLElement, file: File) => {
+    setStatus(`${file.name} を保存しています`);
+    const body = new FormData();
+    body.set('kind', kind === 'character' ? 'character' : 'callCharacter');
+    body.set('no', document.querySelector<HTMLInputElement>('#generic-fields [data-field="no"] [data-input]')?.value || '');
+    body.set('brandId', kind === 'character' ? 'B04' : document.querySelector<HTMLSelectElement>('#generic-fields [data-field="brandIds"] select')?.selectedOptions[0]?.value || '');
+    body.set('thumb', wrap.querySelector<HTMLInputElement>('[data-input]')?.value || '');
+    body.set('file', file);
+    const res = await fetch(imageApi, { method: 'POST', body });
+    const data = await res.json();
+    if (!data.ok) {
+      setStatus((data.errors || ['画像を保存できませんでした']).join(' / '));
+      return;
+    }
+    const input = wrap.querySelector<HTMLInputElement>('[data-input]');
+    if (input) input.value = data.thumb || '';
+    paintThumbPreview(wrap);
+    setStatus('画像を置きました。行の保存でサムネイルのパスがデータに付きます');
+  };
+  const uploadImages = async (slot: HTMLElement, files: FileList | undefined) => {
+    const list = [...(files || [])];
+    if (!list.length) return;
+    const visibility = slot.querySelector<HTMLSelectElement>('select')?.value || 'private';
+    for (const file of list) {
+      setStatus(`${file.name} を保存しています`);
+      const body = new FormData();
+      body.set('kind', kind);
+      body.set('id', currentImageId());
+      body.set('visibility', slot.dataset.privateOnly ? 'private' : slot.dataset.single ? 'public' : visibility);
+      body.set('file', file);
+      const res = await fetch(imageApi, { method: 'POST', body });
+      const data = await res.json();
+      if (!data.ok) {
+        setStatus((data.errors || ['画像を保存できませんでした']).join(' / '));
+        return;
+      }
+      rememberImageId(data.id);
+      syncPublicField(slot, data.image);
+    }
+    await refreshSlot(slot);
+    setStatus('画像を置きました。公開画像は行の保存でデータに付きます');
+  };
+  const removeImage = async (slot: HTMLElement, image: Shot) => {
+    const res = await fetch(imageApi, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'delete', kind, id: currentImageId(), n: image.n, rel: image.rel }),
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      setStatus((data.errors || ['外せませんでした']).join(' / '));
+      return;
+    }
+    syncPublicField(slot, image, true);
+    await refreshSlot(slot);
+  };
+  const mountImageSlot = (slot: HTMLElement) => {
+    slot.replaceChildren();
+    const zone = document.createElement('div');
+    zone.className = 'rounded-lg border border-dashed border-stone-300 bg-stone-50 p-3 text-sm text-stone-600';
+    zone.append('ここにドロップ、または ');
+    const pick = document.createElement('label');
+    pick.className = 'cursor-pointer underline';
+    pick.textContent = 'ファイルを選ぶ';
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.multiple = !slot.dataset.single;
+    input.className = 'sr-only';
+    pick.append(input);
+    zone.append(pick);
+    if (!slot.dataset.privateOnly && !slot.dataset.single) {
+      const select = document.createElement('select');
+      select.className = 'field ml-2 inline-block w-auto py-1';
+      for (const [value, label] of [['private', '個人用'], ['public', '公開']] as const) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = label;
+        select.append(option);
+      }
+      zone.append(select);
+    }
+    slot.append(zone);
+    const addPreview = (visibility: 'private' | 'public', title: string) => {
+      const section = document.createElement('section');
+      section.className = 'mt-3 rounded-lg border border-stone-200 bg-white p-3';
+      const heading = document.createElement('p');
+      heading.className = 'text-xs font-medium text-stone-700';
+      heading.textContent = title;
+      const list = document.createElement('div');
+      list.dataset.previews = visibility;
+      list.className = 'mt-2 flex flex-wrap gap-3';
+      section.append(heading, list);
+      slot.append(section);
+    };
+    if (!slot.dataset.single) addPreview('private', '個人用のプレビュー');
+    if (!slot.dataset.privateOnly) addPreview('public', '公開用のプレビュー');
+    input.addEventListener('change', () => {
+      uploadImages(slot, input.files || undefined);
+      input.value = '';
+    });
+    zone.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      zone.classList.add('border-accent-500');
+    });
+    zone.addEventListener('dragleave', () => zone.classList.remove('border-accent-500'));
+    zone.addEventListener('drop', (event) => {
+      event.preventDefault();
+      zone.classList.remove('border-accent-500');
+      uploadImages(slot, event.dataTransfer?.files);
+    });
+    refreshSlot(slot);
+  };
+
+  const renderFields = (fields: typeof recordFields) => {
+    const root = document.querySelector<HTMLElement>('#generic-fields');
+    if (!root) return;
+    root.replaceChildren();
+    for (const f of fields) {
+      const wrap = document.createElement('div');
+      wrap.dataset.field = f.key;
+      wrap.dataset.type = f.type;
+      const label = document.createElement('label');
+      label.className = 'block text-sm font-medium text-stone-700';
+      label.textContent = f.label;
+      wrap.append(label);
+      if (f.help) {
+        const help = document.createElement('p');
+        help.className = 'mt-1 text-xs text-stone-500';
+        help.textContent = f.help;
+        wrap.append(help);
+      }
+      if (f.type === 'images' || f.type === 'image') {
+        if (f.type === 'images') {
+          const area = document.createElement('textarea');
+          area.className = 'field mt-1';
+          area.rows = 2;
+          area.dataset.input = '1';
+          area.hidden = Boolean(f.privateOnly);
+          wrap.append(area);
+        } else {
+          const input = document.createElement('input');
+          input.className = 'field mt-1';
+          input.dataset.input = '1';
+          wrap.append(input);
+        }
+        const slot = document.createElement('div');
+        slot.dataset.imageSlot = '1';
+        if (f.privateOnly) slot.dataset.privateOnly = '1';
+        if (f.type === 'image') slot.dataset.single = '1';
+        wrap.append(slot);
+        mountImageSlot(slot);
+      } else if (f.type === 'textarea' || f.type === 'lines' || f.type === 'batteries') {
+        const area = document.createElement('textarea');
+        area.className = 'field mt-1';
+        area.rows = f.type === 'textarea' ? 3 : 2;
+        area.dataset.input = '1';
+        wrap.append(area);
+      } else if (f.type === 'bool') {
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.className = 'ml-2';
+        input.dataset.input = '1';
+        label.append(input);
+      } else if ((f.type === 'many' && f.picker) || f.type === 'names') {
+        mountPeoplePicker(wrap, f.options || []);
+      } else if (f.type === 'choice' || f.type === 'one' || f.type === 'many' || f.type === 'name') {
+        if (f.type !== 'choice') {
+          const search = document.createElement('input');
+          search.type = 'search';
+          search.className = 'field mt-1';
+          search.placeholder = '名前で絞る';
+          search.addEventListener('input', () => paintSelect());
+          wrap.append(search);
+        }
+        const select = document.createElement('select');
+        select.className = 'field mt-1';
+        select.dataset.input = '1';
+        if (f.type === 'many') {
+          select.multiple = true;
+          select.size = 6;
+        }
+        const peopleLike = (f.options || []).some((option) => option && typeof option === 'object' && ('no' in (option as object) || 'rank' in (option as object) || 'value' in (option as object)));
+        const paintSelect = () => {
+          const q = (wrap.querySelector<HTMLInputElement>('input[type="search"]')?.value || '').trim();
+          const selected = new Set([...select.selectedOptions].map((option) => option.value));
+          const source = peopleLike ? sortPeople((f.options || []).map(peopleOption), 'no') : (f.options || []);
+          const matched = source.filter((option) => !q || optionLabel(option).includes(q) || peopleOption(option).label.includes(q) || String(peopleOption(option).search || '').includes(q) || selected.has(optionValue(option)));
+          const shown = [...matched.filter((option) => selected.has(optionValue(option))), ...matched.filter((option) => !selected.has(optionValue(option)))].slice(0, 80);
+          select.replaceChildren();
+          if (f.type !== 'many') {
+            const empty = document.createElement('option');
+            empty.value = '';
+            empty.textContent = '選ばない';
+            select.append(empty);
+          }
+          for (const option of shown) {
+            const el = document.createElement('option');
+            const item = peopleOption(option);
+            el.value = optionValue(option);
+            el.textContent = peopleLike && item.no != null && !Number.isNaN(Number(item.no)) ? `${item.no} ${optionLabel(option)}` : optionLabel(option);
+            el.selected = selected.has(el.value);
+            select.append(el);
+          }
+        };
+        paintSelect();
+        wrap.append(select);
+      } else if (f.type === 'choices') {
+        const search = document.createElement('input');
+        search.type = 'search';
+        search.className = 'field mt-1';
+        search.placeholder = '絞る';
+        const box = document.createElement('div');
+        box.className = 'mt-2 flex max-h-36 flex-wrap gap-2 overflow-auto';
+        const paint = () => {
+          const q = search.value.trim();
+          const selected = new Set([...box.querySelectorAll<HTMLInputElement>('input:checked')].map((el) => el.value));
+          const shown = (f.options || []).filter((option) => !q || optionLabel(option).includes(q) || selected.has(optionValue(option)));
+          box.replaceChildren();
+          for (const option of shown) {
+            const item = document.createElement('label');
+            item.className = 'chip cursor-pointer';
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.value = optionValue(option);
+            input.checked = selected.has(input.value);
+            input.className = 'mr-1';
+            item.append(input, document.createTextNode(optionLabel(option)));
+            box.append(item);
+          }
+        };
+        search.addEventListener('input', paint);
+        paint();
+        wrap.append(search, box);
+      } else if (f.type === 'callList' || f.type === 'preferenceList') {
+        const box = document.createElement('div');
+        box.className = 'mt-1 space-y-2';
+        box.dataset.list = f.type;
+        if (f.type === 'callList') {
+          const add = document.createElement('button');
+          add.type = 'button';
+          add.className = 'btn-outline';
+          add.textContent = '末尾に追加';
+          add.addEventListener('click', () => {
+            const items = readList(wrap);
+            items.push({ callName: '' });
+            writeList(wrap, items);
+          });
+          wrap.append(box, add);
+        } else {
+          wrap.append(box);
+        }
+        writeList(wrap, []);
+        if (f.type === 'callList' || f.type === 'preferenceList' || kind === 'preference') {
+          queueMicrotask(() => watchList(wrap, f.type));
+        }
+      } else if (f.type === 'thumb') {
+        const input = document.createElement('input');
+        input.className = 'field mt-1';
+        input.dataset.input = '1';
+        input.placeholder = 'sidem/1.webp';
+        input.addEventListener('input', () => paintThumbPreview(wrap));
+        const zone = document.createElement('div');
+        zone.className = 'mt-2 flex items-center gap-3 rounded-lg border border-dashed border-stone-300 bg-stone-50 p-3 text-sm text-stone-600';
+        const empty = document.createElement('span');
+        empty.dataset.thumbEmpty = '1';
+        empty.className = 'inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-stone-200 text-xs text-stone-500';
+        empty.textContent = 'なし';
+        const preview = document.createElement('img');
+        preview.dataset.thumbPreview = '1';
+        preview.alt = '';
+        preview.width = 48;
+        preview.height = 48;
+        preview.className = 'hidden h-12 w-12 shrink-0 rounded-full bg-white object-cover';
+        preview.addEventListener('error', () => {
+          preview.hidden = true;
+          preview.style.display = 'none';
+          empty.hidden = false;
+          empty.style.display = '';
+          empty.classList.remove('hidden');
+        });
+        const pick = document.createElement('label');
+        pick.className = 'cursor-pointer underline';
+        pick.textContent = 'ファイルを選ぶ';
+        const file = document.createElement('input');
+        file.type = 'file';
+        file.accept = 'image/*';
+        file.className = 'sr-only';
+        pick.append(file);
+        const note = document.createElement('span');
+        note.append('ここにドロップ、または ', pick);
+        zone.append(preview, empty, note);
+        const take = (files: FileList | undefined) => {
+          const image = [...(files || [])].find((item) => item.type.startsWith('image/'));
+          if (image) uploadThumb(wrap, image);
+        };
+        file.addEventListener('change', () => {
+          take(file.files || undefined);
+          file.value = '';
+        });
+        zone.addEventListener('dragover', (event) => {
+          event.preventDefault();
+          zone.classList.add('border-accent-500');
+        });
+        zone.addEventListener('dragleave', () => zone.classList.remove('border-accent-500'));
+        zone.addEventListener('drop', (event) => {
+          event.preventDefault();
+          zone.classList.remove('border-accent-500');
+          take(event.dataTransfer?.files);
+        });
+        const choices = document.createElement('select');
+        choices.className = 'field mt-2';
+        const emptyChoice = document.createElement('option');
+        emptyChoice.value = '';
+        emptyChoice.textContent = '既存のアイコンから選ぶ';
+        choices.append(emptyChoice);
+        for (const icon of iconChoices) {
+          const option = document.createElement('option');
+          option.value = icon.thumb;
+          option.textContent = icon.thumb;
+          choices.append(option);
+        }
+        choices.addEventListener('change', () => {
+          if (!choices.value) return;
+          input.value = choices.value;
+          paintThumbPreview(wrap);
+        });
+        wrap.append(input, zone, choices);
+      } else {
+        const patternKind = patternKindOf(f.key);
+        if (patternKind && f.type === 'text') {
+          const combo = mountPatternCombo('', patternChoices[patternKind], () => {});
+          combo.wrap.classList.add('mt-1');
+          combo.input.dataset.input = '1';
+          wrap.append(combo.wrap);
+        } else {
+          const input = document.createElement('input');
+          input.className = 'field mt-1';
+          input.type = f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : f.type === 'url' ? 'url' : 'text';
+          input.dataset.input = '1';
+          wrap.append(input);
+        }
+      }
+      root.append(wrap);
+    }
+    paintLightVariations();
+  };
+
+  const paintVariationButtons = () => {
+    const box = document.querySelector<HTMLElement>('#light-variation-buttons');
+    const q = (document.querySelector<HTMLInputElement>('#light-variation-q')?.value || '').trim();
+    if (!box) return;
+    box.replaceChildren();
+    const groups: [string, VariationOption[]][] = [
+      ['ユニット', variationCatalog.units],
+      ['アイドル', variationCatalog.idols],
+      ['属性', variationCatalog.attributes],
+      ['ブランド', variationCatalog.brands || []],
+      ['天地四心伝', variationCatalog.clans || []],
+      ['色', variationCatalog.named || []],
+    ];
+    const variationSort = document.querySelector<HTMLSelectElement>('#light-variation-sort')?.value === 'kana' ? 'kana' : 'no';
+    for (const [title, options] of groups) {
+      const peopleGroup = title === 'ユニット' || title === 'アイドル';
+      const ordered = peopleGroup
+        ? sortPeople(options.map((option) => peopleOption({ value: option.name, label: option.name, no: option.no, reading: option.reading })), variationSort)
+            .map((item) => options.find((option) => option.name === item.value))
+            .filter((option): option is VariationOption => Boolean(option))
+        : options;
+      const shown = ordered.filter((option) => !q || option.name.includes(q) || variationOn.has(`${option.type}\t${option.name}`));
+      if (!shown.length) continue;
+      const block = document.createElement('div');
+      const heading = document.createElement('p');
+      heading.className = 'mb-1 text-xs font-medium text-stone-500';
+      heading.textContent = title;
+      if (peopleGroup) {
+        const tools = document.createElement('div');
+        tools.className = 'mb-1 flex flex-wrap gap-2';
+        const all = document.createElement('button');
+        all.type = 'button';
+        all.className = 'btn-outline !px-2.5 !py-1 !text-xs';
+        all.textContent = 'すべて選択';
+        all.addEventListener('click', () => {
+          for (const option of shown) variationOn.add(`${option.type}\t${option.name}`);
+          paintVariationButtons();
+        });
+        const clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'btn-outline !px-2.5 !py-1 !text-xs';
+        clear.textContent = '選択を消す';
+        clear.addEventListener('click', () => {
+          for (const option of options) variationOn.delete(`${option.type}\t${option.name}`);
+          paintVariationButtons();
+        });
+        tools.append(all, clear);
+        block.append(heading, tools);
+      } else {
+        block.append(heading);
+      }
+      const row = document.createElement('div');
+      row.className = 'flex max-h-40 flex-wrap gap-2 overflow-auto';
+      for (const option of shown) {
+        const key = `${option.type}\t${option.name}`;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'chip';
+        button.setAttribute('aria-pressed', variationOn.has(key) ? 'true' : 'false');
+        if (option.hex) {
+          const dot = document.createElement('span');
+          dot.className = 'mr-1 inline-block h-3 w-3 rounded-full border border-black/15';
+          dot.style.backgroundColor = option.hex;
+          button.append(dot);
+        }
+        const text = peopleGroup && option.no != null ? `${option.no} ${option.name}` : option.name;
+        button.append(document.createTextNode(text));
+        button.addEventListener('click', () => {
+          if (variationOn.has(key)) variationOn.delete(key);
+          else variationOn.add(key);
+          button.setAttribute('aria-pressed', variationOn.has(key) ? 'true' : 'false');
+        });
+        row.append(button);
+      }
+      block.append(row);
+      box.append(block);
+    }
+    const extras = variationExtras.filter((extra) => !q || extra.label.includes(q) || variationOn.has(`keep:${extra.id}`));
+    if (extras.length) {
+      const block = document.createElement('div');
+      const heading = document.createElement('p');
+      heading.className = 'mb-1 text-xs font-medium text-stone-500';
+      heading.textContent = 'まとめた行';
+      const row = document.createElement('div');
+      row.className = 'flex max-h-40 flex-wrap gap-2 overflow-auto';
+      for (const extra of extras) {
+        const key = `keep:${extra.id}`;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'chip';
+        button.setAttribute('aria-pressed', variationOn.has(key) ? 'true' : 'false');
+        button.textContent = extra.label;
+        button.addEventListener('click', () => {
+          if (variationOn.has(key)) variationOn.delete(key);
+          else variationOn.add(key);
+          button.setAttribute('aria-pressed', variationOn.has(key) ? 'true' : 'false');
+        });
+        row.append(button);
+      }
+      block.append(heading, row);
+      box.append(block);
+    }
+  };
+
+  const paintLightVariations = () => {
+    const root = document.querySelector<HTMLElement>('#generic-fields');
+    if (kind !== 'light' || !root) {
+      document.querySelector('#light-variations')?.remove();
+      return;
+    }
+    let wrap = document.querySelector<HTMLElement>('#light-variations');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'light-variations';
+      wrap.className = 'space-y-2 border-t border-stone-200 pt-4';
+      const title = document.createElement('p');
+      title.className = 'text-sm font-medium text-stone-700';
+      title.textContent = 'バリエーション';
+      const help = document.createElement('p');
+      help.className = 'text-xs text-stone-500';
+      help.textContent = '押したボタンがこのライトの個別になります。色はカラー対応表の色です。';
+      const search = document.createElement('input');
+      search.id = 'light-variation-q';
+      search.type = 'search';
+      search.className = 'field';
+      search.placeholder = '絞る';
+      search.addEventListener('input', paintVariationButtons);
+      const sort = document.createElement('select');
+      sort.id = 'light-variation-sort';
+      sort.className = 'field !w-auto';
+      for (const [value, label] of [['no', 'No順'], ['kana', '五十音順']] as const) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = label;
+        sort.append(option);
+      }
+      sort.addEventListener('change', paintVariationButtons);
+      const buttons = document.createElement('div');
+      buttons.id = 'light-variation-buttons';
+      buttons.className = 'space-y-3';
+      wrap.append(title, help, search, sort, buttons);
+      root.append(wrap);
+    }
+    paintVariationButtons();
+  };
+
+  const resetVariations = () => {
+    variationOn = new Set();
+    variationExtras = [];
+  };
+
+  const fillValues = (values: Record<string, unknown>) => {
+    for (const f of recordFields) {
+      const wrap = document.querySelector<HTMLElement>(`#generic-fields [data-field="${CSS.escape(f.key)}"]`);
+      if (!wrap) continue;
+      const value = values[f.key];
+      if (f.type === 'callList' || f.type === 'preferenceList') {
+        writeList(wrap, Array.isArray(value) ? value.map((item) => ({ ...item })) : []);
+      } else if (f.type === 'bool') {
+        const input = wrap.querySelector<HTMLInputElement>('input');
+        if (input) input.checked = value === true;
+      } else if (f.type === 'choices' || f.type === 'names' || (f.type === 'many' && wrap.dataset.picker)) {
+        const selected = Array.isArray(value) ? value.map(String) : [];
+        if (wrap.dataset.picker) {
+          setPickerOrder(wrap, selected);
+          paintPeoplePicker(wrap);
+        } else {
+          const picked = new Set(selected);
+          for (const input of wrap.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) input.checked = picked.has(input.value);
+        }
+      } else if (f.type === 'many') {
+        const select = wrap.querySelector<HTMLSelectElement>('select');
+        if (!select) continue;
+        const ids = new Set(Array.isArray(value) ? value.map(String) : []);
+        const labelFor = (id: string) => {
+          const found = (f.options || []).find((option) => optionValue(option) === id);
+          return found ? optionLabel(found) : id;
+        };
+        for (const id of ids) {
+          if (![...select.options].some((option) => option.value === id)) {
+            const el = document.createElement('option');
+            el.value = id;
+            el.textContent = labelFor(id);
+            select.append(el);
+          }
+        }
+        for (const option of select.options) option.selected = ids.has(option.value);
+      } else if (f.type === 'one' || f.type === 'name' || f.type === 'choice') {
+        const select = wrap.querySelector<HTMLSelectElement>('select');
+        if (!select) continue;
+        const text = value == null ? '' : String(value);
+        if (text && ![...select.options].some((option) => option.value === text)) {
+          const found = (f.options || []).find((option) => optionValue(option) === text);
+          const el = document.createElement('option');
+          el.value = text;
+          el.textContent = found ? optionLabel(found) : text;
+          select.append(el);
+        }
+        select.value = text;
+      } else {
+        const input = wrap.querySelector<HTMLInputElement | HTMLTextAreaElement>('[data-input]');
+        if (input) input.value = Array.isArray(value) ? value.join('\n') : value == null ? '' : String(value);
+        if (f.type === 'thumb') paintThumbPreview(wrap);
+      }
+    }
+  };
+
+  const collectRecord = () => {
+    const body: Record<string, unknown> = {
+      kind,
+      id: editingId || imageId,
+      dryRun: form.querySelector<HTMLInputElement>('input[name="dryRun"]')?.checked === true,
+    };
+    for (const f of recordFields) {
+      const wrap = document.querySelector<HTMLElement>(`#generic-fields [data-field="${CSS.escape(f.key)}"]`);
+      if (!wrap) continue;
+      if (f.type === 'callList' || f.type === 'preferenceList') {
+        const list = readList(wrap).filter((item) => String(item.callName || item.name || '').trim());
+        body[f.key] = f.type === 'preferenceList' ? flattenPreferences(list) : list;
+      }
+      else if (f.type === 'bool') body[f.key] = wrap.querySelector<HTMLInputElement>('input')?.checked === true;
+      else if (f.type === 'choices' || f.type === 'names' || (f.type === 'many' && wrap.dataset.picker)) body[f.key] = wrap.dataset.picker ? pickerOrder(wrap) : [...wrap.querySelectorAll<HTMLInputElement>('input:checked')].map((el) => el.value);
+      else if (f.type === 'many') body[f.key] = [...(wrap.querySelector<HTMLSelectElement>('select')?.selectedOptions || [])].map((option) => option.value).filter(Boolean);
+      else if (f.type === 'one' || f.type === 'name' || f.type === 'choice') body[f.key] = wrap.querySelector<HTMLSelectElement>('select')?.value || '';
+      else body[f.key] = (wrap.querySelector<HTMLInputElement | HTMLTextAreaElement>('[data-input]')?.value || '').trim();
+    }
+    if (kind === 'light' && document.querySelector('#light-variations')) body.variations = [...variationOn];
+    return body;
+  };
+
+  const paintRecords = () => {
+    const select = document.querySelector<HTMLSelectElement>('#record-pick');
+    const q = (document.querySelector<HTMLInputElement>('#record-q')?.value || '').trim();
+    if (!select) return;
+    const matched = recordIndex.filter((row) => matchesQuery(q, row.name, row.hint));
+    select.replaceChildren();
+    if (kind === 'callCharacter') {
+      const groups = new Map<string, typeof matched>();
+      for (const row of matched) {
+        const brand = row.hint || 'ブランド未設定';
+        if (!groups.has(brand)) groups.set(brand, []);
+        groups.get(brand)?.push(row);
+      }
+      for (const [brand, rows] of groups) {
+        const group = document.createElement('optgroup');
+        group.label = brand;
+        for (const row of rows) {
+          const option = document.createElement('option');
+          option.value = row.id;
+          option.textContent = row.name;
+          group.append(option);
+        }
+        select.append(group);
+      }
+      return;
+    }
+    const shown = matched.slice(0, 80);
+    for (const row of shown) {
+      const option = document.createElement('option');
+      option.value = row.id;
+      option.textContent = row.hint ? `${row.name}（${row.hint}）` : row.name;
+      select.append(option);
+    }
+  };
+
+  const showSaved = (result: { dryRun?: boolean; id?: string; href?: string; warnings?: string[]; updated?: boolean; notice?: string }) => {
+    const warns = (result.warnings || []).join(' / ');
+    if (!status) return;
+    status.replaceChildren();
+    if (result.dryRun) status.append('確認のみ。まだ保存していません。 ');
+    else status.append(result.updated ? '更新しました。 ' : '保存しました。 ');
+    const a = document.createElement('a');
+    a.href = result.href || '#';
+    a.textContent = result.id || '';
+    status.append(a);
+    if (warns) status.append(` （${warns}）`);
+    if (result.notice) status.append(` ${result.notice}`);
+  };
+
+  const syncUrl = () => {
+    const url = new URL(location.href);
+    url.searchParams.set('kind', kind);
+    if (editingId) url.searchParams.set('id', editingId);
+    else url.searchParams.delete('id');
+    const next = `${url.pathname}${url.search}${url.hash}`;
+    if (`${location.pathname}${location.search}${location.hash}` !== next) history.replaceState(null, '', next);
+  };
+
+  const storyRows = () => (kind === 'series' ? options.series : options.stories);
+
+  const paintStoryRecords = () => {
+    const select = document.querySelector<HTMLSelectElement>('#story-record-pick');
+    const q = (document.querySelector<HTMLInputElement>('#story-record-q')?.value || '').trim();
+    if (!select) return;
+    const rows = storyRows();
+    const matched = rows.filter((row) => matchesQuery(q, row.name, row.date, row.text) || row.id === editingId);
+    const shown = matched.slice(0, 80);
+    if (editingId && !shown.some((row) => row.id === editingId)) {
+      const current = rows.find((row) => row.id === editingId);
+      if (current) shown.unshift(current);
+    }
+    select.replaceChildren();
+    for (const row of shown) {
+      const option = document.createElement('option');
+      option.value = row.id;
+      option.textContent = row.date ? `${row.name}（${row.date}）` : row.name;
+      option.selected = row.id === editingId;
+      select.append(option);
+    }
+  };
+
+  const clearStoryForm = () => {
+    editingId = '';
+    imageId = '';
+    const hidden = document.querySelector<HTMLInputElement>('#story-image-id');
+    if (hidden) hidden.value = '';
+    for (const el of form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('#story-fields input, #story-fields textarea, #story-fields select')) {
+      if (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')) el.checked = false;
+      else if (el instanceof HTMLSelectElement && el.multiple) {
+        for (const option of el.options) option.selected = false;
+      } else if (el.id !== 'story-record-pick') el.value = '';
+    }
+    const published = form.querySelector<HTMLSelectElement>('[name="published"]');
+    if (published) published.value = 'true';
+    const charPicker = document.querySelector<HTMLElement>('#char-picker');
+    if (charPicker) {
+      setPickerOrder(charPicker, []);
+      paintPeoplePicker(charPicker);
+    }
+    document.querySelector<HTMLButtonElement>('#story-mode-new')?.setAttribute('aria-pressed', 'true');
+    document.querySelector<HTMLButtonElement>('#story-mode-edit')?.setAttribute('aria-pressed', 'false');
+    const pick = document.querySelector<HTMLElement>('#story-edit-pick');
+    if (pick) pick.hidden = true;
+    const recordQ = document.querySelector<HTMLInputElement>('#story-record-q');
+    if (recordQ) recordQ.value = '';
+    const save = document.querySelector<HTMLButtonElement>('#save-button');
+    if (save) save.textContent = '追加する';
+    syncDelete();
+    syncUrl();
+  };
+
+  const checkValues = (name: string, values: string[]) => {
+    const selected = new Set(values);
+    for (const input of form.querySelectorAll<HTMLInputElement>(`#story-fields input[name="${name}"]`)) {
+      input.checked = selected.has(input.value);
+    }
+  };
+
+  const selectIds = (selectId: string, queryId: string, rows: Opt[], ids: string[]) => {
+    const box = document.querySelector(selectId);
+    if (!box) return;
+    box.replaceChildren();
+    for (const id of ids) {
+      if (box instanceof HTMLSelectElement) {
+        const row = rows.find((item) => item.id === id);
+        const option = document.createElement('option');
+        option.value = id;
+        option.textContent = row ? pickLabel(row) : id;
+        option.selected = true;
+        box.append(option);
+      } else {
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.value = id;
+        input.checked = true;
+        box.append(input);
+      }
+    }
+    paintPick(selectId, queryId, rows);
+  };
+
+  const seriesRealEvent = () =>
+    kind === 'series' && [...form.querySelectorAll<HTMLInputElement>('#category-box input[name="categories"]:checked')].some((el) => el.value === 'リアルイベント');
+  const syncSeriesUrlFields = () => {
+    const real = seriesRealEvent();
+    const archive = document.querySelector<HTMLElement>('#series-archive-url');
+    const official = document.querySelector<HTMLElement>('#series-official-url');
+    const archiveInput = archive?.querySelector<HTMLInputElement>('input[name="archiveUrl"]');
+    const officialInput = official?.querySelector<HTMLInputElement>('input[name="officialUrl"]');
+    if (archive) archive.hidden = real;
+    if (official) official.hidden = !real;
+    if (real && officialInput && archiveInput && !officialInput.value && archiveInput.value) officialInput.value = archiveInput.value;
+    if (!real && archiveInput && officialInput && !archiveInput.value && officialInput.value) archiveInput.value = officialInput.value;
+  };
+  const visibleField = (name: string) => {
+    const els = [...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(`#story-fields [name="${name}"]`)];
+    return els.find((el) => !el.disabled && !el.closest('[hidden]')) || els.find((el) => !el.disabled) || els[0] || null;
+  };
+
+  const fillStory = (values: Record<string, unknown>) => {
+    const text = (name: string) => {
+      const el = visibleField(name);
+      if (!el) return;
+      const value = values[name];
+      el.value = value == null ? '' : String(value);
+    };
+    text('name');
+    text('date');
+    text('order');
+    text('synopsis');
+    text('text');
+    text('note');
+    text('otherUrl');
+    text('xPostUrl');
+    text('wikiUrl');
+    text('episodeNo');
+    text('episodeCount');
+    text('stillCount');
+    text('episodeLabel');
+    text('sourceId');
+    text('videoId');
+    const published = form.querySelector<HTMLSelectElement>('[name="published"]');
+    if (published) published.value = values.published === false ? 'false' : 'true';
+    const episode = form.querySelector<HTMLInputElement>('input[name="isEpisode"]');
+    if (episode) episode.checked = values.isEpisode === true;
+    const hasVoice = form.querySelector<HTMLInputElement>('input[name="hasVoice"]');
+    if (hasVoice) hasVoice.checked = values.hasVoice === true;
+    const voiceWatchable = form.querySelector<HTMLInputElement>('input[name="voiceWatchable"]');
+    if (voiceWatchable) voiceWatchable.checked = values.voiceWatchable === true;
+    const serial = form.querySelector<HTMLInputElement>('input[name="isSerial"]');
+    if (serial) serial.checked = values.isSerial === true;
+    const media = Array.isArray(values.media) ? values.media.map(String) : values.media ? [String(values.media)] : [];
+    checkValues('media', media);
+    checkValues('categories', Array.isArray(values.categories) ? values.categories.map(String) : []);
+    syncSeriesUrlFields();
+    text('officialUrl');
+    text('archiveUrl');
+    const charPicker = document.querySelector<HTMLElement>('#char-picker');
+    if (charPicker) setPickerOrder(charPicker, Array.isArray(values.characters) ? values.characters.map(String) : []);
+    paintChars();
+    selectIds('#series-pick', '#series-q', options.series, Array.isArray(values.seriesIds) ? values.seriesIds.map(String) : []);
+    selectIds('#story-pick', '#story-q', options.stories, Array.isArray(values.storyIds) ? values.storyIds.map(String) : []);
+    selectIds('#song-pick', '#song-q', options.songs, Array.isArray(values.songIds) ? values.songIds.map(String) : []);
+    selectIds('#album-pick', '#album-q', options.albums, Array.isArray(values.albumIds) ? values.albumIds.map(String) : []);
+    const publicImages = form.querySelector<HTMLTextAreaElement>('#story-fields textarea[name="publicImages"]');
+    if (publicImages) publicImages.value = values.publicImages == null ? '' : String(values.publicImages);
+  };
+
+  const loadStory = async (id: string) => {
+    if (!id) return;
+    document.querySelector<HTMLButtonElement>('#story-mode-new')?.setAttribute('aria-pressed', 'false');
+    document.querySelector<HTMLButtonElement>('#story-mode-edit')?.setAttribute('aria-pressed', 'true');
+    const pick = document.querySelector<HTMLElement>('#story-edit-pick');
+    if (pick) pick.hidden = false;
+    editingId = id;
+    paintStoryRecords();
+    setStatus('行を読み込んでいます');
+    const res = await fetch(`${api}?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`);
+    const data = await res.json();
+    if (!data.ok) {
+      editingId = '';
+      syncDelete();
+      setStatus((data.errors || ['読めませんでした']).join(' / '));
+      return;
+    }
+    fillStory(data.values || {});
+    rememberImageId(id);
+    const slot = document.querySelector<HTMLElement>('#story-fields [data-image-slot]');
+    if (slot) refreshSlot(slot);
+    const save = document.querySelector<HTMLButtonElement>('#save-button');
+    if (save) save.textContent = '上書き保存';
+    syncDelete();
+    syncUrl();
+    setStatus('');
+  };
+
+  const applyKind = async (next: string) => {
+    imageId = '';
+    const hiddenImageId = document.querySelector<HTMLInputElement>('#story-image-id');
+    if (hiddenImageId) hiddenImageId.value = '';
+    if (next === 'lightItem') next = 'light';
+    kind = storyKinds.has(next) || next in { costume: 1, costumeType: 1, document: 1, card: 1, light: 1, color: 1, song: 1, album: 1, creator: 1, character: 1, call: 1, callCharacter: 1, callUnit: 1, callBrand: 1, preference: 1 } ? next : 'story';
+    editingId = '';
+    syncUrl();
+    for (const btn of form.querySelectorAll<HTMLButtonElement>('[data-kind]')) {
+      btn.setAttribute('aria-pressed', btn.dataset.kind === kind ? 'true' : 'false');
+    }
+    const storyPanel = document.querySelector<HTMLElement>('#story-fields');
+    const recordPanel = document.querySelector<HTMLElement>('#record-fields');
+    const storyMode = storyKinds.has(kind);
+    if (storyPanel) storyPanel.hidden = !storyMode;
+    if (recordPanel) recordPanel.hidden = storyMode;
+    setDisabled(storyPanel, !storyMode);
+    setDisabled(recordPanel, storyMode);
+    const save = document.querySelector<HTMLButtonElement>('#save-button');
+    if (storyMode) {
+      clearStoryForm();
+      for (const el of form.querySelectorAll<HTMLElement>('#story-fields [data-for]')) el.hidden = el.dataset.for !== kind;
+      const date = storyPanel?.querySelector<HTMLInputElement>('input[name="date"]');
+      if (date) date.required = kind === 'story';
+      checks('#media-box', 'media', options.media, kind === 'story' ? 'radio' : 'checkbox');
+      syncSeriesUrlFields();
+      const storyHelp = document.querySelector<HTMLElement>('#story-image-help');
+      const seriesHelp = document.querySelector<HTMLElement>('#series-image-help');
+      if (storyHelp) storyHelp.hidden = kind !== 'story';
+      if (seriesHelp) seriesHelp.hidden = kind !== 'series';
+      const storySlot = document.querySelector<HTMLElement>('#story-fields [data-image-slot]');
+      if (storySlot) {
+        if (kind === 'series') delete storySlot.dataset.privateOnly;
+        else storySlot.dataset.privateOnly = '1';
+        mountImageSlot(storySlot);
+      }
+      return;
+    }
+    setStatus('項目を読み込んでいます');
+    const res = await fetch(`${api}?kind=${encodeURIComponent(kind)}`);
+    if (!res.ok) {
+      setStatus('保存 API がありません。手元の npm run dev か、作業環境の /edit/ で開いてください');
+      return;
+    }
+    const data = await res.json();
+    recordFields = data.fields || [];
+    recordIndex = data.records || [];
+    if (data.patternChoices) {
+      patternChoices = {
+        call: Array.isArray(data.patternChoices.call) ? data.patternChoices.call.map(String) : patternChoiceList('call'),
+        honorific: Array.isArray(data.patternChoices.honorific) ? data.patternChoices.honorific.map(String) : patternChoiceList('honorific'),
+        firstPerson: Array.isArray(data.patternChoices.firstPerson) ? data.patternChoices.firstPerson.map(String) : patternChoiceList('firstPerson'),
+      };
+    }
+    iconChoices = data.icons || [];
+    variationCatalog = data.variationCatalog || { units: [], idols: [], attributes: [], brands: [], clans: [], named: [] };
+    resetVariations();
+    editingId = '';
+    renderFields(recordFields);
+    paintRecords();
+    document.querySelector<HTMLButtonElement>('#mode-new')?.setAttribute('aria-pressed', 'true');
+    document.querySelector<HTMLButtonElement>('#mode-edit')?.setAttribute('aria-pressed', 'false');
+    const pick = document.querySelector<HTMLElement>('#edit-pick');
+    if (pick) pick.hidden = true;
+    if (save) save.textContent = '追加する';
+    syncDelete();
+    setStatus(`${data.label || ''}。新規か、既存の行を選べます`);
+  };
+
+  const load = async () => {
+    setStatus('候補を読み込んでいます');
+    const res = await fetch(api);
+    if (!res.ok) {
+      setStatus('保存 API がありません。手元の npm run dev か、作業環境の /edit/ で開いてください');
+      return;
+    }
+    options = await res.json();
+    checks('#category-box', 'categories', options.categories, 'checkbox');
+    paintChars();
+    paintPick('#series-pick', '#series-q', options.series);
+    paintPick('#story-pick', '#story-q', options.stories);
+    paintPick('#song-pick', '#song-q', options.songs);
+    paintPick('#album-pick', '#album-q', options.albums);
+    const presetId = new URLSearchParams(location.search).get('id') || '';
+    await applyKind(kind);
+    if (presetId && storyKinds.has(kind)) await loadStory(presetId);
+    else if (presetId) await loadRecord(presetId);
+    const preset = new URLSearchParams(location.search).get('q') || '';
+    const recordQ = document.querySelector<HTMLInputElement>('#record-q');
+    if (preset && recordQ && !storyKinds.has(kind)) {
+      recordQ.value = preset;
+      paintRecords();
+    }
+    if (storyKinds.has(kind)) setStatus('');
+  };
+
+  for (const btn of form.querySelectorAll<HTMLButtonElement>('[data-kind]')) {
+    btn.addEventListener('click', () => applyKind(btn.dataset.kind || 'story'));
+  }
+  document.querySelector('#mode-new')?.addEventListener('click', () => {
+    editingId = '';
+    imageId = '';
+    resetVariations();
+    renderFields(recordFields);
+    document.querySelector<HTMLButtonElement>('#mode-new')?.setAttribute('aria-pressed', 'true');
+    document.querySelector<HTMLButtonElement>('#mode-edit')?.setAttribute('aria-pressed', 'false');
+    const pick = document.querySelector<HTMLElement>('#edit-pick');
+    if (pick) pick.hidden = true;
+    const save = document.querySelector<HTMLButtonElement>('#save-button');
+    if (save) save.textContent = '追加する';
+    syncDelete();
+    syncUrl();
+  });
+  document.querySelector('#mode-edit')?.addEventListener('click', () => {
+    document.querySelector<HTMLButtonElement>('#mode-new')?.setAttribute('aria-pressed', 'false');
+    document.querySelector<HTMLButtonElement>('#mode-edit')?.setAttribute('aria-pressed', 'true');
+    const pick = document.querySelector<HTMLElement>('#edit-pick');
+    if (pick) pick.hidden = false;
+    paintRecords();
+  });
+  const resetStoryChoices = () => {
+    checks('#media-box', 'media', options.media, kind === 'story' ? 'radio' : 'checkbox');
+    paintChars();
+    paintPick('#series-pick', '#series-q', options.series);
+    paintPick('#story-pick', '#story-q', options.stories);
+    paintPick('#song-pick', '#song-q', options.songs);
+    paintPick('#album-pick', '#album-q', options.albums);
+  };
+  document.querySelector('#story-mode-new')?.addEventListener('click', () => {
+    clearStoryForm();
+    resetStoryChoices();
+    syncSeriesUrlFields();
+    const storySlot = document.querySelector<HTMLElement>('#story-fields [data-image-slot]');
+    if (storySlot) refreshSlot(storySlot);
+  });
+  document.querySelector('#story-mode-edit')?.addEventListener('click', () => {
+    document.querySelector<HTMLButtonElement>('#story-mode-new')?.setAttribute('aria-pressed', 'false');
+    document.querySelector<HTMLButtonElement>('#story-mode-edit')?.setAttribute('aria-pressed', 'true');
+    const pick = document.querySelector<HTMLElement>('#story-edit-pick');
+    if (pick) pick.hidden = false;
+    paintStoryRecords();
+  });
+  document.querySelector('#category-box')?.addEventListener('change', () => syncSeriesUrlFields());
+  const voiceBox = form.querySelector<HTMLInputElement>('input[name="hasVoice"]');
+  const watchBox = form.querySelector<HTMLInputElement>('input[name="voiceWatchable"]');
+  voiceBox?.addEventListener('change', () => {
+    if (watchBox && !voiceBox.checked) watchBox.checked = false;
+  });
+  watchBox?.addEventListener('change', () => {
+    if (voiceBox && watchBox.checked) voiceBox.checked = true;
+  });
+  document.querySelector('#story-template-koma')?.addEventListener('click', () => {
+    checkValues('media', ['ポータル']);
+    const category = [...form.querySelectorAll<HTMLInputElement>('#category-box input[name="categories"]')].find((el) => el.value === 'アイドルたちの1コマ');
+    if (category) category.checked = true;
+    const episodeCount = form.querySelector<HTMLInputElement>('input[name="episodeCount"]');
+    if (episodeCount) episodeCount.value = '1';
+  });
+  document.querySelector('#story-record-q')?.addEventListener('input', paintStoryRecords);
+  document.querySelector('#story-record-pick')?.addEventListener('change', () => {
+    const id = document.querySelector<HTMLSelectElement>('#story-record-pick')?.value || '';
+    if (id) void loadStory(id);
+  });
+  document.querySelector('#record-q')?.addEventListener('input', paintRecords);
+  const loadRecord = async (id: string) => {
+    if (!id) return;
+    document.querySelector<HTMLButtonElement>('#mode-new')?.setAttribute('aria-pressed', 'false');
+    document.querySelector<HTMLButtonElement>('#mode-edit')?.setAttribute('aria-pressed', 'true');
+    const pick = document.querySelector<HTMLElement>('#edit-pick');
+    if (pick) pick.hidden = false;
+    setStatus('行を読み込んでいます');
+    const res = await fetch(`${api}?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`);
+    const data = await res.json();
+    if (!data.ok) {
+      setStatus((data.errors || ['読めませんでした']).join(' / '));
+      return;
+    }
+    editingId = id;
+    variationOn = new Set(data.variationState?.selected || []);
+    variationExtras = data.variationState?.extras || [];
+    fillValues(data.values || {});
+    paintLightVariations();
+    for (const slot of document.querySelectorAll<HTMLElement>('[data-image-slot]')) refreshSlot(slot);
+    const save = document.querySelector<HTMLButtonElement>('#save-button');
+    if (save) save.textContent = '上書き保存';
+    syncDelete();
+    syncUrl();
+    setStatus('');
+  };
+
+  document.querySelector('#record-pick')?.addEventListener('change', () => {
+    const id = document.querySelector<HTMLSelectElement>('#record-pick')?.value || '';
+    if (id) void loadRecord(id);
+  });
+  document.querySelector('#delete-button')?.addEventListener('click', async () => {
+    if (!editingId) return;
+    const label = (storyKinds.has(kind) ? storyRows() : recordIndex).find((row) => row.id === editingId)?.name || editingId;
+    const dryRun = form.querySelector<HTMLInputElement>('input[name="dryRun"]')?.checked === true;
+    const note = dryRun ? '確認のみで、ファイルは変えません。' : '一覧から外し、あとから取り込みをしても戻りません。';
+    if (!window.confirm(`「${label}」を削除します。${note}`)) return;
+    setStatus('削除しています');
+    try {
+      const res = await fetch(api, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', kind, id: editingId, dryRun }),
+      });
+      const result = await res.json();
+      if (!result.ok) {
+        setStatus((result.errors || ['削除できませんでした']).join(' / '));
+        return;
+      }
+      if (result.dryRun) {
+        setStatus('確認のみ。まだ削除していません');
+        return;
+      }
+      if (storyKinds.has(kind)) {
+        const key = kind === 'story' ? 'stories' : 'series';
+        options[key] = options[key].filter((row) => row.id !== editingId);
+        clearStoryForm();
+        resetStoryChoices();
+        setStatus('削除しました');
+        return;
+      }
+      recordIndex = recordIndex.filter((row) => row.id !== editingId);
+      editingId = '';
+      renderFields(recordFields);
+      paintRecords();
+      document.querySelector<HTMLButtonElement>('#mode-new')?.setAttribute('aria-pressed', 'true');
+      document.querySelector<HTMLButtonElement>('#mode-edit')?.setAttribute('aria-pressed', 'false');
+      const pick = document.querySelector<HTMLElement>('#edit-pick');
+      if (pick) pick.hidden = true;
+      const save = document.querySelector<HTMLButtonElement>('#save-button');
+      if (save) save.textContent = '追加する';
+      syncDelete();
+      syncUrl();
+      setStatus('削除しました');
+    } catch {
+      setStatus('保存 API に届きませんでした。手元の npm run dev か、作業環境の /edit/ で開いてください');
+    }
+  });
+  document.querySelector('#series-q')?.addEventListener('input', () => paintPick('#series-pick', '#series-q', options.series));
+  document.querySelector('#story-q')?.addEventListener('input', () => paintPick('#story-pick', '#story-q', options.stories));
+  document.querySelector('#song-q')?.addEventListener('input', () => paintPick('#song-pick', '#song-q', options.songs));
+  document.querySelector('#album-q')?.addEventListener('input', () => paintPick('#album-pick', '#album-q', options.albums));
+
+  const checked = (name: string) =>
+    [...form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]:checked`)].map((el) => el.value);
+  const field = (name: string) => (visibleField(name)?.value || '').trim();
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (button) button.disabled = true;
+    setStatus('保存しています');
+    const body = storyKinds.has(kind)
+      ? {
+          kind,
+          dryRun: form.querySelector<HTMLInputElement>('input[name="dryRun"]')?.checked === true,
+          name: field('name'),
+          date: field('date'),
+          media: checked('media'),
+          categories: checked('categories'),
+          characters: pickerOrder(document.querySelector<HTMLElement>('#char-picker') || document.createElement('div')),
+          series: kind === 'story' ? [...(document.querySelector<HTMLSelectElement>('#series-pick')?.selectedOptions || [])].map((o) => o.value).filter(Boolean) : [],
+          stories: kind === 'series' ? [...(document.querySelector<HTMLSelectElement>('#story-pick')?.selectedOptions || [])].map((o) => o.value).filter(Boolean) : [],
+          songs: pickedIn('#song-pick'),
+          albums: pickedIn('#album-pick'),
+          synopsis: field('synopsis'),
+          text: field('text'),
+          note: field('note'),
+          officialUrl: field('officialUrl'),
+          otherUrl: field('otherUrl'),
+          xPostUrl: field('xPostUrl'),
+          wikiUrl: field('wikiUrl'),
+          archiveUrl: kind === 'series' && seriesRealEvent() ? '' : field('archiveUrl'),
+          isSerial: form.querySelector<HTMLInputElement>('input[name="isSerial"]')?.checked === true,
+          isEpisode: form.querySelector<HTMLInputElement>('input[name="isEpisode"]')?.checked === true,
+          episodeNo: field('episodeNo'),
+          episodeCount: field('episodeCount'),
+          stillCount: field('stillCount'),
+          hasVoice: form.querySelector<HTMLInputElement>('input[name="hasVoice"]')?.checked === true,
+          voiceWatchable: form.querySelector<HTMLInputElement>('input[name="voiceWatchable"]')?.checked === true,
+          episodeLabel: field('episodeLabel'),
+          sourceId: field('sourceId'),
+          videoId: field('videoId'),
+          published: field('published'),
+          publicImages: kind === 'series' ? field('publicImages') : undefined,
+          order: kind === 'story' ? field('order') : undefined,
+          id: editingId || currentImageId(),
+        }
+      : collectRecord();
+    try {
+      const res = await fetch(api, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const result = await res.json();
+      if (!result.ok) {
+        setStatus((result.errors || ['保存できませんでした']).join(' / '));
+        return;
+      }
+      showSaved(result);
+      if (!result.dryRun && storyKinds.has(kind)) {
+        const key = kind === 'story' ? 'stories' : 'series';
+        const row = { id: String(result.id), name: field('name'), date: field('date') };
+        const index = options[key].findIndex((item) => item.id === row.id);
+        if (index >= 0) options[key][index] = { ...options[key][index], ...row };
+        else options[key].push(row);
+        if (result.updated) {
+          editingId = String(result.id);
+          rememberImageId(editingId);
+          const save = document.querySelector<HTMLButtonElement>('#save-button');
+          if (save) save.textContent = '上書き保存';
+          syncDelete();
+          syncUrl();
+        } else {
+          clearStoryForm();
+          resetStoryChoices();
+        }
+      } else if (!result.dryRun && result.id && !storyKinds.has(kind)) {
+        editingId = String(result.id);
+        const save = document.querySelector<HTMLButtonElement>('#save-button');
+        if (save) save.textContent = '上書き保存';
+        syncDelete();
+        syncUrl();
+      } else if (!result.dryRun && !storyKinds.has(kind) && !editingId) renderFields(recordFields);
+    } catch {
+      setStatus('保存 API に届きませんでした。手元の npm run dev か、作業環境の /edit/ で開いてください');
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+
+  load().catch(() => setStatus('候補を読めませんでした。手元の npm run dev か、作業環境の /edit/ で開いてください'));
+</script>

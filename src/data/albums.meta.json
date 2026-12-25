@@ -1,170 +1,183 @@
 {
   "source": {
-    "csv": "SideMアルバムDB d6a20787504f473b983f51e5431089d3_all.csv"
+    "url": "https://okoge.notion.site/d6a20787504f473b983f51e5431089d3?v=3513ac969d674f0ea2b78971dd3a626e",
+    "pageId": "d6a20787-504f-473b-983f-51e5431089d3",
+    "viewId": "3513ac96-9d67-4f0e-a2b7-8971dd3a626e",
+    "collectionId": "e8d64ab5-bc52-4127-9f9a-8dd354302958",
+    "origin": "https://okoge.notion.site"
   },
-  "fetchedAt": "2026-12-03T02:31:46.164Z",
+  "fetchedAt": "2026-12-10T06:21:55.876Z",
   "counts": {
-    "albums": 206,
-    "withUrl": 200,
-    "withSongs": 200,
-    "idTemporary": 6,
-    "idTemporaryNames": [
-      "THE IDOLM@STER SideM F＠NTASTIC COMBINATION ～HEARTMAKER!!!!～ -SPIRIT'S WAY- Beit",
-      "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION SOLO COLLECTION 01",
-      "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION SOLO COLLECTION 04",
-      "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION SOLO COLLECTION 03",
-      "THE IDOLM@STER SideM 10th ANNIVERSARY P@SSION SOLO COLLECTION 02",
-      "THE IDOLM@STER SideM JUMBLED SOLO COLLECTION 01"
-    ]
+    "queried": 270,
+    "albums": 270,
+    "excludedEmpty": 0,
+    "withSongs": 264,
+    "drama": 69
   },
+  "excludedEmpty": [],
+  "note": "トラック番号指定プロパティはスキーマに無い。収録楽曲の配列順をトラック順にした。",
   "columns": [
     {
-      "name": "名前",
-      "status": "migrated",
-      "field": "name",
-      "note": "タイトル列",
-      "filled": 206,
-      "total": 206
-    },
-    {
-      "name": "SideM楽曲整理用DB (1)とのリレーション（SideMアルバムDB）",
+      "name": "ロールアップ 1",
+      "type": "formula",
       "status": "ignored",
       "field": "-",
-      "note": "個人の楽曲まとめDB (SideM楽曲整理用DB) へのリレーション。全行空のため紐づけ不能 (構成が分かれば対応)",
+      "note": "数式",
       "filled": 0,
-      "total": 206
+      "total": 270
     },
     {
-      "name": "URL",
+      "name": "詳細URL",
+      "type": "url",
       "status": "migrated",
       "field": "url",
-      "note": "公式の商品・リリース情報ページ (外部サイト)。公開側ではジャケットの代わりにリンクカードで表示",
-      "filled": 200,
-      "total": 206
+      "note": "",
+      "filled": 270,
+      "total": 270
     },
     {
       "name": "order",
+      "type": "number",
       "status": "migrated",
       "field": "order",
-      "note": "シリーズ内の並び",
-      "filled": 123,
-      "total": 206
-    },
-    {
-      "name": "よみがな",
-      "status": "migrated",
-      "field": "reading",
-      "note": "入力のあるアルバムのみ",
-      "filled": 19,
-      "total": 206
-    },
-    {
-      "name": "アルバム名",
-      "status": "derived",
-      "field": "name",
-      "note": "名前と同じ (1件のみ末尾の空白が異なる)",
-      "filled": 206,
-      "total": 206
-    },
-    {
-      "name": "アートワーク",
-      "status": "private",
-      "field": "-",
-      "note": "添付ファイル (ジャケット)。公開データに含めない"
-    },
-    {
-      "name": "シリーズタグ",
-      "status": "migrated",
-      "field": "seriesNames",
-      "note": "音楽シリーズ名 (ストーリーDBのシリーズとは別。カンマ区切り)",
-      "filled": 199,
-      "total": 206
-    },
-    {
-      "name": "シリーズ名",
-      "status": "derived",
-      "field": "seriesNames",
-      "note": "シリーズタグと同じ値",
-      "filled": 199,
-      "total": 206
-    },
-    {
-      "name": "シリーズ！",
-      "status": "migrated",
-      "field": "subSeries",
-      "note": "商品ラインのシリーズ名 (6種のみ)",
-      "filled": 41,
-      "total": 206
-    },
-    {
-      "name": "ジャケット",
-      "status": "private",
-      "field": "-",
-      "note": "ジャケット画像の保存パス。公開データに含めない (個人用は images:albums で出力)"
-    },
-    {
-      "name": "タグ",
-      "status": "ignored",
-      "field": "-",
-      "note": "全行空",
-      "filled": 0,
-      "total": 206
-    },
-    {
-      "name": "テキスト",
-      "status": "migrated",
-      "field": "text",
-      "note": "商品紹介文 (入力は6件)",
-      "filled": 6,
-      "total": 206
-    },
-    {
-      "name": "リリース日",
-      "status": "migrated",
-      "field": "date",
-      "note": "リリース日",
-      "filled": 200,
-      "total": 206
+      "note": "",
+      "filled": 132,
+      "total": 270
     },
     {
       "name": "ロールアップ",
+      "type": "rollup",
       "status": "derived",
       "field": "-",
-      "note": "ロールアップ (収録曲数)。songIds の件数から再計算",
-      "filled": 206,
-      "total": 206
-    },
-    {
-      "name": "ロールアップ 1",
-      "status": "derived",
-      "field": "-",
-      "note": "ロールアップ (全行空)",
+      "note": "収録曲数。songIds の件数",
       "filled": 0,
-      "total": 206
+      "total": 270
     },
     {
-      "name": "参加キャラクター詳細",
-      "status": "migrated",
-      "field": "characters",
-      "note": "リレーション → キャラクターDB (名前で保持)",
-      "filled": 197,
-      "total": 206
-    },
-    {
-      "name": "参加キャラクター詳細 (1)",
+      "name": "シリーズ名",
+      "type": "formula",
       "status": "derived",
-      "field": "characters",
-      "note": "参加キャラクター詳細と同じ値",
-      "filled": 197,
-      "total": 206
+      "field": "seriesNames",
+      "note": "数式。シリーズタグを使う",
+      "filled": 0,
+      "total": 270
+    },
+    {
+      "name": "アルバム名",
+      "type": "formula",
+      "status": "derived",
+      "field": "name",
+      "note": "数式。名前と両方空の行だけ除外判定に使う",
+      "filled": 0,
+      "total": 270
+    },
+    {
+      "name": "よみがな",
+      "type": "text",
+      "status": "migrated",
+      "field": "reading",
+      "note": "",
+      "filled": 23,
+      "total": 270
+    },
+    {
+      "name": "ドラマパート",
+      "type": "checkbox",
+      "status": "migrated",
+      "field": "drama",
+      "note": "",
+      "filled": 70,
+      "total": 270
+    },
+    {
+      "name": "Spotify",
+      "type": "url",
+      "status": "ignored",
+      "field": "-",
+      "note": "",
+      "filled": 11,
+      "total": 270
+    },
+    {
+      "name": "総合配信リンク",
+      "type": "url",
+      "status": "migrated",
+      "field": "shop",
+      "note": "",
+      "filled": 12,
+      "total": 270
+    },
+    {
+      "name": "リリース日",
+      "type": "date",
+      "status": "migrated",
+      "field": "date",
+      "note": "",
+      "filled": 270,
+      "total": 270
+    },
+    {
+      "name": "テキスト",
+      "type": "text",
+      "status": "ignored",
+      "field": "-",
+      "note": "仕様どおり除外",
+      "filled": 6,
+      "total": 270
+    },
+    {
+      "name": "ジャケット",
+      "type": "file",
+      "status": "private",
+      "field": "-",
+      "note": "添付。公開 JSON に出さない",
+      "filled": 269,
+      "total": 270
     },
     {
       "name": "収録楽曲",
+      "type": "relation",
       "status": "migrated",
       "field": "songIds",
-      "note": "リレーション → 楽曲DB。楽曲側のアルバム参照と突き合わせて収録順に並べる",
-      "filled": 200,
-      "total": 206
+      "note": "配列順をトラック順にする。トラック番号指定列は無い",
+      "filled": 264,
+      "total": 270
+    },
+    {
+      "name": "視聴URL",
+      "type": "url",
+      "status": "migrated",
+      "field": "video",
+      "note": "https:// が無ければ補完する",
+      "filled": 8,
+      "total": 270
+    },
+    {
+      "name": "参加キャラクター詳細",
+      "type": "rollup",
+      "status": "ignored",
+      "field": "characters",
+      "note": "ロールアップ。収録楽曲から導出する",
+      "filled": 0,
+      "total": 270
+    },
+    {
+      "name": "シリーズタグ",
+      "type": "multi_select",
+      "status": "migrated",
+      "field": "seriesNames",
+      "note": "",
+      "filled": 265,
+      "total": 270
+    },
+    {
+      "name": "名前",
+      "type": "title",
+      "status": "migrated",
+      "field": "name",
+      "note": "",
+      "filled": 270,
+      "total": 270
     }
   ]
 }

@@ -9,6 +9,9 @@
   "compatibility_date": "2026-12-09",
   "compatibility_flags": ["nodejs_compat"],
   "main": "workers/admin.js",
+  "r2_buckets": [
+    { "binding": "PRIVATE_IMAGES", "bucket_name": "okoge-private" }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

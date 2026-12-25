@@ -1,0 +1,7 @@
+{
+ "db": "stories",
+ "generatedAt": "2026-12-10T11:22:58.885Z",
+ "note": "path は R2 バケット内のキー。bytes が null のものは未取得",
+ "visibility": "public",
+ "files": []
+}

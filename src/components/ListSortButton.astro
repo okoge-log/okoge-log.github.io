@@ -1,0 +1,31 @@
+---
+/** 一覧検索バー共通の並べ替えアイコン（バッジなし） */
+interface Props {
+  prefix: string;
+  buttonId?: string;
+  wrapId?: string;
+}
+const { prefix, buttonId, wrapId } = Astro.props;
+const wrap = wrapId ?? `${prefix}-sort-wrap`;
+const btn = buttonId ?? `${prefix}-sort-btn`;
+---
+
+<span id={wrap} class="relative shrink-0">
+  <button
+    id={btn}
+    type="button"
+    class="btn-outline !px-2 !py-1.5 text-stone-600"
+    aria-expanded="false"
+    aria-haspopup="dialog"
+    aria-label="並べ替え"
+    title="並べ替え"
+  >
+    <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true"
+      ><path
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        d="M5 3v10M5 3 3.2 4.8M5 3l1.8 1.8M11 13V3M11 13l1.8-1.8M11 13l-1.8-1.8"></path></svg
+    >
+  </button>
+</span>

@@ -21,7 +21,11 @@
  */
 
 import path from 'node:path';
+import { canonicalCategoryName } from '../src/lib/story-categories.ts';
 import { buildStoryLinks } from '../src/lib/story-links.ts';
+import { keepCutOffTitles } from './lib/story-image-match.mjs';
+import { moveRealEventsToSeries } from './lib/move-real-events.mjs';
+import { migrateSeriesOfficialUrls } from './lib/series-official-url.mjs';
 import { DATA_DIR, compact, parseArgs, preserveFieldById, readJson, writeJson } from './lib/notion-import.mjs';
 import { normalizeXPostUrl } from '../src/lib/x-post.ts';
 import {
@@ -81,6 +85,9 @@ const SERIES_ALIASES = {
   'Wiki URL': 'wikiUrl',
   archiveUrl: 'archiveUrl',
   アーカイブURL: 'archiveUrl',
+  officialUrl: 'officialUrl',
+  公式URL: 'officialUrl',
+  公式ページURL: 'officialUrl',
   otherUrl: 'otherUrl',
   その他URL: 'otherUrl',
   text: 'text',
@@ -220,11 +227,16 @@ function parseSeriesRows(rows, warn) {
     if (seen.has(id)) throw new Error(`シリーズ行の id が重複しています (行 ${r._line}: "${id}")`);
     seen.add(id);
 
+    const categories = parseList(r.categories).map(canonicalCategoryName);
+    const archiveUrl = normalizeUrlField(r.archiveUrl, `series:${id}.archiveUrl`, warn);
+    const officialUrl = normalizeUrlField(r.officialUrl, `series:${id}.officialUrl`, warn);
+    const realEvent = categories.includes('リアルイベント');
+
     out.push({
       id,
       name: name || '(無題)',
       date: normalizeDateField(r.date, `series:${id}.date`, warn),
-      categories: parseList(r.categories),
+      categories,
       media: parseList(r.media),
       altNames: parseList(r.altNames),
       characters: parseList(r.characters),
@@ -232,7 +244,8 @@ function parseSeriesRows(rows, warn) {
       isSerial: parseBool(r.isSerial),
       portalId: String(r.portalId ?? '').trim(),
       wikiUrl: normalizeUrlField(r.wikiUrl, `series:${id}.wikiUrl`, warn),
-      archiveUrl: normalizeUrlField(r.archiveUrl, `series:${id}.archiveUrl`, warn),
+      officialUrl: realEvent ? officialUrl || archiveUrl : officialUrl,
+      archiveUrl: realEvent ? '' : archiveUrl,
       otherUrl: normalizeUrlField(r.otherUrl, `series:${id}.otherUrl`, warn),
       text: String(r.text ?? '').trim(),
       note: String(r.note ?? '').trim(),
@@ -277,7 +290,7 @@ function parseStoryRows(rows, warn) {
       name: name || '(無題)',
       date,
       media: String(r.media ?? '').trim(),
-      categories: parseList(r.categories),
+      categories: parseList(r.categories).map(canonicalCategoryName),
       seriesIds: parseList(r.seriesIds),
       characters: parseList(r.characters),
       pickupCharacters: parseList(r.pickupCharacters),
@@ -435,8 +448,15 @@ async function main() {
     st.seriesIds = uniq(st.seriesIds);
     st.relatedIds = uniq(st.relatedIds).filter((id) => storyById.has(id) && id !== st.id);
   }
+  const movedEvents = moveRealEventsToSeries(storiesOut, seriesOut, prevSeries);
+  if (movedEvents) console.log(`リアルイベント ${movedEvents} 件をシリーズへ移しました`);
+  migrateSeriesOfficialUrls(seriesOut);
 
   preserveFieldById(prevStories, storiesOut, 'xPostUrl');
+  preserveFieldById(prevSeries, seriesOut, 'publicImages');
+  preserveFieldById(prevSeries, seriesOut, 'officialUrl');
+  const keptTitles = keepCutOffTitles(prevStories, storiesOut);
+  if (keptTitles) console.log(`文字切れのタイトルを個人用の名前のまま残しました: ${keptTitles} 件`);
 
   /* 並び順: 初出の新しい順 → order の大きい順 (既存と同一) */
   storiesOut.sort((a, b) => b.date.localeCompare(a.date) || (b.order ?? 0) - (a.order ?? 0));
